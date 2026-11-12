@@ -540,6 +540,7 @@ export type UnifiedFinding = {
     prioritization_rank?: number | null;
     is_cross_platform?: boolean;
     is_regression?: boolean;
+    archived_at?: string;
 };
 
 export type UnifiedFindingResponse = PaginatedResponse<UnifiedFinding[]>;

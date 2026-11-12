@@ -23,7 +23,9 @@ import (
 	"time"
 
 	"github.com/pashagolub/pgxmock/v6"
+	"github.com/specterops/bloodhound/cmd/api/src/database/types"
 	"github.com/specterops/bloodhound/cmd/api/src/database/types/null"
+	"github.com/specterops/bloodhound/cmd/api/src/model/appcfg"
 	"github.com/specterops/bloodhound/server/appcfg/internal/appdb"
 	"github.com/specterops/bloodhound/server/appcfg/internal/services"
 	"github.com/stretchr/testify/assert"
@@ -158,4 +160,50 @@ func TestStore_GetDatapipeStatus(t *testing.T) {
 			require.NoError(t, pool.ExpectationsWereMet())
 		})
 	}
+}
+
+func TestStore_UsesExternalParameterValues(t *testing.T) {
+	var (
+		_, pool                = newTestStore(t)
+		key                    = appcfg.ScheduledAnalysis
+		localKey               = appcfg.ReconciliationKey
+		columns                = []string{"id", "key", "name", "description", "value", "created_at", "updated_at"}
+		localValue, localErr   = types.NewJSONBObject(map[string]any{"enabled": false})
+		remoteValue, remoteErr = types.NewJSONBObject(map[string]any{"enabled": true, "rrule": "FREQ=DAILY"})
+	)
+	require.NoError(t, localErr)
+	require.NoError(t, remoteErr)
+	store := appdb.NewStore(pool, func(_ context.Context, keys []appcfg.ParameterKey) (map[appcfg.ParameterKey]types.JSONBObject, error) {
+		overrides := make(map[appcfg.ParameterKey]types.JSONBObject)
+		for _, requested := range keys {
+			if requested == key {
+				overrides[key] = remoteValue
+			}
+		}
+		return overrides, nil
+	})
+
+	pool.ExpectQuery("SELECT id, key, name, description, value, created_at, updated_at FROM parameters WHERE key = $1 LIMIT $2").
+		WithArgs(string(key), 1).
+		WillReturnRows(pool.NewRows(columns).AddRow(int32(1), string(key), "Scheduled Analysis", "", localValue, null.Time{}, null.Time{}))
+	parameter, err := store.GetConfigurationParameter(t.Context(), services.ParameterKey(key))
+	require.NoError(t, err)
+	require.Equal(t, "Scheduled Analysis", parameter.Name)
+	require.Equal(t, remoteValue, parameter.Value)
+
+	pool.ExpectQuery("SELECT id, key, name, description, value, created_at, updated_at FROM parameters WHERE key = $1 LIMIT $2").
+		WithArgs(string(localKey), 1).
+		WillReturnRows(pool.NewRows(columns).AddRow(int32(2), string(localKey), "Reconciliation", "", localValue, null.Time{}, null.Time{}))
+	localParameter, err := store.GetConfigurationParameter(t.Context(), services.ParameterKey(localKey))
+	require.NoError(t, err)
+	require.Equal(t, localValue, localParameter.Value)
+
+	pool.ExpectQuery("SELECT id, key, name, description, value, created_at, updated_at FROM parameters").
+		WillReturnRows(pool.NewRows(columns).
+			AddRow(int32(1), string(key), "Scheduled Analysis", "", localValue, null.Time{}, null.Time{}).
+			AddRow(int32(2), string(localKey), "Reconciliation", "", localValue, null.Time{}, null.Time{}))
+	parameters, err := store.GetAllConfigurationParameters(t.Context())
+	require.NoError(t, err)
+	require.Equal(t, services.Parameters{parameter, localParameter}, parameters)
+	require.NoError(t, pool.ExpectationsWereMet())
 }

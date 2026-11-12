@@ -197,6 +197,11 @@ func ConvertAppConfigUpdateRequestToParameter(appConfigUpdateRequest AppConfigUp
 // Parameters is a collection of Parameter structs.
 type Parameters []Parameter
 
+// ParameterValueSource supplies overrides for locally stored parameters. Omitted keys keep their stored values.
+type ParameterValueSource func(context.Context, []ParameterKey) (map[ParameterKey]types.JSONBObject, error)
+
+var ErrParametersReadOnly = errors.New("parameters are managed by the configured parameter provider")
+
 // ParameterService is a contract which defines expected functionality for fetching and setting Parameter from an
 // abstract backend storage.
 type ParameterService interface {
@@ -549,17 +554,35 @@ type APITokensParameter struct {
 }
 
 func GetAPITokensParameter(ctx context.Context, service ParameterService) bool {
-	result := APITokensParameter{Enabled: true}
+	enabled, err := ReadAPITokensParameter(ctx, service)
+	if err != nil {
+		slog.WarnContext(ctx, "Failed to read API tokens configuration", attr.Error(err))
+	}
+	return enabled
+}
 
-	if cfg, err := service.GetConfigurationParameter(ctx, APITokens); err != nil {
-		slog.WarnContext(ctx, "Failed to fetch API tokens configuration; returning default values")
-	} else if err := cfg.Map(&result); err != nil {
-		slog.WarnContext(ctx, "Invalid API tokens configuration supplied, returning default values.",
-			attr.Error(err),
-			slog.String("parameter_key", string(APITokens)))
+// ReadAPITokensParameter distinguishes an explicit disabled policy from a read failure.
+func ReadAPITokensParameter(ctx context.Context, service ParameterService) (bool, error) {
+	return readAPITokenPolicyEnabled(ctx, service, APITokens)
+}
+
+func ReadAPITokenExpirationEnabled(ctx context.Context, service ParameterService) (bool, error) {
+	return readAPITokenPolicyEnabled(ctx, service, APITokenExpiration)
+}
+
+func readAPITokenPolicyEnabled(ctx context.Context, service ParameterService, key ParameterKey) (bool, error) {
+	var policy struct {
+		Enabled *bool `json:"enabled"`
 	}
 
-	return result.Enabled
+	if parameter, err := service.GetConfigurationParameter(ctx, key); err != nil {
+		return false, fmt.Errorf("fetch %s: %w", key, err)
+	} else if err := parameter.Map(&policy); err != nil {
+		return false, fmt.Errorf("decode %s: %w", key, err)
+	} else if policy.Enabled == nil {
+		return false, fmt.Errorf("%s is missing its enabled setting", key)
+	}
+	return *policy.Enabled, nil
 }
 
 type EnvironmentTargetedAccessControlParameters struct {

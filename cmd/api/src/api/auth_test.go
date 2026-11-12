@@ -26,6 +26,7 @@ import (
 	"fmt"
 	"io/fs"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
@@ -210,6 +211,40 @@ func TestValidateRequestSignature(t *testing.T) {
 		require.Error(t, err)
 		require.ErrorContains(t, err, "internal error")
 		require.Equal(t, http.StatusInternalServerError, status)
+	})
+
+	t.Run("rejects requests when API token policy cannot be read", func(t *testing.T) {
+		authenticator, mockDB, _ := newTestAuthenticator(t, gomock.NewController(t))
+		invalidPolicy, err := types.NewJSONBObject(map[string]any{})
+		require.NoError(t, err)
+
+		for _, testCase := range []struct {
+			name      string
+			key       appcfg.ParameterKey
+			parameter appcfg.Parameter
+			readError error
+		}{
+			{name: "enablement read error", key: appcfg.APITokens, readError: fmt.Errorf("configuration unavailable")},
+			{name: "missing enablement", key: appcfg.APITokens, parameter: appcfg.Parameter{Value: invalidPolicy}},
+			{name: "expiration read error", key: appcfg.APITokenExpiration, readError: fmt.Errorf("configuration unavailable")},
+		} {
+			t.Run(testCase.name, func(t *testing.T) {
+				request := httptest.NewRequest(http.MethodGet, "/", nil)
+				request.Header.Set(headers.RequestDate.String(), time.Now().Format(time.RFC3339))
+				request.Header.Set(headers.Signature.String(), base64.StdEncoding.EncodeToString([]byte("signature")))
+
+				if testCase.key == appcfg.APITokenExpiration {
+					mockDB.EXPECT().GetConfigurationParameter(gomock.Any(), appcfg.APITokens).Return(enableApiKeyParameter, nil)
+					mockDB.EXPECT().GetAuthToken(gomock.Any(), gomock.Any()).Return(model.AuthToken{}, nil)
+				}
+				mockDB.EXPECT().GetConfigurationParameter(gomock.Any(), testCase.key).Return(testCase.parameter, testCase.readError)
+
+				authContext, status, err := authenticator.ValidateRequestSignature(uuid.UUID{}, request, time.Now())
+				require.Error(t, err)
+				require.Equal(t, http.StatusInternalServerError, status)
+				require.False(t, authContext.Authenticated())
+			})
+		}
 	})
 
 	t.Run("should return 500 error on failure to initialize user auth context", func(t *testing.T) {

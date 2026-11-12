@@ -25,6 +25,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/specterops/bloodhound/cmd/api/src/api/router"
 	"github.com/specterops/bloodhound/cmd/api/src/database/types/null"
+	legacyappcfg "github.com/specterops/bloodhound/cmd/api/src/model/appcfg"
 	"github.com/specterops/bloodhound/server/appcfg/internal/adapter"
 	"github.com/specterops/bloodhound/server/appcfg/internal/appdb"
 	"github.com/specterops/bloodhound/server/appcfg/internal/handlers"
@@ -42,9 +43,9 @@ type ConfigurationReadAdapter interface {
 	GetConfigScheduledAnalysis(ctx context.Context) (ScheduledAnalysisParameter, error)
 }
 
-func NewConfigurationReadAdapter(pool *pgxpool.Pool) ConfigurationReadAdapter {
+func NewConfigurationReadAdapter(pool *pgxpool.Pool, sources ...legacyappcfg.ParameterValueSource) ConfigurationReadAdapter {
 	var (
-		store  = appdb.NewStore(pool)
+		store  = appdb.NewStore(pool, sources...)
 		reader = services.NewReader(store)
 	)
 
@@ -61,13 +62,14 @@ type ConfigUpdateSideEffecter interface {
 // Register builds the appcfg store -> service -> handler chain and attaches
 // the appcfg routes to the provided router. It is called from the modules
 // registry and receives only the infrastructure it directly needs.
-func Register(routerInst *router.Router, pool *pgxpool.Pool, configUpdateSideEffecter ConfigUpdateSideEffecter, graphRetentionManager handlers.GraphRetentionBaseTTLManager, auditor Auditor) {
+func Register(routerInst *router.Router, pool *pgxpool.Pool, configUpdateSideEffecter ConfigUpdateSideEffecter, graphRetentionManager handlers.GraphRetentionBaseTTLManager, auditor Auditor, source legacyappcfg.ParameterValueSource) {
 	var (
 		ffReader   = featureflags.NewFeatureFlagRequestAdapter(pool)
-		store      = appdb.NewStore(pool)
+		store      = appdb.NewStore(pool, source)
 		service    = services.NewService(store, auditor)
 		handlerSet = handlers.NewHandlers(service, ffReader, configUpdateSideEffecter, configUpdateSideEffecter, graphRetentionManager)
 	)
+	handlerSet.ParametersReadOnly = source != nil
 
 	routes.Register(routerInst, handlerSet)
 }

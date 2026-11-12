@@ -35,9 +35,8 @@ func (s *BloodhoundDB) GetFlagByKey(ctx context.Context, key string) (appcfg.Fea
 }
 
 func (s *BloodhoundDB) IsEnabled(ctx context.Context, key string) (bool, error) {
-	var flag appcfg.FeatureFlag
-	if err := s.db.WithContext(ctx).Where("key = ?", key).First(&flag); err.Error != nil {
-		return false, CheckError(err)
+	if flag, err := s.GetFlagByKey(ctx, key); err != nil {
+		return false, err
 	} else {
 		return flag.Enabled, nil
 	}
