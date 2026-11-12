@@ -26,6 +26,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/specterops/bloodhound/cmd/api/src/database/types"
 	"github.com/specterops/bloodhound/cmd/api/src/database/types/null"
+	"github.com/specterops/bloodhound/cmd/api/src/model/appcfg"
 	"github.com/specterops/bloodhound/server/appcfg/internal/services"
 )
 
@@ -91,7 +92,18 @@ func (s *Store) GetConfigurationParameter(ctx context.Context, parameterKey serv
 		return services.Parameter{}, fmt.Errorf("reading rows: %w", err)
 	}
 
-	return toParameter(row), nil
+	parameter := toParameter(row)
+	if s.parameterSource != nil {
+		key := appcfg.ParameterKey(parameterKey)
+		values, err := s.parameterSource(ctx, []appcfg.ParameterKey{key})
+		if err != nil {
+			return services.Parameter{}, err
+		}
+		if value, ok := values[key]; ok {
+			parameter.Value = value
+		}
+	}
+	return parameter, nil
 }
 
 func (s *Store) GetAllConfigurationParameters(ctx context.Context) (services.Parameters, error) {
@@ -128,7 +140,22 @@ func (s *Store) GetAllConfigurationParameters(ctx context.Context) (services.Par
 		returnParameters = append(returnParameters, toParameter(row))
 	}
 
-	return services.Parameters(returnParameters), nil
+	if s.parameterSource != nil {
+		keys := make([]appcfg.ParameterKey, 0, len(returnParameters))
+		for _, parameter := range returnParameters {
+			keys = append(keys, appcfg.ParameterKey(parameter.Key))
+		}
+		values, err := s.parameterSource(ctx, keys)
+		if err != nil {
+			return nil, err
+		}
+		for index, key := range keys {
+			if value, ok := values[key]; ok {
+				returnParameters[index].Value = value
+			}
+		}
+	}
+	return returnParameters, nil
 }
 
 func (s *Store) UpsertConfigurationParameter(ctx context.Context, parameterKey services.ParameterKey, value types.JSONBObject) error {

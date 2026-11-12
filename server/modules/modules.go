@@ -22,9 +22,10 @@ package modules
 import (
 	"github.com/gorilla/mux"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/open-feature/go-sdk/openfeature"
 	"github.com/specterops/bloodhound/cmd/api/src/api/router"
 	apiauth "github.com/specterops/bloodhound/cmd/api/src/auth"
-	"github.com/specterops/bloodhound/cmd/api/src/services/dogtags"
+	legacyappcfg "github.com/specterops/bloodhound/cmd/api/src/model/appcfg"
 	"github.com/specterops/bloodhound/cmd/api/src/services/graphretention"
 	"github.com/specterops/bloodhound/server/alerts"
 	"github.com/specterops/bloodhound/server/analysis"
@@ -48,13 +49,14 @@ type Deps struct {
 	Router           *router.Router
 	Pool             *pgxpool.Pool
 	Graph            graph.Database
-	DogTags          dogtags.Service
+	FeatureFlags     *openfeature.Client
 	AlertPublisher   alerts.Publisher
 	IdentityOptions  []identity.Option
 	IdentityResolver apiauth.IdentityResolver
 	// Included to allow the config module to continue requesting some side effect
 	// legacy DB requests until that functionality can be migrated to onion
 	ConfigUpdateSideEffects appcfg.ConfigUpdateSideEffecter
+	ParameterSource         legacyappcfg.ParameterValueSource
 	// Included for backwards compatibility for the config onion
 	GraphRetentionManager graphretention.GraphRetentionManager
 	// RateLimitMiddleware is installed once for matched routes before authentication.
@@ -74,8 +76,8 @@ func Register(deps Deps) {
 	if deps.Graph == nil {
 		panic("modules: Register requires a non-nil Graph")
 	}
-	if deps.DogTags == nil {
-		panic("modules: Register requires a non-nil DogTags")
+	if deps.FeatureFlags == nil {
+		panic("modules: Register requires a non-nil FeatureFlags")
 	}
 	if deps.ConfigUpdateSideEffects == nil {
 		panic("modules: Register requires a non-nil ConfigUpdateSideEffects")
@@ -98,11 +100,11 @@ func Register(deps Deps) {
 	featureFlagAdapter := featureflags.NewFeatureFlagRequestAdapter(deps.Pool)
 
 	analysis.Register(deps.Router, deps.Pool)
-	appcfg.Register(deps.Router, deps.Pool, deps.ConfigUpdateSideEffects, deps.GraphRetentionManager, auditLogAdapter)
+	appcfg.Register(deps.Router, deps.Pool, deps.ConfigUpdateSideEffects, deps.GraphRetentionManager, auditLogAdapter, deps.ParameterSource)
 	serverauth.Register(deps.Router, deps.Pool)
 	identity.Register(deps.Router, deps.Pool, deps.IdentityOptions...)
 	featureflags.Register(deps.Router, deps.Pool, auditLogAdapter)
-	graphdb.Register(deps.Router, deps.Pool, deps.Graph, deps.DogTags)
+	graphdb.Register(deps.Router, deps.Pool, deps.Graph, deps.FeatureFlags)
 	opengraphschema.Register(deps.Router, deps.Pool, featureFlagAdapter)
 	dataquality.Register(deps.Router, deps.Pool)
 	savedqueries.Register(deps.Router, deps.Pool)

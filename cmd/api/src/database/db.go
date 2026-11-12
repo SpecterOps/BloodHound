@@ -24,6 +24,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sync/atomic"
 	"time"
 
 	"github.com/gofrs/uuid"
@@ -180,10 +181,11 @@ type Database interface {
 }
 
 type BloodhoundDB struct {
-	db         *gorm.DB
-	idResolver auth.IdentityResolver // TODO: this really needs to be elsewhere. something something separation of concerns
-	config     config.Configuration
-	pool       *pgxpool.Pool
+	parameterSource atomic.Pointer[appcfg.ParameterValueSource]
+	db              *gorm.DB
+	idResolver      auth.IdentityResolver // TODO: this really needs to be elsewhere. something something separation of concerns
+	config          config.Configuration
+	pool            *pgxpool.Pool
 }
 
 func (s *BloodhoundDB) Close(ctx context.Context) {
@@ -238,8 +240,14 @@ func NewBloodhoundDB(db *gorm.DB, pool *pgxpool.Pool, idResolver auth.IdentityRe
 // Optional sql.TxOptions can be provided to configure isolation level and read-only mode.
 func (s *BloodhoundDB) Transaction(ctx context.Context, fn func(tx *BloodhoundDB) error, opts ...*sql.TxOptions) error {
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		return fn(NewBloodhoundDB(tx, s.pool, s.idResolver, s.config))
+		return fn(s.WithTransaction(tx))
 	}, opts...)
+}
+
+func (s *BloodhoundDB) WithTransaction(tx *gorm.DB) *BloodhoundDB {
+	database := NewBloodhoundDB(tx, s.pool, s.idResolver, s.config)
+	database.parameterSource.Store(s.parameterSource.Load())
+	return database
 }
 
 func OpenDatabase(cfg config.DatabaseConfiguration) (*gorm.DB, *pgxpool.Pool, error) {

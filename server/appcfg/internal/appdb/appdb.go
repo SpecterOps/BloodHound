@@ -21,6 +21,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/specterops/bloodhound/cmd/api/src/model/appcfg"
 )
 
 // pgxQuerier lists only the pgx methods this package actually calls.
@@ -32,10 +33,15 @@ type pgxQuerier interface {
 
 // Store implements persistence for application configuration features.
 type Store struct {
-	db pgxQuerier
+	db              pgxQuerier
+	parameterSource appcfg.ParameterValueSource
 }
 
 // NewStore returns a new Store backed by the given pgx connection pool.
-func NewStore(databaseInterface pgxQuerier) *Store {
-	return &Store{db: databaseInterface}
+func NewStore(databaseInterface pgxQuerier, sources ...appcfg.ParameterValueSource) *Store {
+	var store = &Store{db: databaseInterface}
+	if len(sources) > 0 {
+		store.parameterSource = sources[0]
+	}
+	return store
 }

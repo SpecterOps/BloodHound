@@ -28,6 +28,7 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/bhctx"
 	"github.com/specterops/bloodhound/cmd/api/src/database/types"
 	"github.com/specterops/bloodhound/cmd/api/src/database/types/null"
+	"github.com/specterops/bloodhound/cmd/api/src/model/appcfg"
 	"github.com/specterops/bloodhound/cmd/api/src/utils"
 	"github.com/specterops/bloodhound/packages/go/bhlog/attr"
 	"github.com/specterops/bloodhound/packages/go/duration"
@@ -74,6 +75,7 @@ type GraphRetentionBaseTTLManager interface {
 // logic (such as getting a config value) does not.
 // This may not be a good pattern to repeat elsewhere.
 type Handlers struct {
+	ParametersReadOnly    bool
 	service               Service
 	ffReader              FeatureFlagReader
 	dataPipeSideEffects   DataPipeSideEffects
@@ -156,6 +158,11 @@ func (s *Handlers) GetApplicationConfiguration(response http.ResponseWriter, req
 
 func (s *Handlers) SetApplicationConfiguration(response http.ResponseWriter, request *http.Request) {
 	var ctx = request.Context()
+
+	if s.ParametersReadOnly {
+		responses.WriteError(ctx, http.StatusForbidden, appcfg.ErrParametersReadOnly.Error(), response)
+		return
+	}
 
 	// read request body
 	var setConfigBody UpdateParameterView
@@ -256,6 +263,9 @@ func (s *Handlers) updateNextScheduledAnalysisStartTime(ctx context.Context, val
 
 // handleGetBackcompat updates the parameters values in-place
 func (s *Handlers) handleGetBackcompat(ctx context.Context, parameters []services.Parameter) error {
+	if s.ParametersReadOnly {
+		return nil
+	}
 	for i := range parameters {
 		if parameters[i].Key == services.PruneTTL {
 			if retentionPoliciesFeatureEnabled, err := s.ffReader.IsEnabled(ctx, "retention_policies"); err != nil {

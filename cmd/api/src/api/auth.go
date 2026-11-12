@@ -310,13 +310,17 @@ func (s AuthenticatorBase) ValidateRequestSignature(tokenID uuid.UUID, request *
 		return auth.Context{}, http.StatusBadRequest, fmt.Errorf("malformed request date: %w", err)
 	} else if signatureHeader := request.Header.Get(headers.Signature.String()); signatureHeader == "" {
 		return auth.Context{}, http.StatusBadRequest, fmt.Errorf("no signature header")
-	} else if apiKeysEnabled := appcfg.GetAPITokensParameter(context.Background(), s.db); !apiKeysEnabled {
+	} else if apiKeysEnabled, err := appcfg.ReadAPITokensParameter(request.Context(), s.db); err != nil {
+		return handleAuthDBError(err)
+	} else if !apiKeysEnabled {
 		return auth.Context{}, http.StatusUnauthorized, ErrApiKeysDisabled
 	} else if signatureBytes, err := base64.StdEncoding.DecodeString(signatureHeader); err != nil {
 		return auth.Context{}, http.StatusBadRequest, fmt.Errorf("malformed signature header: %w", err)
 	} else if authToken, err := s.db.GetAuthToken(request.Context(), tokenID); err != nil {
 		return handleAuthDBError(err)
-	} else if appcfg.GetAPITokenExpirationParameter(context.Background(), s.db).Enabled && authToken.ExpiresAt.Time.Before(time.Now()) {
+	} else if expirationEnabled, err := appcfg.ReadAPITokenExpirationEnabled(request.Context(), s.db); err != nil {
+		return handleAuthDBError(err)
+	} else if expirationEnabled && authToken.ExpiresAt.Time.Before(time.Now()) {
 		return auth.Context{}, http.StatusUnauthorized, ErrApiKeyExpired
 	} else if authContext, err := s.authExtensions.InitContextFromToken(request.Context(), authToken); err != nil {
 		return handleAuthDBError(err)

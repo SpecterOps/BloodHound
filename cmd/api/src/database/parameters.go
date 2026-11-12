@@ -26,17 +26,62 @@ import (
 	"gorm.io/gorm/clause"
 )
 
+// SetParameterSource configures the runtime value source for subsequent reads.
+func (s *BloodhoundDB) SetParameterSource(source appcfg.ParameterValueSource) {
+	if source == nil {
+		s.parameterSource.Store(nil)
+		return
+	}
+	s.parameterSource.Store(&source)
+}
+
 func (s *BloodhoundDB) GetAllConfigurationParameters(ctx context.Context) (appcfg.Parameters, error) {
-	var appConfig appcfg.Parameters
-	return appConfig, CheckError(s.db.WithContext(ctx).Find(&appConfig))
+	var (
+		appConfig appcfg.Parameters
+		source    = s.parameterSource.Load()
+	)
+	if err := CheckError(s.db.WithContext(ctx).Find(&appConfig)); err != nil || source == nil {
+		return appConfig, err
+	}
+
+	keys := make([]appcfg.ParameterKey, 0, len(appConfig))
+	for _, parameter := range appConfig {
+		keys = append(keys, parameter.Key)
+	}
+	values, err := (*source)(ctx, keys)
+	if err != nil {
+		return nil, err
+	}
+	for index, parameter := range appConfig {
+		if value, ok := values[parameter.Key]; ok {
+			appConfig[index].Value = value
+		}
+	}
+	return appConfig, nil
 }
 
 func (s *BloodhoundDB) GetConfigurationParameter(ctx context.Context, parameterKey appcfg.ParameterKey) (appcfg.Parameter, error) {
-	var parameter appcfg.Parameter
-	return parameter, CheckError(s.db.WithContext(ctx).First(&parameter, "key = ?", parameterKey))
+	var (
+		parameter appcfg.Parameter
+		source    = s.parameterSource.Load()
+	)
+	if err := CheckError(s.db.WithContext(ctx).First(&parameter, "key = ?", parameterKey)); err != nil || source == nil {
+		return parameter, err
+	}
+	values, err := (*source)(ctx, []appcfg.ParameterKey{parameterKey})
+	if err != nil {
+		return appcfg.Parameter{}, err
+	}
+	if value, ok := values[parameterKey]; ok {
+		parameter.Value = value
+	}
+	return parameter, nil
 }
 
 func (s *BloodhoundDB) SetConfigurationParameter(ctx context.Context, parameter appcfg.Parameter) error {
+	if s.parameterSource.Load() != nil {
+		return appcfg.ErrParametersReadOnly
+	}
 	auditEntry := model.AuditEntry{
 		Action: model.AuditLogActionUpdateParameter,
 		Model:  &parameter, // Pointer is required to ensure success log contains updated fields after transaction
