@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
-/// <reference types="vitest" />
+/// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react';
 import { resolve } from 'path';
 import { defineConfig } from 'vite';
@@ -23,6 +23,8 @@ import dts from 'vite-plugin-dts';
 export default defineConfig({
     plugins: [react(), dts({ rollupTypes: true, exclude: ['**/*.stories.{ts,tsx}'] })],
     build: {
+        // Preserve Vite 6 browser support during the Vite 7 migration.
+        target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
         lib: {
             entry: resolve(__dirname, 'src/index.ts'),
             formats: ['es'],
