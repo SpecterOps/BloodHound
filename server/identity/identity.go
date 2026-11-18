@@ -23,6 +23,7 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/config"
 	"github.com/specterops/bloodhound/cmd/api/src/queries"
 	"github.com/specterops/bloodhound/cmd/api/src/services/dogtags"
+	"github.com/specterops/bloodhound/server/appcfg"
 	"github.com/specterops/bloodhound/server/audit"
 	"github.com/specterops/bloodhound/server/identity/internal/appdb"
 	"github.com/specterops/bloodhound/server/identity/internal/handlers"
@@ -70,7 +71,7 @@ func Register(routerInst *router.Router, pool *pgxpool.Pool, createUserDependenc
 			createUserDependencies.GraphQuery,
 			createUserDependencies.Options.RequireEULAAcceptance,
 		)
-		svc        = services.NewService(store, append([]Option{services.WithUserCreator(createUserService)}, options...)...)
+		svc        = services.NewService(store, appcfg.NewConfigurationReadAdapter(pool), append([]Option{services.WithUserCreator(createUserService)}, options...)...)
 		handlerSet = handlers.NewHandlersContainer(svc, routerInst.Authorizer())
 	)
 
@@ -90,7 +91,7 @@ func Register(routerInst *router.Router, pool *pgxpool.Pool, createUserDependenc
 func RegisterUserListAlias(routerInst *router.Router, pool *pgxpool.Pool, path string) {
 	var (
 		store      = appdb.NewStore(pool)
-		svc        = services.NewService(store)
+		svc        = services.NewService(store, appcfg.NewConfigurationReadAdapter(pool))
 		handlerSet = handlers.NewHandlersContainer(svc, routerInst.Authorizer())
 	)
 	routes.RegisterUserListRoute(routerInst, handlerSet, path)
