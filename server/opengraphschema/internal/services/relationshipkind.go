@@ -13,6 +13,7 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
+
 package services
 
 import (
@@ -25,16 +26,27 @@ import (
 // ErrRelationshipKindNotFound indicates that no relationship kind exists for the requested id.
 var ErrRelationshipKindNotFound = errors.New("relationship kind not found")
 
-type RelationshipKind struct {
-	ID            int32
-	KindID        int32
+// ErrDuplicateSchemaRelationshipKindName indicates that a schema relationship kind name already exists.
+var ErrDuplicateSchemaRelationshipKindName = errors.New("duplicate schema relationship kind name")
+
+// RelationshipKindInput contains values used to create a schema relationship kind.
+type RelationshipKindInput struct {
 	Name          string
 	Description   string
 	IsTraversable bool
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
-	Info          []KindInfo
-	Extension     Extension
+}
+
+type RelationshipKind struct {
+	ID                int32
+	SchemaExtensionID int32
+	KindID            int32
+	Name              string
+	Description       string
+	IsTraversable     bool
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	Info              []KindInfo
+	Extension         Extension
 }
 
 func (s *Service) GetRelationshipKind(ctx context.Context, id int32) (RelationshipKind, error) {
