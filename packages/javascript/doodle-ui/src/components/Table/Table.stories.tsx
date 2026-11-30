@@ -232,13 +232,11 @@ const DraggableTableExample = () => {
                 <TableBody>
                     {table.getRowModel().rows.map((row) => (
                         <TableRow key={row.id}>
-                            <SortableContext items={columnOrder} strategy={horizontalListSortingStrategy}>
-                                {row.getVisibleCells().map((cell) => (
-                                    <TableCell key={cell.id} cell={cell} enableDragging>
-                                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                                    </TableCell>
-                                ))}
-                            </SortableContext>
+                            {row.getVisibleCells().map((cell) => (
+                                <TableCell key={cell.id} cell={cell}>
+                                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                                </TableCell>
+                            ))}
                         </TableRow>
                     ))}
                 </TableBody>
