@@ -79,6 +79,9 @@ type CitrixRDPSupportParameter struct {
 	Enabled bool `json:"enabled,omitempty"`
 }
 
+// PruneTTLParameter's BaseTTL field is managed by the API
+// but specifically not stored in the DB, as graph retention policies
+// is the source of truth for this field.
 type PruneTTLParameter struct {
 	BaseTTL           duration.ISODuration `json:"base_ttl,omitempty" validate:"duration,min=P4D,max=P30D"`
 	HasSessionEdgeTTL duration.ISODuration `json:"has_session_edge_ttl,omitempty" validate:"duration,min=P2D,max=P7D"`
