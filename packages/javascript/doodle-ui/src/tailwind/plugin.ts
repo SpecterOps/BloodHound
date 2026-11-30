@@ -39,6 +39,15 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--common-dark': common.dark,
             '--common-white': common.white,
 
+            '--chart-indigo': light.chart.indigo,
+            '--chart-green': light.chart.green,
+            '--chart-magenta': light.chart.magenta,
+            '--chart-brown': light.chart.brown,
+            '--chart-blue': light.chart.blue,
+            '--chart-teal': light.chart.teal,
+            '--chart-olive': light.chart.olive,
+            '--chart-slate': light.chart.slate,
+
             // UTILITIES / risk level
             // '--risk-critical': palette.purple.A300,
             // '--risk-high': palette.red.A300,
