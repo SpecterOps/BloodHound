@@ -176,7 +176,7 @@ export default {
                 // 'edge-label-bg': 'var(--edge-label-bg)',
                 // 'edge-label-text': 'var(--edge-label-text)',
 
-                // icon: 'var(--icon)',
+                icon: 'var(--icon)',
                 // 'icon-contrast': 'var(--icon-contrast)',
                 'icon-disabled': 'var(--icon-disabled)',
                 // divider: 'var(--divider)',

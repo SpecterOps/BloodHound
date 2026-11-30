@@ -389,7 +389,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             // '--edge-label-text': 'var(--text-main)',
 
             // Utilities
-            // '--icon': 'var(--text-main)',
+            '--icon': 'var(--text-main)',
             // '--icon-contrast': 'var(--text-contrast)',
             '--icon-disabled': palette.grey[700],
             // '--divider': palette.neutral.light[500],
@@ -749,7 +749,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             // '--edge-label-text': 'var(--text-main)',
 
             // Utilities
-            // '--icon': 'var(--text-main)',
+            '--icon': 'var(--text-main)',
             // '--icon-contrast': 'var(--text-contrast)',
             '--icon-disabled': common.disabled,
             // '--divider': palette.neutral.dark[500],
