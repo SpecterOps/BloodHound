@@ -60,14 +60,25 @@ describe('ConfirmationDialog', () => {
         expect(testOnConfirm).toHaveBeenCalledTimes(1);
     });
 
-    it('keeps the dialog open on Escape by default', async () => {
+    it('keeps the dialog open when Escape dismissal is disabled', async () => {
+        cleanup();
+        render(
+            <ConfirmationDialog
+                open
+                onConfirm={testOnConfirm}
+                onCancel={testonCancel}
+                text='text-test'
+                title='title-test'
+                canDismissOnEscape={false}
+            />
+        );
         await user.keyboard('{Escape}');
 
         expect(testonCancel).not.toHaveBeenCalled();
         expect(screen.getByRole('dialog', { name: 'title-test' })).toBeVisible();
     });
 
-    it('focuses Cancel before interactive dialog content when requested', async () => {
+    it('uses a custom accessible description when provided', () => {
         cleanup();
         render(
             <ConfirmationDialog
@@ -81,7 +92,6 @@ describe('ConfirmationDialog', () => {
                     </>
                 }
                 title='Delete schedule?'
-                initialFocus='cancel'
                 aria-describedby='schedule-warning'
             />
         );
@@ -90,10 +100,9 @@ describe('ConfirmationDialog', () => {
             'A short description'
         );
         expect(screen.getByRole('button', { name: 'Retry' })).toBeVisible();
-        await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus());
     });
 
-    it('routes opted-in Escape to Cancel when idle and restores focus on close', async () => {
+    it('dismisses on Escape by default when idle and restores focus on close', async () => {
         cleanup();
         const restoreFocus = vi.fn();
         const props = {
@@ -102,7 +111,6 @@ describe('ConfirmationDialog', () => {
             onConfirm: testOnConfirm,
             onCancel: testonCancel,
             onRestoreFocus: restoreFocus,
-            canDismissOnEscape: true,
         };
         const { rerender } = render(<ConfirmationDialog {...props} open isLoading />);
 

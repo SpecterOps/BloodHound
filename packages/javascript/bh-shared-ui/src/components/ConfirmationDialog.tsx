@@ -32,7 +32,6 @@ const ConfirmationDialog: React.FC<{
     text: string | JSX.Element;
     onCancel: () => void;
     onConfirm: () => void;
-    initialFocus?: 'cancel';
     canDismissOnEscape?: boolean;
     onRestoreFocus?: () => void;
     'aria-describedby'?: string;
@@ -51,8 +50,7 @@ const ConfirmationDialog: React.FC<{
     title,
     text,
     onCancel,
-    initialFocus,
-    canDismissOnEscape = false,
+    canDismissOnEscape = true,
     onRestoreFocus,
     'aria-describedby': describedBy,
     isLoading,
@@ -69,7 +67,6 @@ const ConfirmationDialog: React.FC<{
 }) => {
     const [challengeTextReply, setChallengeTextReply] = useState<string>('');
     const resetTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-    const cancelButtonRef = useRef<HTMLButtonElement>(null);
 
     useEffect(() => {
         if (open) {
@@ -111,12 +108,6 @@ const ConfirmationDialog: React.FC<{
             <DialogPortal>
                 <DialogContent
                     {...(describedBy === undefined ? {} : { 'aria-describedby': describedBy })}
-                    onOpenAutoFocus={(event) => {
-                        const cancelButton = cancelButtonRef.current;
-                        if (initialFocus !== 'cancel' || !cancelButton || cancelButton.disabled) return;
-                        event.preventDefault();
-                        cancelButton.focus();
-                    }}
                     onCloseAutoFocus={(event) => {
                         if (!onRestoreFocus) return;
                         event.preventDefault();
@@ -150,7 +141,6 @@ const ConfirmationDialog: React.FC<{
                     <DialogActions>
                         {error && <p className='content-center text-error text-xs mt-[3px]'>{error}</p>}
                         <Button
-                            ref={cancelButtonRef}
                             variant='secondary'
                             onClick={handleClose}
                             disabled={isLoading}
