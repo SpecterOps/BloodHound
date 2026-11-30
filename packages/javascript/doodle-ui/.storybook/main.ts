@@ -14,16 +14,13 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 import type { StorybookConfig } from '@storybook/react-vite';
-
-import { createRequire } from 'module';
-import { dirname, join } from 'path';
-
-const require = createRequire(import.meta.url);
+import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // Fix for import resolution error in monorepo setups as recommended in storybook docs:
 // https://storybook.js.org/docs/faq#how-do-i-fix-module-resolution-in-special-environments
 const getAbsolutePath = (packageName: string) => {
-    return dirname(require.resolve(join(packageName, 'package.json')));
+    return dirname(fileURLToPath(import.meta.resolve(`${packageName}/package.json`)));
 };
 
 const config: StorybookConfig = {
@@ -39,6 +36,9 @@ const config: StorybookConfig = {
     framework: {
         name: getAbsolutePath('@storybook/react-vite'),
         options: {},
+    },
+    features: {
+        backgrounds: false,
     },
 };
 export default config;

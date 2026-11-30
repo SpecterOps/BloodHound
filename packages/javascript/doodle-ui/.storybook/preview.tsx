@@ -23,11 +23,13 @@ import '../src/input.css';
 
 const preview: Preview = {
     parameters: {
-        backgrounds: { disable: true },
         controls: {
             matchers: {
                 date: /Date$/i,
             },
+        },
+        docs: {
+            codePanel: true,
         },
     },
     decorators: [
