@@ -16,25 +16,31 @@
 import {
     closestCenter,
     DndContext,
-    type DragEndEvent,
+    type KeyboardCoordinateGetter,
     KeyboardSensor,
     MouseSensor,
     TouchSensor,
+    type UniqueIdentifier,
     useSensor,
     useSensors,
 } from '@dnd-kit/core';
 import { restrictToHorizontalAxis } from '@dnd-kit/modifiers';
-import {
-    arrayMove,
-    horizontalListSortingStrategy,
-    SortableContext,
-    sortableKeyboardCoordinates,
-} from '@dnd-kit/sortable';
+import { horizontalListSortingStrategy, SortableContext } from '@dnd-kit/sortable';
 import { faker } from '@faker-js/faker';
 import type { Meta, StoryObj } from '@storybook/react';
 import { createColumnHelper, flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table';
-import { useState } from 'react';
-import { Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow } from './Table';
+import { useRef } from 'react';
+import {
+    Table,
+    TableBody,
+    TableCaption,
+    TableCell,
+    TableFooter,
+    TableHead,
+    TableHeader,
+    TableRow,
+    useTableColumnOrder,
+} from '.';
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
 const meta = {
@@ -155,11 +161,39 @@ const draggableColumns = [
 ];
 
 const DraggableTableExample = () => {
-    const [columnOrder, setColumnOrder] = useState(['todo', 'description', 'status']);
+    const { columnOrder, setColumnOrder, handleDragEnd } = useTableColumnOrder(['todo', 'description', 'status']);
+    const keyboardTarget = useRef<UniqueIdentifier | null>(null);
+    const getKeyboardCoordinates: KeyboardCoordinateGetter = (event, { active, context, currentCoordinates }) => {
+        if (event.code !== 'ArrowLeft' && event.code !== 'ArrowRight') return;
+        event.preventDefault();
+
+        const { collisionRect, droppableContainers, droppableRects } = context;
+        const activeRect = droppableRects.get(active);
+        if (!collisionRect || !activeRect) return;
+
+        const headers = droppableContainers
+            .getEnabled()
+            .flatMap(({ id }) => {
+                const rect = droppableRects.get(id);
+                return rect ? [{ id, rect }] : [];
+            })
+            .sort((first, second) => first.rect.left - second.rect.left);
+        const currentIndex = headers.findIndex(({ id }) => id === (keyboardTarget.current ?? active));
+        const direction = event.code === 'ArrowLeft' ? -1 : 1;
+        const target = headers[currentIndex + direction];
+        if (currentIndex < 0 || !target) return;
+
+        // A wide column can still overlap its starting slot when aligned with a narrow target.
+        keyboardTarget.current = target.id;
+        return {
+            x: target.rect.left > activeRect.left ? target.rect.right - collisionRect.width : target.rect.left,
+            y: currentCoordinates.y,
+        };
+    };
     const sensors = useSensors(
         useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
         useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 5 } }),
-        useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+        useSensor(KeyboardSensor, { coordinateGetter: getKeyboardCoordinates })
     );
     const table = useReactTable({
         data: invoices,
@@ -169,22 +203,16 @@ const DraggableTableExample = () => {
         getCoreRowModel: getCoreRowModel(),
     });
 
-    const handleDragEnd = ({ active, over }: DragEndEvent) => {
-        if (!over || active.id === over.id) return;
-
-        setColumnOrder((order) => {
-            const oldIndex = order.indexOf(String(active.id));
-            const newIndex = order.indexOf(String(over.id));
-
-            return oldIndex < 0 || newIndex < 0 ? order : arrayMove(order, oldIndex, newIndex);
-        });
-    };
-
     return (
         <DndContext
-            collisionDetection={closestCenter}
+            collisionDetection={(args) =>
+                keyboardTarget.current === null ? closestCenter(args) : [{ id: keyboardTarget.current }]
+            }
             modifiers={[restrictToHorizontalAxis]}
             sensors={sensors}
+            onDragStart={() => {
+                keyboardTarget.current = null;
+            }}
             onDragEnd={handleDragEnd}>
             <Table className='w-full border-b-[length:var(--table-row-border-width)] [&_th]:px-4 [&_td]:pl-4'>
                 <TableCaption>Drag a column handle to reorder the headers and their cells.</TableCaption>

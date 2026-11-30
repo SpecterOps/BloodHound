@@ -15,11 +15,20 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { DndContext, KeyboardSensor, useDndContext, useSensor, useSensors } from '@dnd-kit/core';
-import { horizontalListSortingStrategy, SortableContext } from '@dnd-kit/sortable';
+import {
+    horizontalListSortingStrategy,
+    SortableContext,
+    type SortingStrategy,
+    verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { composeStories } from '@storybook/react';
 import { createColumnHelper, flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './Table';
+import * as stories from './Table.stories';
+
+const { EnableDragging } = composeStories(stories);
 
 const data = [{ name: 'First row' }, { name: 'Second row' }];
 const columnHelper = createColumnHelper<(typeof data)[number]>();
@@ -83,16 +92,18 @@ const DraggableTable = ({
 const TableWithDisabledCell = ({
     data = twoColumnData,
     observe,
+    strategy,
 }: {
     data?: typeof twoColumnData;
     observe: (context: ReturnType<typeof useDndContext>) => void;
+    strategy?: SortingStrategy;
 }) => {
     const table = useReactTable({ data, columns: twoColumns, getCoreRowModel: getCoreRowModel() });
 
     return (
         <DndContext sensors={useSensors(useSensor(KeyboardSensor))}>
             <ContextObserver observe={observe} />
-            <SortableContext items={['first', 'second']} strategy={horizontalListSortingStrategy}>
+            <SortableContext items={['first', 'second']} strategy={strategy}>
                 <Table>
                     <TableHeader>
                         <TableRow>
@@ -125,6 +136,28 @@ const TableWithDisabledCell = ({
 
 describe('Table column dragging', () => {
     afterEach(() => vi.restoreAllMocks());
+
+    it.each([
+        { key: 'ArrowLeft', expected: ['Description', 'Todo', 'Status'] },
+        { key: 'ArrowRight', expected: ['Todo', 'Status', 'Description'] },
+    ])('moves a wide column past a narrow edge column with $key', async ({ key, expected }) => {
+        const rectangles: Record<string, DOMRect> = {
+            Todo: new DOMRect(0, 0, 40, 40),
+            Description: new DOMRect(40, 0, 300, 40),
+            Status: new DOMRect(340, 0, 40, 40),
+        };
+        vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+            return rectangles[this.closest('th')?.textContent ?? ''] ?? new DOMRect(0, 0, 380, 240);
+        });
+        const user = userEvent.setup();
+        render(<EnableDragging />);
+
+        await user.tab();
+        await user.tab();
+        await user.keyboard(`[Space][${key}][Space]`);
+
+        expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual(expected);
+    });
 
     it('moves enabled and disabled cells with their header during a keyboard drag', async () => {
         vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 40));
@@ -159,13 +192,27 @@ describe('Table column dragging', () => {
         await waitFor(() => expect(context().active).toBeNull());
     });
 
-    it('keeps disabled and newly mounted cells aligned while dragging a column', async () => {
+    it.each([
+        { name: 'the default strategy', strategy: undefined, expected: 'translate3d(-200px, -12px, 0)' },
+        {
+            name: 'the horizontal strategy',
+            strategy: horizontalListSortingStrategy,
+            expected: 'translate3d(-200px, 0px, 0)',
+        },
+        {
+            name: 'the vertical strategy',
+            strategy: verticalListSortingStrategy,
+            expected: 'translate3d(0px, -12px, 0)',
+        },
+    ])('keeps disabled and newly mounted cells aligned with $name', async ({ strategy, expected }) => {
         vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-            return new DOMRect(this.closest('th')?.textContent?.includes('B') ? 200 : 0, 0, 200, 40);
+            return this.closest('th')?.textContent?.includes('B')
+                ? new DOMRect(200, 12, 200, 40)
+                : new DOMRect(0, 0, 200, 40);
         });
         const observe = vi.fn();
         const user = userEvent.setup();
-        const { rerender } = render(<TableWithDisabledCell observe={observe} />);
+        const { rerender } = render(<TableWithDisabledCell observe={observe} strategy={strategy} />);
         const context = () => observe.mock.lastCall![0] as ReturnType<typeof useDndContext>;
 
         await user.tab();
@@ -178,12 +225,12 @@ describe('Table column dragging', () => {
             const header = screen.getByRole('columnheader', { name: 'B' });
             const cell = screen.getByRole('cell', { name: 'First B' });
             expect(context().over?.id).toBe('second');
-            expect(header.style.transform).not.toBe('');
+            expect(header.style.transform).toBe(expected);
             expect(cell.style.transform).toBe(header.style.transform);
         });
 
         const newRow = { first: 'Third A', second: 'Third B' };
-        rerender(<TableWithDisabledCell data={[...twoColumnData, newRow]} observe={observe} />);
+        rerender(<TableWithDisabledCell data={[...twoColumnData, newRow]} observe={observe} strategy={strategy} />);
 
         await waitFor(() => {
             const header = screen.getByRole('columnheader', { name: /A/ });
