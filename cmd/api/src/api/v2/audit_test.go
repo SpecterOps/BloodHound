@@ -254,6 +254,11 @@ func TestResources_ListAuditLogs_FilterCombinations(t *testing.T) {
 			expectedSQL: []string{"status != E'failure' and status != E'intent'"},
 		},
 		{
+			name:        "actor email preserves the complete address",
+			queryParams: url.Values{"actor_email": {"eq:first.last+audit@example-domain.com"}},
+			expectedSQL: []string{"actor_email = E'first.last+audit@example-domain.com'"},
+		},
+		{
 			name:        "status selections use OR and exclusions use AND",
 			queryParams: url.Values{"status": {"eq:success", "eq:failure", "neq:intent"}},
 			expectedSQL: []string{"(status = E'success' or status = E'failure') and status != E'intent'"},

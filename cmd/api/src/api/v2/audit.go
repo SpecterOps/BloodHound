@@ -70,7 +70,7 @@ func (s Resources) ListAuditLogs(response http.ResponseWriter, request *http.Req
 
 	}
 
-	queryParameterFilterParser := model.NewQueryParameterFilterParser()
+	queryParameterFilterParser := model.NewLiteralQueryParameterFilterParser()
 	if queryFilters, err := queryParameterFilterParser.ParseQueryParameterFilters(request); err != nil {
 		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, api.ErrorResponseDetailsBadQueryParameterFilters, request), response)
 		return
