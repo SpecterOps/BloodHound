@@ -52,6 +52,7 @@ import (
 	"github.com/specterops/bloodhound/packages/go/graphschema/common"
 	"github.com/specterops/bloodhound/packages/go/params"
 	"github.com/specterops/bloodhound/server/appcfg"
+	"github.com/specterops/bloodhound/server/audit"
 	"github.com/specterops/bloodhound/server/identity"
 	"github.com/specterops/bloodhound/server/identity/internal/appdb"
 	"github.com/specterops/bloodhound/server/identity/internal/handlers"
@@ -135,7 +136,7 @@ func getIdentityPostgresConfig(t *testing.T) pgtestdb.Config {
 func newIdentityHandlers(db *database.BloodhoundDB) *handlers.Handlers {
 	var (
 		store      = appdb.NewStore(db.Pool())
-		svc        = services.NewService(store, appcfg.NewConfigurationReadAdapter(db.Pool()))
+		svc        = services.NewService(store, appcfg.NewConfigurationReadAdapter(db.Pool()), audit.NewAuditLogAdapter(db.Pool(), auth.NewIdentityResolver()))
 		handlerSet = handlers.NewHandlersContainer(svc, auth.NewAuthorizer(nil))
 	)
 	return handlerSet
@@ -255,7 +256,11 @@ func newListUsersHandler(db *database.BloodhoundDB) http.HandlerFunc {
 // registerIdentityRoutes registers the identity slice's production routes on the
 // harness router.
 func registerIdentityRoutes(routerInst *router.Router, db *database.BloodhoundDB) {
+<<<<<<< HEAD
 	identity.Register(routerInst, db.Pool(), identity.CreateUserDependencies{})
+=======
+	identity.Register(routerInst, db.Pool(), identity.CreateUserDependencies{}, audit.NewAuditLogAdapter(db.Pool(), auth.NewIdentityResolver()))
+>>>>>>> 10ea07c9dbe (fix: update audit logging with new audit helper)
 }
 
 // seedUser inserts a user row directly via the pool with every non-defaulted
@@ -1444,7 +1449,11 @@ func TestIdentity_ListAuthTokens(t *testing.T) {
 		noCreateTokenUser = model.User{Unique: model.Unique{ID: ownerID}, Roles: model.Roles{{Permissions: model.Permissions{permissions.AuthManageSelf}}}}
 		noManageSelfUser  = model.User{Unique: model.Unique{ID: ownerID}, Roles: model.Roles{{Permissions: model.Permissions{permissions.AuthCreateToken}}}}
 	)
+<<<<<<< HEAD
 	identity.Register(&routerInst, pool, identity.CreateUserDependencies{})
+=======
+	identity.Register(&routerInst, pool, identity.CreateUserDependencies{}, audit.NewAuditLogAdapter(pool, auth.NewIdentityResolver()))
+>>>>>>> 10ea07c9dbe (fix: update audit logging with new audit helper)
 	handler := routerInst.Handler()
 	tokenIDsIn := func(t *testing.T, body []byte) []uuid.UUID {
 		t.Helper()
@@ -1648,9 +1657,34 @@ func TestIdentity_CreateAuthToken(t *testing.T) {
 		noManageSelfUser  = model.User{Unique: model.Unique{ID: ownerID}, Roles: model.Roles{{Permissions: model.Permissions{permissions.AuthCreateToken}}}}
 		legacyFieldNames  = []string{"id", "user_id", "name", "key", "hmac_method", "last_access", "expires_at", "created_by", "created_at", "updated_at", "deleted_at"}
 	)
-	identity.Register(&routerInst, pool)
+	identity.Register(&routerInst, pool, audit.NewAuditLogAdapter(pool, auth.NewIdentityResolver()))
 	handler := routerInst.Handler()
 
+	// assertAuditStatuses checks the CreateAuthToken audit rows written for the token with
+	// the given name: the expected statuses in order, all sharing a single commit id.
+	assertAuditStatuses := func(t *testing.T, tokenName string, expectedStatuses []string) {
+		t.Helper()
+		rows, err := pool.Query(ctx,
+			`SELECT status, commit_id FROM audit_logs WHERE action = $1 AND fields->>'name' = $2 ORDER BY created_at`,
+			string(model.AuditLogActionCreateAuthToken), tokenName,
+		)
+		require.NoError(t, err)
+		defer rows.Close()
+
+		var (
+			statuses  []string
+			commitIDs = map[string]struct{}{}
+		)
+		for rows.Next() {
+			var status, commitID string
+			require.NoError(t, rows.Scan(&status, &commitID))
+			statuses = append(statuses, status)
+			commitIDs[commitID] = struct{}{}
+		}
+		require.NoError(t, rows.Err())
+		assert.Equal(t, expectedStatuses, statuses)
+		assert.Len(t, commitIDs, 1, "all audit rows for one attempt must share a commit id")
+	}
 	decodeCreatedToken := func(t *testing.T, body []byte) createAuthTokenResponseEnvelope {
 		t.Helper()
 		var envelope createAuthTokenResponseEnvelope
@@ -1749,24 +1783,19 @@ func TestIdentity_CreateAuthToken(t *testing.T) {
 			}},
 		},
 		{
-			name:  "Success: audit log success row is written without the key - 200",
+			name:  "Success: audit log records intent then success under one commit id without the key - 200",
 			owner: ownerUser,
 			body:  `{"token_name":"audited"}`,
 			expected: expected{responseCode: http.StatusOK, assertBody: func(t *testing.T, body []byte) {
 				var (
-					envelope        = assertCreatedToken(t, body, ownerID, ownerID, "audited")
-					successRowCount int
-					keyRowCount     int
+					envelope    = assertCreatedToken(t, body, ownerID, ownerID, "audited")
+					keyRowCount int
 				)
-				require.NoError(t, pool.QueryRow(ctx,
-					`SELECT count(*) FROM audit_logs WHERE action = $1 AND status = 'success' AND fields->>'id' = $2`,
-					string(model.AuditLogActionCreateAuthToken), envelope.Data.ID.String(),
-				).Scan(&successRowCount))
+				assertAuditStatuses(t, "audited", []string{"intent", "success"})
 				require.NoError(t, pool.QueryRow(ctx,
 					`SELECT count(*) FROM audit_logs WHERE action = $1 AND fields->>'id' = $2 AND fields ? 'key'`,
 					string(model.AuditLogActionCreateAuthToken), envelope.Data.ID.String(),
 				).Scan(&keyRowCount))
-				assert.Equal(t, 1, successRowCount)
 				assert.Zero(t, keyRowCount)
 			}},
 		},
@@ -1792,10 +1821,13 @@ func TestIdentity_CreateAuthToken(t *testing.T) {
 			expected: expected{responseCode: http.StatusBadRequest, assertBody: bodyContains("invalid UUID")},
 		},
 		{
-			name:     "Error: user_id does not exist - 400",
-			owner:    adminUser,
-			body:     fmt.Sprintf(`{"token_name":"nobody","user_id":%q}`, nonexistentUserID.String()),
-			expected: expected{responseCode: http.StatusBadRequest, assertBody: bodyContains("user_id does not match an existing user")},
+			name:  "Error: user_id does not exist - 400",
+			owner: adminUser,
+			body:  fmt.Sprintf(`{"token_name":"nobody","user_id":%q}`, nonexistentUserID.String()),
+			expected: expected{responseCode: http.StatusBadRequest, assertBody: func(t *testing.T, body []byte) {
+				bodyContains("user_id does not match an existing user")(t, body)
+				assertAuditStatuses(t, "nobody", []string{"intent", "failure"})
+			}},
 		},
 		{
 			name:     "Error: malformed JSON body - 400",

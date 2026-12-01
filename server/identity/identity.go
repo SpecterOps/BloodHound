@@ -47,6 +47,9 @@ type CreateUserDependencies struct {
 
 type AuthToken = services.AuthToken
 
+// Auditor records the intent and outcome of auditable identity operations.
+type Auditor = services.Auditor
+
 // AuthTokenReader allows applications to enforce additional token visibility
 // rules without replacing identity's requester authorization and scoping.
 type AuthTokenReader = services.AuthTokenReader
@@ -61,7 +64,7 @@ func WithAuthTokenReader(reader AuthTokenReader) Option {
 
 // Register builds the identity store -> service -> handler chain and attaches
 // the identity routes to the provided router.
-func Register(routerInst *router.Router, pool *pgxpool.Pool, createUserDependencies CreateUserDependencies, options ...Option) {
+func Register(routerInst *router.Router, pool *pgxpool.Pool, createUserDependencies CreateUserDependencies, auditor Auditor, options ...Option) {
 	var (
 		store             = appdb.NewStore(pool)
 		createUserService = services.NewCreateUserService(
@@ -71,7 +74,7 @@ func Register(routerInst *router.Router, pool *pgxpool.Pool, createUserDependenc
 			createUserDependencies.GraphQuery,
 			createUserDependencies.Options.RequireEULAAcceptance,
 		)
-		svc        = services.NewService(store, appcfg.NewConfigurationReadAdapter(pool), append([]Option{services.WithUserCreator(createUserService)}, options...)...)
+		svc        = services.NewService(store, appcfg.NewConfigurationReadAdapter(pool), append([]Option{services.WithUserCreator(createUserService)}, auditor, options...)...)
 		handlerSet = handlers.NewHandlersContainer(svc, routerInst.Authorizer())
 	)
 
@@ -88,10 +91,10 @@ func Register(routerInst *router.Router, pool *pgxpool.Pool, createUserDependenc
 
 // RegisterUserListAlias registers the list-users endpoint at an enterprise
 // backwards-compatibility path (e.g. /api/v2/bhe-users).
-func RegisterUserListAlias(routerInst *router.Router, pool *pgxpool.Pool, path string) {
+func RegisterUserListAlias(routerInst *router.Router, pool *pgxpool.Pool, auditor Auditor, path string) {
 	var (
 		store      = appdb.NewStore(pool)
-		svc        = services.NewService(store, appcfg.NewConfigurationReadAdapter(pool))
+		svc        = services.NewService(store, appcfg.NewConfigurationReadAdapter(pool), auditor)
 		handlerSet = handlers.NewHandlersContainer(svc, routerInst.Authorizer())
 	)
 	routes.RegisterUserListRoute(routerInst, handlerSet, path)

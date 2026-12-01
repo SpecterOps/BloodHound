@@ -33,6 +33,7 @@ import (
 	"github.com/gofrs/uuid"
 	"github.com/specterops/bloodhound/packages/go/params"
 	"github.com/specterops/bloodhound/server/appcfg"
+	"github.com/specterops/bloodhound/server/audit"
 )
 
 type Permission struct {
@@ -176,6 +177,12 @@ type TokenConfigReader interface {
 	GetConfigAPITokenExpiration(ctx context.Context) (appcfg.APITokenExpirationParameter, error)
 }
 
+// Auditor records the intent and outcome of an auditable operation under a shared commit ID.
+type Auditor interface {
+	Begin(ctx context.Context, entry audit.Entry) (uuid.UUID, error)
+	Complete(ctx context.Context, commitID uuid.UUID, entry audit.Entry, operationErr error) error
+}
+
 type Database interface {
 	GetRole(ctx context.Context, id int32) (Role, error)
 	GetPermission(ctx context.Context, id int) (Permission, error)
@@ -192,6 +199,7 @@ type Service struct {
 	authTokenReader   AuthTokenReader
 	createUserService UserCreator
 	tokenConfigReader TokenConfigReader
+	auditor           Auditor
 	randomSource      io.Reader
 	now               func() time.Time
 }
@@ -227,15 +235,19 @@ func WithClock(now func() time.Time) Option {
 	}
 }
 
-func NewService(databaseInterface Database, tokenConfigReader TokenConfigReader, options ...Option) *Service {
+func NewService(databaseInterface Database, tokenConfigReader TokenConfigReader, auditor Auditor, options ...Option) *Service {
 	if tokenConfigReader == nil {
 		panic("identity: token config reader must not be nil")
+	}
+	if auditor == nil {
+		panic("identity: auditor must not be nil")
 	}
 
 	var service = &Service{
 		db:                databaseInterface,
 		authTokenReader:   databaseInterface,
 		tokenConfigReader: tokenConfigReader,
+		auditor:           auditor,
 		randomSource:      rand.Reader,
 		now:               time.Now,
 	}
@@ -386,5 +398,51 @@ func (s *Service) CreateAuthToken(ctx context.Context, requester AuthTokenReques
 		authToken.ExpiresAt = sql.NullTime{Time: now.AddDate(0, 0, apiTokenExpirationParameter.ExpirationPeriod), Valid: true}
 	}
 
-	return s.db.CreateAuthToken(ctx, authToken)
+	return s.createAuditedAuthToken(ctx, authToken)
+}
+
+// createAuditedAuthToken writes the audit intent, inserts the token, then writes the
+// success or failure outcome. The intent and outcome rows are written outside any
+// token transaction so a failed insert still leaves an audit record.
+func (s *Service) createAuditedAuthToken(ctx context.Context, authToken CreatedAuthToken) (CreatedAuthToken, error) {
+	var (
+		entry = audit.Entry{
+			Action: audit.ActionCreateAuthToken,
+			Fields: authTokenAuditData(authToken.AuthToken),
+		}
+		commitID     uuid.UUID
+		createdToken CreatedAuthToken
+		operationErr error
+		err          error
+	)
+
+	if commitID, err = s.auditor.Begin(ctx, entry); err != nil {
+		return CreatedAuthToken{}, fmt.Errorf("writing create auth token audit intent: %w", err)
+	}
+
+	createdToken, operationErr = s.db.CreateAuthToken(ctx, authToken)
+	if err = s.auditor.Complete(ctx, commitID, entry, operationErr); err != nil {
+		return CreatedAuthToken{}, fmt.Errorf("writing create auth token audit outcome: %w", err)
+	}
+
+	return createdToken, operationErr
+}
+
+// authTokenAuditData matches the fields legacy model.AuthToken.AuditData records.
+// The key is deliberately absent.
+func authTokenAuditData(authToken AuthToken) map[string]any {
+	var tokenName any
+	if authToken.Name.Valid {
+		tokenName = authToken.Name.String
+	}
+
+	return map[string]any{
+		"id":          authToken.ID,
+		"user_id":     authToken.UserID,
+		"client_id":   nil,
+		"created_by":  authToken.CreatedBy,
+		"name":        tokenName,
+		"last_access": authToken.LastAccess,
+		"expires_at":  authToken.ExpiresAt,
+	}
 }

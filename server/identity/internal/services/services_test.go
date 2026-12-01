@@ -29,6 +29,7 @@ import (
 	"github.com/gofrs/uuid"
 	"github.com/specterops/bloodhound/packages/go/params"
 	"github.com/specterops/bloodhound/server/appcfg"
+	"github.com/specterops/bloodhound/server/audit"
 	"github.com/specterops/bloodhound/server/identity/internal/services"
 	"github.com/specterops/bloodhound/server/identity/internal/services/mocks"
 	"github.com/stretchr/testify/assert"
@@ -95,7 +96,7 @@ func TestService_GetPermission(t *testing.T) {
 
 			var (
 				databaseMock = mocks.NewMockDatabase(t)
-				svc          = services.NewService(databaseMock, mocks.NewMockTokenConfigReader(t))
+				svc          = services.NewService(databaseMock, mocks.NewMockTokenConfigReader(t), mocks.NewMockAuditor(t))
 			)
 
 			testCase.setupMocks(mock{database: databaseMock})
@@ -173,7 +174,7 @@ func TestService_GetRole(t *testing.T) {
 
 			var (
 				databaseMock = mocks.NewMockDatabase(t)
-				svc          = services.NewService(databaseMock, mocks.NewMockTokenConfigReader(t))
+				svc          = services.NewService(databaseMock, mocks.NewMockTokenConfigReader(t), mocks.NewMockAuditor(t))
 			)
 
 			testCase.setupMocks(mock{database: databaseMock})
@@ -254,7 +255,7 @@ func TestService_ListRoles(t *testing.T) {
 
 			var (
 				databaseMock = mocks.NewMockDatabase(t)
-				svc          = services.NewService(databaseMock, mocks.NewMockTokenConfigReader(t))
+				svc          = services.NewService(databaseMock, mocks.NewMockTokenConfigReader(t), mocks.NewMockAuditor(t))
 			)
 
 			testCase.setupMocks(mock{database: databaseMock})
@@ -324,7 +325,7 @@ func TestService_ListPermissions(t *testing.T) {
 
 			var (
 				databaseMock = mocks.NewMockDatabase(t)
-				svc          = services.NewService(databaseMock, mocks.NewMockTokenConfigReader(t))
+				svc          = services.NewService(databaseMock, mocks.NewMockTokenConfigReader(t), mocks.NewMockAuditor(t))
 			)
 
 			testCase.setupMocks(mock{database: databaseMock})
@@ -405,7 +406,7 @@ func TestService_ListUsers(t *testing.T) {
 
 			var (
 				databaseMock = mocks.NewMockDatabase(t)
-				svc          = services.NewService(databaseMock, mocks.NewMockTokenConfigReader(t))
+				svc          = services.NewService(databaseMock, mocks.NewMockTokenConfigReader(t), mocks.NewMockAuditor(t))
 			)
 
 			testCase.setupMocks(mock{database: databaseMock})
@@ -542,7 +543,7 @@ func TestService_ListAuthTokens(t *testing.T) {
 
 			var (
 				databaseMock = mocks.NewMockDatabase(t)
-				svc          = services.NewService(databaseMock, mocks.NewMockTokenConfigReader(t))
+				svc          = services.NewService(databaseMock, mocks.NewMockTokenConfigReader(t), mocks.NewMockAuditor(t))
 			)
 
 			testCase.setupMocks(mock{database: databaseMock})
@@ -650,7 +651,7 @@ func TestService_ListActiveUsersMinimal(t *testing.T) {
 
 			var (
 				databaseMock = mocks.NewMockDatabase(t)
-				svc          = services.NewService(databaseMock, mocks.NewMockTokenConfigReader(t))
+				svc          = services.NewService(databaseMock, mocks.NewMockTokenConfigReader(t), mocks.NewMockAuditor(t))
 			)
 
 			testCase.setupMocks(mock{database: databaseMock})
@@ -670,6 +671,7 @@ func TestService_CreateAuthToken(t *testing.T) {
 	type mock struct {
 		database          *mocks.MockDatabase
 		tokenConfigReader *mocks.MockTokenConfigReader
+		auditor           *mocks.MockAuditor
 	}
 
 	type expected struct {
@@ -701,10 +703,29 @@ func TestService_CreateAuthToken(t *testing.T) {
 		expirationDisabled = func(mock mock) {
 			mock.tokenConfigReader.EXPECT().GetConfigAPITokenExpiration(ctx).Return(appcfg.APITokenExpirationParameter{ExpirationPeriod: 90}, nil)
 		}
+		commitID      = uuid.FromStringOrNil("33333333-3333-3333-3333-333333333333")
+		auditAction   = audit.ActionCreateAuthToken
+		auditEntryHas = testifymock.MatchedBy(func(entry audit.Entry) bool {
+			_, hasKey := entry.Fields["key"]
+			return entry.Action == auditAction && !hasKey && entry.Fields["name"] == "my token"
+		})
+		auditIntent = func(mock mock) {
+			mock.auditor.EXPECT().Begin(ctx, auditEntryHas).Return(commitID, nil)
+		}
+		auditOutcome = func(mock mock, operationErr error) {
+			mock.auditor.EXPECT().Complete(ctx, commitID, auditEntryHas, operationErr).Return(nil)
+		}
 		insertEchoesToken = func(mock mock) {
+			auditIntent(mock)
 			mock.database.EXPECT().CreateAuthToken(ctx, testifymock.Anything).RunAndReturn(func(_ context.Context, authToken services.CreatedAuthToken) (services.CreatedAuthToken, error) {
 				return authToken, nil
 			})
+			auditOutcome(mock, nil)
+		}
+		insertFails = func(mock mock, insertErr error) {
+			auditIntent(mock)
+			mock.database.EXPECT().CreateAuthToken(ctx, testifymock.Anything).Return(services.CreatedAuthToken{}, insertErr)
+			auditOutcome(mock, insertErr)
 		}
 		createdToken = func(ownerID uuid.UUID, expiresAt sql.NullTime) services.CreatedAuthToken {
 			return services.CreatedAuthToken{
@@ -815,7 +836,7 @@ func TestService_CreateAuthToken(t *testing.T) {
 			setupMocks: func(mock mock) {
 				tokensEnabled(mock)
 				expirationDisabled(mock)
-				mock.database.EXPECT().CreateAuthToken(ctx, testifymock.Anything).Return(services.CreatedAuthToken{}, services.ErrAuthTokenUserNotFound)
+				insertFails(mock, services.ErrAuthTokenUserNotFound)
 			},
 			expected: expected{err: services.ErrAuthTokenUserNotFound},
 		},
@@ -826,7 +847,33 @@ func TestService_CreateAuthToken(t *testing.T) {
 			setupMocks: func(mock mock) {
 				tokensEnabled(mock)
 				expirationDisabled(mock)
-				mock.database.EXPECT().CreateAuthToken(ctx, testifymock.Anything).Return(services.CreatedAuthToken{}, unexpectedErr)
+				insertFails(mock, unexpectedErr)
+			},
+			expected: expected{err: unexpectedErr},
+		},
+		{
+			name:      "Error: audit intent fails and the token is not created - 500",
+			requester: nonAdminRequester,
+			request:   services.CreateAuthTokenRequest{Name: "my token"},
+			setupMocks: func(mock mock) {
+				tokensEnabled(mock)
+				expirationDisabled(mock)
+				mock.auditor.EXPECT().Begin(ctx, auditEntryHas).Return(uuid.Nil, unexpectedErr)
+			},
+			expected: expected{err: unexpectedErr},
+		},
+		{
+			name:      "Error: audit outcome fails after the token insert - 500",
+			requester: nonAdminRequester,
+			request:   services.CreateAuthTokenRequest{Name: "my token"},
+			setupMocks: func(mock mock) {
+				tokensEnabled(mock)
+				expirationDisabled(mock)
+				auditIntent(mock)
+				mock.database.EXPECT().CreateAuthToken(ctx, testifymock.Anything).RunAndReturn(func(_ context.Context, authToken services.CreatedAuthToken) (services.CreatedAuthToken, error) {
+					return authToken, nil
+				})
+				mock.auditor.EXPECT().Complete(ctx, commitID, auditEntryHas, nil).Return(unexpectedErr)
 			},
 			expected: expected{err: unexpectedErr},
 		},
@@ -839,6 +886,7 @@ func TestService_CreateAuthToken(t *testing.T) {
 			var (
 				databaseMock                    = mocks.NewMockDatabase(t)
 				tokenConfigReaderMock           = mocks.NewMockTokenConfigReader(t)
+				auditorMock                     = mocks.NewMockAuditor(t)
 				randomSource          io.Reader = bytes.NewReader(bytes.Repeat([]byte{0x01}, 40))
 			)
 
@@ -846,9 +894,9 @@ func TestService_CreateAuthToken(t *testing.T) {
 				randomSource = testCase.randomSource
 			}
 
-			var svc = services.NewService(databaseMock, tokenConfigReaderMock, services.WithRandomSource(randomSource), services.WithClock(func() time.Time { return now }))
+			var svc = services.NewService(databaseMock, tokenConfigReaderMock, auditorMock, services.WithRandomSource(randomSource), services.WithClock(func() time.Time { return now }))
 
-			testCase.setupMocks(mock{database: databaseMock, tokenConfigReader: tokenConfigReaderMock})
+			testCase.setupMocks(mock{database: databaseMock, tokenConfigReader: tokenConfigReaderMock, auditor: auditorMock})
 
 			result, err := svc.CreateAuthToken(ctx, testCase.requester, testCase.request)
 			if testCase.expected.err != nil {

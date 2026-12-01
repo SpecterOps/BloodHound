@@ -34,6 +34,7 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/model"
 	"github.com/specterops/bloodhound/packages/go/params"
 	"github.com/specterops/bloodhound/server/identity"
+	"github.com/specterops/bloodhound/server/identity/mocks"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -114,7 +115,7 @@ func TestRegister_RegistersRoutes(t *testing.T) {
 			)
 
 			require.NotPanics(t, func() {
-				identity.Register(&routerInst, pool, identity.CreateUserDependencies{})
+				identity.Register(&routerInst, pool, identity.CreateUserDependencies{}, mocks.NewMockAuditor(t))
 			})
 
 			assert.Equal(t, testCase.expected.routeRegistered, routerInst.MuxRouter().Match(testCase.buildRequest(), &match))
@@ -195,7 +196,7 @@ func TestRegister_WithAuthTokenReader(t *testing.T) {
 			request = bhctx.SetRequestContext(request, &bhctx.Context{AuthCtx: auth.Context{Owner: model.User{
 				Unique: model.Unique{ID: ownerID}, Roles: model.Roles{{Permissions: userPermissions}},
 			}}})
-			identity.Register(&routerInst, new(pgxpool.Pool), identity.CreateUserDependencies{}, identity.WithAuthTokenReader(reader))
+			identity.Register(&routerInst, new(pgxpool.Pool), identity.CreateUserDependencies{}, mocks.NewMockAuditor(t), identity.WithAuthTokenReader(reader))
 			routerInst.Handler().ServeHTTP(recorder, request)
 			assert.Equal(t, testCase.wantStatus, recorder.Code, recorder.Body.String())
 			assert.Equal(t, testCase.wantCalled, called)
@@ -264,7 +265,7 @@ func TestRegister_AuthTokenScopingUsesConfiguredAuthorizer(t *testing.T) {
 				})
 			)
 
-			identity.Register(&routerInst, new(pgxpool.Pool), identity.CreateUserDependencies{}, identity.WithAuthTokenReader(reader))
+			identity.Register(&routerInst, new(pgxpool.Pool), identity.CreateUserDependencies{}, mocks.NewMockAuditor(t), identity.WithAuthTokenReader(reader))
 			routerInst.Handler().ServeHTTP(recorder, request)
 			require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
 			assert.True(t, called)
