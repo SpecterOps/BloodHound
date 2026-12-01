@@ -576,6 +576,14 @@ func TestResources_ListAvailableEnvironments(t *testing.T) {
 							}),
 							Kinds: graph.Kinds{graph.StringKind("HeeHaw Kind")},
 						},
+						{
+							Properties: graph.AsProperties(map[string]any{
+								common.Name.String():      "Legacy HeeHaw",
+								common.ObjectID.String():  "3",
+								common.Collected.String(): "true",
+							}),
+							Kinds: graph.Kinds{graph.StringKind("HeeHaw Kind")},
+						},
 					}, nil)
 			},
 			expected: expected{
@@ -583,7 +591,8 @@ func TestResources_ListAvailableEnvironments(t *testing.T) {
 				responseHeader: http.Header{"Content-Type": []string{"application/json"}},
 				responseBody: `{"data":[
 					{"type":"HeeHaw","environment_kind_id":101,"environment_kind_name":"heehaw_Kind","environment_kind_display_name":"HeeHaw Kind","name":"HeeHaw Name","id":"1","collected":true},
-					{"type":"HeeHaw","environment_kind_id":101,"environment_kind_name":"heehaw_Kind","environment_kind_display_name":"HeeHaw Kind","name":"Uncollected HeeHaw","id":"2","collected":false}
+					{"type":"HeeHaw","environment_kind_id":101,"environment_kind_name":"heehaw_Kind","environment_kind_display_name":"HeeHaw Kind","name":"Uncollected HeeHaw","id":"2","collected":false},
+					{"type":"HeeHaw","environment_kind_id":101,"environment_kind_name":"heehaw_Kind","environment_kind_display_name":"HeeHaw Kind","name":"Legacy HeeHaw","id":"3","collected":true}
 				]}`,
 			},
 		},

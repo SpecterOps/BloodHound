@@ -203,10 +203,16 @@ func BuildEnvironmentSelectors(nodes []*graph.Node, kindToSchemaEnvironment mode
 	return envs
 }
 
-// resolveCollected reports whether the environment node has a true collected property.
+// resolveCollected returns the environment's collection status with the legacy
+// OpenGraph fallback for a present but non-boolean property.
 func resolveCollected(node *graph.Node) bool {
-	collected, err := node.Properties.Get(common.Collected.String()).Bool()
-	return err == nil && collected
+	propertyName := common.Collected.String()
+	collected, err := node.Properties.Get(propertyName).Bool()
+	if err == nil {
+		return collected
+	}
+
+	return node.Properties.Exists(propertyName) && !node.Kinds.ContainsOneOf(azure.Tenant, ad.Domain)
 }
 
 func resolveEnvProperties(node *graph.Node, kindToSchemaEnvironment model.EnvironmentKindsToEnvironment) model.EnvironmentProperties {
