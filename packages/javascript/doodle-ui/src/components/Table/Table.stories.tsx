@@ -27,7 +27,7 @@ import {
 import { restrictToHorizontalAxis } from '@dnd-kit/modifiers';
 import { horizontalListSortingStrategy, SortableContext } from '@dnd-kit/sortable';
 import { faker } from '@faker-js/faker';
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import { createColumnHelper, flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table';
 import { useRef } from 'react';
 import {
@@ -39,8 +39,8 @@ import {
     TableHead,
     TableHeader,
     TableRow,
-    useTableColumnOrder,
-} from '.';
+} from './Table';
+import { useTableColumnOrder } from './useTableColumnOrder';
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
 const meta = {
