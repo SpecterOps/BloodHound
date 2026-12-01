@@ -23366,7 +23366,7 @@
       "get": {
         "operationId": "ListDomainAttackPathsDetails",
         "summary": "List domain attack paths details",
-        "description": "Lists detailed data about attack paths for a domain.\n\n__Note:__ `ImpactCount`, `ImpactPercentage`, `ExposureCount`, `ExposurePercentage` and `Severity` will have a value other than zero when butterfly analysis is enabled.\n",
+        "description": "Lists detailed data about attack paths for a domain.\n\nThe `id` field and filter follow the unified findings switchover flag. When disabled, they use legacy IDs from the list and relationship findings tables. When enabled, they use unified IDs that match the Findings API. Use the unified finding details endpoint for IDs that do not depend on the flag.\n\n__Note:__ `ImpactCount`, `ImpactPercentage`, `ExposureCount`, `ExposurePercentage` and `Severity` will have a value other than zero when butterfly analysis is enabled.\n",
         "tags": [
           "Attack Paths",
           "Enterprise"
@@ -23524,68 +23524,7 @@
               },
               "application/json": {
                 "schema": {
-                  "anyOf": [
-                    {
-                      "allOf": [
-                        {
-                          "$ref": "#/components/schemas/api.response.pagination"
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "data": {
-                              "type": "array",
-                              "items": {
-                                "allOf": [
-                                  {
-                                    "$ref": "#/components/schemas/model.relationship-finding"
-                                  },
-                                  {
-                                    "type": "object",
-                                    "properties": {
-                                      "Accepted": {
-                                        "type": "boolean"
-                                      }
-                                    }
-                                  }
-                                ]
-                              }
-                            }
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "allOf": [
-                        {
-                          "$ref": "#/components/schemas/api.response.pagination"
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "data": {
-                              "type": "array",
-                              "items": {
-                                "allOf": [
-                                  {
-                                    "$ref": "#/components/schemas/model.list-finding"
-                                  },
-                                  {
-                                    "type": "object",
-                                    "properties": {
-                                      "Accepted": {
-                                        "type": "boolean"
-                                      }
-                                    }
-                                  }
-                                ]
-                              }
-                            }
-                          }
-                        }
-                      ]
-                    }
-                  ]
+                  "$ref": "#/components/schemas/response.domain-finding-details"
                 },
                 "examples": {
                   "Butterfly Relationship Finding": {
@@ -23762,6 +23701,225 @@
                       ]
                     }
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/bad-request"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not-found"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      }
+    },
+    "/api/v2/domains/{domain_id}/finding-details": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/header.prefer"
+        },
+        {
+          "name": "domain_id",
+          "description": "Domain, Tenant, or Environment ID",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "$ref": "#/components/parameters/query.asset-group-tag-id"
+        }
+      ],
+      "get": {
+        "operationId": "ListDomainFindingDetails",
+        "summary": "List unified finding details for a domain",
+        "description": "Lists detailed data about attack paths for a domain in the same JSON and CSV formats as the legacy details endpoint.\n\nThe `id` field and filter use unified finding IDs, matching those returned by `GET /api/v2/attack-paths/findings`. This endpoint does not consult the switchover flag. Only pass these IDs to the acceptance endpoint when it is configured to use unified IDs.\n\nSend the `Accept: text/csv` request header for a CSV attachment; otherwise the response is paginated JSON.\n\n__Note:__ `ImpactCount`, `ImpactPercentage`, `ExposureCount`, `ExposurePercentage` and `Severity` will have a value other than zero when butterfly analysis is enabled.\n",
+        "tags": [
+          "Attack Paths",
+          "Enterprise"
+        ],
+        "parameters": [
+          {
+            "name": "finding",
+            "in": "query",
+            "required": true,
+            "description": "Finding type name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort_by",
+            "description": "Shared sortable columns are `Finding`, `accepted_until`, `id`, `created_at`, `updated_at`, `impact_count`, and `impact_percentage`.\nList findings also support `Principal`; relationship findings also support `from_principal`, `to_principal`, `principals_hash`, `exposure_count`, and `exposure_percentage`.\n",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.query.sort-by"
+            }
+          },
+          {
+            "name": "FromPrincipal",
+            "deprecated": true,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.string"
+            }
+          },
+          {
+            "name": "ToPrincipal",
+            "deprecated": true,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.string"
+            }
+          },
+          {
+            "name": "from_principal",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.string"
+            }
+          },
+          {
+            "name": "to_principal",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.string"
+            }
+          },
+          {
+            "name": "principals_hash",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.string"
+            }
+          },
+          {
+            "name": "Accepted",
+            "deprecated": true,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.string"
+            }
+          },
+          {
+            "name": "AcceptedUntil",
+            "deprecated": true,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.time"
+            }
+          },
+          {
+            "name": "accepted_until",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.time"
+            }
+          },
+          {
+            "name": "Principal",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.integer"
+            }
+          },
+          {
+            "name": "Finding",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.string"
+            }
+          },
+          {
+            "name": "PrincipalsHash",
+            "deprecated": true,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.string"
+            }
+          },
+          {
+            "name": "impact_count",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.integer"
+            }
+          },
+          {
+            "name": "exposure_count",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.integer"
+            }
+          },
+          {
+            "name": "impact_percentage",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.number"
+            }
+          },
+          {
+            "name": "exposure_percentage",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.number"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/query.created-at"
+          },
+          {
+            "$ref": "#/components/parameters/query.updated-at"
+          },
+          {
+            "$ref": "#/components/parameters/query.skip"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of results to return. Use -1 for all remaining results.",
+            "schema": {
+              "type": "integer",
+              "minimum": -1,
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/response.domain-finding-details"
                 }
               }
             }
@@ -31549,6 +31707,75 @@
           }
         ]
       },
+      "response.domain-finding-details": {
+        "anyOf": [
+          {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/api.response.pagination"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "type": "array",
+                    "items": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/model.relationship-finding"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "Accepted": {
+                              "type": "boolean"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/api.response.pagination"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "type": "array",
+                    "items": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/model.list-finding"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "Accepted": {
+                              "type": "boolean"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "api.params.predicate.filter.number": {
+        "type": "string",
+        "pattern": "^((eq|neq|gt|gte|lt|lte):)?-?[0-9]+(\\.[0-9]+)?$",
+        "description": "Filter results by column numeric float (decimal) value. Valid filter predicates are `eq`, `neq`, `gt`, `gte`, `lt`, `lte`.\n"
+      },
       "model.risk-counts": {
         "allOf": [
           {
@@ -31636,11 +31863,6 @@
           "attack-paths",
           "archived-findings"
         ]
-      },
-      "api.params.predicate.filter.number": {
-        "type": "string",
-        "pattern": "^((eq|neq|gt|gte|lt|lte):)?-?[0-9]+(\\.[0-9]+)?$",
-        "description": "Filter results by column numeric float (decimal) value. Valid filter predicates are `eq`, `neq`, `gt`, `gte`, `lt`, `lte`.\n"
       },
       "model.alert-webhook": {
         "type": "object",
