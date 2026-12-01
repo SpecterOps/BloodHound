@@ -39,6 +39,15 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--common-dark': common.dark,
             '--common-white': common.white,
 
+            '--chart-indigo': light.chart.indigo,
+            '--chart-green': light.chart.green,
+            '--chart-magenta': light.chart.magenta,
+            '--chart-brown': light.chart.brown,
+            '--chart-blue': light.chart.blue,
+            '--chart-teal': light.chart.teal,
+            '--chart-olive': light.chart.olive,
+            '--chart-slate': light.chart.slate,
+
             // UTILITIES / risk level
             // '--risk-critical': palette.purple.A300,
             // '--risk-high': palette.red.A300,
@@ -380,7 +389,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             // '--edge-label-text': 'var(--text-main)',
 
             // Utilities
-            // '--icon': 'var(--text-main)',
+            '--icon': 'var(--text-main)',
             // '--icon-contrast': 'var(--text-contrast)',
             '--icon-disabled': palette.grey[700],
             // '--divider': palette.neutral.light[500],
@@ -740,7 +749,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             // '--edge-label-text': 'var(--text-main)',
 
             // Utilities
-            // '--icon': 'var(--text-main)',
+            '--icon': 'var(--text-main)',
             // '--icon-contrast': 'var(--text-contrast)',
             '--icon-disabled': common.disabled,
             // '--divider': palette.neutral.dark[500],
