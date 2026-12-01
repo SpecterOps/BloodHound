@@ -340,6 +340,14 @@ describe('MainNav collapsed item content', () => {
                 target: '_blank',
                 testId: 'global_nav-test-external',
             },
+            {
+                label: 'Outlined External Link',
+                icon: <AppIcon.BHLogo width={32} height={28} />,
+                route: 'https://example.com/outlined',
+                target: '_blank',
+                testId: 'global_nav-test-outlined-external',
+                variant: 'outline',
+            },
             controlItem,
         ],
     };

@@ -69,6 +69,8 @@ const MainNavListItem: FC<{
     const navItemRef = useRef<HTMLLIElement>(null);
     const { control, icon, label, route, subNav, target, testId } = item;
 
+    const isOutline = item.variant === 'outline';
+    const isIconOnly = isOutline && !isExpanded;
     const isActiveRoute = isRouteActive(location.pathname, route);
     const activeSubNavItem = subNav
         ?.flatMap((section) => section.items)
@@ -80,6 +82,7 @@ const MainNavListItem: FC<{
     const navItemContainerClasses = cn(
         'rounded flex items-center cursor-pointer focus-within:focus-ring-inset focus-within:[--focus-ring:var(--common-white)]',
         {
+            'border border-secondary dark:border-primary': isOutline,
             'text-common-white bg-primary dark:text-primary-variant dark:bg-neutral-4':
                 isActiveRoute || isActiveSubNavRoute,
             'group hover:text-common-white hover:bg-secondary dark:hover:text-[#7B78FD] dark:hover:bg-neutral-200':
@@ -88,24 +91,36 @@ const MainNavListItem: FC<{
     );
 
     // Full width ensures that even clicking white space activates menu item
-    const navItemClasses =
-        'h-8 w-full min-w-0 overflow-hidden px-2 py-1 flex items-center gap-2 outline-none group-hover:cursor-pointer';
+    const navItemClasses = cn(
+        'w-full min-w-0 overflow-hidden px-2 py-1 flex items-center gap-2 outline-none group-hover:cursor-pointer',
+        isOutline ? 'h-10' : 'h-8',
+        { 'px-0': isIconOnly }
+    );
+
+    const navLabelClasses = cn('block min-w-0 truncate text-inherit', isOutline ? 'text-sm' : '', {
+        'px-0': isIconOnly,
+    });
 
     const labelElement = (
-        <span className='min-w-0 flex flex-1 items-center gap-2 overflow-hidden whitespace-nowrap'>
+        <span
+            className={cn('min-w-0 flex flex-1 items-center gap-2 overflow-hidden whitespace-nowrap', {
+                'justify-center': isIconOnly,
+            })}>
             <span
                 aria-hidden='true'
-                className='flex size-6 shrink-0 items-center justify-center'
+                className={cn('flex shrink-0 items-center justify-center', isOutline ? 'h-7 w-8' : 'size-6')}
                 data-testid='global_nav-item-label-icon'>
                 {icon}
             </span>
-            <Typography
-                className='block min-w-0 truncate !text-inherit'
-                component='span'
-                data-testid='global_nav-item-label-text'
-                variant={labelVariant}>
-                {label}
-            </Typography>
+            {!isIconOnly && (
+                <Typography
+                    className={navLabelClasses}
+                    component='span'
+                    data-testid='global_nav-item-label-text'
+                    variant={labelVariant}>
+                    {label}
+                </Typography>
+            )}
         </span>
     );
 
@@ -122,6 +137,7 @@ const MainNavListItem: FC<{
     const navItem = route ? (
         <AppLink
             aria-current={isActiveRoute ? 'page' : undefined}
+            aria-label={isIconOnly ? label : undefined}
             className={navItemClasses}
             data-testid={testId}
             // PZ pages discard environment query params so all Zone Objects are counted
@@ -133,7 +149,7 @@ const MainNavListItem: FC<{
             {labelElement}
             {target === '_blank' && isExpanded && (
                 <span aria-hidden='true' className='shrink-0'>
-                    <FontAwesomeIcon icon={faExternalLink} size='sm' />
+                    <FontAwesomeIcon icon={faExternalLink} size='xs' />
                 </span>
             )}
         </AppLink>

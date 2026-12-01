@@ -157,10 +157,9 @@ export class OperationSummaryWithEdition extends PureComponent<{
                             <AppIcon.BHLogo
                                 aria-hidden='true'
                                 focusable='false'
-                                height='33px'
+                                height='32px'
                                 key={name}
                                 style={{ marginRight, color: isAvailable ? color : 'grey' }}
-                                viewBox='0 2.75 24 18.5'
                                 width='50px'
                             />
                         ))}
