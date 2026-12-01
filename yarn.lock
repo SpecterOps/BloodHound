@@ -6724,7 +6724,7 @@ __metadata:
     react-immutable-proptypes: "npm:^2.2.0"
     react-markdown: "npm:^9.0.0"
     react-query: "npm:^3.39.3"
-    react-router-dom: "npm:^7.18.3"
+    react-router-dom: "npm:7.18.7"
     react-window: "npm:^1.8.9"
     react-window-infinite-loader: "npm:^1.0.9"
     remark-gfm: "npm:^4.0.0"
@@ -6874,7 +6874,7 @@ __metadata:
     react-hook-form: "npm:^7.61.1"
     react-query: "npm:^3.39.3"
     react-redux: "npm:^8.1.1"
-    react-router-dom: "npm:^7.18.3"
+    react-router-dom: "npm:7.18.7"
     react-window: "npm:^1.8.9"
     redux-saga: "npm:^1.1.3"
     sass: "npm:^1.62.1"
@@ -7475,6 +7475,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"cookie@npm:^1.0.1":
+  version: 1.1.1
+  resolution: "cookie@npm:1.1.1"
+  checksum: 10/85538153054791155cf4d38d2e807e3b9382d71bf71d92fc46fca348515ea574049d0d9ef8eb84d2d54a681ad1d7a7316b1989b901dace50a6c0f4c3858dbdb2
+  languageName: node
+  linkType: hard
+
 "copy-to-clipboard@npm:^3.3.1":
   version: 3.3.3
   resolution: "copy-to-clipboard@npm:3.3.3"
@@ -7904,7 +7911,7 @@ __metadata:
     prettier-plugin-organize-imports: "npm:^4.1.0"
     react: "npm:^18.2.0"
     react-dom: "npm:^18.2.0"
-    react-router-dom: "npm:^7.18.3"
+    react-router-dom: "npm:7.18.7"
     tailwindcss: "npm:^3.4.17"
     tinyglobby: "npm:^0.2.17"
     typescript: "npm:^5.9.3"
@@ -12090,7 +12097,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"node-gyp@npm:latest":
+"node-gyp@npm:9.4.0":
   version: 9.4.0
   resolution: "node-gyp@npm:9.4.0"
   dependencies:
@@ -12108,6 +12115,27 @@ __metadata:
   bin:
     node-gyp: bin/node-gyp.js
   checksum: 10/458317127c63877365f227b18ef2362b013b7f8440b35ae722935e61b31e6b84ec0e3625ab07f90679e2f41a1d5a7df6c4049fdf8e7b3c81fcf22775147b47ac
+  languageName: node
+  linkType: hard
+
+"node-gyp@patch:node-gyp@npm%3A9.4.0#~/.yarn/patches/node-gyp-npm-9.4.0-ebf5f5573e.patch":
+  version: 9.4.0
+  resolution: "node-gyp@patch:node-gyp@npm%3A9.4.0#~/.yarn/patches/node-gyp-npm-9.4.0-ebf5f5573e.patch::version=9.4.0&hash=f4ff05"
+  dependencies:
+    env-paths: "npm:^2.2.0"
+    exponential-backoff: "npm:^3.1.1"
+    glob: "npm:^7.1.4"
+    graceful-fs: "npm:^4.2.6"
+    make-fetch-happen: "npm:^11.0.3"
+    nopt: "npm:^6.0.0"
+    npmlog: "npm:^6.0.0"
+    rimraf: "npm:^3.0.2"
+    semver: "npm:^7.3.5"
+    tar: "npm:^6.1.2"
+    which: "npm:^2.0.2"
+  bin:
+    node-gyp: bin/node-gyp.js
+  checksum: 10/e4d876e5bd210d72be35b576698cdac1b0433a377f0f0bc9d99e57aa8fd4649e4e5f590d275cfbdda25306bc1c0e13c0ff193cd6f221fa87d152808f699a4c01
   languageName: node
   linkType: hard
 
@@ -13594,7 +13622,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-router-dom@npm:^7.18.3":
+"react-router-dom@npm:7.18.7":
   version: 7.18.7
   resolution: "react-router-dom@npm:7.18.7"
   dependencies:
