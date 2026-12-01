@@ -88,9 +88,7 @@ func (s *Store) GetRelationshipKind(ctx context.Context, id int32) (services.Rel
 	} else if err != nil {
 		return services.RelationshipKind{}, fmt.Errorf("reading rows: %w", err)
 	} else {
-		relationshipKind := toRelationshipKind(row)
-		relationshipKind.Extension.ID = relationshipKind.SchemaExtensionID
-		return relationshipKind, nil
+		return toRelationshipKind(row), nil
 	}
 }
 

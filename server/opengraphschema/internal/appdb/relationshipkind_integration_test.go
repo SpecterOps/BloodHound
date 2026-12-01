@@ -84,6 +84,7 @@ func seedRelationshipKind(t *testing.T, ctx context.Context, pool *pgxpool.Pool)
 	}
 }
 
+// TestStore_GetRelationshipKind_Integration verifies the persisted relationship kind projection.
 func TestStore_GetRelationshipKind_Integration(t *testing.T) {
 	t.Run("returns all relationship kind fields", func(t *testing.T) {
 		var (
@@ -95,14 +96,16 @@ func TestStore_GetRelationshipKind_Integration(t *testing.T) {
 		relationshipKind, err := store.GetRelationshipKind(ctx, data.relationshipKindID)
 
 		require.NoError(t, err)
-		assert.Equal(t, data.relationshipKindID, relationshipKind.ID)
-		assert.Equal(t, int(data.extensionID), int(relationshipKind.Extension.ID))
-		assert.Equal(t, data.kindID, relationshipKind.KindID)
-		assert.Equal(t, "TestRelationshipKind", relationshipKind.Name)
-		assert.Equal(t, data.description, relationshipKind.Description)
-		assert.Equal(t, data.isTraversable, relationshipKind.IsTraversable)
-		assert.Equal(t, data.createdAt, relationshipKind.CreatedAt)
-		assert.Equal(t, data.updatedAt, relationshipKind.UpdatedAt)
+		assert.Equal(t, services.RelationshipKind{
+			ID:                data.relationshipKindID,
+			SchemaExtensionID: data.extensionID,
+			KindID:            data.kindID,
+			Name:              "TestRelationshipKind",
+			Description:       data.description,
+			IsTraversable:     data.isTraversable,
+			CreatedAt:         data.createdAt,
+			UpdatedAt:         data.updatedAt,
+		}, relationshipKind)
 	})
 
 	t.Run("returns relationship kind not found for an unknown ID", func(t *testing.T) {
