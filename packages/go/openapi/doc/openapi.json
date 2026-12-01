@@ -3612,7 +3612,7 @@
       "get": {
         "operationId": "ListAuditLogs",
         "summary": "List audit logs",
-        "description": "Returns a list of audit logs. Filters on different fields are combined with AND. Repeated filters on the same field also use AND, except when every predicate on action or status is eq; those values use OR.\n",
+        "description": "Returns a list of audit logs. Filters on different fields are combined with AND. Repeated eq filters on action or status use OR within each field. All other predicates are combined with AND.\n",
         "tags": [
           "Audit",
           "Community",
@@ -3684,7 +3684,7 @@
           },
           {
             "name": "action",
-            "description": "Filter by event type using eq or neq predicates. Multiple eq values match any selected event type. If any predicate is neq, all predicates on this field are combined with AND.\n",
+            "description": "Filter by event type using eq or neq predicates. Multiple eq values match any selected event type. Any neq predicates must also match.\n",
             "in": "query",
             "style": "form",
             "explode": true,
@@ -3711,7 +3711,7 @@
           },
           {
             "name": "status",
-            "description": "Filter by status using eq or neq predicates. Valid values are success, failure, and intent. Multiple eq values match any selected status. If any predicate is neq, all predicates on this field are combined with AND.\n",
+            "description": "Filter by status using eq or neq predicates. Valid values are success, failure, and intent. Multiple eq values match any selected status. Any neq predicates must also match.\n",
             "in": "query",
             "style": "form",
             "explode": true,

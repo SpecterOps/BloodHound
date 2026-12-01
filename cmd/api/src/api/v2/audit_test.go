@@ -21,6 +21,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"testing"
 
 	"github.com/specterops/bloodhound/cmd/api/src/api"
@@ -217,42 +218,55 @@ func TestResources_ListAuditLogs_FilterCombinations(t *testing.T) {
 	var testCases = []struct {
 		name        string
 		queryParams url.Values
-		expectedSQL string
+		expectedSQL []string
 	}{
 		{
 			name:        "status equality uses OR",
 			queryParams: url.Values{"status": {"eq:success", "eq:failure"}},
-			expectedSQL: "(status = E'success' or status = E'failure')",
+			expectedSQL: []string{"(status = E'success' or status = E'failure')"},
 		},
 		{
 			name:        "action equality uses OR",
 			queryParams: url.Values{"action": {"eq:LoginAttempt", "eq:CreateUser"}},
-			expectedSQL: "(action = E'LoginAttempt' or action = E'CreateUser')",
+			expectedSQL: []string{"(action = E'LoginAttempt' or action = E'CreateUser')"},
+		},
+		{
+			name:        "action and status selections are combined with AND",
+			queryParams: url.Values{"action": {"eq:LoginAttempt", "eq:CreateUser"}, "status": {"eq:success", "eq:failure"}},
+			expectedSQL: []string{
+				"(action = E'LoginAttempt' or action = E'CreateUser') and (status = E'success' or status = E'failure')",
+				"(status = E'success' or status = E'failure') and (action = E'LoginAttempt' or action = E'CreateUser')",
+			},
 		},
 		{
 			name:        "ID range retains AND",
 			queryParams: url.Values{"id": {"gt:100", "lt:110"}},
-			expectedSQL: "id > 100 and id < 110",
+			expectedSQL: []string{"id > 100 and id < 110"},
 		},
 		{
 			name:        "other equality filters retain AND",
 			queryParams: url.Values{"id": {"eq:100", "eq:110"}},
-			expectedSQL: "id = 100 and id = 110",
+			expectedSQL: []string{"id = 100 and id = 110"},
 		},
 		{
 			name:        "status exclusions retain AND",
 			queryParams: url.Values{"status": {"neq:failure", "neq:intent"}},
-			expectedSQL: "status != E'failure' and status != E'intent'",
+			expectedSQL: []string{"status != E'failure' and status != E'intent'"},
 		},
 		{
-			name:        "mixed status predicates retain AND",
+			name:        "status selections use OR and exclusions use AND",
 			queryParams: url.Values{"status": {"eq:success", "eq:failure", "neq:intent"}},
-			expectedSQL: "status = E'success' and status = E'failure' and status != E'intent'",
+			expectedSQL: []string{"(status = E'success' or status = E'failure') and status != E'intent'"},
 		},
 		{
-			name:        "mixed action predicates retain AND",
-			queryParams: url.Values{"action": {"eq:LoginAttempt", "eq:CreateUser", "neq:DeleteUser"}},
-			expectedSQL: "action = E'LoginAttempt' and action = E'CreateUser' and action != E'DeleteUser'",
+			name:        "action selections use OR even when an exclusion comes first",
+			queryParams: url.Values{"action": {"neq:DeleteUser", "eq:LoginAttempt", "eq:CreateUser"}},
+			expectedSQL: []string{"(action = E'LoginAttempt' or action = E'CreateUser') and action != E'DeleteUser'"},
+		},
+		{
+			name:        "single status selection and exclusion use AND",
+			queryParams: url.Values{"status": {"eq:success", "neq:intent"}},
+			expectedSQL: []string{"status = E'success' and status != E'intent'"},
 		},
 	}
 
@@ -268,7 +282,9 @@ func TestResources_ListAuditLogs_FilterCombinations(t *testing.T) {
 
 			mockDatabase.EXPECT().ListAuditLogs(
 				gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), "",
-				model.SQLFilter{SQLString: testCase.expectedSQL},
+				gomock.Cond(func(filter model.SQLFilter) bool {
+					return slices.Contains(testCase.expectedSQL, filter.SQLString) && len(filter.Params) == 0
+				}),
 			).Return(model.AuditLogs{}, 0, nil)
 
 			resources.ListAuditLogs(response, request)

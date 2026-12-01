@@ -17,6 +17,7 @@
 package v2
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"slices"
@@ -74,6 +75,7 @@ func (s Resources) ListAuditLogs(response http.ResponseWriter, request *http.Req
 		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, api.ErrorResponseDetailsBadQueryParameterFilters, request), response)
 		return
 	} else {
+		var equalityFilters = model.QueryParameterFilterMap{}
 		for name, filters := range queryFilters {
 			if valid := slices.Contains(auditLogs.GetFilterableColumns(), name); !valid {
 				api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, fmt.Sprintf("%s: %s", api.ErrorResponseDetailsColumnNotFilterable, name), request), response)
@@ -82,26 +84,29 @@ func (s Resources) ListAuditLogs(response http.ResponseWriter, request *http.Req
 
 			if validPredicates, err := auditLogs.GetValidFilterPredicatesAsStrings(name); err != nil {
 				api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, fmt.Sprintf("%s: %s", api.ErrorResponseDetailsColumnNotFilterable, name), request), response)
+				return
 			} else {
-				var combineWithOr = name == "action" || name == "status"
+				var remainingFilters model.QueryParameterFilters
 				for _, filter := range filters {
-					if filter.Operator != model.Equals {
-						combineWithOr = false
-						break
-					}
-				}
-
-				for i, filter := range filters {
 					if !slices.Contains(validPredicates, string(filter.Operator)) {
 						api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, fmt.Sprintf("%s: %s %s", api.ErrorResponseDetailsFilterPredicateNotSupported, filter.Name, filter.Operator), request), response)
 						return
 					}
 
-					queryFilters[name][i].IsStringData = auditLogs.IsString(filter.Name)
-					// Only equality-only action/status selections use OR; other filters retain AND.
-					if combineWithOr && i > 0 {
-						queryFilters[name][i].SetOperator = model.FilterOr
+					filter.IsStringData = auditLogs.IsString(filter.Name)
+					if (name == "action" || name == "status") && filter.Operator == model.Equals {
+						if len(equalityFilters[name]) > 0 {
+							filter.SetOperator = model.FilterOr
+						}
+						equalityFilters[name] = append(equalityFilters[name], filter)
+					} else {
+						remainingFilters = append(remainingFilters, filter)
 					}
+				}
+				if len(remainingFilters) == 0 {
+					delete(queryFilters, name)
+				} else {
+					queryFilters[name] = remainingFilters
 				}
 			}
 		}
@@ -122,7 +127,7 @@ func (s Resources) ListAuditLogs(response http.ResponseWriter, request *http.Req
 		}
 
 		// ignoring the error here as this would've failed at ParseQueryParameterFilters before getting here
-		if sqlFilter, err := queryFilters.BuildSQLFilter(); err != nil {
+		if sqlFilter, err := buildAuditLogSQLFilter(equalityFilters, queryFilters); err != nil {
 			api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, "error building SQL for filter", request), response)
 			return
 		} else if limit, err := ParseLimitQueryParameter(queryParams, 1000); err != nil {
@@ -139,4 +144,24 @@ func (s Resources) ListAuditLogs(response http.ResponseWriter, request *http.Req
 			api.WriteResponseWrapperWithPagination(request.Context(), AuditLogsResponse{Logs: logs}, limit, skip, count, http.StatusOK, response)
 		}
 	}
+}
+
+func buildAuditLogSQLFilter(equalityFilters, otherFilters model.QueryParameterFilterMap) (model.SQLFilter, error) {
+	var (
+		equalityFilter, equalityErr = equalityFilters.BuildSQLFilter()
+		otherFilter, otherErr       = otherFilters.BuildSQLFilter()
+	)
+	if err := errors.Join(equalityErr, otherErr); err != nil {
+		return model.SQLFilter{}, err
+	}
+	if equalityFilter.SQLString == "" {
+		return otherFilter, nil
+	}
+	if otherFilter.SQLString == "" {
+		return equalityFilter, nil
+	}
+	return model.SQLFilter{
+		SQLString: equalityFilter.SQLString + " and " + otherFilter.SQLString,
+		Params:    append(equalityFilter.Params, otherFilter.Params...),
+	}, nil
 }

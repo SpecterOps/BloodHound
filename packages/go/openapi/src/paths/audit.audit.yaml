@@ -21,8 +21,8 @@ get:
   summary: List audit logs
   description: >
     Returns a list of audit logs. Filters on different fields are combined
-    with AND. Repeated filters on the same field also use AND, except when
-    every predicate on action or status is eq; those values use OR.
+    with AND. Repeated eq filters on action or status use OR within each
+    field. All other predicates are combined with AND.
   tags:
     - Audit
     - Community
@@ -73,8 +73,7 @@ get:
     - name: action
       description: >
         Filter by event type using eq or neq predicates. Multiple eq values
-        match any selected event type. If any predicate is neq, all predicates
-        on this field are combined with AND.
+        match any selected event type. Any neq predicates must also match.
       in: query
       style: form
       explode: true
@@ -94,8 +93,7 @@ get:
       description: >
         Filter by status using eq or neq predicates. Valid values are success,
         failure, and intent. Multiple eq values match any selected status.
-        If any predicate is neq, all predicates on this field are combined
-        with AND.
+        Any neq predicates must also match.
       in: query
       style: form
       explode: true
