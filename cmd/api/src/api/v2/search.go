@@ -203,22 +203,10 @@ func BuildEnvironmentSelectors(nodes []*graph.Node, kindToSchemaEnvironment mode
 	return envs
 }
 
+// resolveCollected reports whether the environment node has a true collected property.
 func resolveCollected(node *graph.Node) bool {
-	// If the collected property doesn't exist, default to false
-	if !node.Properties.Exists(common.Collected.String()) {
-		return false
-	}
-
-	collected, _ := node.Properties.Get(common.Collected.String()).Bool()
-
-	// Built-in environments (AD/Azure) respect the collected property
-	isBuiltinEnvironment := node.Kinds.ContainsOneOf(azure.Tenant, ad.Domain)
-	if isBuiltinEnvironment {
-		return collected
-	}
-
-	// OpenGraph extensions always default to true (collected)
-	return true
+	collected, err := node.Properties.Get(common.Collected.String()).Bool()
+	return err == nil && collected
 }
 
 func resolveEnvProperties(node *graph.Node, kindToSchemaEnvironment model.EnvironmentKindsToEnvironment) model.EnvironmentProperties {
