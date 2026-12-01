@@ -80,3 +80,52 @@ func TestViolationHelpers(t *testing.T) {
 		})
 	}
 }
+
+func TestGetViolatingForeignKeyValue(t *testing.T) {
+	t.Parallel()
+
+	postgresError := &pgconn.PgError{
+		Code:   pgerrcode.ForeignKeyViolation,
+		Detail: `Key (schema_extension_id)=(17) is not present in table "schema_extensions".`,
+	}
+	wrappedError := fmt.Errorf("database operation failed: %w", postgresError)
+
+	tests := []struct {
+		name    string
+		err     error
+		keyName string
+		want    *string
+	}{
+		{name: "violating foreign key value", err: postgresError, keyName: "schema_extension_id", want: stringPointer("17")},
+		{name: "wrapped foreign key violation", err: wrappedError, keyName: "schema_extension_id", want: stringPointer("17")},
+		{name: "key name treated literally", err: &pgconn.PgError{Code: pgerrcode.ForeignKeyViolation, Detail: `Key (schema.extension_id)=(17) is not present in table "schema_extensions".`}, keyName: "schema.extension_id", want: stringPointer("17")},
+		{name: "different key", err: postgresError, keyName: "other_id"},
+		{name: "different error code", err: &pgconn.PgError{Code: pgerrcode.UniqueViolation, Detail: postgresError.Detail}, keyName: "schema_extension_id"},
+		{name: "ordinary error", err: errors.New("ordinary error"), keyName: "schema_extension_id"},
+		{name: "nil error", keyName: "schema_extension_id"},
+		{name: "typed nil PostgreSQL error", err: (*pgconn.PgError)(nil), keyName: "schema_extension_id"},
+		{name: "missing detail", err: &pgconn.PgError{Code: pgerrcode.ForeignKeyViolation}, keyName: "schema_extension_id"},
+	}
+
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := pgerrors.GetViolatingForeignKeyValue(testCase.err, testCase.keyName)
+			if testCase.want == nil {
+				if got != nil {
+					t.Errorf("got %q, want nil", *got)
+				}
+				return
+			}
+
+			if got == nil || *got != *testCase.want {
+				t.Errorf("got %v, want %q", got, *testCase.want)
+			}
+		})
+	}
+}
+
+func stringPointer(value string) *string {
+	return &value
+}
