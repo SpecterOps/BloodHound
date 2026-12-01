@@ -23,7 +23,6 @@ import {
     AppNameProvider,
     NotificationsProvider,
     darkPalette,
-    reactRouterFutureFlags,
 } from 'bh-shared-ui';
 import { MemoryHistory } from 'history';
 import { SnackbarProvider } from 'notistack';
@@ -81,7 +80,7 @@ const createProviders: (options: React.PropsWithChildren<CreateProvidersOptions>
                             <CssBaseline />
                             <NotificationsProvider>
                                 <AnnouncementProvider>
-                                    <BrowserRouter future={reactRouterFutureFlags}>
+                                    <BrowserRouter>
                                         <AppNameProvider name='BloodHound Community Edition'>
                                             <SnackbarProvider>{children}</SnackbarProvider>
                                         </AppNameProvider>
