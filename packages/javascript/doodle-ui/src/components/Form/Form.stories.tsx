@@ -55,10 +55,11 @@ export const Default: Story = {
                     <FormField
                         control={form.control}
                         name='username'
+                        rules={{ required: 'Username is required' }}
                         render={({ field }) => (
                             <FormItem>
-                                <FormLabel>Username</FormLabel>
-                                <FormControl>
+                                <FormLabel required>Username</FormLabel>
+                                <FormControl aria-required='true'>
                                     <Input placeholder='Username' {...field} />
                                 </FormControl>
                                 <FormDescription>This is your public display name.</FormDescription>
