@@ -40,22 +40,24 @@ properties:
     type: string
   platform: 
     type: string
-  capability: 
-    type: string
-    enum: [
-      "Collect data",
-      "Extend graph coverage",
-      "Enrich entities",
-      "Integrations",
-      "Visualize data",
-    ]
+  capability:
+    type: array
+    minItems: 1
+    items:
+      type: string
+      enum:
+        - collect-data
+        - extend-graph-coverage
+        - enrich-entities
+        - integrations
+        - visualize-data
   author: 
     type: string
   support: 
     type: string
     enum: [
-      "SpecterOps",
-      "Community",
+      "specterops",
+      "community",
       "unvalidated"
     ]
   type: 
