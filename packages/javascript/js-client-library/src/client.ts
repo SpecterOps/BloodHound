@@ -92,6 +92,7 @@ import {
     CreateWebhookResponse,
     DatapipeStatusResponse,
     EndFileIngestResponse,
+    EnterpriseViewGraphResponse,
     Environment,
     FileIngestCompletedTasksResponse,
     FindingSchemaResponse,
@@ -637,6 +638,10 @@ class BHEAPIClient {
             '/api/v2/extensions-findings',
             Object.assign({ params: { skip } }, options)
         );
+
+    getEnterpriseViewGraph = (options?: RequestOptions) => {
+        return this.baseClient.get<EnterpriseViewGraphResponse>('/api/v2/enterprise-view/graph', options);
+    };
 
     exportRiskFindings = (environmentId: string, findingName: string, accepted?: boolean, options?: RequestOptions) =>
         this.baseClient.get(
@@ -1578,6 +1583,7 @@ class BHEAPIClient {
             )
         );
 
+    /** @deprecated The SQLAdmin relationship has been retired. */
     getComputerSQLAdminsV2 = (id: string, skip?: number, limit?: number, type?: string, options?: RequestOptions) =>
         this.baseClient.get(
             `/api/v2/computers/${id}/sql-admins`,
@@ -2275,6 +2281,7 @@ class BHEAPIClient {
             )
         );
 
+    /** @deprecated The SQLAdmin relationship has been retired. */
     getUserSQLAdminRightsV2 = (id: string, skip?: number, limit?: number, type?: string, options?: RequestOptions) =>
         this.baseClient.get(
             `/api/v2/users/${id}/sql-admin-rights`,
