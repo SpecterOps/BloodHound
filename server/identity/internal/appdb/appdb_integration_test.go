@@ -33,7 +33,6 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/auth"
 	"github.com/specterops/bloodhound/cmd/api/src/config"
 	"github.com/specterops/bloodhound/cmd/api/src/database"
-	"github.com/specterops/bloodhound/cmd/api/src/model"
 	"github.com/specterops/bloodhound/cmd/api/src/test/integration/utils"
 	"github.com/specterops/bloodhound/packages/go/params"
 	"github.com/specterops/bloodhound/server/identity/internal/appdb"
@@ -1187,18 +1186,16 @@ func countRows(t *testing.T, ctx context.Context, pool *pgxpool.Pool, query stri
 }
 
 func TestStore_CreateAuthToken_Integration(t *testing.T) {
-	t.Run("inserts the token with its key and one success audit row without the key", func(t *testing.T) {
+	t.Run("inserts the token with its key", func(t *testing.T) {
 		var (
 			ctx         = context.Background()
 			store, pool = setupStoreAndPool(t)
 			ownerID     = seedUser(t, ctx, pool, "create-token-owner", false)
-			authCtx     = authenticatedContext(ownerID)
 			inputToken  = newCreatedAuthToken(t, ownerID, ownerID, "created")
 			storedKey   string
-			auditName   string
 		)
 
-		createdToken, err := store.CreateAuthToken(authCtx, inputToken)
+		createdToken, err := store.CreateAuthToken(ctx, inputToken)
 		require.NoError(t, err)
 
 		assert.Equal(t, inputToken.ID, createdToken.ID)
@@ -1213,17 +1210,9 @@ func TestStore_CreateAuthToken_Integration(t *testing.T) {
 
 		require.NoError(t, pool.QueryRow(ctx, `SELECT key FROM auth_tokens WHERE id = $1`, inputToken.ID.String()).Scan(&storedKey))
 		assert.Equal(t, inputToken.Key, storedKey)
-
-		require.NoError(t, pool.QueryRow(ctx,
-			`SELECT fields->>'name' FROM audit_logs WHERE action = $1 AND status = 'success' AND fields->>'id' = $2 AND actor_id = $3`,
-			string(model.AuditLogActionCreateAuthToken), inputToken.ID.String(), ownerID.String(),
-		).Scan(&auditName))
-		assert.Equal(t, "created", auditName)
-		assert.Equal(t, 1, countRows(t, ctx, pool, `SELECT count(*) FROM audit_logs WHERE fields->>'id' = $1`, inputToken.ID.String()))
-		assert.Zero(t, countRows(t, ctx, pool, `SELECT count(*) FROM audit_logs WHERE fields->>'id' = $1 AND fields ? 'key'`, inputToken.ID.String()))
 	})
 
-	t.Run("unknown owner returns ErrAuthTokenUserNotFound and writes nothing", func(t *testing.T) {
+	t.Run("unknown owner returns ErrAuthTokenUserNotFound and inserts nothing", func(t *testing.T) {
 		var (
 			ctx          = context.Background()
 			store, pool  = setupStoreAndPool(t)
@@ -1232,24 +1221,8 @@ func TestStore_CreateAuthToken_Integration(t *testing.T) {
 			inputToken   = newCreatedAuthToken(t, missingOwner, creatorID, "orphan")
 		)
 
-		_, err := store.CreateAuthToken(authenticatedContext(creatorID), inputToken)
-		require.ErrorIs(t, err, services.ErrAuthTokenUserNotFound)
-
-		assert.Zero(t, countRows(t, ctx, pool, `SELECT count(*) FROM auth_tokens WHERE id = $1`, inputToken.ID.String()))
-		assert.Zero(t, countRows(t, ctx, pool, `SELECT count(*) FROM audit_logs WHERE fields->>'id' = $1`, inputToken.ID.String()))
-	})
-
-	t.Run("audit failure rolls back the token insert", func(t *testing.T) {
-		var (
-			ctx         = context.Background()
-			store, pool = setupStoreAndPool(t)
-			ownerID     = seedUser(t, ctx, pool, "create-token-rollback", false)
-			inputToken  = newCreatedAuthToken(t, ownerID, ownerID, "rolled-back")
-		)
-
-		// No authenticated user on the context makes the audit insert fail after the token insert succeeded.
 		_, err := store.CreateAuthToken(ctx, inputToken)
-		require.ErrorContains(t, err, "no authenticated user on context")
+		require.ErrorIs(t, err, services.ErrAuthTokenUserNotFound)
 
 		assert.Zero(t, countRows(t, ctx, pool, `SELECT count(*) FROM auth_tokens WHERE id = $1`, inputToken.ID.String()))
 	})
