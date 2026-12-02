@@ -39,7 +39,8 @@ func (s Resources) ListAuditLogs(response http.ResponseWriter, request *http.Req
 	var (
 		order         []string
 		auditLogs     model.AuditLogs
-		sortByColumns = request.URL.Query()[api.QueryParameterSortBy]
+		queryParams   = request.URL.Query()
+		sortByColumns = queryParams[api.QueryParameterSortBy]
 		skip          int
 	)
 
@@ -75,6 +76,14 @@ func (s Resources) ListAuditLogs(response http.ResponseWriter, request *http.Req
 		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, api.ErrorResponseDetailsBadQueryParameterFilters, request), response)
 		return
 	} else {
+		// The shared parser skips malformed values, including individual values of a repeated filter.
+		for name := range auditLogs.ValidFilters() {
+			if len(queryFilters[name]) != len(queryParams[name]) {
+				api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, api.ErrorResponseDetailsBadQueryParameterFilters, request), response)
+				return
+			}
+		}
+
 		var equalityFilters = model.QueryParameterFilterMap{}
 		for name, filters := range queryFilters {
 			if valid := slices.Contains(auditLogs.GetFilterableColumns(), name); !valid {
@@ -110,8 +119,6 @@ func (s Resources) ListAuditLogs(response http.ResponseWriter, request *http.Req
 				}
 			}
 		}
-
-		queryParams := request.URL.Query()
 
 		// Note: Handling both 'skip' and 'offset' query parameters to maintain backward compatibility
 		if queryParams.Has(model.PaginationQueryParameterSkip) {
