@@ -427,7 +427,7 @@ func NewQueryParameterFilterParser() QueryParameterFilterParser {
 // NewLiteralQueryParameterFilterParser preserves the complete value after the predicate.
 func NewLiteralQueryParameterFilterParser() QueryParameterFilterParser {
 	return QueryParameterFilterParser{
-		re: regexp.MustCompile(`^([~\w]+):(.+)$`),
+		re: regexp.MustCompile(`^([~\w]+):((?s:.+))$`),
 	}
 }
 
