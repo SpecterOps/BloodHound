@@ -25,7 +25,6 @@ import {
     NotificationsProvider,
     darkPalette,
     lightPalette,
-    reactRouterFutureFlags,
     setRootClass,
     themeZIndex,
     themedComponents,
@@ -162,7 +161,7 @@ const App: React.FC = () => {
         <HelmetProvider>
             <ThemeProvider theme={theme}>
                 <CssBaseline />
-                <BrowserRouter future={reactRouterFutureFlags} basename='/ui' history={history}>
+                <BrowserRouter basename='/ui' history={history}>
                     <AppNameProvider name='BloodHound Community Edition'>
                         <NotificationsProvider>
                             <AnnouncementProvider>
