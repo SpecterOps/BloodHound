@@ -18,45 +18,51 @@ package oidc
 
 import (
 	"context"
-	"errors"
+	"net"
 	"net/http"
+	"net/netip"
 
 	"github.com/coreos/go-oidc/v3/oidc"
 )
 
 //go:generate go run go.uber.org/mock/mockgen -copyright_file=../../../../../LICENSE.header -destination=./mocks/oidc.go -package=mocks . Service
 
-// Serves as a lightweight wrapper around the oidc package which allows for
-// OpenID Connect client logic to be abstracted.
+var oidcHTTPClient = newHTTPClient(http.DefaultTransport.(*http.Transport), net.DefaultResolver.LookupNetIP)
 
-var oidcHTTPClient = &http.Client{
-	CheckRedirect: func(request *http.Request, via []*http.Request) error {
-		if request.URL.Scheme != "https" {
-			return errors.New("OIDC redirect must use HTTPS")
-		}
-
-		// Preserve Go's default redirect limit when using a custom CheckRedirect
-		if len(via) >= 10 {
-			return errors.New("OIDC request reached the redirect limit of 10 requests")
-		}
-
-		return nil
-	},
-}
-
-// DoRequest sends an OIDC request and rejects redirects to non-HTTPS URLs
-func DoRequest(request *http.Request) (*http.Response, error) {
-	return oidcHTTPClient.Do(request)
-}
-
+// Service wraps go-oidc so discovery, signing-key retrieval, and token exchange share the same HTTP client
 type Service interface {
 	NewProvider(ctx context.Context, issuer string) (*oidc.Provider, error)
+	DoRequest(request *http.Request) (*http.Response, error)
 }
 
-type Client struct{}
+type Client struct {
+	httpClient *http.Client
+}
 
-func (c *Client) NewProvider(ctx context.Context, issuer string) (*oidc.Provider, error) {
-	discoveryContext := oidc.ClientContext(ctx, oidcHTTPClient)
+// NewClient applies the OIDC destination policy to a transport with custom network settings
+func NewClient(transport *http.Transport, lookupIP func(context.Context, string, string) ([]netip.Addr, error)) *Client {
+	return &Client{httpClient: newHTTPClient(transport, lookupIP)}
+}
+
+// client returns the configured HTTP client or falls back to the shared OIDC client
+func (s *Client) client() *http.Client {
+	if s.httpClient != nil {
+		return s.httpClient
+	}
+
+	return oidcHTTPClient
+}
+
+func (s *Client) NewProvider(ctx context.Context, issuer string) (*oidc.Provider, error) {
+	if err := ValidateIssuerURL(issuer); err != nil {
+		return nil, err
+	}
+
+	discoveryContext := oidc.ClientContext(ctx, s.client())
 
 	return oidc.NewProvider(discoveryContext, issuer)
+}
+
+func (s *Client) DoRequest(request *http.Request) (*http.Response, error) {
+	return s.client().Do(request)
 }
