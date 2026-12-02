@@ -102,9 +102,9 @@ func (s *Store) CreateFinding(ctx context.Context, findingType services.FindingT
 	sqlQuery, args := insertBuilder.Build()
 
 	if rows, err := s.db.Query(ctx, sqlQuery, args...); err != nil {
-		return services.Finding{}, checkSchemaFindingError(fmt.Errorf("creating schema finding: %w", err), name)
+		return services.Finding{}, checkFindingError(fmt.Errorf("creating schema finding: %w", err), name)
 	} else if row, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[findingRow]); err != nil {
-		return services.Finding{}, checkSchemaFindingError(fmt.Errorf("creating schema finding: %w", err), name)
+		return services.Finding{}, checkFindingError(fmt.Errorf("creating schema finding: %w", err), name)
 	} else {
 		return toFinding(row), nil
 	}
@@ -223,7 +223,7 @@ func (s *Store) GetFindings(ctx context.Context, filters params.Filters, sort pa
 	return findings, totalRowCount, nil
 }
 
-func checkSchemaFindingError(err error, name string) error {
+func checkFindingError(err error, name string) error {
 	var postgresError *pgconn.PgError
 
 	if errors.As(err, &postgresError) &&
