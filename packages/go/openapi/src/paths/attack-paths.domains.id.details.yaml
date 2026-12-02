@@ -29,7 +29,7 @@ get:
   description: |
     Lists detailed data about attack paths for a domain.
 
-    The `id` field and filter follow the unified findings switchover flag. When disabled, they use legacy IDs from the list and relationship findings tables. When enabled, they use unified IDs that match the Findings API. Use the unified finding details endpoint for IDs that do not depend on the flag.
+    This is the legacy endpoint. The recommended replacement is `GET /api/v2/domains/{domain_id}/finding-details`. The same finding may have a different `id` on the replacement endpoint. After switching, use IDs returned by the replacement endpoint when filtering by `id`.
 
     __Note:__ `ImpactCount`, `ImpactPercentage`, `ExposureCount`, `ExposurePercentage` and `Severity` will have a value other than zero when butterfly analysis is enabled.
   tags:

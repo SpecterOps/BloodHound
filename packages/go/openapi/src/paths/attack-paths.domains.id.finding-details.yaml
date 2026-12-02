@@ -25,11 +25,11 @@ parameters:
   - $ref: './../parameters/query.asset-group-tag-id.yaml'
 get:
   operationId: ListDomainFindingDetails
-  summary: List unified finding details for a domain
+  summary: List finding details for a domain
   description: |
-    Lists detailed data about attack paths for a domain in the same JSON and CSV formats as the legacy details endpoint.
+    Lists detailed attack path data for a domain. This endpoint is the recommended replacement for `GET /api/v2/domains/{domain_id}/details` and returns the same JSON and CSV formats.
 
-    The `id` field and filter use unified finding IDs, matching those returned by `GET /api/v2/attack-paths/findings`. This endpoint does not consult the switchover flag. Only pass these IDs to the acceptance endpoint when it is configured to use unified IDs.
+    The same finding may have a different `id` than it had on the legacy endpoint. Use IDs returned by this endpoint when filtering by `id`. Before sending these IDs to the acceptance endpoint, confirm that it expects the same IDs.
 
     Send the `Accept: text/csv` request header for a CSV attachment; otherwise the response is paginated JSON.
 
