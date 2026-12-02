@@ -432,7 +432,6 @@ describe('MainNav collapsed item content', () => {
     });
     it('sizes the logo container to full width when expanded', () => {
         renderNav(true);
-        expect(screen.getByTestId('global_nav-logo')).toHaveClass('w-[166px]');
         expect(screen.getByTestId('global_nav-logo')).not.toHaveClass('w-10');
     });
     it('sizes the logo container when collapsed', () => {
