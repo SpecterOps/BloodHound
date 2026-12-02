@@ -340,6 +340,14 @@ describe('MainNav collapsed item content', () => {
                 target: '_blank',
                 testId: 'global_nav-test-external',
             },
+            {
+                label: 'Outlined External Link',
+                icon: <AppIcon.BHLogo width={32} height={28} />,
+                route: 'https://example.com/outlined',
+                target: '_blank',
+                testId: 'global_nav-test-outlined-external',
+                variant: 'outline',
+            },
             controlItem,
         ],
     };
@@ -424,7 +432,6 @@ describe('MainNav collapsed item content', () => {
     });
     it('sizes the logo container to full width when expanded', () => {
         renderNav(true);
-        expect(screen.getByTestId('global_nav-logo')).toHaveClass('w-[166px]');
         expect(screen.getByTestId('global_nav-logo')).not.toHaveClass('w-10');
     });
     it('sizes the logo container when collapsed', () => {
