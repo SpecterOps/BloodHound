@@ -26,7 +26,10 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/specterops/bloodhound/cmd/api/src/database/types/null"
+	"github.com/specterops/bloodhound/packages/go/dbutil"
+	"github.com/specterops/bloodhound/packages/go/params"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/services"
+	"github.com/specterops/dawgs/graph"
 )
 
 const (
@@ -44,6 +47,20 @@ type findingRow struct {
 	DisplayName       string               `db:"display_name"`
 	PZDisplayName     null.String          `db:"pz_display_name"`
 	CreatedAt         time.Time            `db:"created_at"`
+}
+
+type findingListRow struct {
+	findingRow
+	ExtensionID          int32     `db:"extension_id"`
+	ExtensionName        string    `db:"extension_name"`
+	ExtensionDisplayName string    `db:"extension_display_name"`
+	ExtensionVersion     string    `db:"extension_version"`
+	ExtensionIsBuiltin   bool      `db:"extension_is_builtin"`
+	ExtensionNamespace   string    `db:"extension_namespace"`
+	ExtensionCreatedAt   time.Time `db:"extension_created_at"`
+	ExtensionUpdatedAt   time.Time `db:"extension_updated_at"`
+	KindName             string    `db:"kind_name"`
+	Subtypes             []string  `db:"subtypes"`
 }
 
 // CreateFinding inserts a schema finding and returns its persisted values.
@@ -91,6 +108,119 @@ func (s *Store) CreateFinding(ctx context.Context, findingType services.FindingT
 	} else {
 		return toFinding(row), nil
 	}
+}
+
+// GetFindings retrieves schema findings matching filters and sorting, along with the total count before pagination.
+func (s *Store) GetFindings(ctx context.Context, filters params.Filters, sort params.SortItems, skip, limit int) ([]services.Finding, int, error) {
+	var (
+		selectBuilder = sqlbuilder.PostgreSQL.NewSelectBuilder()
+		countBuilder  = sqlbuilder.PostgreSQL.NewSelectBuilder()
+		findingRows   []findingListRow
+		findings      = make([]services.Finding, 0)
+		totalRowCount int
+		columnAliases = map[string]string{
+			"extension_id":    "sf.schema_extension_id",
+			"extension_name":  "se.name",
+			"id":              "sf.id",
+			"name":            "sf.name",
+			"type":            "sf.type",
+			"is_builtin":      "se.is_builtin",
+			"kind":            "k.name",
+			"display_name":    "sf.display_name",
+			"pz_display_name": "sf.pz_display_name",
+			"created_at":      "sf.created_at",
+		}
+	)
+
+	selectBuilder.Select(
+		"sf.id",
+		"sf.type",
+		"sf.schema_extension_id",
+		"sf.kind_id",
+		"sf.environment_id",
+		"sf.name",
+		"sf.display_name",
+		"sf.pz_display_name",
+		"sf.created_at",
+		"se.id AS extension_id",
+		"se.name AS extension_name",
+		"se.display_name AS extension_display_name",
+		"se.version AS extension_version",
+		"se.is_builtin AS extension_is_builtin",
+		"se.namespace AS extension_namespace",
+		"se.created_at AS extension_created_at",
+		"se.updated_at AS extension_updated_at",
+		"k.name AS kind_name",
+		"ARRAY(SELECT sfs.subtype FROM schema_findings_subtypes AS sfs WHERE sfs.schema_finding_id = sf.id) AS subtypes",
+	)
+	selectBuilder.From(selectBuilder.As(tableSchemaFindings, "sf"))
+	selectBuilder.Join(selectBuilder.As(tableSchemaExtensions, "se"), "sf.schema_extension_id = se.id")
+	selectBuilder.Join(selectBuilder.As(tableKind, "k"), "sf.kind_id = k.id")
+
+	countBuilder.Select("COUNT(*)")
+	countBuilder.From(countBuilder.As(tableSchemaFindings, "sf"))
+	countBuilder.Join(countBuilder.As(tableSchemaExtensions, "se"), "sf.schema_extension_id = se.id")
+	countBuilder.Join(countBuilder.As(tableKind, "k"), "sf.kind_id = k.id")
+
+	if err := dbutil.EntityListerApplyFilterSortPagination(ctx, selectBuilder, countBuilder,
+		dbutil.FilterSortSetup{
+			ColumnAliases:    columnAliases,
+			DefaultSortField: "sf.name",
+		},
+		dbutil.FilterSortPaginationInput{
+			Filters: filters,
+			Sort:    sort,
+			Skip:    skip,
+			Limit:   limit,
+		}); err != nil {
+		return nil, 0, err
+	}
+
+	sqlQuery, args := selectBuilder.Build()
+	if rows, err := s.db.Query(ctx, sqlQuery, args...); err != nil {
+		return nil, 0, fmt.Errorf("fetching schema findings: %w", err)
+	} else if findingRows, err = pgx.CollectRows(rows, pgx.RowToStructByName[findingListRow]); err != nil {
+		return nil, 0, fmt.Errorf("reading schema findings: %w", err)
+	}
+
+	if limit > 0 || skip > 0 {
+		countQuery, countArgs := countBuilder.Build()
+		if rows, err := s.db.Query(ctx, countQuery, countArgs...); err != nil {
+			return nil, 0, fmt.Errorf("counting schema findings: %w", err)
+		} else if totalRowCount, err = pgx.CollectOneRow(rows, pgx.RowTo[int]); err != nil {
+			return nil, 0, fmt.Errorf("reading schema finding count: %w", err)
+		}
+	} else {
+		totalRowCount = len(findingRows)
+	}
+
+	for _, row := range findingRows {
+		findings = append(findings, services.Finding{
+			ID:                row.ID,
+			Type:              row.Type,
+			SchemaExtensionId: row.SchemaExtensionID,
+			KindId:            row.KindID,
+			EnvironmentId:     row.EnvironmentID,
+			Name:              row.Name,
+			DisplayName:       row.DisplayName,
+			PZDisplayName:     row.PZDisplayName,
+			CreatedAt:         row.CreatedAt,
+			Kind:              graph.StringKind(row.KindName),
+			Subtypes:          row.Subtypes,
+			Extension: services.Extension{
+				ID:          row.ExtensionID,
+				Name:        row.ExtensionName,
+				DisplayName: row.ExtensionDisplayName,
+				Version:     row.ExtensionVersion,
+				IsBuiltin:   row.ExtensionIsBuiltin,
+				Namespace:   row.ExtensionNamespace,
+				CreatedAt:   row.ExtensionCreatedAt,
+				UpdatedAt:   row.ExtensionUpdatedAt,
+			},
+		})
+	}
+
+	return findings, totalRowCount, nil
 }
 
 func checkSchemaFindingError(err error, name string) error {
