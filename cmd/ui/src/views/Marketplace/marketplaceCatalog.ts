@@ -37,12 +37,11 @@ export const enterpriseExtensions = [
         name: 'AWS',
         author: 'SpecterOps',
         publisher: 'specterops',
-        availability: 'early-access',
-        badge: 'Beta',
+        availability: 'general',
         logoPath: '/img/product-logos/aws.svg',
         description:
             'Surface traversable AWS attack paths, identify escalation chokepoints, and define Privilege Zones around vital data stores, roles, and assets.',
-        href: 'https://pages.specterops.io/WEB---2026---AWS-Launch_AWS-Beta-Sign-Up.html',
+        href: 'https://bloodhound.specterops.io/openhound/collectors/aws/overview',
     },
     {
         name: 'Microsoft Entra Agent ID',
