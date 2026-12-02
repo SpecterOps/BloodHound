@@ -20,3 +20,5 @@ export const formLabelClasses = 'data-[error=true]:text-error';
 export const formDescriptionClasses = 'text-sm';
 
 export const formMessageClasses = 'text-error text-sm';
+
+export const formRequiredIndicatorClasses = 'text-status-error-main';

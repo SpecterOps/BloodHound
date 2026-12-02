@@ -13,6 +13,7 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
+
 package services
 
 import (
@@ -25,32 +26,38 @@ import (
 // ErrRelationshipKindNotFound indicates that no relationship kind exists for the requested id.
 var ErrRelationshipKindNotFound = errors.New("relationship kind not found")
 
-type RelationshipKind struct {
-	ID            int32
-	KindID        int32
+// ErrDuplicateSchemaRelationshipKindName indicates that a schema relationship kind name already exists.
+var ErrDuplicateSchemaRelationshipKindName = errors.New("duplicate schema relationship kind name")
+
+// RelationshipKindInput contains values used to create a schema relationship kind.
+type RelationshipKindInput struct {
 	Name          string
 	Description   string
 	IsTraversable bool
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
-	Info          []KindInfo
-	Extension     Extension
 }
 
+type RelationshipKind struct {
+	ID                int32
+	SchemaExtensionID int32
+	KindID            int32
+	Name              string
+	Description       string
+	IsTraversable     bool
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	Info              []KindInfo
+	Extension         Extension
+}
+
+// GetRelationshipKind returns a relationship kind with its infos and owning extension.
 func (s *Service) GetRelationshipKind(ctx context.Context, id int32) (RelationshipKind, error) {
 	if relKind, err := s.db.GetRelationshipKind(ctx, id); err != nil {
 		return RelationshipKind{}, err
+	} else if relKind.Info, err = s.db.GetKindInfos(ctx, relKind.Name); err != nil {
+		return RelationshipKind{}, fmt.Errorf("fetching kind infos for relationship kind %s: %w", relKind.Name, err)
+	} else if relKind.Extension, err = s.db.GetExtension(ctx, relKind.SchemaExtensionID); err != nil {
+		return RelationshipKind{}, fmt.Errorf("fetching extension %d for relationship kind %d: %w", relKind.SchemaExtensionID, id, err)
 	} else {
-		if relKind.Info, err = s.db.GetKindInfos(ctx, relKind.Name); err != nil {
-			return RelationshipKind{}, fmt.Errorf("fetching kind infos for relationship kind %s: %w", relKind.Name, err)
-		}
-
-		if relKind.Extension.ID != 0 {
-			if relKind.Extension, err = s.db.GetExtension(ctx, relKind.Extension.ID); err != nil && !errors.Is(err, ErrExtensionNotFound) {
-				return RelationshipKind{}, fmt.Errorf("fetching extension %d for relationship kind %d: %w", relKind.Extension.ID, id, err)
-			}
-		}
-
 		return relKind, nil
 	}
 }

@@ -70,9 +70,10 @@ const MainNavListItem: FC<{
     const { control, icon, label, route, subNav, target, testId } = item;
 
     const isActiveRoute = isRouteActive(location.pathname, route);
-    const isActiveSubNavRoute = subNav
-        ? subNav.some((section) => section.items.some((item) => isRouteActive(location.pathname, item.path)))
-        : false;
+    const activeSubNavItem = subNav
+        ?.flatMap((section) => section.items)
+        .find((item) => isRouteActive(location.pathname, item.path));
+    const isActiveSubNavRoute = !!activeSubNavItem;
     const isSubNavVisible = subNav && isSubNavOpen;
 
     // Handles nav item text color and background with hover/active interactions
@@ -138,6 +139,7 @@ const MainNavListItem: FC<{
         </AppLink>
     ) : (
         <div
+            aria-current={isActiveSubNavRoute ? 'page' : undefined}
             aria-expanded={subNav ? isSubNavOpen : undefined}
             className={navItemClasses}
             data-testid={testId}
@@ -146,6 +148,8 @@ const MainNavListItem: FC<{
             role='button'
             tabIndex={0}>
             {labelElement}
+            {/* The current page link is unmounted while the subnav is closed. */}
+            {activeSubNavItem && !isSubNavOpen && <span className='sr-only'>: {activeSubNavItem.label}</span>}
             {control && isExpanded && <span className='ml-1 shrink-0'>{control}</span>}
         </div>
     );

@@ -13,10 +13,9 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
-import { useArgs } from '@storybook/preview-api';
-import type { Meta, StoryObj } from '@storybook/react';
-import { expect, userEvent, within } from '@storybook/test';
-import type { ComponentProps } from 'react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useArgs } from 'storybook/preview-api';
+import { expect, userEvent, within } from 'storybook/test';
 import { Switch } from './Switch';
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
@@ -51,15 +50,15 @@ const meta = {
         label: 'Label',
         labelPosition: 'right',
     },
-    render: function Render() {
-        const [switchArgs, updateArgs] = useArgs<ComponentProps<typeof Switch>>();
+    render: function Render(args) {
+        const [, updateArgs] = useArgs();
 
         return (
             <Switch
-                {...switchArgs}
+                {...args}
                 onCheckedChange={(checked) => {
-                    switchArgs.onCheckedChange?.(checked);
                     updateArgs({ checked });
+                    args.onCheckedChange?.(checked);
                 }}
             />
         );

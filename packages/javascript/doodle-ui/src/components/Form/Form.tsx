@@ -19,7 +19,13 @@ import * as React from 'react';
 import { Controller, FormProvider, type ControllerProps, type FieldPath, type FieldValues } from 'react-hook-form';
 import { Label } from '../Label';
 import { cn } from '../utils';
-import { formDescriptionClasses, formItemClasses, formLabelClasses, formMessageClasses } from './Form.styles';
+import {
+    formDescriptionClasses,
+    formItemClasses,
+    formLabelClasses,
+    formMessageClasses,
+    formRequiredIndicatorClasses,
+} from './Form.styles';
 import { useFormField } from './useFormField';
 import { FormFieldContext, FormItemContext } from './utils';
 
@@ -48,7 +54,12 @@ function FormItem({ className, ...props }: React.ComponentProps<'div'>) {
     );
 }
 
-function FormLabel({ className, ...props }: React.ComponentProps<typeof LabelPrimitive.Root>) {
+function FormLabel({
+    className,
+    required = false,
+    children,
+    ...props
+}: React.ComponentProps<typeof LabelPrimitive.Root> & { required?: boolean }) {
     const { error, formItemId } = useFormField();
 
     return (
@@ -57,8 +68,17 @@ function FormLabel({ className, ...props }: React.ComponentProps<typeof LabelPri
             data-error={!!error}
             className={cn(formLabelClasses, className)}
             htmlFor={formItemId}
-            {...props}
-        />
+            {...props}>
+            {children}
+            {required && (
+                <>
+                    {' '}
+                    <span aria-hidden='true' className={formRequiredIndicatorClasses}>
+                        *
+                    </span>
+                </>
+            )}
+        </Label>
     );
 }
 
