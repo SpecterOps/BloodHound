@@ -131,6 +131,7 @@ const UsersTable: FC<UsersTableProps> = ({
             getAuthMethodText(user),
             <UserActionsMenu
                 userId={user.id}
+                username={user.principal_name}
                 onOpen={(_, userId) => {
                     setSelectedUserId(userId);
                 }}
