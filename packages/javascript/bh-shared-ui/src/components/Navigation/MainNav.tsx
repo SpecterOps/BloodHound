@@ -31,27 +31,25 @@ import SubNav from './SubNav';
 import type { MainNavData, MainNavDataListItem, MainNavLogoDataObject, NavActionItem, NavLinkItem } from './types';
 import { isRouteActive } from './utils';
 
-export const MainNavLogo: FC<{ data: MainNavLogoDataObject; isExpanded?: boolean }> = ({ data, isExpanded = true }) => {
+const MainNavLogo: FC<{ project: MainNavLogoDataObject['project']; isExpanded: boolean }> = ({
+    project,
+    isExpanded,
+}) => {
     return (
-        <div className='h-[72px] flex-none border-b border-primary dark:border-neutral-4'>
-            <div className='mt-2 h-[46px] w-full overflow-hidden' data-testid='global_nav-home'>
-                <AppLink
-                    aria-label={'BloodHound home'}
-                    className={cn(
-                        'ml-1 mt-1 block w-fit overflow-hidden rounded p-1',
-                        'focus-visible:outline-none focus-visible:focus-ring-inset focus-visible:[--focus-ring:var(--common-white)]'
-                    )}
-                    to={data.project.route}>
-                    <span
-                        className={cn('block h-[30px] overflow-hidden', {
-                            'w-[166px]': isExpanded,
-                            'w-10': !isExpanded,
-                        })}
-                        data-testid='global_nav-logo'>
-                        {data.project.icon}
-                    </span>
-                </AppLink>
-            </div>
+        <div
+            className='flex h-[72px] flex-none items-center border-b border-primary px-1 dark:border-neutral-4'
+            data-testid='global_nav-home'>
+            <AppLink
+                aria-label='BloodHound home'
+                className={cn(
+                    'flex w-fit min-w-0 rounded p-1',
+                    'focus-visible:outline-none focus-visible:focus-ring-inset focus-visible:[--focus-ring:var(--common-white)]'
+                )}
+                to={project.route}>
+                <span className={cn('h-[30px] overflow-hidden', !isExpanded && 'w-10')} data-testid='global_nav-logo'>
+                    {project.icon}
+                </span>
+            </AppLink>
         </div>
     );
 };
@@ -70,7 +68,7 @@ const MainNavListItem: FC<{
     const { control, icon, label, route, subNav, target, testId } = item;
 
     const isOutline = item.variant === 'outline';
-    const isIconOnly = isOutline && !isExpanded;
+    const isOutlinedIconOnly = isOutline && !isExpanded;
     const isActiveRoute = isRouteActive(location.pathname, route);
     const activeSubNavItem = subNav
         ?.flatMap((section) => section.items)
@@ -93,26 +91,33 @@ const MainNavListItem: FC<{
     // Full width ensures that even clicking white space activates menu item
     const navItemClasses = cn(
         'w-full min-w-0 overflow-hidden px-2 py-1 flex items-center gap-2 outline-none group-hover:cursor-pointer',
-        isOutline ? 'h-10' : 'h-8',
-        { 'px-0': isIconOnly }
+        {
+            'h-10': isOutline,
+            'h-8': !isOutline,
+            'px-0': isOutlinedIconOnly,
+        }
     );
 
-    const navLabelClasses = cn('block min-w-0 truncate text-inherit', isOutline ? 'text-sm' : '', {
-        'px-0': isIconOnly,
+    const navLabelClasses = cn('block min-w-0 truncate text-inherit', {
+        'text-sm': isOutline,
+        'px-0': isOutlinedIconOnly,
     });
 
     const labelElement = (
         <span
             className={cn('min-w-0 flex flex-1 items-center gap-2 overflow-hidden whitespace-nowrap', {
-                'justify-center': isIconOnly,
+                'justify-center': isOutlinedIconOnly,
             })}>
             <span
                 aria-hidden='true'
-                className={cn('flex shrink-0 items-center justify-center', isOutline ? 'h-7 w-8' : 'size-6')}
+                className={cn('flex shrink-0 items-center justify-center', {
+                    'h-7 w-8': isOutline,
+                    'size-6': !isOutline,
+                })}
                 data-testid='global_nav-item-label-icon'>
                 {icon}
             </span>
-            {!isIconOnly && (
+            {!isOutlinedIconOnly && (
                 <Typography
                     className={navLabelClasses}
                     component='span'
@@ -137,7 +142,7 @@ const MainNavListItem: FC<{
     const navItem = route ? (
         <AppLink
             aria-current={isActiveRoute ? 'page' : undefined}
-            aria-label={isIconOnly ? label : undefined}
+            aria-label={isOutlinedIconOnly ? label : undefined}
             className={navItemClasses}
             data-testid={testId}
             // PZ pages discard environment query params so all Zone Objects are counted
@@ -294,7 +299,7 @@ const MainNav: FC<{ mainNavData: MainNavData }> = ({ mainNavData }) => {
                     { 'basis-nav-width': !isExpanded, 'basis-nav-width-expanded': isExpanded }
                 )}>
                 {/* Bloodhound logo */}
-                <MainNavLogo data={mainNavData.logo} isExpanded={isExpanded} />
+                <MainNavLogo project={mainNavData.logo.project} isExpanded={isExpanded} />
 
                 <div className='flex flex-col h-full overflow-x-hidden overflow-y-auto'>
                     {/* Nav menu top and bottom lists of items */}

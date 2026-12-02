@@ -40,7 +40,7 @@ export const useMainNavLogoData = (): MainNavData['logo'] => {
     return {
         project: {
             route: routes.ROUTE_EXPLORE,
-            icon: <AppIcon.BHCELogoFull height='30' width='166' className='rounded h-full' />,
+            icon: <AppIcon.BHCELogoFull height='30' width='166' className='h-full' />,
         },
         specterOps: {
             image: {
