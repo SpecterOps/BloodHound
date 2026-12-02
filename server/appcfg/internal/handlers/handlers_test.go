@@ -261,7 +261,7 @@ func TestHandlers_GetApplicationConfiguration(t *testing.T) {
 		require.Len(t, envelope.Data, 2)
 
 		assert.Equal(t, services.PruneTTL, envelope.Data[0].Key)
-		var pruneTTLResult services.PruneTTLParameter
+		var pruneTTLResult services.BackcompatPruneTTLParameter
 		err = envelope.Data[0].Value.Map(&pruneTTLResult)
 		require.NoError(t, err)
 		assert.Equal(t, float64(24*21), time.Duration(pruneTTLResult.BaseTTL).Hours())
@@ -389,7 +389,7 @@ func TestHandlers_GetApplicationConfiguration(t *testing.T) {
 		require.Len(t, envelope.Data, 1)
 
 		assert.Equal(t, services.PruneTTL, envelope.Data[0].Key)
-		var pruneTTLResult services.PruneTTLParameter
+		var pruneTTLResult services.BackcompatPruneTTLParameter
 		err = envelope.Data[0].Value.Map(&pruneTTLResult)
 		require.NoError(t, err)
 		assert.Equal(t, float64(24*21), time.Duration(pruneTTLResult.BaseTTL).Hours())

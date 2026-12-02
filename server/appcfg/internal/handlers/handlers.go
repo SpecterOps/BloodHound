@@ -263,7 +263,7 @@ func (s *Handlers) handleGetBackcompat(ctx context.Context, parameters []service
 
 func (s *Handlers) getPruneTTLBackcompat(ctx context.Context, fetchedvalue types.JSONBObject) (types.JSONBObject, error) {
 	// Get stored config value for prune TTL
-	var pruneTTLConfig services.PruneTTLParameter
+	var pruneTTLConfig services.BackcompatPruneTTLParameter
 	if err := fetchedvalue.Map(&pruneTTLConfig); err != nil {
 		return types.JSONBObject{}, err
 	}
@@ -280,7 +280,7 @@ func (s *Handlers) getPruneTTLBackcompat(ctx context.Context, fetchedvalue types
 }
 
 func (s *Handlers) setPruneTTLBackcompat(ctx context.Context, value types.JSONBObject) error {
-	var pruneTTLConfig services.PruneTTLParameter
+	var pruneTTLConfig services.BackcompatPruneTTLParameter
 	if err := value.Map(&pruneTTLConfig); err != nil {
 		return err
 	}
