@@ -90,7 +90,7 @@ func TestService_GetPermission(t *testing.T) {
 
 			var (
 				databaseMock = mocks.NewMockDatabase(t)
-				svc          = services.NewService(databaseMock)
+				svc          = services.NewService(databaseMock, nil)
 			)
 
 			testCase.setupMocks(mock{database: databaseMock})
@@ -168,7 +168,7 @@ func TestService_GetRole(t *testing.T) {
 
 			var (
 				databaseMock = mocks.NewMockDatabase(t)
-				svc          = services.NewService(databaseMock)
+				svc          = services.NewService(databaseMock, nil)
 			)
 
 			testCase.setupMocks(mock{database: databaseMock})
@@ -249,7 +249,7 @@ func TestService_ListRoles(t *testing.T) {
 
 			var (
 				databaseMock = mocks.NewMockDatabase(t)
-				svc          = services.NewService(databaseMock)
+				svc          = services.NewService(databaseMock, nil)
 			)
 
 			testCase.setupMocks(mock{database: databaseMock})
@@ -319,7 +319,7 @@ func TestService_ListPermissions(t *testing.T) {
 
 			var (
 				databaseMock = mocks.NewMockDatabase(t)
-				svc          = services.NewService(databaseMock)
+				svc          = services.NewService(databaseMock, nil)
 			)
 
 			testCase.setupMocks(mock{database: databaseMock})
@@ -400,7 +400,7 @@ func TestService_ListUsers(t *testing.T) {
 
 			var (
 				databaseMock = mocks.NewMockDatabase(t)
-				svc          = services.NewService(databaseMock)
+				svc          = services.NewService(databaseMock, nil)
 			)
 
 			testCase.setupMocks(mock{database: databaseMock})
@@ -508,7 +508,7 @@ func TestService_ListActiveUsersMinimal(t *testing.T) {
 
 			var (
 				databaseMock = mocks.NewMockDatabase(t)
-				svc          = services.NewService(databaseMock)
+				svc          = services.NewService(databaseMock, nil)
 			)
 
 			testCase.setupMocks(mock{database: databaseMock})

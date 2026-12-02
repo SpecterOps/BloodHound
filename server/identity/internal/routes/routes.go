@@ -40,11 +40,16 @@ func Register(routerInst *router.Router, handler *handlers.Handlers) {
 	)
 
 	RegisterUserListRoute(routerInst, handler, "/api/v2/bloodhound-users")
+	RegisterCreateUserRoute(routerInst, handler, "/api/v2/bloodhound-users")
 	roleListRoute.RequirePermissions(permissions.AuthManageSelf).WithFilters(roleList).WithSort(roleList)
 	roleRoute.RequirePermissions(permissions.AuthManageSelf)
 	permissionRoute.RequirePermissions(permissions.AuthManageSelf)
 	permissionListRoute.RequirePermissions(permissions.AuthManageSelf).WithSort(permissionList).WithFilters(permissionList)
 	userMinimalRoute.RequirePermissions(permissions.AuthReadUsersMinimal).WithSort(userMinimalList).WithFilters(userMinimalList)
+}
+
+func RegisterCreateUserRoute(routerInst *router.Router, handler *handlers.Handlers, path string) *router.Route {
+	return routerInst.POST(path, handler.CreateUser).RequirePermissions(auth.Permissions().AuthManageUsers)
 }
 
 // RegisterUserListRoute registers the list-users route at the given path and returns it. It is
