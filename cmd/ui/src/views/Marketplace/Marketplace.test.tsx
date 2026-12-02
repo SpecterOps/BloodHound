@@ -80,7 +80,11 @@ describe('Marketplace', () => {
         expect(developmentCta).toHaveAttribute('rel', 'noopener noreferrer');
 
         const awsCard = screen.getByRole('article', { name: 'AWS' });
-        expect(within(awsCard).getByText('Beta')).toBeInTheDocument();
+        expect(within(awsCard).queryByText('Beta')).not.toBeInTheDocument();
+        expect(within(awsCard).getByRole('link', { name: /Learn More AWS/ })).toHaveAttribute(
+            'href',
+            'https://bloodhound.specterops.io/openhound/collectors/aws/overview'
+        );
         expect(within(awsCard).getByTestId('product-logo')).toHaveAttribute('src', '/img/product-logos/aws.svg');
 
         const enterpriseNote = screen.getByRole('note', { name: 'BloodHound Enterprise extension capabilities' });
@@ -154,9 +158,13 @@ describe('Marketplace', () => {
 
         await user.click(availabilityFilter);
         await user.click(screen.getByRole('option', { name: 'Early Access' }));
-        expect(screen.getAllByRole('article')).toHaveLength(2);
-        expect(screen.getByRole('article', { name: 'AWS' })).toBeInTheDocument();
+        expect(screen.getAllByRole('article')).toHaveLength(1);
+        expect(screen.queryByRole('article', { name: 'AWS' })).not.toBeInTheDocument();
         expect(screen.getByRole('article', { name: 'Microsoft Entra Agent ID' })).toBeInTheDocument();
+
+        await user.click(availabilityFilter);
+        await user.click(screen.getByRole('option', { name: 'Generally Available' }));
+        expect(screen.getByRole('article', { name: 'AWS' })).toBeInTheDocument();
 
         await user.click(availabilityFilter);
         await user.click(screen.getByRole('option', { name: 'Coming Soon' }));
