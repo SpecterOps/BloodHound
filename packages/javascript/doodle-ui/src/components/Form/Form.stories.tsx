@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import { SubmitHandler, useForm } from 'react-hook-form';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '.';
 import { Button } from '../Button';
@@ -55,10 +55,11 @@ export const Default: Story = {
                     <FormField
                         control={form.control}
                         name='username'
+                        rules={{ required: 'Username is required' }}
                         render={({ field }) => (
                             <FormItem>
-                                <FormLabel>Username</FormLabel>
-                                <FormControl>
+                                <FormLabel required>Username</FormLabel>
+                                <FormControl aria-required='true'>
                                     <Input placeholder='Username' {...field} />
                                 </FormControl>
                                 <FormDescription>This is your public display name.</FormDescription>
