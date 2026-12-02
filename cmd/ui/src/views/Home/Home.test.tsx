@@ -34,7 +34,7 @@ describe('Home', () => {
 
         render(
             <StrictMode>
-                <MemoryRouter initialEntries={['/']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+                <MemoryRouter initialEntries={['/']}>
                     <Routes>
                         <Route path='/' element={<Home />} />
                         <Route path='/explore' element={<Destination />} />
