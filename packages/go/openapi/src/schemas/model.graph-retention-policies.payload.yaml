@@ -25,7 +25,7 @@ properties:
     anyOf:
       - required: [base_policy]
         properties:
-          base_policy: 
+          base_policy:
             $ref: './model.graph-retention-policy.yaml'
       - required: [extension_policies]
         properties:

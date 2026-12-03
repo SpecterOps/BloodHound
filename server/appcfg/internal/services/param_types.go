@@ -79,7 +79,10 @@ type CitrixRDPSupportParameter struct {
 	Enabled bool `json:"enabled,omitempty"`
 }
 
-type PruneTTLParameter struct {
+// BackcompatPruneTTLParameter's BaseTTL field is managed by the API
+// but specifically not stored in the DB, as graph retention policies
+// is the source of truth for this field.
+type BackcompatPruneTTLParameter struct {
 	BaseTTL           duration.ISODuration `json:"base_ttl,omitempty" validate:"duration,min=P4D,max=P30D"`
 	HasSessionEdgeTTL duration.ISODuration `json:"has_session_edge_ttl,omitempty" validate:"duration,min=P2D,max=P7D"`
 }
@@ -272,9 +275,9 @@ var (
 		},
 		PruneTTL: {
 			AllowAPIAccess: true,
-			GetType:        func() any { return PruneTTLParameter{} },
-			HydrationRules: ParamTypeHydrationRules[PruneTTLParameter]{
-				Default: PruneTTLParameter{
+			GetType:        func() any { return BackcompatPruneTTLParameter{} },
+			HydrationRules: ParamTypeHydrationRules[BackcompatPruneTTLParameter]{
+				Default: BackcompatPruneTTLParameter{
 					BaseTTL:           duration.ISODuration(7 * 24 * time.Hour),
 					HasSessionEdgeTTL: duration.ISODuration(3 * 24 * time.Hour),
 				},
