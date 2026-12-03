@@ -112,7 +112,8 @@ func (s *Store) CreateFinding(ctx context.Context, findingType services.FindingT
 	}
 }
 
-// GetFindings retrieves schema findings matching filters and sorting, along with the total count before pagination.
+// GetFindings retrieves schema findings with Kind, Subtypes, and Extension data populated.
+// Applies filters and sorting, and returns the total count before pagination.
 func (s *Store) GetFindings(ctx context.Context, filters params.Filters, sort params.SortItems, skip, limit int) ([]services.Finding, int, error) {
 	var (
 		selectBuilder = sqlbuilder.PostgreSQL.NewSelectBuilder()
@@ -226,6 +227,7 @@ func (s *Store) GetFindings(ctx context.Context, filters params.Filters, sort pa
 }
 
 // GetFindingById returns the finding with the given ID, or ErrFindingNotFound if it does not exist.
+// Populates Kind, Subtypes, and Extension data.
 func (s *Store) GetFindingById(ctx context.Context, findingID int32) (services.Finding, error) {
 	findings, _, err := s.GetFindings(ctx, params.Filters{
 		"id": {{
@@ -244,6 +246,7 @@ func (s *Store) GetFindingById(ctx context.Context, findingID int32) (services.F
 }
 
 // GetFindingByName returns the finding with the given name, or ErrFindingNotFound if it does not exist.
+// Populates Kind, Subtypes, and Extension data.
 func (s *Store) GetFindingByName(ctx context.Context, name string) (services.Finding, error) {
 	findings, _, err := s.GetFindings(ctx, params.Filters{
 		"name": {{
@@ -262,6 +265,7 @@ func (s *Store) GetFindingByName(ctx context.Context, name string) (services.Fin
 }
 
 // GetFindingsByExtensionId returns all findings owned by the given extension.
+// Populates Kind, Subtypes, and Extension data.
 func (s *Store) GetFindingsByExtensionId(ctx context.Context, extensionID int32) ([]services.Finding, error) {
 	findings, _, err := s.GetFindings(ctx, params.Filters{
 		"extension_id": {{
