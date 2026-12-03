@@ -33,7 +33,9 @@ get:
 
     Send the `Accept: text/csv` request header for a CSV attachment; otherwise the response is paginated JSON.
 
-    __Note:__ `ImpactCount`, `ImpactPercentage`, `ExposureCount`, `ExposurePercentage` and `Severity` will have a value other than zero when butterfly analysis is enabled.
+    `ImpactCount` and `ImpactPercentage` report impact for list and relationship findings. `ExposureCount` and `ExposurePercentage` apply only to relationship findings.
+    A metric of zero can mean either that its measured value is zero or that the metric is unavailable. The response does not distinguish between these cases.
+    In JSON, `Severity` is a string. When it is calculated from a percentage of zero, it is `low`. If severity is not assigned, the field is an empty string.
   tags:
     - Attack Paths
     - Enterprise
