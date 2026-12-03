@@ -24,7 +24,6 @@ import (
 	"github.com/specterops/dawgs/graph"
 )
 
-// ErrDuplicateSchemaFindingName indicates that a schema finding name already exists.
 var (
 	ErrDuplicateSchemaFindingName = errors.New("duplicate schema finding name")
 	ErrFindingNotFound            = errors.New("finding not found")
