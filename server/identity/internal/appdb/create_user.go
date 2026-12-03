@@ -29,10 +29,10 @@ import (
 	"github.com/gofrs/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/specterops/bloodhound/cmd/api/src/bhctx"
 	"github.com/specterops/bloodhound/cmd/api/src/database"
 	"github.com/specterops/bloodhound/cmd/api/src/model/appcfg"
 	"github.com/specterops/bloodhound/packages/go/bhlog/attr"
+	"github.com/specterops/bloodhound/server/audit"
 	"github.com/specterops/bloodhound/server/identity/internal/services"
 )
 
@@ -128,25 +128,25 @@ func (s *Store) CreateUser(ctx context.Context, user services.User) (services.Us
 		pool, ok = s.db.(interface {
 			Begin(context.Context) (pgx.Tx, error)
 		})
-		err      error
-		commitID uuid.UUID
+		err error
 	)
 	if !ok {
 		return user, errors.New("identity store does not support transactions")
+	}
+	if s.auditor == nil {
+		return user, errors.New("identity store requires an audit log adapter to create users")
 	}
 	user.ID, err = uuid.NewV4()
 	if err != nil {
 		return user, err
 	}
-	commitID, err = uuid.NewV4()
-	if err != nil {
-		return user, fmt.Errorf("commitID could not be created: %w", err)
-	}
 	if user.AuthSecret == nil {
 		user.EmailAddress.String = strings.ToLower(user.EmailAddress.String)
 	}
-	if err = s.auditCreateUser(ctx, commitID, "intent", user, nil); err != nil {
-		return user, fmt.Errorf("could not append intent to audit log: %w", err)
+	entry := audit.Entry{Action: audit.ActionCreateUser, Fields: createUserAuditFields(user), LogToStdout: s.auditStdout}
+	commitID, err := s.auditor.Begin(ctx, entry)
+	if err != nil {
+		return user, err
 	}
 	tx, err := pool.Begin(ctx)
 	if err == nil {
@@ -157,12 +157,8 @@ func (s *Store) CreateUser(ctx context.Context, user services.User) (services.Us
 			err = tx.Commit(ctx)
 		}
 	}
-	status := "success"
-	if err != nil {
-		status = "failure"
-	}
-	if auditErr := s.auditCreateUser(ctx, commitID, status, user, err); auditErr != nil {
-		return user, fmt.Errorf("could not append %s to audit log: %w", status, auditErr)
+	if auditErr := s.auditor.Complete(ctx, commitID, entry, err); auditErr != nil {
+		return user, auditErr
 	}
 	return user, err
 }
@@ -210,52 +206,24 @@ func insertUser(ctx context.Context, tx pgx.Tx, user *services.User) error {
 	return nil
 }
 
-func (s *Store) auditCreateUser(ctx context.Context, commitID uuid.UUID, status string, user services.User, operationErr error) error {
-	var (
-		requestContext                 = bhctx.Get(ctx)
-		actorID, actorName, actorEmail string
-		roleIDs                        = make([]int32, 0, len(user.Roles))
-	)
+func createUserAuditFields(user services.User) map[string]any {
+	roleIDs := make([]int32, 0, len(user.Roles))
 	for _, role := range user.Roles {
 		roleIDs = append(roleIDs, role.ID)
 	}
-	if requestContext.AuthCtx.Authenticated() {
-		if identity, err := s.auditIdentityResolver.GetIdentity(requestContext.AuthCtx); err == nil {
-			actorID, actorName, actorEmail = identity.ID.String(), identity.Name, identity.Email
-		}
+
+	return map[string]any{
+		"id":               user.ID,
+		"principal_name":   user.PrincipalName,
+		"first_name":       user.FirstName.String,
+		"last_name":        user.LastName.String,
+		"email_address":    user.EmailAddress.String,
+		"roles":            roleIDs,
+		"sso_provider_id":  user.SSOProviderID.Int32,
+		"is_disabled":      user.IsDisabled,
+		"eula_accepted":    user.EULAAccepted,
+		"all_environments": user.AllEnvironments,
 	}
-	fields := map[string]any{"id": user.ID, "principal_name": user.PrincipalName, "first_name": user.FirstName.String, "last_name": user.LastName.String, "email_address": user.EmailAddress.String, "roles": roleIDs, "sso_provider_id": user.SSOProviderID.Int32, "is_disabled": user.IsDisabled, "eula_accepted": user.EULAAccepted, "all_environments": user.AllEnvironments}
-	if operationErr != nil {
-		fields["error"] = operationErr.Error()
-	}
-	encoded, err := json.Marshal(fields)
-	if err != nil {
-		return err
-	}
-	if s.auditStdout {
-		slog.InfoContext(ctx, "Audit Log Entry",
-			attr.Namespace("audit_log"),
-			slog.String("actor_id", actorID),
-			slog.String("actor_name", actorName),
-			slog.String("actor_email", actorEmail),
-			slog.String("action", "CreateUser"),
-			slog.String("request_id", requestContext.RequestID),
-			slog.String("source_ip_address", requestContext.RequestIP),
-			slog.String("status", status),
-			slog.String("commit_id", commitID.String()),
-			slog.String("fields", string(encoded)),
-		)
-	}
-	const insertAuditQuery = `INSERT INTO audit_logs (created_at, actor_id, actor_name, actor_email, action, fields, request_id, source_ip_address, status, commit_id) VALUES (now(),$1,$2,$3,'CreateUser',$4,$5,$6,$7,$8)`
-	rows, err := s.db.Query(ctx, insertAuditQuery, actorID, actorName, actorEmail, encoded, requestContext.RequestID, requestContext.RequestIP, status, commitID.String())
-	if err != nil {
-		return logCreateUserDatabaseError(ctx, insertAuditQuery, err)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return logCreateUserDatabaseError(ctx, insertAuditQuery, err)
-	}
-	return nil
 }
 
 func logCreateUserDatabaseError(ctx context.Context, query string, err error) error {

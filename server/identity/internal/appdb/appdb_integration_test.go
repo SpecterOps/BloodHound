@@ -41,6 +41,7 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/model"
 	"github.com/specterops/bloodhound/cmd/api/src/test/integration/utils"
 	"github.com/specterops/bloodhound/packages/go/params"
+	"github.com/specterops/bloodhound/server/audit"
 	"github.com/specterops/bloodhound/server/identity/internal/appdb"
 	"github.com/specterops/bloodhound/server/identity/internal/services"
 	"github.com/stretchr/testify/assert"
@@ -69,7 +70,9 @@ func setupStoreAndPool(t *testing.T) (*appdb.Store, *pgxpool.Pool) {
 
 	t.Cleanup(func() { bhDB.Close(ctx) })
 
-	return appdb.NewStore(bhDB.Pool()), bhDB.Pool()
+	store := appdb.NewStore(dbPool)
+	store.ConfigureAudit(audit.NewAuditLogAdapter(dbPool, auth.NewIdentityResolver()), false)
+	return store, dbPool
 }
 
 // getPostgresConfig reads the integration test connection details from the
@@ -1277,12 +1280,13 @@ func TestStore_CreateUserAuditStdout_Integration(t *testing.T) {
 	})
 	slog.SetDefault(slog.New(slog.NewJSONHandler(&output, nil)))
 	t.Cleanup(func() { slog.SetDefault(previousLogger) })
-	store.ConfigureAudit(auth.NewIdentityResolver(), true)
+	store.ConfigureAudit(audit.NewAuditLogAdapter(pool, auth.NewIdentityResolver()), true)
 	_, err := store.CreateUser(ctx, services.User{PrincipalName: "audit-created", EmailAddress: sql.NullString{String: "audit-created@example.com", Valid: true}})
 	require.NoError(t, err)
 	_, err = store.CreateUser(ctx, services.User{PrincipalName: "audit-created", EmailAddress: sql.NullString{String: "audit-duplicate@example.com", Valid: true}})
 	require.ErrorIs(t, err, services.ErrDuplicateUserPrincipal)
 	decoder := json.NewDecoder(&output)
+	var commitID any
 	for _, status := range []string{"intent", "success", "intent", "failure"} {
 		var entry map[string]any
 		require.NoError(t, decoder.Decode(&entry))
@@ -1304,6 +1308,11 @@ func TestStore_CreateUserAuditStdout_Integration(t *testing.T) {
 		require.Equal(t, "127.0.0.1", entry["source_ip_address"])
 		require.Equal(t, status, entry["status"])
 		require.NotEmpty(t, entry["commit_id"])
+		if status == "intent" {
+			commitID = entry["commit_id"]
+		} else {
+			require.Equal(t, commitID, entry["commit_id"])
+		}
 		require.NotContains(t, entry, "audit_log", "audit attributes must remain at the top level")
 		var fields map[string]any
 		require.NoError(t, json.Unmarshal([]byte(entry["fields"].(string)), &fields))

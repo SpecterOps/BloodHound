@@ -41,8 +41,9 @@ const (
 )
 
 type AuditLogEntry struct {
-	Action Action
-	Fields map[string]any
+	Action      Action
+	Fields      map[string]any
+	LogToStdout bool
 }
 
 type AuditLog struct {
@@ -55,6 +56,7 @@ type AuditLog struct {
 	SourceIPAddress string
 	Status          Status
 	CommitID        uuid.UUID
+	LogToStdout     bool
 }
 
 type Database interface {
@@ -120,6 +122,7 @@ func (s *Service) newLog(ctx context.Context, commitID uuid.UUID, entry AuditLog
 			SourceIPAddress: requestContext.RequestIP,
 			Status:          status,
 			CommitID:        commitID,
+			LogToStdout:     entry.LogToStdout,
 		}
 	)
 

@@ -25,8 +25,8 @@ import (
 	"github.com/gofrs/uuid"
 	"github.com/huandu/go-sqlbuilder"
 	"github.com/jackc/pgx/v5"
-	"github.com/specterops/bloodhound/cmd/api/src/auth"
 	"github.com/specterops/bloodhound/packages/go/params"
+	"github.com/specterops/bloodhound/server/audit"
 	"github.com/specterops/bloodhound/server/identity/internal/services"
 )
 
@@ -100,19 +100,17 @@ type role struct {
 }
 
 type Store struct {
-	db                    pgxQuerier
-	auditIdentityResolver auth.IdentityResolver
-	auditStdout           bool
+	db          pgxQuerier
+	auditor     *audit.AuditLogAdapter
+	auditStdout bool
 }
 
 func NewStore(db pgxQuerier) *Store {
-	return &Store{db: db, auditIdentityResolver: auth.NewIdentityResolver()}
+	return &Store{db: db}
 }
 
-func (s *Store) ConfigureAudit(identityResolver auth.IdentityResolver, stdout bool) {
-	if identityResolver != nil {
-		s.auditIdentityResolver = identityResolver
-	}
+func (s *Store) ConfigureAudit(auditor *audit.AuditLogAdapter, stdout bool) {
+	s.auditor = auditor
 	s.auditStdout = stdout
 }
 

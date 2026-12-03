@@ -23,6 +23,7 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/config"
 	"github.com/specterops/bloodhound/cmd/api/src/queries"
 	"github.com/specterops/bloodhound/cmd/api/src/services/dogtags"
+	"github.com/specterops/bloodhound/server/audit"
 	"github.com/specterops/bloodhound/server/identity/internal/appdb"
 	"github.com/specterops/bloodhound/server/identity/internal/handlers"
 	"github.com/specterops/bloodhound/server/identity/internal/routes"
@@ -36,11 +37,11 @@ type CreateUserOptions struct {
 }
 
 type CreateUserDependencies struct {
-	Config           config.Configuration
-	DogTags          dogtags.Service
-	GraphQuery       queries.Graph
-	IdentityResolver auth.IdentityResolver
-	Options          CreateUserOptions
+	Config     config.Configuration
+	DogTags    dogtags.Service
+	GraphQuery queries.Graph
+	Auditor    *audit.AuditLogAdapter
+	Options    CreateUserOptions
 }
 
 type AuthToken = services.AuthToken
@@ -73,7 +74,11 @@ func Register(routerInst *router.Router, pool *pgxpool.Pool, createUserDependenc
 		handlerSet = handlers.NewHandlersContainer(svc, routerInst.Authorizer())
 	)
 
-	store.ConfigureAudit(createUserDependencies.IdentityResolver, createUserDependencies.Config.EnableAuditLogStdout)
+	auditor := createUserDependencies.Auditor
+	if auditor == nil && pool != nil {
+		auditor = audit.NewAuditLogAdapter(pool, auth.NewIdentityResolver())
+	}
+	store.ConfigureAudit(auditor, createUserDependencies.Config.EnableAuditLogStdout)
 	routes.Register(routerInst, handlerSet)
 	for _, path := range createUserDependencies.Options.Aliases {
 		routes.RegisterCreateUserRoute(routerInst, handlerSet, path)
