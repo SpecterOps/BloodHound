@@ -48,14 +48,10 @@ type ValidatedResponse struct {
 	ResponseIssueInstant time.Time
 }
 
-// rawSAMLResponse captures response fields and plaintext assertion attributes
-// from the original XML so we can identify the unnamespaced assertion ID.
+// rawSAMLResponse captures plaintext assertion attributes from the original XML so we can identify the unnamespaced assertion ID.
 type rawSAMLResponse struct {
-	XMLName      xml.Name     `xml:"urn:oasis:names:tc:SAML:2.0:protocol Response"`
-	ID           string       `xml:",attr"`
-	IssueInstant time.Time    `xml:",attr"`
-	Issuer       *saml.Issuer `xml:"urn:oasis:names:tc:SAML:2.0:assertion Issuer"`
-	Assertion    *struct {
+	XMLName   xml.Name `xml:"urn:oasis:names:tc:SAML:2.0:protocol Response"`
+	Assertion *struct {
 		Attributes []xml.Attr `xml:",any,attr"`
 	} `xml:"urn:oasis:names:tc:SAML:2.0:assertion Assertion"`
 }
@@ -83,7 +79,8 @@ func (s *Client) MakeAuthenticationRequest(serviceProvider saml.ServiceProvider,
 func (s *Client) ParseResponse(serviceProvider saml.ServiceProvider, req *http.Request, possibleRequestIDs []string) (*ValidatedResponse, error) {
 	var (
 		fullResponse        ValidatedResponse
-		samlResponse        rawSAMLResponse
+		rawResponse         rawSAMLResponse
+		samlResponse        saml.Response
 		decryptedAssertion  rawDecryptedSAMLAssertion
 		assertionAttributes []xml.Attr
 		issuer              string
@@ -99,13 +96,20 @@ func (s *Client) ParseResponse(serviceProvider saml.ServiceProvider, req *http.R
 	if err != nil {
 		return nil, err
 	}
+
 	rawXMLSAMLResponse, err := base64.StdEncoding.DecodeString(req.PostForm.Get("SAMLResponse"))
 	if err != nil {
 		return nil, fmt.Errorf("saml: failed to decode SAMLResponse: %w", err)
 	}
+	// decode the assertion's original attributes to find its unnamespaced ID
+	if err := xml.Unmarshal(rawXMLSAMLResponse, &rawResponse); err != nil {
+		return nil, fmt.Errorf("saml: failed to unmarshal SAMLResponse: %w", err)
+	}
+	// use crewjam's saml.Response type for response-level fields to preserve its IssueInstant parsing behavior
 	if err := xml.Unmarshal(rawXMLSAMLResponse, &samlResponse); err != nil {
 		return nil, fmt.Errorf("saml: failed to unmarshal SAMLResponse: %w", err)
 	}
+
 	if samlResponse.Issuer != nil {
 		issuer = samlResponse.Issuer.Value
 	}
@@ -127,8 +131,8 @@ func (s *Client) ParseResponse(serviceProvider saml.ServiceProvider, req *http.R
 		return nil, fmt.Errorf("saml: assertion is nil (issuer: %q)", issuer)
 	}
 
-	if samlResponse.Assertion != nil {
-		assertionAttributes = samlResponse.Assertion.Attributes
+	if rawResponse.Assertion != nil {
+		assertionAttributes = rawResponse.Assertion.Attributes
 	} else {
 		plaintextDecryptedAssertion, err := decryptEncryptedAssertion(&serviceProvider, rawXMLSAMLResponse)
 		if err != nil {
