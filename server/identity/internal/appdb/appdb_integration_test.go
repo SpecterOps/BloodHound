@@ -1190,8 +1190,8 @@ func TestStore_CreateUserProviderAndRoleLookups_Integration(t *testing.T) {
 	require.Equal(t, ssoID, providerID.Int32)
 	require.NoError(t, store.CheckSSOProvider(ctx, ssoID))
 	_, err = store.GetSAMLSSOProviderID(ctx, -1)
-	require.ErrorIs(t, err, services.ErrNoIdentityProviderFound)
-	require.ErrorIs(t, store.CheckSSOProvider(ctx, -1), services.ErrNoIdentityProviderFound)
+	require.ErrorIs(t, err, database.ErrNotFound)
+	require.ErrorIs(t, store.CheckSSOProvider(ctx, -1), database.ErrNotFound)
 }
 
 func TestStore_CreateUserTransactionAndAudit_Integration(t *testing.T) {
@@ -1220,6 +1220,12 @@ func TestStore_CreateUserTransactionAndAudit_Integration(t *testing.T) {
 	require.ErrorIs(t, err, services.ErrDuplicateUserPrincipal)
 	require.NoError(t, pool.QueryRow(ctx, "SELECT count(*) FROM audit_logs WHERE action = 'CreateUser' AND fields->>'principal_name' = $1 AND status = 'failure'", user.PrincipalName).Scan(&count))
 	require.Equal(t, 1, count)
+	user.PrincipalName = "duplicate-email"
+	_, err = store.CreateUser(ctx, user)
+	require.ErrorIs(t, err, services.ErrDuplicateEmail)
+	var failure string
+	require.NoError(t, pool.QueryRow(ctx, "SELECT fields->>'error' FROM audit_logs WHERE action = 'CreateUser' AND fields->>'principal_name' = $1 AND status = 'failure'", user.PrincipalName).Scan(&failure))
+	require.Equal(t, "duplicate user email address: <nil>", failure)
 }
 
 func TestStore_CreateUserSecretAndEnvironment_Integration(t *testing.T) {
@@ -1271,7 +1277,7 @@ func TestStore_CreateUserAuditStdout_Integration(t *testing.T) {
 	})
 	slog.SetDefault(slog.New(slog.NewJSONHandler(&output, nil)))
 	t.Cleanup(func() { slog.SetDefault(previousLogger) })
-	store.EnableAuditStdout()
+	store.ConfigureAudit(auth.NewIdentityResolver(), true)
 	_, err := store.CreateUser(ctx, services.User{PrincipalName: "audit-created", EmailAddress: sql.NullString{String: "audit-created@example.com", Valid: true}})
 	require.NoError(t, err)
 	_, err = store.CreateUser(ctx, services.User{PrincipalName: "audit-created", EmailAddress: sql.NullString{String: "audit-duplicate@example.com", Valid: true}})
@@ -1280,6 +1286,15 @@ func TestStore_CreateUserAuditStdout_Integration(t *testing.T) {
 	for _, status := range []string{"intent", "success", "intent", "failure"} {
 		var entry map[string]any
 		require.NoError(t, decoder.Decode(&entry))
+		if status == "failure" {
+			require.Equal(t, "Database error", entry["msg"])
+			queryText, ok := entry["query"].(string)
+			require.True(t, ok)
+			require.Contains(t, queryText, "INSERT INTO users")
+			require.NotContains(t, queryText, "audit-created")
+			entry = nil
+			require.NoError(t, decoder.Decode(&entry))
+		}
 		require.Equal(t, "audit_log", entry["namespace"])
 		require.Equal(t, "CreateUser", entry["action"])
 		require.Equal(t, actor.ID.String(), entry["actor_id"])
@@ -1294,7 +1309,7 @@ func TestStore_CreateUserAuditStdout_Integration(t *testing.T) {
 		require.NoError(t, json.Unmarshal([]byte(entry["fields"].(string)), &fields))
 		require.Equal(t, "audit-created", fields["principal_name"])
 		if status == "failure" {
-			require.Contains(t, fields, "error")
+			require.Equal(t, "duplicate user principal name: <nil>", fields["error"])
 		}
 	}
 	var auditCount int

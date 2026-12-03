@@ -75,6 +75,11 @@ func TestHandlers_CreateUser(t *testing.T) {
 				expected:    expected{status: http.StatusBadRequest, message: "a user can only have one role"},
 			},
 			{
+				name:        "Error: first name has the wrong JSON type - 400",
+				requestBody: `{"first_name":1}`,
+				expected:    expected{status: http.StatusBadRequest, message: "could not decode limited payload request into value: json: cannot unmarshal number into Go struct field CreateUserRequest.first_name of type string"},
+			},
+			{
 				name:        "Error: duplicate email - 409",
 				requestBody: requestBody,
 				setupMocks: func(identityMock *mocks.MockIdentity) {

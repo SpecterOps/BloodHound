@@ -21,38 +21,19 @@ import (
 	"net/http"
 
 	"github.com/specterops/bloodhound/cmd/api/src/api"
-	"github.com/specterops/bloodhound/cmd/api/src/database/types/null"
+	v2 "github.com/specterops/bloodhound/cmd/api/src/api/v2"
 	"github.com/specterops/bloodhound/server/identity/internal/services"
 )
 
 const errResponseDetailsNumRoles = "a user can only have one role"
 
-type createUserRequestPayload struct {
-	FirstName                        string                 `json:"first_name"`
-	LastName                         string                 `json:"last_name"`
-	EmailAddress                     string                 `json:"email_address"`
-	Principal                        string                 `json:"principal"`
-	Roles                            []int32                `json:"roles"`
-	SAMLProviderID                   string                 `json:"saml_provider_id"`
-	SSOProviderID                    null.Int32             `json:"sso_provider_id"`
-	IsDisabled                       *bool                  `json:"is_disabled,omitempty"`
-	AllEnvironments                  null.Bool              `json:"all_environments"`
-	EnvironmentTargetedAccessControl *createUserETACRequest `json:"environment_targeted_access_control,omitempty"`
-	CurrentSecret                    string                 `json:"current_secret"`
-	Secret                           string                 `json:"secret"`
-	NeedsPasswordReset               bool                   `json:"needs_password_reset"`
-}
-
-type createUserETACRequest struct {
-	Environments []createUserEnvironmentRequest `json:"environments"`
-}
-
-type createUserEnvironmentRequest struct {
-	EnvironmentID string `json:"environment_id"`
+type CreateUserRequest struct {
+	v2.UpdateUserRequest
+	v2.SetUserSecretRequest
 }
 
 func (s *Handlers) CreateUser(response http.ResponseWriter, request *http.Request) {
-	var createUserRequest createUserRequestPayload
+	var createUserRequest CreateUserRequest
 	if err := api.ReadJSONRequestPayloadLimited(&createUserRequest, request); err != nil {
 		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, err.Error(), request), response)
 		return
@@ -90,8 +71,6 @@ func (s *Handlers) CreateUser(response http.ResponseWriter, request *http.Reques
 			api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, badRequest.Details, request), response)
 		} else if errors.Is(err, services.ErrCreateUserSecretDigest) {
 			api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusInternalServerError, api.ErrorResponseDetailsInternalServerError, request), response)
-		} else if errors.Is(err, services.ErrNoIdentityProviderFound) {
-			api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusNotFound, api.ErrorResponseDetailsResourceNotFound, request), response)
 		} else if errors.Is(err, services.ErrDuplicateUserPrincipal) {
 			api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusConflict, api.ErrorResponseUserDuplicatePrincipal, request), response)
 		} else if errors.Is(err, services.ErrDuplicateEmail) {

@@ -19,6 +19,7 @@ package identity
 import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/specterops/bloodhound/cmd/api/src/api/router"
+	"github.com/specterops/bloodhound/cmd/api/src/auth"
 	"github.com/specterops/bloodhound/cmd/api/src/config"
 	"github.com/specterops/bloodhound/cmd/api/src/queries"
 	"github.com/specterops/bloodhound/cmd/api/src/services/dogtags"
@@ -35,10 +36,11 @@ type CreateUserOptions struct {
 }
 
 type CreateUserDependencies struct {
-	Config     config.Configuration
-	DogTags    dogtags.Service
-	GraphQuery queries.Graph
-	Options    CreateUserOptions
+	Config           config.Configuration
+	DogTags          dogtags.Service
+	GraphQuery       queries.Graph
+	IdentityResolver auth.IdentityResolver
+	Options          CreateUserOptions
 }
 
 type AuthToken = services.AuthToken
@@ -71,9 +73,7 @@ func Register(routerInst *router.Router, pool *pgxpool.Pool, createUserDependenc
 		handlerSet = handlers.NewHandlersContainer(svc, routerInst.Authorizer())
 	)
 
-	if createUserDependencies.Config.EnableAuditLogStdout {
-		store.EnableAuditStdout()
-	}
+	store.ConfigureAudit(createUserDependencies.IdentityResolver, createUserDependencies.Config.EnableAuditLogStdout)
 	routes.Register(routerInst, handlerSet)
 	for _, path := range createUserDependencies.Options.Aliases {
 		routes.RegisterCreateUserRoute(routerInst, handlerSet, path)

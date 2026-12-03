@@ -29,8 +29,8 @@ import (
 	"github.com/gofrs/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/specterops/bloodhound/cmd/api/src/auth"
 	"github.com/specterops/bloodhound/cmd/api/src/bhctx"
+	"github.com/specterops/bloodhound/cmd/api/src/database"
 	"github.com/specterops/bloodhound/cmd/api/src/model/appcfg"
 	"github.com/specterops/bloodhound/packages/go/bhlog/attr"
 	"github.com/specterops/bloodhound/server/identity/internal/services"
@@ -78,7 +78,7 @@ func (s *Store) GetSAMLSSOProviderID(ctx context.Context, id int32) (sql.NullInt
 	}
 	providerID, err = pgx.CollectOneRow(rows, pgx.RowTo[sql.NullInt32])
 	if errors.Is(err, pgx.ErrNoRows) {
-		return providerID, services.ErrNoIdentityProviderFound
+		return providerID, database.ErrNotFound
 	}
 	if err != nil {
 		return providerID, fmt.Errorf("collecting SAML provider: %w", err)
@@ -93,7 +93,7 @@ func (s *Store) CheckSSOProvider(ctx context.Context, id int32) error {
 	}
 	_, err = pgx.CollectOneRow(rows, pgx.RowTo[int32])
 	if errors.Is(err, pgx.ErrNoRows) {
-		return services.ErrNoIdentityProviderFound
+		return database.ErrNotFound
 	}
 	if err != nil {
 		return fmt.Errorf("collecting SSO provider: %w", err)
@@ -140,7 +140,7 @@ func (s *Store) CreateUser(ctx context.Context, user services.User) (services.Us
 	}
 	commitID, err = uuid.NewV4()
 	if err != nil {
-		return user, err
+		return user, fmt.Errorf("commitID could not be created: %w", err)
 	}
 	if user.AuthSecret == nil {
 		user.EmailAddress.String = strings.ToLower(user.EmailAddress.String)
@@ -168,38 +168,43 @@ func (s *Store) CreateUser(ctx context.Context, user services.User) (services.Us
 }
 
 func insertUser(ctx context.Context, tx pgx.Tx, user *services.User) error {
-	var err error
-	err = tx.QueryRow(ctx, `INSERT INTO users (id, sso_provider_id, first_name, last_name, email_address, principal_name, last_login, is_disabled, all_environments, eula_accepted, support_account, created_at, updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,false,now(),now()) RETURNING created_at, updated_at`, user.ID.String(), user.SSOProviderID, user.FirstName, user.LastName, user.EmailAddress, user.PrincipalName, user.LastLogin, user.IsDisabled, user.AllEnvironments, user.EULAAccepted).Scan(&user.CreatedAt, &user.UpdatedAt)
+	const insertUserQuery = `INSERT INTO users (id, sso_provider_id, first_name, last_name, email_address, principal_name, last_login, is_disabled, all_environments, eula_accepted, support_account, created_at, updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,false,now(),now()) RETURNING created_at, updated_at`
+	err := tx.QueryRow(ctx, insertUserQuery, user.ID.String(), user.SSOProviderID, user.FirstName, user.LastName, user.EmailAddress, user.PrincipalName, user.LastLogin, user.IsDisabled, user.AllEnvironments, user.EULAAccepted).Scan(&user.CreatedAt, &user.UpdatedAt)
 	if err != nil {
+		logCreateUserDatabaseError(ctx, insertUserQuery, err)
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			// Keep duplicate failure audit text stable.
 			switch pgErr.ConstraintName {
 			case "users_principal_name_key":
-				return fmt.Errorf("%w: %v", services.ErrDuplicateUserPrincipal, err)
+				return fmt.Errorf("%w: <nil>", services.ErrDuplicateUserPrincipal)
 			case "users_email_address_key":
-				return fmt.Errorf("%w: %v", services.ErrDuplicateEmail, err)
+				return fmt.Errorf("%w: <nil>", services.ErrDuplicateEmail)
 			}
 		}
 		return err
 	}
 	for _, role := range user.Roles {
-		if _, err = tx.Exec(ctx, "INSERT INTO users_roles (user_id, role_id) VALUES ($1, $2) ON CONFLICT DO NOTHING", user.ID.String(), role.ID); err != nil {
-			return err
+		const insertRoleQuery = `INSERT INTO users_roles (user_id, role_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`
+		if _, err = tx.Exec(ctx, insertRoleQuery, user.ID.String(), role.ID); err != nil {
+			return logCreateUserDatabaseError(ctx, insertRoleQuery, err)
 		}
 	}
 	if user.AuthSecret != nil {
+		const insertSecretQuery = `INSERT INTO auth_secrets (user_id, digest, digest_method, expires_at, totp_secret, totp_activated, created_at, updated_at) VALUES ($1,$2,$3,$4,'',false,now(),now()) RETURNING id, created_at, updated_at`
 		secret := user.AuthSecret
-		err = tx.QueryRow(ctx, `INSERT INTO auth_secrets (user_id, digest, digest_method, expires_at, totp_secret, totp_activated, created_at, updated_at) VALUES ($1,$2,$3,$4,'',false,now(),now()) RETURNING id, created_at, updated_at`, user.ID.String(), secret.Digest, secret.DigestMethod, secret.ExpiresAt).Scan(&secret.ID, &secret.CreatedAt, &secret.UpdatedAt)
+		err = tx.QueryRow(ctx, insertSecretQuery, user.ID.String(), secret.Digest, secret.DigestMethod, secret.ExpiresAt).Scan(&secret.ID, &secret.CreatedAt, &secret.UpdatedAt)
 		if err != nil {
-			return err
+			return logCreateUserDatabaseError(ctx, insertSecretQuery, err)
 		}
 	}
 	for index := range user.EnvironmentTargetedAccessControl {
+		const insertEnvironmentQuery = `INSERT INTO environment_targeted_access_control (user_id, environment_id, created_at, updated_at) VALUES ($1,$2,now(),now()) RETURNING id, created_at, updated_at`
 		control := &user.EnvironmentTargetedAccessControl[index]
 		control.UserID = user.ID.String()
-		err = tx.QueryRow(ctx, `INSERT INTO environment_targeted_access_control (user_id, environment_id, created_at, updated_at) VALUES ($1,$2,now(),now()) RETURNING id, created_at, updated_at`, control.UserID, control.EnvironmentID).Scan(&control.ID, &control.CreatedAt, &control.UpdatedAt)
+		err = tx.QueryRow(ctx, insertEnvironmentQuery, control.UserID, control.EnvironmentID).Scan(&control.ID, &control.CreatedAt, &control.UpdatedAt)
 		if err != nil {
-			return err
+			return logCreateUserDatabaseError(ctx, insertEnvironmentQuery, err)
 		}
 	}
 	return nil
@@ -214,8 +219,10 @@ func (s *Store) auditCreateUser(ctx context.Context, commitID uuid.UUID, status 
 	for _, role := range user.Roles {
 		roleIDs = append(roleIDs, role.ID)
 	}
-	if identity, err := auth.NewIdentityResolver().GetIdentity(requestContext.AuthCtx); err == nil {
-		actorID, actorName, actorEmail = identity.ID.String(), identity.Name, identity.Email
+	if requestContext.AuthCtx.Authenticated() {
+		if identity, err := s.auditIdentityResolver.GetIdentity(requestContext.AuthCtx); err == nil {
+			actorID, actorName, actorEmail = identity.ID.String(), identity.Name, identity.Email
+		}
 	}
 	fields := map[string]any{"id": user.ID, "principal_name": user.PrincipalName, "first_name": user.FirstName.String, "last_name": user.LastName.String, "email_address": user.EmailAddress.String, "roles": roleIDs, "sso_provider_id": user.SSOProviderID.Int32, "is_disabled": user.IsDisabled, "eula_accepted": user.EULAAccepted, "all_environments": user.AllEnvironments}
 	if operationErr != nil {
@@ -239,10 +246,21 @@ func (s *Store) auditCreateUser(ctx context.Context, commitID uuid.UUID, status 
 			slog.String("fields", string(encoded)),
 		)
 	}
-	rows, err := s.db.Query(ctx, `INSERT INTO audit_logs (created_at, actor_id, actor_name, actor_email, action, fields, request_id, source_ip_address, status, commit_id) VALUES (now(),$1,$2,$3,'CreateUser',$4,$5,$6,$7,$8)`, actorID, actorName, actorEmail, encoded, requestContext.RequestID, requestContext.RequestIP, status, commitID.String())
+	const insertAuditQuery = `INSERT INTO audit_logs (created_at, actor_id, actor_name, actor_email, action, fields, request_id, source_ip_address, status, commit_id) VALUES (now(),$1,$2,$3,'CreateUser',$4,$5,$6,$7,$8)`
+	rows, err := s.db.Query(ctx, insertAuditQuery, actorID, actorName, actorEmail, encoded, requestContext.RequestID, requestContext.RequestIP, status, commitID.String())
 	if err != nil {
-		return err
+		return logCreateUserDatabaseError(ctx, insertAuditQuery, err)
 	}
 	rows.Close()
-	return rows.Err()
+	if err := rows.Err(); err != nil {
+		return logCreateUserDatabaseError(ctx, insertAuditQuery, err)
+	}
+	return nil
+}
+
+func logCreateUserDatabaseError(ctx context.Context, query string, err error) error {
+	slog.ErrorContext(ctx, "Database error",
+		slog.String("query", query),
+		attr.Error(err))
+	return err
 }

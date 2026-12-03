@@ -41,11 +41,9 @@ type Permission struct {
 }
 
 var (
-	ErrDuplicateUserPrincipal = errors.New("duplicate user principal")
-	ErrDuplicateEmail         = errors.New("duplicate user email")
+	ErrDuplicateUserPrincipal = errors.New("duplicate user principal name")
+	ErrDuplicateEmail         = errors.New("duplicate user email address")
 )
-
-var ErrNoIdentityProviderFound = errors.New("no identity provider was found")
 
 // ErrNoPermissionFound indicates that no permission with the given ID was found.
 var ErrNoPermissionFound = errors.New("no permission was found")

@@ -106,10 +106,11 @@ func Register(deps Deps) {
 	appcfg.Register(deps.Router, deps.Pool, deps.ConfigUpdateSideEffects, deps.GraphRetentionManager, auditLogAdapter)
 	serverauth.Register(deps.Router, deps.Pool)
 	identity.Register(deps.Router, deps.Pool, identity.CreateUserDependencies{
-		Config:     deps.Config,
-		DogTags:    deps.DogTags,
-		GraphQuery: deps.GraphQuery,
-		Options:    deps.IdentityCreateUserOptions,
+		Config:           deps.Config,
+		DogTags:          deps.DogTags,
+		GraphQuery:       deps.GraphQuery,
+		IdentityResolver: deps.IdentityResolver,
+		Options:          deps.IdentityCreateUserOptions,
 	}, deps.IdentityOptions...)
 	featureflags.Register(deps.Router, deps.Pool, auditLogAdapter)
 	graphdb.Register(deps.Router, deps.Pool, deps.Graph, deps.DogTags)
