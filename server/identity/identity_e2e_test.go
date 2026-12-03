@@ -1266,7 +1266,6 @@ func (s createUserGraph) GetFilteredAndSortedNodes(_ query.SortItems, _ graph.Cr
 }
 
 func TestIdentity_CreateUser(t *testing.T) {
-	t.Parallel()
 
 	var (
 		ctx     = t.Context()
@@ -1325,7 +1324,6 @@ func TestIdentity_CreateUser(t *testing.T) {
 		{"Error: restricted administrator - 400", adminToken, fmt.Sprintf(`{"roles":[%d],"all_environments":false}`, adminRole.ID), http.StatusBadRequest},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
 
 			post(t, testCase.token, testCase.body, testCase.status)
 		})
@@ -1335,7 +1333,6 @@ func TestIdentity_CreateUser(t *testing.T) {
 	require.NoError(t, err)
 	for _, reset := range []bool{false, true} {
 		t.Run(fmt.Sprintf("Success: password reset=%t - 200", reset), func(t *testing.T) {
-			t.Parallel()
 
 			var (
 				principal = fmt.Sprintf("password-reset-%t", reset)
@@ -1375,7 +1372,6 @@ func TestIdentity_CreateUser(t *testing.T) {
 	}
 
 	t.Run("Success: environment access is persisted - 200", func(t *testing.T) {
-		t.Parallel()
 
 		var envelope struct {
 			Data model.User `json:"data"`
@@ -1389,7 +1385,6 @@ func TestIdentity_CreateUser(t *testing.T) {
 	})
 
 	t.Run("provider lookup", func(t *testing.T) {
-		t.Parallel()
 
 		var ssoID, samlID int32
 		require.NoError(t, harness.DB.Pool().QueryRow(ctx, `INSERT INTO sso_providers (name, slug, type) VALUES ('create-provider','create-provider',1) RETURNING id`).Scan(&ssoID))
@@ -1403,7 +1398,6 @@ func TestIdentity_CreateUser(t *testing.T) {
 			{"Success: SAML provider takes precedence - 200", "saml-user", fmt.Sprintf(`"saml_provider_id":"%d","sso_provider_id":-1`, samlID)},
 		} {
 			t.Run(testCase.name, func(t *testing.T) {
-				t.Parallel()
 
 				var envelope struct {
 					Data model.User `json:"data"`

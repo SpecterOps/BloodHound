@@ -1161,7 +1161,6 @@ func TestStore_NullColumns_Integration(t *testing.T) {
 }
 
 func TestStore_CreateUserProviderAndRoleLookups_Integration(t *testing.T) {
-	t.Parallel()
 
 	var (
 		ctx         = context.Background()
@@ -1196,7 +1195,6 @@ func TestStore_CreateUserProviderAndRoleLookups_Integration(t *testing.T) {
 }
 
 func TestStore_CreateUserTransactionAndAudit_Integration(t *testing.T) {
-	t.Parallel()
 
 	var (
 		ctx         = context.Background()
@@ -1225,7 +1223,6 @@ func TestStore_CreateUserTransactionAndAudit_Integration(t *testing.T) {
 }
 
 func TestStore_CreateUserSecretAndEnvironment_Integration(t *testing.T) {
-	t.Parallel()
 
 	var (
 		ctx         = context.Background()
