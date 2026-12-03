@@ -69,6 +69,7 @@ type oidcClaims struct {
 	LastName  string
 	FirstName string
 	Email     string
+	Identity  model.OIDCIdentity
 
 	Roles []string
 }
@@ -326,7 +327,7 @@ func (s ManagementResource) OIDCCallbackHandler(response http.ResponseWriter, re
 			}
 		}
 
-		s.authenticator.CreateSSOSession(request, response, claims.Email, ssoProvider)
+		s.authenticator.CreateSSOSession(request, response, claims.Email, ssoProvider, claims.Identity)
 	}
 }
 
@@ -432,6 +433,10 @@ func getOIDCClaims(reqCtx context.Context, provider *oidc.Provider, ssoProvider 
 	} else if err != nil {
 		return claims, fmt.Errorf("parse claims: %v", err)
 	} else {
+		claims.Identity = model.OIDCIdentity{Issuer: idToken.Issuer, Subject: idToken.Subject}
+		if !claims.Identity.Complete() {
+			return claims, errors.New("id token is missing an issuer or subject")
+		}
 		return claims, nil
 	}
 }
@@ -446,6 +451,10 @@ func jitOIDCUserUpsert(ctx context.Context, ssoProvider model.SSOProvider, claim
 			return jitOIDCUserCreate(ctx, ssoProvider, claims, u, roles, dogTagsService)
 		}
 		return fmt.Errorf("user lookup: %v", err)
+	} else if !user.SSOProviderID.Valid || user.SSOProviderID.Int32 != ssoProvider.ID {
+		return api.ErrUserNotAuthorizedForProvider
+	} else if !user.OIDCIdentity().Accepts(claims.Identity) {
+		return api.ErrOIDCIdentityMismatch
 	} else if ssoProvider.Config.AutoProvision.RoleProvision && !user.Roles.Has(roles[0]) {
 		//  roles should only ever have 1 role
 		user.Roles = roles
@@ -463,6 +472,8 @@ func jitOIDCUserCreate(ctx context.Context, ssoProvider model.SSOProvider, claim
 		PrincipalName: claims.Email,
 		Roles:         roles,
 		SSOProviderID: null.Int32From(ssoProvider.ID),
+		OIDCIssuer:    null.StringFrom(claims.Identity.Issuer),
+		OIDCSubject:   null.StringFrom(claims.Identity.Subject),
 		EULAAccepted:  true, // EULA Acceptance does not pertain to Bloodhound Community Edition; this flag is used for Bloodhound Enterprise users
 		FirstName:     null.StringFrom(claims.FirstName),
 		LastName:      null.StringFrom(claims.LastName),

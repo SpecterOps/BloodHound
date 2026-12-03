@@ -64,15 +64,20 @@ func (m *MockAuthenticator) EXPECT() *MockAuthenticatorMockRecorder {
 }
 
 // CreateSSOSession mocks base method.
-func (m *MockAuthenticator) CreateSSOSession(request *http.Request, response http.ResponseWriter, principalNameOrEmail string, ssoProvider model.SSOProvider) {
+func (m *MockAuthenticator) CreateSSOSession(request *http.Request, response http.ResponseWriter, principalNameOrEmail string, ssoProvider model.SSOProvider, identities ...model.OIDCIdentity) {
 	m.ctrl.T.Helper()
-	m.ctrl.Call(m, "CreateSSOSession", request, response, principalNameOrEmail, ssoProvider)
+	varargs := []any{request, response, principalNameOrEmail, ssoProvider}
+	for _, a := range identities {
+		varargs = append(varargs, a)
+	}
+	m.ctrl.Call(m, "CreateSSOSession", varargs...)
 }
 
 // CreateSSOSession indicates an expected call of CreateSSOSession.
-func (mr *MockAuthenticatorMockRecorder) CreateSSOSession(request, response, principalNameOrEmail, ssoProvider any) *gomock.Call {
+func (mr *MockAuthenticatorMockRecorder) CreateSSOSession(request, response, principalNameOrEmail, ssoProvider any, identities ...any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateSSOSession", reflect.TypeOf((*MockAuthenticator)(nil).CreateSSOSession), request, response, principalNameOrEmail, ssoProvider)
+	varargs := append([]any{request, response, principalNameOrEmail, ssoProvider}, identities...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateSSOSession", reflect.TypeOf((*MockAuthenticator)(nil).CreateSSOSession), varargs...)
 }
 
 // CreateSession mocks base method.

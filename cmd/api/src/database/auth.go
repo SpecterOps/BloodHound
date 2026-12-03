@@ -29,6 +29,7 @@ import (
 
 	"github.com/gofrs/uuid"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"github.com/specterops/bloodhound/cmd/api/src/auth"
 	"github.com/specterops/bloodhound/cmd/api/src/database/types"
@@ -36,6 +37,8 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/model"
 	"github.com/specterops/bloodhound/cmd/api/src/model/appcfg"
 )
+
+var ErrOIDCIdentityMismatch = errors.New("OIDC identity does not match the user")
 
 // NewClientAuthToken creates a new Client AuthToken row using the details provided
 // INSERT INTO auth_tokens (client_id, hmac_method, last_access) VALUES (...)
@@ -566,6 +569,12 @@ func (s *BloodhoundDB) CreateUserSession(ctx context.Context, userSession model.
 	var newUserSession = userSession
 
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if userSession.AuthProviderType == model.SessionAuthProviderOIDC {
+			if err := bindOIDCIdentity(tx, userSession.User); err != nil {
+				return err
+			}
+		}
+
 		if err := CheckError(tx.Exec(`UPDATE users SET last_login = ? WHERE id = ?`, time.Now().UTC(), userSession.UserID)); err != nil {
 			return err
 		}
@@ -574,6 +583,38 @@ func (s *BloodhoundDB) CreateUserSession(ctx context.Context, userSession model.
 	})
 
 	return newUserSession, err
+}
+
+func bindOIDCIdentity(tx *gorm.DB, user model.User) error {
+	var (
+		current  model.User
+		verified = user.OIDCIdentity()
+	)
+
+	if err := CheckError(tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+		Select("id", "sso_provider_id", "is_disabled", "oidc_issuer", "oidc_subject").
+		First(&current, "id = ?", user.ID)); err != nil {
+		return err
+	}
+
+	stored := current.OIDCIdentity()
+	if current.IsDisabled || !current.SSOProviderID.Valid ||
+		!current.SSOProviderID.Equal(user.SSOProviderID) || !stored.Accepts(verified) {
+		return ErrOIDCIdentityMismatch
+	}
+	if stored.Complete() {
+		return nil
+	}
+
+	if err := CheckError(tx.Exec(`UPDATE users SET oidc_issuer = ?, oidc_subject = ? WHERE id = ?`,
+		verified.Issuer, verified.Subject, user.ID)); err != nil {
+		return err
+	}
+
+	// Retire sessions issued before binding so they cannot become valid again.
+	return CheckError(tx.Exec(`UPDATE user_sessions SET expires_at = NOW(), updated_at = NOW()
+		WHERE user_id = ? AND auth_provider_type = ? AND expires_at > NOW()`,
+		user.ID, model.SessionAuthProviderOIDC))
 }
 
 // EndUserSession terminates the provided session
