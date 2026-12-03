@@ -27536,7 +27536,7 @@
           },
           "embedded": {
             "type": "boolean",
-            "description": "Whether the collector binaries are embedded in this BloodHound instance. When false\n(e.g. the bloodhound-slim container image), no versions are listed and collectors\nmust be downloaded from their GitHub releases instead.\n"
+            "description": "Whether collector binaries were found in this BloodHound instance's collectors directory.\nWhen false (e.g. the bloodhound-slim container image), no versions are listed and collectors\nmust be downloaded from their GitHub releases instead.\n"
           }
         }
       },

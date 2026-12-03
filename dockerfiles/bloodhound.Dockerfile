@@ -172,9 +172,12 @@ COPY --from=ui-builder /build/cmd/ui/dist ./cmd/api/src/api/static/assets
 RUN --mount=type=cache,target=/go/pkg/mod go build -C cmd/api/src -o /bloodhound -ldflags "$(cat LDFLAGS)" github.com/specterops/bloodhound/cmd/api/src/cmd/bhapi
 
 ########
-# Package BloodHound base (no embedded collectors)
+# Package BloodHound slim
+#   Omits the embedded SharpHound and AzureHound collectors. With no collector binaries
+#   present, the UI links to the collector GitHub releases instead of serving them from the API.
+#   BuildKit prunes the unused collector download stages for this target.
 ################
-FROM gcr.io/distroless/static-debian12 AS bloodhound-base
+FROM gcr.io/distroless/static-debian12 AS bloodhound-slim
 
 COPY --from=api-builder /bloodhound /opt/bloodhound /etc/bloodhound /var/log /
 COPY dockerfiles/configs/bloodhound.config.json /bloodhound.config.json
@@ -182,20 +185,10 @@ COPY dockerfiles/configs/bloodhound.config.json /bloodhound.config.json
 ENTRYPOINT ["/bloodhound", "-configfile", "/bloodhound.config.json"]
 
 ########
-# Package BloodHound slim
-#   Omits the embedded SharpHound and AzureHound collectors. The UI links to the
-#   collector GitHub releases instead of serving the binaries from the API.
-#   BuildKit prunes the unused collector download stages for this target.
-################
-FROM bloodhound-base AS bloodhound-slim
-
-ENV bhe_disable_embedded_collectors=true
-
-########
 # Package BloodHound
 #   Must remain the last stage so it is the default build target.
 ################
-FROM bloodhound-base AS bloodhound
+FROM bloodhound-slim AS bloodhound
 
 # api/v2/collectors/[collector-type]/[version] for collector download specifically expects
 # '[collector-type]-[version].zip(.sha256)' - all lowercase for embedded files

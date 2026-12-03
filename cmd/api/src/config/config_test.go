@@ -421,31 +421,26 @@ func TestConfiguration_SaveCollectorManifests(t *testing.T) {
 		var (
 			collectorsDirectory = t.TempDir()
 			sharpHoundDirectory = filepath.Join(collectorsDirectory, "sharphound")
-			azureHoundDirectory = filepath.Join(collectorsDirectory, "azurehound")
 			configuration       = config.Configuration{CollectorsBasePath: collectorsDirectory}
 		)
 
 		require.NoError(t, os.MkdirAll(sharpHoundDirectory, 0o755))
-		require.NoError(t, os.MkdirAll(azureHoundDirectory, 0o755))
 		require.NoError(t, os.WriteFile(filepath.Join(sharpHoundDirectory, "sharphound-v2.0.0.zip"), []byte{}, 0o644))
 		require.NoError(t, os.WriteFile(filepath.Join(sharpHoundDirectory, "sharphound-v2.0.0.zip.sha256"), []byte("abc123  sharphound-v2.0.0.zip\n"), 0o644))
 
 		manifests, err := configuration.SaveCollectorManifests()
 		require.NoError(t, err)
 
-		require.Contains(t, manifests, "sharphound")
-		assert.True(t, manifests["sharphound"].Embedded)
-		assert.Equal(t, "v2.0.0", manifests["sharphound"].Latest)
-		assert.Equal(t, []config.CollectorVersion{{Version: "v2.0.0", SHA256Sum: "abc123"}}, manifests["sharphound"].Versions)
-
-		require.Contains(t, manifests, "azurehound")
-		assert.True(t, manifests["azurehound"].Embedded)
-		assert.Empty(t, manifests["azurehound"].Versions)
+		assert.Equal(t, config.CollectorManifest{
+			Latest:   "v2.0.0",
+			Versions: []config.CollectorVersion{{Version: "v2.0.0", SHA256Sum: "abc123"}},
+			Embedded: true,
+		}, manifests["sharphound"])
 	})
 
-	t.Run("embedded collectors disabled", func(t *testing.T) {
+	t.Run("collector directory missing (slim image)", func(t *testing.T) {
 		var (
-			configuration = config.Configuration{CollectorsBasePath: t.TempDir(), DisableEmbeddedCollectors: true}
+			configuration = config.Configuration{CollectorsBasePath: t.TempDir()}
 			expected      = config.CollectorManifest{Versions: []config.CollectorVersion{}, Embedded: false}
 		)
 
@@ -453,5 +448,19 @@ func TestConfiguration_SaveCollectorManifests(t *testing.T) {
 		require.NoError(t, err)
 
 		assert.Equal(t, config.CollectorManifests{"sharphound": expected, "azurehound": expected}, manifests)
+	})
+
+	t.Run("collector directory without binaries", func(t *testing.T) {
+		var (
+			collectorsDirectory = t.TempDir()
+			configuration       = config.Configuration{CollectorsBasePath: collectorsDirectory}
+		)
+
+		require.NoError(t, os.MkdirAll(filepath.Join(collectorsDirectory, "azurehound"), 0o755))
+
+		manifests, err := configuration.SaveCollectorManifests()
+		require.NoError(t, err)
+
+		assert.Equal(t, config.CollectorManifest{Versions: []config.CollectorVersion{}, Embedded: false}, manifests["azurehound"])
 	})
 }

@@ -38,7 +38,7 @@ const (
 	CollectorTypePathParameterName       = "collector_type"
 	CollectorReleaseTagPathParameterName = "release_tag"
 
-	ErrorResponseEmbeddedCollectorsDisabled = "Collectors are not embedded in this BloodHound instance; download them from their GitHub releases instead"
+	ErrorResponseCollectorNotEmbedded = "Collectors are not embedded in this BloodHound instance; download them from their GitHub releases instead"
 )
 
 type CollectorType string
@@ -60,6 +60,16 @@ func (s CollectorType) String() string {
 	default:
 		return "InvalidCollectorType"
 	}
+}
+
+// collectorIsEmbedded reports whether the collector binaries are shipped with this instance. A collector
+// without a manifest is treated as embedded so that the existing error handling applies.
+func (s *Resources) collectorIsEmbedded(collectorType string) bool {
+	if collectorManifest, ok := s.CollectorManifests[collectorType]; ok {
+		return collectorManifest.Embedded
+	}
+
+	return true
 }
 
 // GetCollectorManifest provides a json manifest of versions for a collector {azurehound|sharphound}
@@ -89,8 +99,8 @@ func (s *Resources) DownloadCollectorByVersion(response http.ResponseWriter, req
 
 	if CollectorType(collectorType).String() == "InvalidCollectorType" {
 		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, fmt.Sprintf("Invalid collector type: %s", collectorType), request), response)
-	} else if s.Config.DisableEmbeddedCollectors {
-		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusNotFound, ErrorResponseEmbeddedCollectorsDisabled, request), response)
+	} else if !s.collectorIsEmbedded(collectorType) {
+		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusNotFound, ErrorResponseCollectorNotEmbedded, request), response)
 	} else if fileName, err := retrieveCollectorZipFileName(releaseTag, collectorType, s.CollectorManifests); err != nil {
 		slog.ErrorContext(request.Context(), "Manifest doesn't exist for collector", slog.String("collector_type", collectorType))
 		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusInternalServerError, api.ErrorResponseDetailsInternalServerError, request), response)
@@ -127,8 +137,8 @@ func (s *Resources) DownloadCollectorChecksumByVersion(response http.ResponseWri
 
 	if CollectorType(collectorType).String() == "InvalidCollectorType" {
 		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, fmt.Sprintf("Invalid collector type: %s", collectorType), request), response)
-	} else if s.Config.DisableEmbeddedCollectors {
-		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusNotFound, ErrorResponseEmbeddedCollectorsDisabled, request), response)
+	} else if !s.collectorIsEmbedded(collectorType) {
+		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusNotFound, ErrorResponseCollectorNotEmbedded, request), response)
 	} else if fileName, err := retrieveCollectorSHA256FileName(releaseTag, collectorType, s.CollectorManifests); err != nil {
 		slog.ErrorContext(request.Context(), "Manifest doesn't exist for collector", slog.String("collector_type", collectorType))
 		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusInternalServerError, api.ErrorResponseDetailsInternalServerError, request), response)

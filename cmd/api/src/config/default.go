@@ -81,7 +81,6 @@ func NewDefaultConfiguration() (Configuration, error) {
 			EnableCypherMutations:           false,
 			RecreateDefaultAdmin:            false,
 			ForceDownloadEmbeddedCollectors: false,
-			DisableEmbeddedCollectors:       false,
 			GraphQueryMemoryLimit:           2,     // 2 GiB by default
 			EnableTextLogger:                false, // Default to JSON logging
 			TLS:                             TLSConfiguration{},
