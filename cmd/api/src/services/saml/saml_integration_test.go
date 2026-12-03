@@ -104,8 +104,8 @@ func TestParseResponse(t *testing.T) {
 	}
 }
 
-// TestParseResponse_MultipleAssertions verifies the multiple-assertion rejection: the assertions pass crewjam's own validation,
-// but a SAMLResponse carrying more than one is still rejected (regardless of signing).
+// TestParseResponse_MultipleAssertions verifies that ParseResponse rejects a SAMLResponse with multiple assertions (regardless of signing),
+// even when crewjam accepts one of them
 func TestParseResponse_MultipleAssertions(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -144,7 +144,7 @@ func TestParseResponse_MultipleAssertions(t *testing.T) {
 	}
 }
 
-// TestParseResponse_EmptyIdentifiers verifies ParseResponse's checks for an empty Response ID and empty assertion ID"
+// TestParseResponse_EmptyIdentifiers verifies ParseResponse's checks for an empty Response ID and empty assertion ID
 func TestParseResponse_EmptyIdentifiers(t *testing.T) {
 	t.Run("empty Response ID is rejected", func(t *testing.T) {
 		var (
@@ -197,6 +197,32 @@ func TestParseResponse_ResponseFields(t *testing.T) {
 	// rounded to the millisecond so IssueInstant matches exactly after crewjam's round trip
 	assert.True(t, issueInstant.Equal(validated.ResponseIssueInstant),
 		"expected ResponseIssueInstant %s to equal %s", validated.ResponseIssueInstant, issueInstant)
+}
+
+// TestParseResponse_ResponseIssueInstantWithoutTimezone verifies that a SAMLResponse with a timezone-less IssueInstant is accepted
+func TestParseResponse_ResponseIssueInstantWithoutTimezone(t *testing.T) {
+	var (
+		idp                           = newTestIdP(t)
+		encodedResponse, expectedTime = idp.buildUnsignedSAMLResponse(t, defaultResponseID)
+		zonedInstant                  = expectedTime.Format(time.RFC3339Nano)
+		zonedAttribute                = `IssueInstant="` + zonedInstant + `"`
+		unzonedAttribute              = `IssueInstant="` + strings.TrimSuffix(zonedInstant, "Z") + `"`
+	)
+
+	responseXML, err := base64.StdEncoding.DecodeString(encodedResponse)
+	require.NoError(t, err)
+	responseStartTag, remainingResponse, found := strings.Cut(string(responseXML), ">")
+	require.True(t, found)
+	require.Contains(t, responseStartTag, "<samlp:Response")
+	require.Contains(t, responseStartTag, zonedAttribute)
+	responseStartTag = strings.Replace(responseStartTag, zonedAttribute, unzonedAttribute, 1)
+	request := newSAMLRequest(t, base64.StdEncoding.EncodeToString([]byte(responseStartTag+">"+remainingResponse)))
+
+	validated, err := (&bhceSAML.Client{}).ParseResponse(idp.newServiceProvider(), request, nil)
+
+	require.NoError(t, err)
+	require.NotNil(t, validated)
+	assert.Equal(t, expectedTime, validated.ResponseIssueInstant)
 }
 
 // TestParseResponse_AssertionID verifies that ParseResponse reads a plaintext assertion's unnamespaced ID,
