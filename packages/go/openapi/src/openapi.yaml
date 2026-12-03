@@ -29,7 +29,7 @@ info:
   license:
     name: Apache-2.0
     url: https://www.apache.org/licenses/LICENSE-2.0
-  version: 'v2'
+  version: "v2"
   description: |
     This is the API that drives BloodHound Enterprise and Community Edition.
     Endpoint availability is denoted using the `Community` and `Enterprise` tags.
@@ -200,6 +200,8 @@ x-tagGroups:
       - Asset Scores
       - Meta Entities
       - Alerts
+      - Graph Retention Policies
+      - Marketplace
 paths:
   ##
   # Community + Enterprise Endpoints
@@ -207,465 +209,473 @@ paths:
 
   # auth
   /api/v2/login:
-    $ref: './paths/auth.login.yaml'
+    $ref: "./paths/auth.login.yaml"
   /api/v2/logout:
-    $ref: './paths/auth.logout.yaml'
+    $ref: "./paths/auth.logout.yaml"
   /api/v2/self:
-    $ref: './paths/auth.self.yaml'
+    $ref: "./paths/auth.self.yaml"
   /api/v2/saml:
-    $ref: './paths/auth.saml.yaml'
+    $ref: "./paths/auth.saml.yaml"
   /api/v2/saml/sso:
-    $ref: './paths/auth.saml.sso.yaml'
+    $ref: "./paths/auth.saml.sso.yaml"
   /api/v2/saml/providers:
-    $ref: './paths/auth.saml.providers.yaml'
+    $ref: "./paths/auth.saml.providers.yaml"
   /api/v2/saml/providers/{saml_provider_id}:
-    $ref: './paths/auth.saml.providers.id.yaml'
+    $ref: "./paths/auth.saml.providers.id.yaml"
 
   # Undocumented, not sure how this endpoint actually works.
   #/api/v2/login/saml/{saml_provider_name}:
 
   # sso
   /api/v2/sso-providers:
-    $ref: './paths/sso.sso-providers.yaml'
+    $ref: "./paths/sso.sso-providers.yaml"
   /api/v2/sso-providers/oidc:
-    $ref: './paths/sso.sso-providers.oidc.yaml'
+    $ref: "./paths/sso.sso-providers.oidc.yaml"
   /api/v2/sso-providers/saml:
-    $ref: './paths/auth.sso-providers.saml.yaml'
+    $ref: "./paths/auth.sso-providers.saml.yaml"
   /api/v2/sso-providers/{sso_provider_id}:
-    $ref: './paths/sso.sso-providers.id.yaml'
+    $ref: "./paths/sso.sso-providers.id.yaml"
   /api/v2/sso-providers/{sso_provider_id}/signing-certificate:
-      $ref: './paths/sso.sso-providers.id.signing-certificate.yaml'
+    $ref: "./paths/sso.sso-providers.id.signing-certificate.yaml"
 
   # permissions
   /api/v2/permissions:
-    $ref: './paths/permissions.permissions.yaml'
+    $ref: "./paths/permissions.permissions.yaml"
   /api/v2/permissions/{permission_id}:
-    $ref: './paths/permissions.permissions.id.yaml'
+    $ref: "./paths/permissions.permissions.id.yaml"
 
   # roles
   /api/v2/roles:
-    $ref: './paths/roles.roles.yaml'
+    $ref: "./paths/roles.roles.yaml"
   /api/v2/roles/{role_id}:
-    $ref: './paths/roles.roles.id.yaml'
+    $ref: "./paths/roles.roles.id.yaml"
 
   # api tokens
   /api/v2/tokens:
-    $ref: './paths/tokens.tokens.yaml'
+    $ref: "./paths/tokens.tokens.yaml"
   /api/v2/tokens/{token_id}:
-    $ref: './paths/tokens.tokens.id.yaml'
+    $ref: "./paths/tokens.tokens.id.yaml"
 
   # user management
   /api/v2/bloodhound-users:
-    $ref: './paths/bh-users.bloodhound-users.yaml'
+    $ref: "./paths/bh-users.bloodhound-users.yaml"
   /api/v2/bloodhound-users-minimal:
-    $ref: './paths/bh-users.bloodhound-users-minimal.yaml'
+    $ref: "./paths/bh-users.bloodhound-users-minimal.yaml"
   /api/v2/bloodhound-users/{user_id}:
-    $ref: './paths/bh-users.bloodhound-users.id.yaml'
+    $ref: "./paths/bh-users.bloodhound-users.id.yaml"
   /api/v2/bloodhound-users/{user_id}/secret:
-    $ref: './paths/bh-users.bloodhound-users.id.secret.yaml'
+    $ref: "./paths/bh-users.bloodhound-users.id.secret.yaml"
   /api/v2/bloodhound-users/{user_id}/mfa:
-    $ref: './paths/bh-users.bloodhound-users.id.mfa.yaml'
+    $ref: "./paths/bh-users.bloodhound-users.id.mfa.yaml"
   /api/v2/bloodhound-users/{user_id}/mfa-activation:
-    $ref: './paths/bh-users.bloodhound-users.id.mfa-activation.yaml'
+    $ref: "./paths/bh-users.bloodhound-users.id.mfa-activation.yaml"
 
   # collectors
   /api/v2/collectors/{collector_type}:
-    $ref: './paths/collectors.collectors.type.yaml'
+    $ref: "./paths/collectors.collectors.type.yaml"
   /api/v2/collectors/{collector_type}/{release_tag}:
-    $ref: './paths/collectors.collectors.type.tag.yaml'
+    $ref: "./paths/collectors.collectors.type.tag.yaml"
   /api/v2/collectors/{collector_type}/{release_tag}/checksum:
-    $ref: './paths/collectors.collectors.type.tag.checksum.yaml'
+    $ref: "./paths/collectors.collectors.type.tag.checksum.yaml"
 
   /api/v2/kennel/manifest:
-    $ref: './paths/kennel.manifest.type.yaml'
+    $ref: "./paths/kennel.manifest.type.yaml"
   /api/v2/kennel/enterprise-manifest:
-    $ref: './paths/kennel.enterprise-manifest.type.yaml'
+    $ref: "./paths/kennel.enterprise-manifest.type.yaml"
   /api/v2/kennel/download/{asset_name}:
-    $ref: './paths/kennel.download.type.yaml'
+    $ref: "./paths/kennel.download.type.yaml"
 
   # collection uploads
   /api/v2/file-upload:
-    $ref: './paths/collection-uploads.file-upload.yaml'
+    $ref: "./paths/collection-uploads.file-upload.yaml"
   /api/v2/file-upload/start:
-    $ref: './paths/collection-uploads.file-upload.start.yaml'
+    $ref: "./paths/collection-uploads.file-upload.start.yaml"
   /api/v2/file-upload/{file_upload_job_id}:
-    $ref: './paths/collection-uploads.file-upload.id.yaml'
+    $ref: "./paths/collection-uploads.file-upload.id.yaml"
   /api/v2/file-upload/{file_upload_job_id}/completed-tasks:
-    $ref: './paths/collection-uploads.file-upload.id.completed-tasks.yaml'
+    $ref: "./paths/collection-uploads.file-upload.id.completed-tasks.yaml"
   /api/v2/file-upload/{file_upload_job_id}/end:
-    $ref: './paths/collection-uploads.file-upload.id.end.yaml'
+    $ref: "./paths/collection-uploads.file-upload.id.end.yaml"
   /api/v2/file-upload/accepted-types:
-    $ref: './paths/collection-uploads.file-upload.accepted-types.yaml'
+    $ref: "./paths/collection-uploads.file-upload.accepted-types.yaml"
 
   # custom node management
   /api/v2/custom-nodes:
-    $ref: './paths/custom-nodes.custom-nodes.yaml'
+    $ref: "./paths/custom-nodes.custom-nodes.yaml"
   /api/v2/custom-nodes/{kind_name}:
-    $ref: './paths/custom-nodes.custom-nodes.name.yaml'
+    $ref: "./paths/custom-nodes.custom-nodes.name.yaml"
 
   # api info
   /api/version:
-    $ref: './paths/api-info.version.yaml'
+    $ref: "./paths/api-info.version.yaml"
   /api/v2/spec:
-    $ref: './paths/api-info.spec.yaml'
+    $ref: "./paths/api-info.spec.yaml"
 
   # search
   /api/v2/search:
-    $ref: './paths/search.search.yaml'
+    $ref: "./paths/search.search.yaml"
   /api/v2/available-domains:
-    $ref: './paths/search.available-domains.yaml'
+    $ref: "./paths/search.available-domains.yaml"
 
   # audit
   /api/v2/audit:
-    $ref: './paths/audit.audit.yaml'
+    $ref: "./paths/audit.audit.yaml"
 
   # config
   /api/v2/config:
-    $ref: './paths/config.config.yaml'
+    $ref: "./paths/config.config.yaml"
   /api/v2/features:
-    $ref: './paths/config.features.yaml'
+    $ref: "./paths/config.features.yaml"
   /api/v2/features/{feature_id}/toggle:
-    $ref: './paths/config.features.id.toggle.yaml'
+    $ref: "./paths/config.features.id.toggle.yaml"
 
   # asset isolation
   /api/v2/asset-groups:
-    $ref: './paths/asset-isolation.asset-groups.yaml'
+    $ref: "./paths/asset-isolation.asset-groups.yaml"
   /api/v2/asset-groups/{asset_group_id}:
-    $ref: './paths/asset-isolation.asset-groups.id.yaml'
+    $ref: "./paths/asset-isolation.asset-groups.id.yaml"
   /api/v2/asset-groups/{asset_group_id}/collections:
-    $ref: './paths/asset-isolation.asset-groups.id.collections.yaml'
+    $ref: "./paths/asset-isolation.asset-groups.id.collections.yaml"
   /api/v2/asset-groups/{asset_group_id}/selectors:
-    $ref: './paths/asset-isolation.asset-groups.id.selectors.yaml'
+    $ref: "./paths/asset-isolation.asset-groups.id.selectors.yaml"
   /api/v2/asset-groups/{asset_group_id}/selectors/{asset_group_selector_id}:
-    $ref: './paths/asset-isolation.asset-groups.id.selectors.id.yaml'
+    $ref: "./paths/asset-isolation.asset-groups.id.selectors.id.yaml"
   /api/v2/asset-groups/{asset_group_id}/custom-selectors:
-    $ref: './paths/asset-isolation.asset-groups.id.custom-selectors.yaml'
+    $ref: "./paths/asset-isolation.asset-groups.id.custom-selectors.yaml"
   /api/v2/asset-groups/{asset_group_id}/members:
-    $ref: './paths/asset-isolation.asset-groups.id.members.yaml'
+    $ref: "./paths/asset-isolation.asset-groups.id.members.yaml"
   /api/v2/asset-groups/{asset_group_id}/members/counts:
-    $ref: './paths/asset-isolation.asset-groups.id.members.counts.yaml'
+    $ref: "./paths/asset-isolation.asset-groups.id.members.counts.yaml"
   /api/v2/asset-group-tags/{asset_group_tag_id}/members/{asset_group_member_id}:
-    $ref: './paths/asset-isolation.asset-group-tags.id.members.id.yaml'
+    $ref: "./paths/asset-isolation.asset-group-tags.id.members.id.yaml"
   /api/v2/asset-group-tags:
-    $ref: './paths/asset-isolation.asset-group-tags.yaml'
+    $ref: "./paths/asset-isolation.asset-group-tags.yaml"
   /api/v2/asset-group-tags/{asset_group_tag_id}:
-    $ref: './paths/asset-isolation.asset-group-tags.id.yaml'
+    $ref: "./paths/asset-isolation.asset-group-tags.id.yaml"
   /api/v2/asset-group-tags/{asset_group_tag_id}/members:
-    $ref: './paths/asset-isolation.asset-group-tags.id.members.yaml'
+    $ref: "./paths/asset-isolation.asset-group-tags.id.members.yaml"
   /api/v2/asset-group-tags/{asset_group_tag_id}/members/counts:
-    $ref: './paths/asset-isolation.asset-group-tags.id.members.counts.yaml'
+    $ref: "./paths/asset-isolation.asset-group-tags.id.members.counts.yaml"
   /api/v2/asset-group-tags/{asset_group_tag_id}/selectors/{asset_group_tag_selector_id}/members:
-    $ref: './paths/asset-isolation.asset-group-tags.id.selectors.id.members.yaml'
+    $ref: "./paths/asset-isolation.asset-group-tags.id.selectors.id.members.yaml"
   /api/v2/asset-group-tags/{asset_group_tag_id}/selectors/{asset_group_tag_selector_id}/members/counts:
-    $ref: './paths/asset-isolation.asset-group-tags.id.selectors.id.members.counts.yaml'
+    $ref: "./paths/asset-isolation.asset-group-tags.id.selectors.id.members.counts.yaml"
   /api/v2/asset-group-tags/{asset_group_tag_id}/selectors:
-    $ref: './paths/asset-isolation.asset-group-tags.id.selectors.yaml'
+    $ref: "./paths/asset-isolation.asset-group-tags.id.selectors.yaml"
   /api/v2/asset-group-tags/{asset_group_tag_id}/selectors/{asset_group_tag_selector_id}:
-    $ref: './paths/asset-isolation.asset-group-tags.id.selectors.id.yaml'
+    $ref: "./paths/asset-isolation.asset-group-tags.id.selectors.id.yaml"
   /api/v2/asset-group-tags/preview-selectors:
-    $ref: './paths/asset-isolation.preview-selectors.yaml'
+    $ref: "./paths/asset-isolation.preview-selectors.yaml"
   /api/v2/asset-group-tags/search:
-    $ref: './paths/asset-isolation.asset-group-tags.search.yaml'
+    $ref: "./paths/asset-isolation.asset-group-tags.search.yaml"
   /api/v2/asset-group-tags-history:
-    $ref: './paths/asset-isolation.asset-group-tags-history.yaml'
+    $ref: "./paths/asset-isolation.asset-group-tags-history.yaml"
   /api/v2/asset-group-tags/certifications:
-    $ref: './paths/asset-isolation.asset-group-tags.certifications.yaml'
+    $ref: "./paths/asset-isolation.asset-group-tags.certifications.yaml"
 
   # graph
   /api/v2/graphs/kinds:
-    $ref: './paths/graph.kinds.yaml'
+    $ref: "./paths/graph.kinds.yaml"
   /api/v2/pathfinding:
-    $ref: './paths/graph.pathfinding.yaml'
+    $ref: "./paths/graph.pathfinding.yaml"
   /api/v2/graph-search:
-    $ref: './paths/graph.graph-search.yaml'
+    $ref: "./paths/graph.graph-search.yaml"
   /api/v2/relationships/{relationship_id}:
-    $ref: './paths/graph.relationships.id.yaml'
+    $ref: "./paths/graph.relationships.id.yaml"
   /api/v2/nodes/{node_id}:
-    $ref: './paths/graph.nodes.id.yaml'
+    $ref: "./paths/graph.nodes.id.yaml"
   /api/v2/graphs/shortest-path:
-    $ref: './paths/graph.graphs.shortest-path.yaml'
+    $ref: "./paths/graph.graphs.shortest-path.yaml"
   /api/v2/graphs/edge-composition:
-    $ref: './paths/graph.graphs.edge-composition.yaml'
+    $ref: "./paths/graph.graphs.edge-composition.yaml"
   /api/v2/graphs/relay-targets:
-    $ref: './paths/graph.graphs.relay-targets.yaml'
+    $ref: "./paths/graph.graphs.relay-targets.yaml"
   /api/v2/graphs/acl-inheritance:
-    $ref: './paths/graph.graphs.acl-inheritance.yaml'
-  # /api/v2/graph-retention-policies/base/policy:
-  #   $ref: './paths/graph-retention-policies.base.policy.yaml'
-  # /api/v2/graph-retention-policies/extensions/{extension_id}/policy:
-  #   $ref: './paths/graph-retention-policies.extensions.id.policy.yaml'
+    $ref: "./paths/graph.graphs.acl-inheritance.yaml"
+
+  # graph retention policies
+  /api/v2/graph-retention-policies:
+    $ref: './paths/graph-retention-policies.yaml'
+  /api/v2/graph-retention-policies/base/policy:
+    $ref: "./paths/graph-retention-policies.base.policy.yaml"
+  /api/v2/graph-retention-policies/extensions/{extension_id}/policy:
+    $ref: "./paths/graph-retention-policies.extensions.id.policy.yaml"
 
   # opengraph extensions
   /api/v2/extensions:
-    $ref: './paths/opengraph.extensions.yaml'
+    $ref: "./paths/opengraph.extensions.yaml"
   /api/v2/extensions/{extension_id}:
-    $ref: './paths/opengraph.extension-delete.yaml'
+    $ref: "./paths/opengraph.extension-delete.yaml"
   /api/v2/extensions-edges:
-    $ref: './paths/graph-schema.edge-kinds.yaml'
+    $ref: "./paths/graph-schema.edge-kinds.yaml"
   /api/v2/node-kinds/{node_kind_id}:
-    $ref: './paths/opengraph.node-kind.yaml'
+    $ref: "./paths/opengraph.node-kind.yaml"
   /api/v2/relationship-kinds/{relationship_kind_id}:
-    $ref: './paths/opengraph.relationship-kind.yaml'
+    $ref: "./paths/opengraph.relationship-kind.yaml"
 
   # cypher
   /api/v2/saved-queries:
-    $ref: './paths/cypher.saved-queries.yaml'
+    $ref: "./paths/cypher.saved-queries.yaml"
   /api/v2/saved-queries/{saved_query_id}:
-    $ref: './paths/cypher.saved-queries.id.yaml'
+    $ref: "./paths/cypher.saved-queries.id.yaml"
   /api/v2/saved-queries/{saved_query_id}/permissions:
-    $ref: './paths/cypher.saved-queries.id.permissions.yaml'
+    $ref: "./paths/cypher.saved-queries.id.permissions.yaml"
   /api/v2/saved-queries/{saved_query_id}/export:
-    $ref: './paths/cypher.saved-queries.export.yaml'
+    $ref: "./paths/cypher.saved-queries.export.yaml"
   /api/v2/saved-queries/import:
-    $ref: './paths/cypher.saved-queries.import.yaml'
+    $ref: "./paths/cypher.saved-queries.import.yaml"
   /api/v2/saved-queries/export:
-    $ref: './paths/cypher.saved-queries.export.multiple.yaml'
+    $ref: "./paths/cypher.saved-queries.export.multiple.yaml"
   /api/v2/graphs/cypher:
-    $ref: './paths/cypher.graphs.cypher.yaml'
+    $ref: "./paths/cypher.graphs.cypher.yaml"
 
   # azure entities
   /api/v2/azure/{entity_type}:
-    $ref: './paths/azure.entity.yaml'
+    $ref: "./paths/azure.entity.yaml"
 
   # ad base entities
   /api/v2/base/{object_id}:
-    $ref: './paths/base.base.id.yaml'
+    $ref: "./paths/base.base.id.yaml"
   /api/v2/base/{object_id}/controllables:
-    $ref: './paths/base.base.id.controllables.yaml'
+    $ref: "./paths/base.base.id.controllables.yaml"
   /api/v2/base/{object_id}/controllers:
-    $ref: './paths/base.base.id.controllers.yaml'
+    $ref: "./paths/base.base.id.controllers.yaml"
 
   # computers
   /api/v2/computers/{object_id}:
-    $ref: './paths/computers.computers.id.yaml'
+    $ref: "./paths/computers.computers.id.yaml"
   /api/v2/computers/{object_id}/admin-rights:
-    $ref: './paths/computers.computers.id.admin-rights.yaml'
+    $ref: "./paths/computers.computers.id.admin-rights.yaml"
   /api/v2/computers/{object_id}/admin-users:
-    $ref: './paths/computers.computers.id.admin-users.yaml'
+    $ref: "./paths/computers.computers.id.admin-users.yaml"
   /api/v2/computers/{object_id}/constrained-delegation-rights:
-    $ref: './paths/computers.computers.id.constrained-delegation-rights.yaml'
+    $ref: "./paths/computers.computers.id.constrained-delegation-rights.yaml"
   /api/v2/computers/{object_id}/constrained-users:
-    $ref: './paths/computers.computers.id.constrained-users.yaml'
+    $ref: "./paths/computers.computers.id.constrained-users.yaml"
   /api/v2/computers/{object_id}/controllables:
-    $ref: './paths/computers.computers.id.controllables.yaml'
+    $ref: "./paths/computers.computers.id.controllables.yaml"
   /api/v2/computers/{object_id}/controllers:
-    $ref: './paths/computers.computers.id.controllers.yaml'
+    $ref: "./paths/computers.computers.id.controllers.yaml"
   /api/v2/computers/{object_id}/dcom-rights:
-    $ref: './paths/computers.computers.id.dcom-rights.yaml'
+    $ref: "./paths/computers.computers.id.dcom-rights.yaml"
   /api/v2/computers/{object_id}/dcom-users:
-    $ref: './paths/computers.computers.id.dcom-users.yaml'
+    $ref: "./paths/computers.computers.id.dcom-users.yaml"
   /api/v2/computers/{object_id}/group-membership:
-    $ref: './paths/computers.computers.id.group-membership.yaml'
+    $ref: "./paths/computers.computers.id.group-membership.yaml"
   /api/v2/computers/{object_id}/ps-remote-rights:
-    $ref: './paths/computers.computers.id.ps-remote-rights.yaml'
+    $ref: "./paths/computers.computers.id.ps-remote-rights.yaml"
   /api/v2/computers/{object_id}/ps-remote-users:
-    $ref: './paths/computers.computers.id.ps-remote-users.yaml'
+    $ref: "./paths/computers.computers.id.ps-remote-users.yaml"
   /api/v2/computers/{object_id}/rdp-rights:
-    $ref: './paths/computers.computers.id.rdp-rights.yaml'
+    $ref: "./paths/computers.computers.id.rdp-rights.yaml"
   /api/v2/computers/{object_id}/rdp-users:
-    $ref: './paths/computers.computers.id.rdp-users.yaml'
+    $ref: "./paths/computers.computers.id.rdp-users.yaml"
   /api/v2/computers/{object_id}/sessions:
-    $ref: './paths/computers.computers.id.sessions.yaml'
+    $ref: "./paths/computers.computers.id.sessions.yaml"
   /api/v2/computers/{object_id}/sql-admins:
-    $ref: './paths/computers.computers.id.sql-admins.yaml'
+    $ref: "./paths/computers.computers.id.sql-admins.yaml"
 
   # containers
   /api/v2/containers/{object_id}:
-    $ref: './paths/containers.containers.id.yaml'
+    $ref: "./paths/containers.containers.id.yaml"
   /api/v2/containers/{object_id}/controllers:
-    $ref: './paths/containers.containers.id.controllers.yaml'
+    $ref: "./paths/containers.containers.id.controllers.yaml"
 
   # domains
   /api/v2/domains/{object_id}:
-    $ref: './paths/domains.domains.id.yaml'
+    $ref: "./paths/domains.domains.id.yaml"
   /api/v2/domains/{object_id}/computers:
-    $ref: './paths/domains.domains.id.computers.yaml'
+    $ref: "./paths/domains.domains.id.computers.yaml"
   /api/v2/domains/{object_id}/controllers:
-    $ref: './paths/domains.domains.id.controllers.yaml'
+    $ref: "./paths/domains.domains.id.controllers.yaml"
   /api/v2/domains/{object_id}/dc-syncers:
-    $ref: './paths/domains.domains.id.dc-syncers.yaml'
+    $ref: "./paths/domains.domains.id.dc-syncers.yaml"
   /api/v2/domains/{object_id}/foreign-admins:
-    $ref: './paths/domains.domains.id.foreign-admins.yaml'
+    $ref: "./paths/domains.domains.id.foreign-admins.yaml"
   /api/v2/domains/{object_id}/foreign-gpo-controllers:
-    $ref: './paths/domains.domains.id.foreign-gpo-controllers.yaml'
+    $ref: "./paths/domains.domains.id.foreign-gpo-controllers.yaml"
   /api/v2/domains/{object_id}/foreign-groups:
-    $ref: './paths/domains.domains.id.foreign-groups.yaml'
+    $ref: "./paths/domains.domains.id.foreign-groups.yaml"
   /api/v2/domains/{object_id}/foreign-users:
-    $ref: './paths/domains.domains.id.foreign-users.yaml'
+    $ref: "./paths/domains.domains.id.foreign-users.yaml"
   /api/v2/domains/{object_id}/gpos:
-    $ref: './paths/domains.domains.id.gpos.yaml'
+    $ref: "./paths/domains.domains.id.gpos.yaml"
   /api/v2/domains/{object_id}/groups:
-    $ref: './paths/domains.domains.id.groups.yaml'
+    $ref: "./paths/domains.domains.id.groups.yaml"
   /api/v2/domains/{object_id}/inbound-trusts:
-    $ref: './paths/domains.domains.id.inbound-trusts.yaml'
+    $ref: "./paths/domains.domains.id.inbound-trusts.yaml"
   /api/v2/domains/{object_id}/linked-gpos:
-    $ref: './paths/domains.domains.id.linked-gpos.yaml'
+    $ref: "./paths/domains.domains.id.linked-gpos.yaml"
   /api/v2/domains/{object_id}/ous:
-    $ref: './paths/domains.domains.id.ous.yaml'
+    $ref: "./paths/domains.domains.id.ous.yaml"
   /api/v2/domains/{object_id}/outbound-trusts:
-    $ref: './paths/domains.domains.id.outbound-trusts.yaml'
+    $ref: "./paths/domains.domains.id.outbound-trusts.yaml"
   /api/v2/domains/{object_id}/users:
-    $ref: './paths/domains.domains.id.users.yaml'
+    $ref: "./paths/domains.domains.id.users.yaml"
   /api/v2/domains/{object_id}/adcs-escalations:
-    $ref: './paths/domains.domains.id.adcs-escalations.yaml'
+    $ref: "./paths/domains.domains.id.adcs-escalations.yaml"
 
   # gpos
   /api/v2/gpos/{object_id}:
-    $ref: './paths/gpos.gpos.id.yaml'
+    $ref: "./paths/gpos.gpos.id.yaml"
   /api/v2/gpos/{object_id}/computers:
-    $ref: './paths/gpos.gpos.id.computers.yaml'
+    $ref: "./paths/gpos.gpos.id.computers.yaml"
   /api/v2/gpos/{object_id}/controllers:
-    $ref: './paths/gpos.gpos.id.controllers.yaml'
+    $ref: "./paths/gpos.gpos.id.controllers.yaml"
   /api/v2/gpos/{object_id}/ous:
-    $ref: './paths/gpos.gpos.id.ous.yaml'
+    $ref: "./paths/gpos.gpos.id.ous.yaml"
   /api/v2/gpos/{object_id}/sites:
-    $ref: './paths/gpos.gpos.id.sites.yaml'
+    $ref: "./paths/gpos.gpos.id.sites.yaml"
   /api/v2/gpos/{object_id}/tier-zero:
-    $ref: './paths/gpos.gpos.id.tier-zero.yaml'
+    $ref: "./paths/gpos.gpos.id.tier-zero.yaml"
   /api/v2/gpos/{object_id}/users:
-    $ref: './paths/gpos.gpos.id.users.yaml'
+    $ref: "./paths/gpos.gpos.id.users.yaml"
 
   # aiacas
   /api/v2/aiacas/{object_id}:
-    $ref: './paths/aiacas.aiaca.id.yaml'
+    $ref: "./paths/aiacas.aiaca.id.yaml"
   /api/v2/aiacas/{object_id}/controllers:
-    $ref: './paths/aiacas.aiaca.id.controllers.yaml'
+    $ref: "./paths/aiacas.aiaca.id.controllers.yaml"
   /api/v2/aiacas/{object_id}/pki-hierarchy:
-    $ref: './paths/aiacas.aiaca.id.pki-hierarchy.yaml'
+    $ref: "./paths/aiacas.aiaca.id.pki-hierarchy.yaml"
 
   # root cas
   /api/v2/rootcas/{object_id}:
-    $ref: './paths/rootcas.rootcas.id.yaml'
+    $ref: "./paths/rootcas.rootcas.id.yaml"
   /api/v2/rootcas/{object_id}/controllers:
-    $ref: './paths/rootcas.rootcas.id.controllers.yaml'
+    $ref: "./paths/rootcas.rootcas.id.controllers.yaml"
   /api/v2/rootcas/{object_id}/pki-hierarchy:
-    $ref: './paths/rootcas.rootcas.id.pki-hierarchy.yaml'
+    $ref: "./paths/rootcas.rootcas.id.pki-hierarchy.yaml"
 
   # enterprise cas
   /api/v2/enterprisecas/{object_id}:
-    $ref: './paths/enterprisecas.enterprisecas.id.yaml'
+    $ref: "./paths/enterprisecas.enterprisecas.id.yaml"
   /api/v2/enterprisecas/{object_id}/controllers:
-    $ref: './paths/enterprisecas.enterprisecas.id.controllers.yaml'
+    $ref: "./paths/enterprisecas.enterprisecas.id.controllers.yaml"
   /api/v2/enterprisecas/{object_id}/pki-hierarchy:
-    $ref: './paths/enterprisecas.enterprisecas.id.pki-hierarchy.yaml'
+    $ref: "./paths/enterprisecas.enterprisecas.id.pki-hierarchy.yaml"
   /api/v2/enterprisecas/{object_id}/published-templates:
-    $ref: './paths/enterprisecas.enterprisecas.id.published-templates.yaml'
+    $ref: "./paths/enterprisecas.enterprisecas.id.published-templates.yaml"
 
   # nt auth stores
   /api/v2/ntauthstores/{object_id}:
-    $ref: './paths/ntauthstores.ntauthstores.id.yaml'
+    $ref: "./paths/ntauthstores.ntauthstores.id.yaml"
   /api/v2/ntauthstores/{object_id}/controllers:
-    $ref: './paths/ntauthstores.ntauthstores.id.controllers.yaml'
+    $ref: "./paths/ntauthstores.ntauthstores.id.controllers.yaml"
   /api/v2/ntauthstores/{object_id}/trusted-cas:
-    $ref: './paths/ntauthstores.ntauthstores.id.trusted-cas.yaml'
+    $ref: "./paths/ntauthstores.ntauthstores.id.trusted-cas.yaml"
 
   # cert templates
   /api/v2/certtemplates/{object_id}:
-    $ref: './paths/certtemplate.certtemplates.id.yaml'
+    $ref: "./paths/certtemplate.certtemplates.id.yaml"
   /api/v2/certtemplates/{object_id}/controllers:
-    $ref: './paths/certtemplate.certtemplates.id.controllers.yaml'
+    $ref: "./paths/certtemplate.certtemplates.id.controllers.yaml"
   /api/v2/certtemplates/{object_id}/published-to-cas:
-    $ref: './paths/certtemplate.certtemplates.id.published-to-cas.yaml'
+    $ref: "./paths/certtemplate.certtemplates.id.published-to-cas.yaml"
 
   # sites
   /api/v2/sites/{object_id}:
-    $ref: './paths/sites.sites.id.yaml'
+    $ref: "./paths/sites.sites.id.yaml"
   /api/v2/sites/{object_id}/controllers:
-    $ref: './paths/sites.sites.id.controllers.yaml'
+    $ref: "./paths/sites.sites.id.controllers.yaml"
   /api/v2/sites/{object_id}/linked-gpos:
-    $ref: './paths/sites.sites.id.linked-gpos.yaml'
+    $ref: "./paths/sites.sites.id.linked-gpos.yaml"
   /api/v2/sites/{object_id}/siteservers:
-    $ref: './paths/sites.sites.id.siteservers.yaml'
+    $ref: "./paths/sites.sites.id.siteservers.yaml"
   /api/v2/sites/{object_id}/sitesubnets:
-    $ref: './paths/sites.sites.id.sitesubnets.yaml'
+    $ref: "./paths/sites.sites.id.sitesubnets.yaml"
 
   # site servers
   /api/v2/siteservers/{object_id}:
-    $ref: './paths/siteservers.siteservers.id.yaml'
+    $ref: "./paths/siteservers.siteservers.id.yaml"
 
   # site subnets
   /api/v2/sitesubnets/{object_id}:
-    $ref: './paths/sitesubnets.sitesubnets.id.yaml'
+    $ref: "./paths/sitesubnets.sitesubnets.id.yaml"
 
   # ous
   /api/v2/ous/{object_id}:
-    $ref: './paths/ous.ous.id.yaml'
+    $ref: "./paths/ous.ous.id.yaml"
   /api/v2/ous/{object_id}/computers:
-    $ref: './paths/ous.ous.id.computers.yaml'
+    $ref: "./paths/ous.ous.id.computers.yaml"
   /api/v2/ous/{object_id}/gpos:
-    $ref: './paths/ous.ous.id.gpos.yaml'
+    $ref: "./paths/ous.ous.id.gpos.yaml"
   /api/v2/ous/{object_id}/groups:
-    $ref: './paths/ous.ous.id.groups.yaml'
+    $ref: "./paths/ous.ous.id.groups.yaml"
   /api/v2/ous/{object_id}/users:
-    $ref: './paths/ous.ous.id.users.yaml'
+    $ref: "./paths/ous.ous.id.users.yaml"
 
   # ad users
   /api/v2/users/{object_id}:
-    $ref: './paths/users.users.id.yaml'
+    $ref: "./paths/users.users.id.yaml"
   /api/v2/users/{object_id}/admin-rights:
-    $ref: './paths/users.users.id.admin-rights.yaml'
+    $ref: "./paths/users.users.id.admin-rights.yaml"
   /api/v2/users/{object_id}/constrained-delegation-rights:
-    $ref: './paths/users.users.id.constrained-delegation-rights.yaml'
+    $ref: "./paths/users.users.id.constrained-delegation-rights.yaml"
   /api/v2/users/{object_id}/controllables:
-    $ref: './paths/users.users.id.controllables.yaml'
+    $ref: "./paths/users.users.id.controllables.yaml"
   /api/v2/users/{object_id}/controllers:
-    $ref: './paths/users.users.id.controllers.yaml'
+    $ref: "./paths/users.users.id.controllers.yaml"
   /api/v2/users/{object_id}/dcom-rights:
-    $ref: './paths/users.users.id.dcom-rights.yaml'
+    $ref: "./paths/users.users.id.dcom-rights.yaml"
   /api/v2/users/{object_id}/memberships:
-    $ref: './paths/users.users.id.memberships.yaml'
+    $ref: "./paths/users.users.id.memberships.yaml"
   /api/v2/users/{object_id}/ps-remote-rights:
-    $ref: './paths/users.users.id.ps-remote-rights.yaml'
+    $ref: "./paths/users.users.id.ps-remote-rights.yaml"
   /api/v2/users/{object_id}/rdp-rights:
-    $ref: './paths/users.users.id.rdp-rights.yaml'
+    $ref: "./paths/users.users.id.rdp-rights.yaml"
   /api/v2/users/{object_id}/sessions:
-    $ref: './paths/users.users.id.sessions.yaml'
+    $ref: "./paths/users.users.id.sessions.yaml"
   /api/v2/users/{object_id}/sql-admin-rights:
-    $ref: './paths/users.users.id.sql-admin-rights.yaml'
+    $ref: "./paths/users.users.id.sql-admin-rights.yaml"
 
   # groups
   /api/v2/groups/{object_id}:
-    $ref: './paths/groups.groups.id.yaml'
+    $ref: "./paths/groups.groups.id.yaml"
   /api/v2/groups/{object_id}/admin-rights:
-    $ref: './paths/groups.groups.id.admins-rights.yaml'
+    $ref: "./paths/groups.groups.id.admins-rights.yaml"
   /api/v2/groups/{object_id}/controllables:
-    $ref: './paths/groups.groups.id.controllables.yaml'
+    $ref: "./paths/groups.groups.id.controllables.yaml"
   /api/v2/groups/{object_id}/controllers:
-    $ref: './paths/groups.groups.id.controllers.yaml'
+    $ref: "./paths/groups.groups.id.controllers.yaml"
   /api/v2/groups/{object_id}/dcom-rights:
-    $ref: './paths/groups.groups.id.dcom-rights.yaml'
+    $ref: "./paths/groups.groups.id.dcom-rights.yaml"
   /api/v2/groups/{object_id}/members:
-    $ref: './paths/groups.groups.id.members.yaml'
+    $ref: "./paths/groups.groups.id.members.yaml"
   /api/v2/groups/{object_id}/memberships:
-    $ref: './paths/groups.groups.id.memberships.yaml'
+    $ref: "./paths/groups.groups.id.memberships.yaml"
   /api/v2/groups/{object_id}/ps-remote-rights:
-    $ref: './paths/groups.groups.id.ps-remote-rights.yaml'
+    $ref: "./paths/groups.groups.id.ps-remote-rights.yaml"
   /api/v2/groups/{object_id}/rdp-rights:
-    $ref: './paths/groups.groups.id.rdp-rights.yaml'
+    $ref: "./paths/groups.groups.id.rdp-rights.yaml"
   /api/v2/groups/{object_id}/sessions:
-    $ref: './paths/groups.groups.id.sessions.yaml'
+    $ref: "./paths/groups.groups.id.sessions.yaml"
 
   # data quality
   /api/v2/completeness:
-    $ref: './paths/data-quality.completeness.yaml'
+    $ref: "./paths/data-quality.completeness.yaml"
   /api/v2/ad-domains/{domain_id}/data-quality-stats:
-    $ref: './paths/data-quality.ad-domains.id.data-quality-stats.yaml'
+    $ref: "./paths/data-quality.ad-domains.id.data-quality-stats.yaml"
   /api/v2/azure-tenants/{tenant_id}/data-quality-stats:
-    $ref: './paths/data-quality.azure-tenants.id.data-quality-stats.yaml'
+    $ref: "./paths/data-quality.azure-tenants.id.data-quality-stats.yaml"
   /api/v2/platform/{platform_id}/data-quality-stats:
-    $ref: './paths/data-quality.platform.id.data-quality-stats.yaml'
+    $ref: "./paths/data-quality.platform.id.data-quality-stats.yaml"
   /api/v2/data-quality-stats:
-    $ref: './paths/data-quality.data-quality-stats.yaml'
+    $ref: "./paths/data-quality.data-quality-stats.yaml"
+  #  /api/v2/data-quality-stats/counts:
+  #    $ref: './paths/data-quality.data-quality-stats.counts.yaml'
   /api/v2/data-quality-stats-aggregations:
-    $ref: './paths/data-quality.data-quality-stats-aggregations.yaml'
+    $ref: "./paths/data-quality.data-quality-stats-aggregations.yaml"
+  #  /api/v2/data-quality-stats-aggregations/counts:
+  #    $ref: './paths/data-quality.data-quality-stats-aggregations.counts.yaml'
   /api/v2/clear-database:
-    $ref: './paths/data-quality.clear-database.yaml'
+    $ref: "./paths/data-quality.clear-database.yaml"
 
   # datapipe
   /api/v2/datapipe/status:
-    $ref: './paths/datapipe.datapipe.status.yaml'
+    $ref: "./paths/datapipe.datapipe.status.yaml"
   /api/v2/analysis:
-    $ref: './paths/datapipe.analysis.yaml'
+    $ref: "./paths/datapipe.analysis.yaml"
 
   ##
   # Enterprise Endpoints
@@ -673,7 +683,7 @@ paths:
 
   # auth
   /api/v2/accept-eula:
-    $ref: './paths/eula.accept-eula.yaml'
+    $ref: "./paths/eula.accept-eula.yaml"
 
   #  # bhe user management (deprecated)
   #  /api/v2/bhe-users:
@@ -689,209 +699,217 @@ paths:
 
   # analysis
   /api/v2/meta-nodes/{domain_id}:
-    $ref: './paths/analysis.meta-nodes.id.yaml'
+    $ref: "./paths/analysis.meta-nodes.id.yaml"
   /api/v2/meta-trees/{domain_id}:
-    $ref: './paths/analysis.meta-trees.id.yaml'
+    $ref: "./paths/analysis.meta-trees.id.yaml"
   /api/v2/asset-groups/{asset_group_id}/combo-node:
-    $ref: './paths/analysis.asset-groups.id.combo-node.yaml'
+    $ref: "./paths/analysis.asset-groups.id.combo-node.yaml"
 
   # client ingest
   /api/v2/ingest:
-    $ref: './paths/client-ingest.ingest.yaml'
+    $ref: "./paths/client-ingest.ingest.yaml"
 
   # clients
   /api/v2/clients:
-    $ref: './paths/clients.clients.yaml'
+    $ref: "./paths/clients.clients.yaml"
   /api/v2/clients/error:
-    $ref: './paths/clients.clients.error.yaml'
+    $ref: "./paths/clients.clients.error.yaml"
   /api/v2/clients/update:
-    $ref: './paths/clients.clients.update.yaml'
+    $ref: "./paths/clients.clients.update.yaml"
   /api/v2/clients/{client_id}:
-    $ref: './paths/clients.clients.id.yaml'
+    $ref: "./paths/clients.clients.id.yaml"
   /api/v2/clients/{client_id}/token:
-    $ref: './paths/clients.clients.id.token.yaml'
+    $ref: "./paths/clients.clients.id.token.yaml"
   /api/v2/clients/{client_id}/completed-tasks:
-    $ref: './paths/clients.clients.id.completed-tasks.yaml'
+    $ref: "./paths/clients.clients.id.completed-tasks.yaml"
   /api/v2/clients/{client_id}/completed-jobs:
-    $ref: './paths/clients.clients.id.completed-jobs.yaml'
+    $ref: "./paths/clients.clients.id.completed-jobs.yaml"
   /api/v2/clients/{client_id}/tasks:
-    $ref: './paths/clients.clients.id.tasks.yaml'
+    $ref: "./paths/clients.clients.id.tasks.yaml"
   /api/v2/clients/{client_id}/jobs:
-    $ref: './paths/clients.clients.id.jobs.yaml'
+    $ref: "./paths/clients.clients.id.jobs.yaml"
 
   # jobs
   /api/v2/jobs/available:
-    $ref: './paths/jobs.jobs.available.yaml'
+    $ref: "./paths/jobs.jobs.available.yaml"
   /api/v2/jobs/finished:
-    $ref: './paths/jobs.jobs.finished.yaml'
+    $ref: "./paths/jobs.jobs.finished.yaml"
   /api/v2/jobs:
-    $ref: './paths/jobs.jobs.yaml'
+    $ref: "./paths/jobs.jobs.yaml"
   /api/v2/jobs/current:
-    $ref: './paths/jobs.jobs.current.yaml'
+    $ref: "./paths/jobs.jobs.current.yaml"
   /api/v2/jobs/start:
-    $ref: './paths/jobs.jobs.start.yaml'
+    $ref: "./paths/jobs.jobs.start.yaml"
   /api/v2/jobs/end:
-    $ref: './paths/jobs.jobs.end.yaml'
+    $ref: "./paths/jobs.jobs.end.yaml"
   /api/v2/jobs/{job_id}:
-    $ref: './paths/jobs.jobs.id.yaml'
+    $ref: "./paths/jobs.jobs.id.yaml"
   /api/v2/jobs/{job_id}/cancel:
-    $ref: './paths/jobs.jobs.id.cancel.yaml'
+    $ref: "./paths/jobs.jobs.id.cancel.yaml"
   /api/v2/jobs/{job_id}/log:
-    $ref: './paths/jobs.jobs.id.log.yaml'
+    $ref: "./paths/jobs.jobs.id.log.yaml"
 
   # collector jobs
   /api/v2/collie-job-queue:
-    $ref: './paths/collector-jobs.queue.yaml'
+    $ref: "./paths/collector-jobs.queue.yaml"
   /api/v2/collie-job-queue/available:
-    $ref: './paths/collector-jobs.queue.available.yaml'
+    $ref: "./paths/collector-jobs.queue.available.yaml"
   /api/v2/collie-job-queue/current:
-    $ref: './paths/collector-jobs.queue.current.yaml'
+    $ref: "./paths/collector-jobs.queue.current.yaml"
   /api/v2/collie-job-queue/{collector_job_id}:
-    $ref: './paths/collector-jobs.queue.id.yaml'
+    $ref: "./paths/collector-jobs.queue.id.yaml"
   /api/v2/collie-job-queue/{collector_job_id}/claim:
-    $ref: './paths/collector-jobs.queue.id.claim.yaml'
+    $ref: "./paths/collector-jobs.queue.id.claim.yaml"
   /api/v2/collie-job-queue/{collector_job_id}/start:
-    $ref: './paths/collector-jobs.queue.id.start.yaml'
+    $ref: "./paths/collector-jobs.queue.id.start.yaml"
   /api/v2/collie-job-queue/{collector_job_id}/heartbeat:
-    $ref: './paths/collector-jobs.queue.id.heartbeat.yaml'
+    $ref: "./paths/collector-jobs.queue.id.heartbeat.yaml"
   /api/v2/collie-job-queue/{collector_job_id}/ingest:
-    $ref: './paths/collector-jobs.queue.id.ingest.yaml'
+    $ref: "./paths/collector-jobs.queue.id.ingest.yaml"
   /api/v2/collie-job-queue/{collector_job_id}/end:
-    $ref: './paths/collector-jobs.queue.id.end.yaml'
+    $ref: "./paths/collector-jobs.queue.id.end.yaml"
   /api/v2/collie-job-types:
-    $ref: './paths/collector-jobs.types.yaml'
+    $ref: "./paths/collector-jobs.types.yaml"
   /api/v2/collie-job-types/{collector_job_type_id}:
-    $ref: './paths/collector-jobs.types.id.yaml'
+    $ref: "./paths/collector-jobs.types.id.yaml"
   /api/v2/collie-job-profiles:
-    $ref: './paths/collector-jobs.profiles.yaml'
+    $ref: "./paths/collector-jobs.profiles.yaml"
   /api/v2/collie-job-profiles/{collector_job_profile_id}:
-    $ref: './paths/collector-jobs.profiles.id.yaml'
+    $ref: "./paths/collector-jobs.profiles.id.yaml"
   /api/v2/collie-job-schedules:
-    $ref: './paths/collector-jobs.schedules.yaml'
+    $ref: "./paths/collector-jobs.schedules.yaml"
   /api/v2/collie-job-schedules/{collector_job_schedule_id}:
-    $ref: './paths/collector-jobs.schedules.id.yaml'
+    $ref: "./paths/collector-jobs.schedules.id.yaml"
   /api/v2/collie-job-secrets:
-    $ref: './paths/collector-jobs.secrets.yaml'
+    $ref: "./paths/collector-jobs.secrets.yaml"
   /api/v2/collie-job-secrets/{collector_job_secret_id}:
-    $ref: './paths/collector-jobs.secrets.id.yaml'
+    $ref: "./paths/collector-jobs.secrets.id.yaml"
   /api/v2/collie-job-history:
-    $ref: './paths/collector-jobs.history.yaml'
+    $ref: "./paths/collector-jobs.history.yaml"
   /api/v2/collie-job-history/{collector_job_id}:
-    $ref: './paths/collector-jobs.history.id.yaml'
+    $ref: "./paths/collector-jobs.history.id.yaml"
 
   # management operations
   /api/v2/clients/{client_id}/management:
-   $ref: './paths/clients.clients.id.management.yaml'
+    $ref: "./paths/clients.clients.id.management.yaml"
   /api/v2/clients/{client_id}/artifacts/{artifact_id}:
-   $ref: './paths/clients.clients.id.artifacts.id.yaml'
+    $ref: "./paths/clients.clients.id.artifacts.id.yaml"
   /api/v2/clients/management/available:
-   $ref: './paths/clients.clients.management.available.yaml'
+    $ref: "./paths/clients.clients.management.available.yaml"
   /api/v2/clients/management/start:
-   $ref: './paths/clients.clients.management.start.yaml'
+    $ref: "./paths/clients.clients.management.start.yaml"
   /api/v2/clients/management/end:
-   $ref: './paths/clients.clients.management.end.yaml'
+    $ref: "./paths/clients.clients.management.end.yaml"
   /api/v2/clients/management/artifacts:
-   $ref: './paths/clients.clients.management.artifacts.yaml'
+    $ref: "./paths/clients.clients.management.artifacts.yaml"
   /api/v2/clients/management/artifacts/{artifact_id}:
-   $ref: './paths/clients.clients.management.artifacts.id.yaml'
+    $ref: "./paths/clients.clients.management.artifacts.id.yaml"
   /api/v2/clients/management/artifacts/{artifact_id}/parts/{part_number}:
-   $ref: './paths/clients.clients.management.artifacts.id.parts.part-number.yaml'
+    $ref: "./paths/clients.clients.management.artifacts.id.parts.part-number.yaml"
   /api/v2/clients/management/artifacts/{artifact_id}/complete:
-   $ref: './paths/clients.clients.management.artifacts.id.complete.yaml'
+    $ref: "./paths/clients.clients.management.artifacts.id.complete.yaml"
   /api/v2/clients/{client_id}/artifacts/{artifact_id}/download-url:
-    $ref: './paths/clients.clients.id.artifacts.id.download-url.yaml'
+    $ref: "./paths/clients.clients.id.artifacts.id.download-url.yaml"
   /api/v2/clients/{client_id}/artifacts/{artifact_id}/download:
-    $ref: './paths/clients.clients.id.artifacts.id.download.yaml'
+    $ref: "./paths/clients.clients.id.artifacts.id.download.yaml"
 
   #  tasks (deprecated)
   /api/v2/tasks/available:
-    $ref: './paths/tasks.tasks.available.yaml'
+    $ref: "./paths/tasks.tasks.available.yaml"
   /api/v2/tasks/finished:
-    $ref: './paths/tasks.tasks.finished.yaml'
+    $ref: "./paths/tasks.tasks.finished.yaml"
   /api/v2/tasks:
-    $ref: './paths/tasks.tasks.yaml'
+    $ref: "./paths/tasks.tasks.yaml"
   /api/v2/tasks/current:
-    $ref: './paths/tasks.tasks.current.yaml'
+    $ref: "./paths/tasks.tasks.current.yaml"
   /api/v2/tasks/start:
-    $ref: './paths/tasks.tasks.start.yaml'
+    $ref: "./paths/tasks.tasks.start.yaml"
   /api/v2/tasks/end:
-    $ref: './paths/tasks.tasks.end.yaml'
+    $ref: "./paths/tasks.tasks.end.yaml"
   /api/v2/tasks/{task_id}:
-    $ref: './paths/tasks.tasks.id.yaml'
+    $ref: "./paths/tasks.tasks.id.yaml"
   /api/v2/tasks/{task_id}/cancel:
-    $ref: './paths/tasks.tasks.id.cancel.yaml'
+    $ref: "./paths/tasks.tasks.id.cancel.yaml"
   /api/v2/tasks/{task_id}/log:
-    $ref: './paths/tasks.tasks.id.log.yaml'
+    $ref: "./paths/tasks.tasks.id.log.yaml"
 
   # events
   /api/v2/events:
-    $ref: './paths/events.events.yaml'
+    $ref: "./paths/events.events.yaml"
   /api/v2/events/{event_id}:
-    $ref: './paths/events.events.id.yaml'
+    $ref: "./paths/events.events.id.yaml"
 
   # attack paths
   /api/v2/domains/{domain_id}/attack-path-findings:
-    $ref: './paths/attack-paths.domains.id.attack-path-findings.yaml'
+    $ref: "./paths/attack-paths.domains.id.attack-path-findings.yaml"
   /api/v2/attack-paths/finding-trends:
-    $ref: './paths/attack-paths.attack-paths.finding-trends.yaml'
+    $ref: "./paths/attack-paths.attack-paths.finding-trends.yaml"
   /api/v2/attack-path-types:
-    $ref: './paths/attack-paths.attack-path-types.yaml'
+    $ref: "./paths/attack-paths.attack-path-types.yaml"
   /api/v2/attack-paths/finding-types:
-    $ref: './paths/attack-paths.attack-paths-finding-types.yaml'
+    $ref: "./paths/attack-paths.attack-paths-finding-types.yaml"
   /api/v2/attack-paths:
-    $ref: './paths/attack-paths.attack-paths.yaml'
+    $ref: "./paths/attack-paths.attack-paths.yaml"
   /api/v2/attack-paths/details:
-    $ref: './paths/attack-paths.attack-paths-details.yaml'
+    $ref: "./paths/attack-paths.attack-paths-details.yaml"
   /api/v2/attack-paths/findings:
-    $ref: './paths/attack-paths.attack-paths-findings.yaml'
+    $ref: "./paths/attack-paths.attack-paths-findings.yaml"
   /api/v2/domains/{domain_id}/available-types:
-    $ref: './paths/attack-paths.domains.id.available-types.yaml'
+    $ref: "./paths/attack-paths.domains.id.available-types.yaml"
   /api/v2/domains/{domain_id}/details:
-    $ref: './paths/attack-paths.domains.id.details.yaml'
+    $ref: "./paths/attack-paths.domains.id.details.yaml"
   /api/v2/domains/{domain_id}/sparkline:
-    $ref: './paths/attack-paths.domains.id.sparkline.yaml'
+    $ref: "./paths/attack-paths.domains.id.sparkline.yaml"
   /api/v2/attack-paths/{attack_path_id}/acceptance:
-    $ref: './paths/attack-paths.attack-paths.id.acceptance.yaml'
+    $ref: "./paths/attack-paths.attack-paths.id.acceptance.yaml"
   /api/v2/attack-paths/findings/{finding_id}/status:
-    $ref: './paths/attack-paths.attack-paths-findings.id.status.yaml'
+    $ref: "./paths/attack-paths.attack-paths-findings.id.status.yaml"
 
   # risk posture
   /api/v2/posture-stats:
-    $ref: './paths/risk-posture.posture-stats.yaml'
+    $ref: "./paths/risk-posture.posture-stats.yaml"
   /api/v2/posture-history/{data_type}:
-    $ref: './paths/risk-posture.posture-history.data-type.yaml'
+    $ref: "./paths/risk-posture.posture-history.data-type.yaml"
 
   # asset scores
   /api/v2/asset-scores/zone-protected-asset-score:
-    $ref: './paths/asset-scores.zone-protected-asset-score.yaml'
+    $ref: "./paths/asset-scores.zone-protected-asset-score.yaml"
 
   # meta entity
   /api/v2/meta/{object_id}:
-    $ref: './paths/meta-entity.meta.id.yaml'
+    $ref: "./paths/meta-entity.meta.id.yaml"
 
   # alerts
   /api/v2/alert-webhooks:
-    $ref: './paths/alerts.alert-webhooks.yaml'
+    $ref: "./paths/alerts.alert-webhooks.yaml"
   /api/v2/alert-webhooks/{alert_webhook_id}:
-    $ref: './paths/alerts.alert-webhooks.id.yaml'
+    $ref: "./paths/alerts.alert-webhooks.id.yaml"
   /api/v2/alert-webhooks/{alert_webhook_id}/rotate-secret:
-    $ref: './paths/alerts.alert-webhooks.id.rotate-secret.yaml'
+    $ref: "./paths/alerts.alert-webhooks.id.rotate-secret.yaml"
   /api/v2/alert-webhooks/{alert_webhook_id}/test:
-    $ref: './paths/alerts.alert-webhooks.id.test.yaml'
+    $ref: "./paths/alerts.alert-webhooks.id.test.yaml"
   /api/v2/alert-events:
-    $ref: './paths/alerts.alert-events.yaml'
+    $ref: "./paths/alerts.alert-events.yaml"
   /api/v2/alert-events/{alert_event_id}:
-    $ref: './paths/alerts.alert-events.id.yaml'
+    $ref: "./paths/alerts.alert-events.id.yaml"
   /api/v2/alert-event-types:
-    $ref: './paths/alerts.alert-event-types.yaml'
+    $ref: "./paths/alerts.alert-event-types.yaml"
   /api/v2/alerts:
-    $ref: './paths/alerts.alerts.yaml'
+    $ref: "./paths/alerts.alerts.yaml"
   /api/v2/alerts/{alert_id}:
-    $ref: './paths/alerts.alerts.id.yaml'
+    $ref: "./paths/alerts.alerts.id.yaml"
   /api/v2/alert-attempts:
-    $ref: './paths/alerts.alert-attempts.yaml'
+    $ref: "./paths/alerts.alert-attempts.yaml"
   /api/v2/alert-attempts/retry:
-    $ref: './paths/alerts.alert-attempts.retry.yaml'
+    $ref: "./paths/alerts.alert-attempts.retry.yaml"
+
+  # marketplace
+  # /api/v2/marketplace/platforms:
+  #   $ref: './paths/marketplace.platforms.yaml'
+  # /api/v2/marketplace/items:
+  #   $ref: paths/marketplace.marketplace-items.yaml
+  # /api/v2/marketplace/install:
+  #   $ref: paths/marketplace.install-extension.yaml
 
   # graph schema findings
   #/api/v2/extensions-findings:

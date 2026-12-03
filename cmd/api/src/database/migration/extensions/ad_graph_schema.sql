@@ -209,7 +209,6 @@ BEGIN
 	PERFORM genscript_upsert_kind('ReadLAPSPassword');
 	PERFORM genscript_upsert_kind('ReadGMSAPassword');
 	PERFORM genscript_upsert_kind('DumpSMSAPassword');
-	PERFORM genscript_upsert_kind('SQLAdmin');
 	PERFORM genscript_upsert_kind('AddAllowedToAct');
 	PERFORM genscript_upsert_kind('WriteSPN');
 	PERFORM genscript_upsert_kind('AddKeyCredentialLink');
@@ -247,9 +246,11 @@ BEGIN
 	PERFORM genscript_upsert_kind('ADCSESC10a');
 	PERFORM genscript_upsert_kind('ADCSESC10b');
 	PERFORM genscript_upsert_kind('ADCSESC13');
+	PERFORM genscript_upsert_kind('ADCSESC16');
 	PERFORM genscript_upsert_kind('SyncedToADUser');
 	PERFORM genscript_upsert_kind('CoerceAndRelayNTLMToSMB');
 	PERFORM genscript_upsert_kind('CoerceAndRelayNTLMToADCS');
+	PERFORM genscript_upsert_kind('CoerceAndRelayNTLMToADCSRPC');
 	PERFORM genscript_upsert_kind('WriteOwnerLimitedRights');
 	PERFORM genscript_upsert_kind('WriteOwnerRaw');
 	PERFORM genscript_upsert_kind('OwnsLimitedRights');
@@ -257,10 +258,6 @@ BEGIN
 	PERFORM genscript_upsert_kind('ClaimSpecialIdentity');
 	PERFORM genscript_upsert_kind('CoerceAndRelayNTLMToLDAP');
 	PERFORM genscript_upsert_kind('CoerceAndRelayNTLMToLDAPS');
-	PERFORM genscript_upsert_kind('ContainsIdentity');
-	PERFORM genscript_upsert_kind('PropagatesACEsTo');
-	PERFORM genscript_upsert_kind('GPOAppliesTo');
-	PERFORM genscript_upsert_kind('CanApplyGPO');
 	PERFORM genscript_upsert_kind('HasTrustKeys');
 	PERFORM genscript_upsert_kind('WriteAltSecurityIdentities');
 	PERFORM genscript_upsert_kind('WritePublicInformation');
@@ -337,7 +334,6 @@ BEGIN
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'ReadLAPSPassword', '', true);
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'ReadGMSAPassword', '', true);
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'DumpSMSAPassword', '', true);
-	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'SQLAdmin', '', true);
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'AddAllowedToAct', '', true);
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'WriteSPN', '', true);
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'AddKeyCredentialLink', '', true);
@@ -375,9 +371,11 @@ BEGIN
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'ADCSESC10a', '', true);
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'ADCSESC10b', '', true);
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'ADCSESC13', '', true);
+	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'ADCSESC16', '', true);
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'SyncedToADUser', '', true);
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'CoerceAndRelayNTLMToSMB', '', true);
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'CoerceAndRelayNTLMToADCS', '', true);
+	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'CoerceAndRelayNTLMToADCSRPC', '', true);
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'WriteOwnerLimitedRights', '', true);
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'WriteOwnerRaw', '', false);
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'OwnsLimitedRights', '', true);
@@ -385,10 +383,6 @@ BEGIN
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'ClaimSpecialIdentity', '', true);
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'CoerceAndRelayNTLMToLDAP', '', true);
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'CoerceAndRelayNTLMToLDAPS', '', true);
-	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'ContainsIdentity', '', true);
-	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'PropagatesACEsTo', '', true);
-	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'GPOAppliesTo', '', true);
-	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'CanApplyGPO', '', true);
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'HasTrustKeys', '', true);
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'WriteAltSecurityIdentities', '', true);
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'WritePublicInformation', '', true);

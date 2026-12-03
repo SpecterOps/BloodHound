@@ -34,10 +34,19 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             inherits: 'false',
             'initial-value': '225deg',
         },
-        ' :root': {
+        ' :root, .light': {
             // SHARED (same in light and dark)
             '--common-dark': common.dark,
             '--common-white': common.white,
+
+            '--chart-indigo': light.chart.indigo,
+            '--chart-green': light.chart.green,
+            '--chart-magenta': light.chart.magenta,
+            '--chart-brown': light.chart.brown,
+            '--chart-blue': light.chart.blue,
+            '--chart-teal': light.chart.teal,
+            '--chart-olive': light.chart.olive,
+            '--chart-slate': light.chart.slate,
 
             // UTILITIES / risk level
             // '--risk-critical': palette.purple.A300,
@@ -128,6 +137,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
 
             // BRAND COLORS
             '--bhe-main': 'var(--primary)', // TODO BED-10220 is this necessary?
+            '--brand-orange': light['brand-orange'],
             // '--sp-main': 'var(--primary)',
             '--bhce-main': light['bhce-main'],
             // '--logo-neutral': common.black,
@@ -184,6 +194,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
 
             // Components/Slider
             '--slider-track-fill': 'var(--neutral-200)',
+            '--slider-tick-fill': 'var(--neutral-400)',
             '--slider-thumb-fill': 'var(--neutral-100)',
             '--slider-thumb-border': 'var(--neutral-300)',
             '--slider-thumb-focus-fill': 'var(--neutral-100)',
@@ -297,6 +308,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--data-table-wrapper-border': 'var(--neutral-light-4)',
             '--data-table-resize-fill': 'var(--neutral-5)',
             '--data-table-resize-active-fill': 'var(--primary)',
+            '--data-table-header-border': palette.neutral.light[400],
 
             // Components/Switch
             '--switch-fill': palette.neutral.dark[700],
@@ -315,6 +327,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--button-highlight-text': 'var(--common-white)',
             '--button-primary-active-fill': light.primary.variant,
             '--button-text-active': light.primary.variant,
+            '--button-secondary-border': '#939597',
 
             // Components/Menu
             '--menu-content-fill': common.white,
@@ -376,7 +389,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             // '--edge-label-text': 'var(--text-main)',
 
             // Utilities
-            // '--icon': 'var(--text-main)',
+            '--icon': 'var(--text-main)',
             // '--icon-contrast': 'var(--text-contrast)',
             '--icon-disabled': palette.grey[700],
             // '--divider': palette.neutral.light[500],
@@ -483,6 +496,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
 
             // BRAND COLORS
             '--bhe-main': 'var(--primary)',
+            '--brand-orange': dark['brand-orange'],
             // '--sp-main': 'var(--primary)',
             '--bhce-main': dark['bhce-main'],
             // '--logo-neutral': common.white,
@@ -539,6 +553,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
 
             // Components/Slider
             '--slider-track-fill': 'var(--neutral-200)',
+            '--slider-tick-fill': 'var(--neutral-400)',
             '--slider-thumb-fill': 'var(--neutral-100)',
             '--slider-thumb-border': 'var(--neutral-300)',
             '--slider-thumb-focus-fill': 'var(--neutral-400)',
@@ -653,6 +668,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--data-table-wrapper-border': 'var(--neutral-900)',
             '--data-table-resize-fill': 'var(--neutral-light-5)',
             '--data-table-resize-active-fill': 'var(--secondary)',
+            '--data-table-header-border': palette.neutral.dark[700],
 
             // Components/Switch
             '--switch-fill': common.white,
@@ -671,6 +687,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--button-highlight-text': 'var(--common-dark)',
             '--button-primary-active-fill': dark.primary.variant,
             '--button-text-active': 'var(--primary)',
+            '--button-secondary-border': '#7B7B7B',
 
             // Components/Menu
             '--menu-content-fill': palette.neutral.dark[400],
@@ -732,7 +749,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             // '--edge-label-text': 'var(--text-main)',
 
             // Utilities
-            // '--icon': 'var(--text-main)',
+            '--icon': 'var(--text-main)',
             // '--icon-contrast': 'var(--text-contrast)',
             '--icon-disabled': common.disabled,
             // '--divider': palette.neutral.dark[500],

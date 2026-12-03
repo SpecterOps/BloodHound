@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { Button } from '../Button';
 import { Label } from '../Label/Label';
@@ -47,6 +47,13 @@ type Story = StoryObj<typeof meta>;
  * The default form of the input field.
  */
 export const Default: Story = {};
+
+export const Underlined: Story = {
+    args: {
+        label: 'Email address',
+        variant: 'underlined',
+    },
+};
 
 export const Required: Story = {
     args: {

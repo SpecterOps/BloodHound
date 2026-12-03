@@ -54,6 +54,7 @@ import {
     UpdateCertificationRequest,
     UpdateCollectorJobProfileRequest,
     UpdateCollectorJobScheduleRequest,
+    UpdateCollectorJobSecretRequest,
     UpdateConfigurationRequest,
     UpdateOIDCProviderRequest,
     UpdateOpenHoundClientRequest,
@@ -90,6 +91,7 @@ import {
     CreateWebhookResponse,
     DatapipeStatusResponse,
     EndFileIngestResponse,
+    EnterpriseViewGraphResponse,
     Environment,
     FileIngestCompletedTasksResponse,
     FindingSchemaResponse,
@@ -144,6 +146,7 @@ import {
     SupportBundleDownloadURLResponse,
     UnifiedFindingResponse,
     UpdateCollectorJobScheduleResponse,
+    UpdateCollectorJobSecretResponse,
     UpdateConfigurationResponse,
     UploadFileToIngestResponse,
     WebhookTestResponse,
@@ -613,6 +616,9 @@ class BHEAPIClient {
             options
         );
 
+    changeFindingStatus = (findingId: number | string, status: 'active' | 'in_progress', options?: RequestOptions) =>
+        this.baseClient.put(`/api/v2/attack-paths/findings/${findingId}/status`, { status }, options);
+
     requestAttackPaths = (options?: RequestOptions) => this.baseClient.put('/api/v2/attack-paths', options);
 
     requestAnalysis = (options?: RequestOptions) => this.baseClient.put('/api/v2/analysis', options);
@@ -631,6 +637,10 @@ class BHEAPIClient {
             '/api/v2/extensions-findings',
             Object.assign({ params: { skip } }, options)
         );
+
+    getEnterpriseViewGraph = (options?: RequestOptions) => {
+        return this.baseClient.get<EnterpriseViewGraphResponse>('/api/v2/enterprise-view/graph', options);
+    };
 
     exportRiskFindings = (environmentId: string, findingName: string, accepted?: boolean, options?: RequestOptions) =>
         this.baseClient.get(
@@ -909,6 +919,16 @@ class BHEAPIClient {
 
     createCollectorJobSecret = (request: CreateCollectorJobSecretRequest, options?: RequestOptions) =>
         this.baseClient.post<CreateCollectorJobSecretResponse>('/api/v2/collie-job-secrets', request, options);
+
+    updateCollectorJobSecret = (secretId: string, request: UpdateCollectorJobSecretRequest, options?: RequestOptions) =>
+        this.baseClient.patch<UpdateCollectorJobSecretResponse>(
+            `/api/v2/collie-job-secrets/${secretId}`,
+            request,
+            options
+        );
+
+    deleteCollectorJobSecret = (secretId: string, options?: RequestOptions) =>
+        this.baseClient.delete<void>(`/api/v2/collie-job-secrets/${secretId}`, options);
 
     /* clients */
 
@@ -1562,6 +1582,7 @@ class BHEAPIClient {
             )
         );
 
+    /** @deprecated The SQLAdmin relationship has been retired. */
     getComputerSQLAdminsV2 = (id: string, skip?: number, limit?: number, type?: string, options?: RequestOptions) =>
         this.baseClient.get(
             `/api/v2/computers/${id}/sql-admins`,
@@ -2259,6 +2280,7 @@ class BHEAPIClient {
             )
         );
 
+    /** @deprecated The SQLAdmin relationship has been retired. */
     getUserSQLAdminRightsV2 = (id: string, skip?: number, limit?: number, type?: string, options?: RequestOptions) =>
         this.baseClient.get(
             `/api/v2/users/${id}/sql-admin-rights`,

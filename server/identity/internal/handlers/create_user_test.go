@@ -27,6 +27,7 @@ import (
 
 	"github.com/gorilla/mux"
 	"github.com/specterops/bloodhound/cmd/api/src/api"
+	"github.com/specterops/bloodhound/cmd/api/src/auth"
 	testutils "github.com/specterops/bloodhound/cmd/api/src/utils/test"
 	"github.com/specterops/bloodhound/server/identity/internal/handlers"
 	"github.com/specterops/bloodhound/server/identity/internal/handlers/mocks"
@@ -98,7 +99,7 @@ func TestHandlers_CreateUser(t *testing.T) {
 
 			var (
 				identityMock = mocks.NewMockIdentity(t)
-				handlerSet   = handlers.NewHandlersContainer(identityMock)
+				handlerSet   = handlers.NewHandlersContainer(identityMock, auth.NewAuthorizer(nil))
 				routerInst   = mux.NewRouter()
 				recorder     = httptest.NewRecorder()
 				request      = httptest.NewRequestWithContext(t.Context(), http.MethodPost, path, strings.NewReader(testCase.requestBody))

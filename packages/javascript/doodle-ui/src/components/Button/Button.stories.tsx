@@ -15,10 +15,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import { faListUl, faStar } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { DocsPage } from '@storybook/blocks';
-import type { Meta, StoryObj } from '@storybook/react';
-import { expect, fn, within } from '@storybook/test';
-import { useTheme } from '@storybook/theming';
+import { DocsPage } from '@storybook/addon-docs/blocks';
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, fn, within } from 'storybook/test';
+import { useTheme } from 'storybook/theming';
 import { Button, TextButton as TextButtonComponent } from './Button';
 
 const ButtonDocsPage = () => {
@@ -49,6 +49,8 @@ const meta = {
             page: ButtonDocsPage,
             description: {
                 component: `
+### **[View the Button design in Figma](https://www.figma.com/design/pqlfSCxXVB5MjX5Gq50rW8/Alpha-%F0%9F%90%95?node-id=83-610&m=dev)**
+
 ### Use a Button to perform an action
 
 Use a [Link](http://localhost:6006/?path=/docs/components-link--docs) to navigate to another location.
@@ -133,8 +135,9 @@ Using the correct element provides expected keyboard behavior and helps assistiv
         },
         size: {
             options: ['small', 'medium', 'large'],
-            control: 'select',
-            description: 'deprecated',
+            control: false,
+            description:
+                '**Deprecated:** Contained buttons use uniform geometry. This prop is retained for legacy transparent and icon variants.',
             table: {
                 category: 'Deprecated',
             },

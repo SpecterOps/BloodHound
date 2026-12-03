@@ -28,9 +28,6 @@ RelationshipKinds: [...types.#Kind]
 ACLRelationships: [...types.#Kind]
 IngestACLRelationships: [...types.#Kind]
 PathfindingRelationships: [...types.#Kind]
-PathfindingRelationshipsMatchFrontend: [...types.#Kind]
-InboundRelationshipKinds: [...types.#Kind]
-OutboundRelationshipKinds: [...types.#Kind]
 EdgeCompositionRelationships: [...types.#Kind]
 
 // Property name enumerations
@@ -910,13 +907,6 @@ RelayableToDCLDAPS: types.#StringEnum & {
 	representation: "replayabletodcldaps"
 }
 
-WebClientRunning: types.#StringEnum & {
-	symbol: "WebClientRunning"
-	schema: "ad"
-	name: "WebClient Running"
-	representation: "webclientrunning"
-}
-
 IsDC: types.#StringEnum & {
 	symbol: "IsDC"
 	schema: "ad"
@@ -1028,6 +1018,20 @@ NetBIOS: types.#StringEnum & {
 	representation: "netbios"
 }
 
+RPCEncryptionEnforced: types.#StringEnum & {
+	symbol:         "RPCEncryptionEnforced"
+	schema:         "ad"
+	name:           "RPC Encryption Enforced"
+	representation: "rpcencryptionenforced"
+}
+
+RPCEncryptionCollected: types.#StringEnum & {
+	symbol:         "RPCEncryptionCollected"
+	schema:         "ad"
+	name:           "RPC Encryption Collected"
+	representation: "rpcencryptioncollected"
+}
+
 ServicePrincipalNames: types.#StringEnum & {
 	symbol:         "ServicePrincipalNames"
 	schema:         "ad"
@@ -1068,6 +1072,20 @@ GPOStatus: types.#StringEnum & {
 	schema:         "ad"
 	name:           "GPO Status"
 	representation: "gpostatus"
+}
+
+DisabledExtensions: types.#StringEnum & {
+	symbol:         "DisabledExtensions"
+	schema:         "ad"
+	name:           "Disabled Extensions"
+	representation: "disabledextensions"
+}
+
+DisabledExtensionsCollected: types.#StringEnum & {
+	symbol:         "DisabledExtensionsCollected"
+	schema:         "ad"
+	name:           "Disabled Extensions Collected"
+	representation: "disabledextensionscollected"
 }
 
 Properties: [
@@ -1209,6 +1227,8 @@ Properties: [
 	Transitive,
 	GroupScope,
 	NetBIOS,
+	RPCEncryptionEnforced,
+	RPCEncryptionCollected,
 	AdminSDHolderProtected,
 	ServicePrincipalNames,
 	ServerReference,
@@ -1216,6 +1236,8 @@ Properties: [
 	ObjectClass,
 	GPOStatusRaw,
 	GPOStatus,
+	DisabledExtensions,
+	DisabledExtensionsCollected,
 ]
 
 // Kinds
@@ -1510,11 +1532,6 @@ DumpSMSAPassword: types.#Kind & {
 	schema: "active_directory"
 }
 
-SQLAdmin: types.#Kind & {
-	symbol: "SQLAdmin"
-	schema: "active_directory"
-}
-
 AddAllowedToAct: types.#Kind & {
 	symbol: "AddAllowedToAct"
 	schema: "active_directory"
@@ -1700,6 +1717,11 @@ ADCSESC13: types.#Kind & {
 	schema: "active_directory"
 }
 
+ADCSESC16: types.#Kind & {
+	symbol: "ADCSESC16"
+	schema: "active_directory"
+}
+
 SyncedToADUser: types.#Kind & {
 	symbol:			"SyncedToADUser"
 	schema:			"active_directory"
@@ -1713,6 +1735,11 @@ CoerceAndRelayNTLMToSMB: types.#Kind & {
 
 CoerceAndRelayNTLMToADCS: types.#Kind & {
 	symbol: "CoerceAndRelayNTLMToADCS"
+	schema: "active_directory"
+}
+
+CoerceAndRelayNTLMToADCSRPC: types.#Kind & {
+	symbol: "CoerceAndRelayNTLMToADCSRPC"
 	schema: "active_directory"
 }
 
@@ -1761,26 +1788,6 @@ ClaimSpecialIdentity: types.#Kind & {
 	schema: "active_directory"
 }
 
-ContainsIdentity: types.#Kind & {
-	symbol: "ContainsIdentity"
-	schema: "active_directory"
-}
-
-PropagatesACEsTo: types.#Kind & {
-	symbol: "PropagatesACEsTo"
-	schema: "active_directory"
-}
-
-GPOAppliesTo: types.#Kind & {
-	symbol: "GPOAppliesTo"
-	schema: "active_directory"
-}
-
-CanApplyGPO: types.#Kind & {
-	symbol: "CanApplyGPO"
-	schema: "active_directory"
-}
-
 WriteAltSecurityIdentities: types.#Kind & {
 	symbol: "WriteAltSecurityIdentities"
 	schema: "active_directory"
@@ -1826,7 +1833,6 @@ RelationshipKinds: [
 	ReadLAPSPassword,
 	ReadGMSAPassword,
 	DumpSMSAPassword,
-	SQLAdmin,
 	AddAllowedToAct,
 	WriteSPN,
 	AddKeyCredentialLink,
@@ -1864,9 +1870,11 @@ RelationshipKinds: [
 	ADCSESC10a,
 	ADCSESC10b,
 	ADCSESC13,
+	ADCSESC16,
 	SyncedToADUser,
 	CoerceAndRelayNTLMToSMB,
 	CoerceAndRelayNTLMToADCS,
+	CoerceAndRelayNTLMToADCSRPC,
 	WriteOwnerLimitedRights,
 	WriteOwnerRaw,
 	OwnsLimitedRights,
@@ -1874,10 +1882,6 @@ RelationshipKinds: [
 	ClaimSpecialIdentity,
 	CoerceAndRelayNTLMToLDAP,
 	CoerceAndRelayNTLMToLDAPS,
-	ContainsIdentity,
-	PropagatesACEsTo,
-	GPOAppliesTo,
-	CanApplyGPO,
 	HasTrustKeys,
 	WriteAltSecurityIdentities,
 	WritePublicInformation,
@@ -1928,8 +1932,8 @@ PostProcessedACLRelationships: [
 
 IngestACLRelationships: [for r in ACLRelationships if !list.Contains(PostProcessedACLRelationships, r) {r}],
 
-// these edges are common to inbound/outbound/pathfinding
-SharedRelationshipKinds: [
+// Edges that are traversable in pathfinding and analysis
+PathfindingRelationships: [
 	Owns,
 	GenericAll,
 	GenericWrite,
@@ -1954,7 +1958,6 @@ SharedRelationshipKinds: [
 	ReadLAPSPassword,
 	ReadGMSAPassword,
 	DumpSMSAPassword,
-	SQLAdmin,
 	AddAllowedToAct,
 	WriteSPN,
 	AddKeyCredentialLink,
@@ -1972,37 +1975,28 @@ SharedRelationshipKinds: [
 	ADCSESC10a,
 	ADCSESC10b,
 	ADCSESC13,
+	ADCSESC16,
 	SyncedToADUser,
 	CoerceAndRelayNTLMToSMB,
 	CoerceAndRelayNTLMToADCS,
+	CoerceAndRelayNTLMToADCSRPC,
 	WriteOwnerLimitedRights,
 	OwnsLimitedRights,
 	ClaimSpecialIdentity,
 	CoerceAndRelayNTLMToLDAP,
 	CoerceAndRelayNTLMToLDAPS,
-	ContainsIdentity,
-	PropagatesACEsTo,
-	GPOAppliesTo,
-	CanApplyGPO,
 	HasTrustKeys,
 	WriteAltSecurityIdentities,
 	WritePublicInformation,
 	ManageCA,
 	ManageCertificates,
 	ServerIs,
+	Contains,
+	DCFor,
+	SameForestTrust,
+	SpoofSIDHistory,
+	AbuseTGTDelegation,
 ]
-
-// Edges that are used during inbound traversal
-InboundRelationshipKinds: list.Concat([SharedRelationshipKinds, [Contains]])
-
-// Edges that are used during outbound traversal
-OutboundRelationshipKinds: list.Concat([SharedRelationshipKinds,[Contains, DCFor]])
-
-// Edges that are used in pathfinding
-PathfindingRelationships: list.Concat([SharedRelationshipKinds,[Contains, DCFor, SameForestTrust, SpoofSIDHistory, AbuseTGTDelegation]])
-
-// Edges that are used in Shortest Path and match the frontend's list of traversable edges
-PathfindingRelationshipsMatchFrontend: list.Concat([[for r in PathfindingRelationships if !list.Contains([ContainsIdentity, PropagatesACEsTo, GPOAppliesTo, CanApplyGPO], r) {r}], [ProtectAdminGroups]]),
 
 
 EdgeCompositionRelationships: [
@@ -2017,10 +2011,10 @@ EdgeCompositionRelationships: [
 	ADCSESC10a,
 	ADCSESC10b,
 	ADCSESC13,
+	ADCSESC16,
 	CoerceAndRelayNTLMToSMB,
 	CoerceAndRelayNTLMToADCS,
+	CoerceAndRelayNTLMToADCSRPC,
 	CoerceAndRelayNTLMToLDAP,
 	CoerceAndRelayNTLMToLDAPS,
-	GPOAppliesTo,
-	CanApplyGPO,
 ]

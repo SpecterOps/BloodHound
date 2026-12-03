@@ -118,8 +118,8 @@ const BasicInfo: FC<{ control: Control<RuleFormInputs, any, RuleFormInputs> }> =
                                 }}
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel>Name</FormLabel>
-                                        <FormControl>
+                                        <FormLabel required>Name</FormLabel>
+                                        <FormControl aria-required='true'>
                                             <Input
                                                 {...field}
                                                 variant='outlined'

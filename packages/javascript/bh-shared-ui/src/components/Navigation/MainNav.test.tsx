@@ -18,12 +18,12 @@ import userEvent from '@testing-library/user-event';
 import { rest } from 'msw';
 import { setupServer } from 'msw/node';
 import { NAV_EXPANDED_STORAGE_KEY } from '../../hooks';
-import { act, render, screen, waitFor, within } from '../../test-utils';
+import { act, render, screen, within } from '../../test-utils';
 import { createMatchMediaController } from '../../testing';
 import { SubNavItem } from '../../types';
 import { AppIcon } from '../AppIcon';
 import MainNav from './MainNav';
-import { MainNavData, MainNavDataListItem, MainNavLogoDataObject, NavLinkItem } from './types';
+import { MainNavData, MainNavDataListItem, MainNavLogoDataObject, NavActionItem, NavLinkItem } from './types';
 
 const MainNavLogoData: MainNavLogoDataObject = {
     project: {
@@ -157,13 +157,15 @@ describe('MainNav', () => {
     });
 });
 
-describe('MainNav responsive expansion', () => {
+describe('MainNav expansion preferences', () => {
+    beforeEach(() => window.localStorage.clear());
+
     afterEach(() => {
         window.localStorage.clear();
         vi.unstubAllGlobals();
     });
 
-    it('contracts an expanded nav when the viewport shrinks below the xl breakpoint', async () => {
+    it('keeps an expanded nav expanded when the viewport shrinks below the xl breakpoint', () => {
         const matchMediaController = createMatchMediaController(true);
         window.localStorage.setItem(NAV_EXPANDED_STORAGE_KEY, JSON.stringify(true));
 
@@ -173,13 +175,11 @@ describe('MainNav responsive expansion', () => {
 
         act(() => matchMediaController.setMatches(false));
 
-        await waitFor(() => {
-            expect(screen.getByRole('button', { name: 'Toggle Navigation' })).toHaveAttribute('aria-expanded', 'false');
-            expect(window.localStorage.getItem(NAV_EXPANDED_STORAGE_KEY)).toBe(JSON.stringify(false));
-        });
+        expect(screen.getByRole('button', { name: 'Toggle Navigation' })).toHaveAttribute('aria-expanded', 'true');
+        expect(window.localStorage.getItem(NAV_EXPANDED_STORAGE_KEY)).toBe(JSON.stringify(true));
     });
 
-    it('expands a contracted nav when the viewport grows to the xl breakpoint', async () => {
+    it('keeps a contracted nav contracted when the viewport grows to the xl breakpoint', () => {
         const matchMediaController = createMatchMediaController(false);
         window.localStorage.setItem(NAV_EXPANDED_STORAGE_KEY, JSON.stringify(false));
 
@@ -189,10 +189,20 @@ describe('MainNav responsive expansion', () => {
 
         act(() => matchMediaController.setMatches(true));
 
-        await waitFor(() => {
-            expect(screen.getByRole('button', { name: 'Toggle Navigation' })).toHaveAttribute('aria-expanded', 'true');
-            expect(window.localStorage.getItem(NAV_EXPANDED_STORAGE_KEY)).toBe(JSON.stringify(true));
-        });
+        expect(screen.getByRole('button', { name: 'Toggle Navigation' })).toHaveAttribute('aria-expanded', 'false');
+        expect(window.localStorage.getItem(NAV_EXPANDED_STORAGE_KEY)).toBe(JSON.stringify(false));
+    });
+
+    it.each([
+        ['below', false],
+        ['at or above', true],
+    ] as const)('defaults to expanded %s the xl breakpoint without a saved preference', (_label, matches) => {
+        createMatchMediaController(matches);
+        expect(window.localStorage.getItem(NAV_EXPANDED_STORAGE_KEY)).toBeNull();
+
+        render(<MainNav mainNavData={mainNavData} />);
+
+        expect(screen.getByRole('button', { name: 'Toggle Navigation' })).toHaveAttribute('aria-expanded', 'true');
     });
 
     it('preserves an expanded nav on initial load below the xl breakpoint', () => {
@@ -215,19 +225,32 @@ describe('MainNav responsive expansion', () => {
         expect(window.localStorage.getItem(NAV_EXPANDED_STORAGE_KEY)).toBe(JSON.stringify(false));
     });
 
-    it('preserves the user-selected state after a refresh without a breakpoint crossing', async () => {
+    it.each([false, true])('preserves manual toggles through resizing and refresh (xl match: %s)', async (matches) => {
         const user = userEvent.setup();
-        createMatchMediaController(false);
+        const matchMediaController = createMatchMediaController(matches);
         const { unmount } = render(<MainNav mainNavData={mainNavData} />);
 
         await user.click(screen.getByRole('button', { name: 'Toggle Navigation' }));
+        act(() => matchMediaController.setMatches(!matches));
 
+        expect(screen.getByRole('button', { name: 'Toggle Navigation' })).toHaveAttribute('aria-expanded', 'false');
         expect(window.localStorage.getItem(NAV_EXPANDED_STORAGE_KEY)).toBe(JSON.stringify(false));
 
         unmount();
-        render(<MainNav mainNavData={mainNavData} />);
+        const { unmount: unmountCollapsedNav } = render(<MainNav mainNavData={mainNavData} />);
 
         expect(screen.getByRole('button', { name: 'Toggle Navigation' })).toHaveAttribute('aria-expanded', 'false');
+
+        await user.click(screen.getByRole('button', { name: 'Toggle Navigation' }));
+        act(() => matchMediaController.setMatches(matches));
+
+        expect(screen.getByRole('button', { name: 'Toggle Navigation' })).toHaveAttribute('aria-expanded', 'true');
+        expect(window.localStorage.getItem(NAV_EXPANDED_STORAGE_KEY)).toBe(JSON.stringify(true));
+
+        unmountCollapsedNav();
+        render(<MainNav mainNavData={mainNavData} />);
+
+        expect(screen.getByRole('button', { name: 'Toggle Navigation' })).toHaveAttribute('aria-expanded', 'true');
     });
 });
 
@@ -300,6 +323,13 @@ describe('Keyboard shortcuts', () => {
 });
 
 describe('MainNav collapsed item content', () => {
+    const controlItem: NavActionItem = {
+        label: 'Control Item',
+        icon: <AppIcon.LineChart size={24} />,
+        onClick: vi.fn(),
+        control: <span data-testid='test-control'>control</span>,
+        testId: 'global_nav-test-control',
+    };
     const collapsibleNavData: MainNavData = {
         ...mainNavData,
         secondaryList: [
@@ -311,12 +341,14 @@ describe('MainNav collapsed item content', () => {
                 testId: 'global_nav-test-external',
             },
             {
-                label: 'Control Item',
-                icon: <AppIcon.LineChart size={24} />,
-                onClick: vi.fn(),
-                control: <span data-testid='test-control'>control</span>,
-                testId: 'global_nav-test-control',
+                label: 'Outlined External Link',
+                icon: <AppIcon.BHLogo width={32} height={28} />,
+                route: 'https://example.com/outlined',
+                target: '_blank',
+                testId: 'global_nav-test-outlined-external',
+                variant: 'outline',
             },
+            controlItem,
         ],
     };
     const renderNav = (isExpanded: boolean) => {
@@ -335,6 +367,62 @@ describe('MainNav collapsed item content', () => {
             within(screen.getByTestId('global_nav-test-external')).getByText('arrow-up-right-from-square')
         ).toBeInTheDocument();
     });
+    it.each([
+        ['button', <button key='button'>Control action</button>],
+        [
+            'link',
+            <a key='link' href='/settings'>
+                Control action
+            </a>,
+        ],
+        ['textbox', <input key='textbox' aria-label='Control action' />],
+    ] as const)(
+        'exposes an interactive %s control to assistive technology and keyboard focus',
+        async (role, control) => {
+            const user = userEvent.setup();
+            window.localStorage.setItem(NAV_EXPANDED_STORAGE_KEY, JSON.stringify(true));
+            render(
+                <MainNav
+                    mainNavData={{
+                        ...mainNavData,
+                        secondaryList: [{ ...controlItem, control }],
+                    }}
+                />
+            );
+
+            const interactiveControl = screen.getByRole(role, { name: 'Control action' });
+            expect(interactiveControl.closest('[aria-hidden="true"]')).toBeNull();
+            screen.getByTestId('global_nav-test-control').focus();
+            await user.tab();
+            expect(interactiveControl).toHaveFocus();
+        }
+    );
+    it('keeps an explicitly decorative inert control out of the menu item name', () => {
+        window.localStorage.setItem(NAV_EXPANDED_STORAGE_KEY, JSON.stringify(true));
+        render(
+            <MainNav
+                mainNavData={{
+                    ...mainNavData,
+                    secondaryList: [
+                        {
+                            ...controlItem,
+                            label: 'Dark Mode',
+                            control: (
+                                <div aria-hidden='true' ref={(node) => node?.setAttribute('inert', '')}>
+                                    <button role='switch' aria-checked='false'>
+                                        Dark Mode indicator
+                                    </button>
+                                </div>
+                            ),
+                        },
+                    ],
+                }}
+            />
+        );
+
+        expect(screen.getByRole('button', { name: 'Dark Mode' })).toBeInTheDocument();
+        expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+    });
     it('hides the control and external link icon when collapsed', () => {
         renderNav(false);
         expect(screen.queryByTestId('test-control')).not.toBeInTheDocument();
@@ -344,7 +432,6 @@ describe('MainNav collapsed item content', () => {
     });
     it('sizes the logo container to full width when expanded', () => {
         renderNav(true);
-        expect(screen.getByTestId('global_nav-logo')).toHaveClass('w-[166px]');
         expect(screen.getByTestId('global_nav-logo')).not.toHaveClass('w-10');
     });
     it('sizes the logo container when collapsed', () => {
@@ -401,12 +488,51 @@ describe('MainNav subnav item', () => {
         (pathname) => {
             render(<MainNav mainNavData={subNavData} />, { route: pathname });
             expect(screen.getByTestId('global_nav-test-subnav').closest('li')).toHaveClass('bg-primary');
+            expect(screen.getByRole('button', { name: 'Administration: Child' })).toHaveAttribute(
+                'aria-current',
+                'page'
+            );
+            expect(screen.queryByTestId('sub-nav')).not.toBeInTheDocument();
         }
     );
     it.each(['/test', '/administration/child-other'])('does not highlight the subnav trigger at %s', (pathname) => {
         render(<MainNav mainNavData={subNavData} />, { route: pathname });
         expect(screen.getByTestId('global_nav-test-subnav').closest('li')).not.toHaveClass('bg-primary');
+        expect(screen.getByRole('button', { name: 'Administration' })).not.toHaveAttribute('aria-current');
     });
+
+    it.each([false, true])(
+        'exposes the current page across subnav open/close with nav expanded=%s',
+        async (isExpanded) => {
+            const user = userEvent.setup();
+            window.localStorage.setItem(NAV_EXPANDED_STORAGE_KEY, JSON.stringify(isExpanded));
+            render(<MainNav mainNavData={subNavData} />, { route: '/administration/child' });
+            let trigger = screen.getByRole('button', { name: 'Administration: Child' });
+            expect(trigger).toHaveAttribute('aria-current', 'page');
+            expect(within(trigger).getByText(': Child')).toHaveClass('sr-only');
+
+            await user.click(trigger);
+            trigger = screen.getByTestId('global_nav-test-subnav');
+
+            expect(trigger).toHaveAccessibleName('Administration');
+            expect(trigger).toHaveAttribute('aria-current', 'page');
+            expect(screen.getByRole('link', { name: 'Child', current: 'page' })).toBeInTheDocument();
+
+            await user.click(trigger);
+            trigger = screen.getByTestId('global_nav-test-subnav');
+
+            expect(screen.queryByRole('link', { name: 'Child' })).not.toBeInTheDocument();
+            expect(trigger).toHaveAccessibleName('Administration: Child');
+            expect(trigger).toHaveAttribute('aria-current', 'page');
+
+            await user.click(screen.getByRole('link', { name: 'Link Item' }));
+
+            expect(trigger).toHaveAccessibleName('Administration');
+            expect(trigger).not.toHaveAttribute('aria-current');
+            expect(screen.getByRole('link', { name: 'Link Item' })).toHaveAttribute('aria-current', 'page');
+            window.localStorage.clear();
+        }
+    );
 
     it('opens the subnav when the trigger is clicked', async () => {
         const user = userEvent.setup();
