@@ -18,9 +18,11 @@ package appdb_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
+	"github.com/pashagolub/pgxmock/v6"
 	"github.com/specterops/bloodhound/cmd/api/src/database/types/null"
 	"github.com/specterops/bloodhound/packages/go/params"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/services"
@@ -32,6 +34,7 @@ import (
 const (
 	expectedGetSchemaFindingsSQL   = `SELECT sf.id, sf.type, sf.schema_extension_id, sf.kind_id, sf.environment_id, sf.name, sf.display_name, sf.pz_display_name, sf.created_at, se.id AS extension_id, se.name AS extension_name, se.display_name AS extension_display_name, se.version AS extension_version, se.is_builtin AS extension_is_builtin, se.namespace AS extension_namespace, se.created_at AS extension_created_at, se.updated_at AS extension_updated_at, k.name AS kind_name, ARRAY(SELECT sfs.subtype FROM schema_findings_subtypes AS sfs WHERE sfs.schema_finding_id = sf.id) AS subtypes FROM schema_findings AS sf JOIN schema_extensions AS se ON sf.schema_extension_id = se.id JOIN kind AS k ON sf.kind_id = k.id`
 	expectedCountSchemaFindingsSQL = `SELECT COUNT(*) FROM schema_findings AS sf JOIN schema_extensions AS se ON sf.schema_extension_id = se.id JOIN kind AS k ON sf.kind_id = k.id`
+	expectedDeleteFindingSQL       = `DELETE FROM schema_findings WHERE id = $1`
 )
 
 func schemaFindingColumns() []string {
@@ -131,6 +134,89 @@ func TestStore_GetSchemaFindings(t *testing.T) {
 		require.NoError(t, err)
 		assert.Empty(t, findings)
 		assert.Equal(t, 4, count)
+		require.NoError(t, pool.ExpectationsWereMet())
+	})
+}
+
+func TestStore_GetFindingById(t *testing.T) {
+	t.Parallel()
+
+	store, pool := newTestStore(t)
+	pool.ExpectQuery(expectedGetSchemaFindingsSQL + " WHERE (sf.id = $1) ORDER BY sf.name ASC").
+		WithArgs("17").
+		WillReturnRows(pool.NewRows(schemaFindingColumns())).RowsWillBeClosed()
+
+	finding, err := store.GetFindingById(context.Background(), 17)
+	require.ErrorIs(t, err, services.ErrFindingNotFound)
+	assert.Equal(t, services.Finding{}, finding)
+	require.NoError(t, pool.ExpectationsWereMet())
+}
+
+func TestStore_GetFindingByName(t *testing.T) {
+	t.Parallel()
+
+	store, pool := newTestStore(t)
+	pool.ExpectQuery(expectedGetSchemaFindingsSQL + " WHERE (sf.name = $1) ORDER BY sf.name ASC").
+		WithArgs("missing").
+		WillReturnRows(pool.NewRows(schemaFindingColumns())).RowsWillBeClosed()
+
+	finding, err := store.GetFindingByName(context.Background(), "missing")
+	require.ErrorIs(t, err, services.ErrFindingNotFound)
+	assert.Equal(t, services.Finding{}, finding)
+	require.NoError(t, pool.ExpectationsWereMet())
+}
+
+func TestStore_GetFindingsByExtensionId(t *testing.T) {
+	t.Parallel()
+
+	store, pool := newTestStore(t)
+	pool.ExpectQuery(expectedGetSchemaFindingsSQL + " WHERE (sf.schema_extension_id = $1) ORDER BY sf.name ASC").
+		WithArgs("7").
+		WillReturnRows(pool.NewRows(schemaFindingColumns())).RowsWillBeClosed()
+
+	findings, err := store.GetFindingsByExtensionId(context.Background(), 7)
+	require.NoError(t, err)
+	assert.Empty(t, findings)
+	require.NoError(t, pool.ExpectationsWereMet())
+}
+
+func TestStore_DeleteFinding(t *testing.T) {
+	t.Parallel()
+
+	t.Run("success", func(t *testing.T) {
+		t.Parallel()
+
+		store, pool := newTestStore(t)
+		pool.ExpectExec(expectedDeleteFindingSQL).
+			WithArgs(int32(17)).
+			WillReturnResult(pgxmock.NewResult("DELETE", 1))
+
+		require.NoError(t, store.DeleteFinding(context.Background(), 17))
+		require.NoError(t, pool.ExpectationsWereMet())
+	})
+
+	t.Run("finding not found", func(t *testing.T) {
+		t.Parallel()
+
+		store, pool := newTestStore(t)
+		pool.ExpectExec(expectedDeleteFindingSQL).
+			WithArgs(int32(17)).
+			WillReturnResult(pgxmock.NewResult("DELETE", 0))
+
+		require.ErrorIs(t, store.DeleteFinding(context.Background(), 17), services.ErrFindingNotFound)
+		require.NoError(t, pool.ExpectationsWereMet())
+	})
+
+	t.Run("database error", func(t *testing.T) {
+		t.Parallel()
+
+		store, pool := newTestStore(t)
+		databaseError := errors.New("db error")
+		pool.ExpectExec(expectedDeleteFindingSQL).
+			WithArgs(int32(17)).
+			WillReturnError(databaseError)
+
+		require.ErrorIs(t, store.DeleteFinding(context.Background(), 17), databaseError)
 		require.NoError(t, pool.ExpectationsWereMet())
 	})
 }

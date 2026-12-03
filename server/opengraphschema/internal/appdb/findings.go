@@ -223,6 +223,70 @@ func (s *Store) GetFindings(ctx context.Context, filters params.Filters, sort pa
 	return findings, totalRowCount, nil
 }
 
+// GetFindingById returns the finding with the given ID, or ErrFindingNotFound if it does not exist.
+func (s *Store) GetFindingById(ctx context.Context, findingID int32) (services.Finding, error) {
+	findings, _, err := s.GetFindings(ctx, params.Filters{
+		"id": {{
+			Operator:    params.Equals,
+			Value:       fmt.Sprintf("%d", findingID),
+			SetOperator: params.FilterAnd,
+		}},
+	}, params.SortItems{}, 0, 0)
+	if err != nil {
+		return services.Finding{}, err
+	} else if len(findings) == 0 {
+		return services.Finding{}, services.ErrFindingNotFound
+	}
+
+	return findings[0], nil
+}
+
+// GetFindingByName returns the finding with the given name, or ErrFindingNotFound if it does not exist.
+func (s *Store) GetFindingByName(ctx context.Context, name string) (services.Finding, error) {
+	findings, _, err := s.GetFindings(ctx, params.Filters{
+		"name": {{
+			Operator:    params.Equals,
+			Value:       name,
+			SetOperator: params.FilterAnd,
+		}},
+	}, params.SortItems{}, 0, 0)
+	if err != nil {
+		return services.Finding{}, err
+	} else if len(findings) == 0 {
+		return services.Finding{}, services.ErrFindingNotFound
+	}
+
+	return findings[0], nil
+}
+
+// GetFindingsByExtensionId returns all findings owned by the given extension.
+func (s *Store) GetFindingsByExtensionId(ctx context.Context, extensionID int32) ([]services.Finding, error) {
+	findings, _, err := s.GetFindings(ctx, params.Filters{
+		"extension_id": {{
+			Operator:    params.Equals,
+			Value:       fmt.Sprintf("%d", extensionID),
+			SetOperator: params.FilterAnd,
+		}},
+	}, params.SortItems{}, 0, 0)
+	return findings, err
+}
+
+// DeleteFinding deletes a schema finding by ID.
+func (s *Store) DeleteFinding(ctx context.Context, findingID int32) error {
+	deleteBuilder := sqlbuilder.PostgreSQL.NewDeleteBuilder()
+	deleteBuilder.DeleteFrom(tableSchemaFindings)
+	deleteBuilder.Where(deleteBuilder.Equal("id", findingID))
+
+	sqlQuery, args := deleteBuilder.Build()
+	if commandTag, err := s.db.Exec(ctx, sqlQuery, args...); err != nil {
+		return fmt.Errorf("deleting schema finding %d: %w", findingID, err)
+	} else if commandTag.RowsAffected() == 0 {
+		return services.ErrFindingNotFound
+	}
+
+	return nil
+}
+
 func checkFindingError(err error, name string) error {
 	var postgresError *pgconn.PgError
 
