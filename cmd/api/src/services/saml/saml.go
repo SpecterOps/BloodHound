@@ -24,7 +24,9 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/beevik/etree"
 	"github.com/crewjam/saml"
+	"github.com/crewjam/saml/xmlenc"
 )
 
 //go:generate go run go.uber.org/mock/mockgen -copyright_file=../../../../../LICENSE.header -destination=./mocks/saml.go -package=mocks . Service
@@ -40,8 +42,7 @@ type Client struct{}
 // ValidatedResponse represents a successfully parsed and validated SAML login.
 type ValidatedResponse struct {
 	Assertion *saml.Assertion
-	// AssertionID is the plaintext assertion's unnamespaced ID from the original XML;
-	// it is empty for encrypted assertions
+	// AssertionID is the SAML assertion's unnamespaced XML ID attribute
 	AssertionID          string
 	ResponseID           string
 	ResponseIssueInstant time.Time
@@ -59,6 +60,12 @@ type rawSAMLResponse struct {
 	} `xml:"urn:oasis:names:tc:SAML:2.0:assertion Assertion"`
 }
 
+// rawDecryptedSAMLAssertion represents the decrypted Assertion element's name and attributes for unnamespaced ID extraction
+type rawDecryptedSAMLAssertion struct {
+	XMLName    xml.Name   `xml:"urn:oasis:names:tc:SAML:2.0:assertion Assertion"`
+	Attributes []xml.Attr `xml:",any,attr"`
+}
+
 type assertionCounter struct {
 	XMLName             xml.Name
 	Assertions          []struct{} `xml:"urn:oasis:names:tc:SAML:2.0:assertion Assertion"`
@@ -71,17 +78,19 @@ func (s *Client) MakeAuthenticationRequest(serviceProvider saml.ServiceProvider,
 	return serviceProvider.MakeAuthenticationRequest(idpURL, binding, resultBinding)
 }
 
-// ParseResponse wraps the parsing and validation of the IdP's SAMLResponse in req and returns the verified assertion
-// together with the SAMLResponse's own details in a ValidatedResponse.
+// ParseResponse wraps the parsing and validation of the IdP's SAMLResponse in req and returns the verified assertion, its unnamespaced XML ID,
+// and the SAMLResponse's own details in a ValidatedResponse.
 func (s *Client) ParseResponse(serviceProvider saml.ServiceProvider, req *http.Request, possibleRequestIDs []string) (*ValidatedResponse, error) {
 	var (
-		fullResponse ValidatedResponse
-		samlResponse rawSAMLResponse
-		issuer       string
-		assertionID  string
+		fullResponse        ValidatedResponse
+		samlResponse        rawSAMLResponse
+		decryptedAssertion  rawDecryptedSAMLAssertion
+		assertionAttributes []xml.Attr
+		issuer              string
+		assertionID         string
 	)
 
-	// Rejecting explicitly since BloodHound doesn't support HTTP-Artifact binding
+	// rejecting explicitly since BloodHound doesn't support HTTP-Artifact binding
 	if req.Form.Get("SAMLart") != "" {
 		return nil, errors.New("saml: HTTP-Artifact binding is not supported")
 	}
@@ -101,7 +110,7 @@ func (s *Client) ParseResponse(serviceProvider saml.ServiceProvider, req *http.R
 		issuer = samlResponse.Issuer.Value
 	}
 
-	// It is rare but possible for a SAMLResponse to have more than one signed assertion (with an unsigned SAMLResponse);
+	// it is rare but possible for a SAMLResponse to have more than one signed assertion (with an unsigned SAMLResponse);
 	// crewjam validates them all, but returns only the first. Since discarded assertions are replayable,
 	// reject a SAMLResponse with multiple assertions
 	if assertionCount, err := countAssertions(rawXMLSAMLResponse); err != nil {
@@ -113,31 +122,30 @@ func (s *Client) ParseResponse(serviceProvider saml.ServiceProvider, req *http.R
 	if samlResponse.ID == "" {
 		return nil, fmt.Errorf("saml: SAMLResponse ID is empty (issuer: %q)", issuer)
 	}
+	// check the assertion returned by crewjam, not the raw XML assertion
 	if assertion == nil {
 		return nil, fmt.Errorf("saml: assertion is nil (issuer: %q)", issuer)
 	}
-	//if assertion.ID == "" { //TODO - resolve after resolving encrypted assertion IDs
-	//	return nil, fmt.Errorf("saml: assertion ID is empty (issuer: %q)", issuer)
-	//}
 
-	// Read the plaintext assertion's ID directly from the raw XML, accepting only an unnamespaced ID attribute (e.g. ID="_real_id"),
-	// so namespace declarations such as xmlns:ID="urn:example" cannot supply the value
 	if samlResponse.Assertion != nil {
-		for _, attribute := range samlResponse.Assertion.Attributes {
-			if attribute.Name.Local == "ID" && attribute.Name.Space == "" {
-				if assertionID != "" {
-					return nil, fmt.Errorf("saml: assertion contains multiple unnamespaced ID attributes (issuer: %q)", issuer)
-				}
-				if attribute.Value == "" {
-					return nil, fmt.Errorf("saml: assertion ID is empty (issuer: %q)", issuer)
-				}
-				assertionID = attribute.Value
-			}
+		assertionAttributes = samlResponse.Assertion.Attributes
+	} else {
+		plaintextDecryptedAssertion, err := decryptEncryptedAssertion(&serviceProvider, rawXMLSAMLResponse)
+		if err != nil {
+			return nil, fmt.Errorf("saml: %w (issuer: %q)", err, issuer)
+		}
+		if err := xml.Unmarshal(plaintextDecryptedAssertion, &decryptedAssertion); err != nil {
+			return nil, fmt.Errorf("saml: failed to unmarshal decrypted assertion (issuer: %q): %w", issuer, err)
 		}
 
-		if assertionID == "" {
-			return nil, fmt.Errorf("saml: assertion is missing an unnamespaced ID attribute (issuer: %q)", issuer)
-		}
+		assertionAttributes = decryptedAssertion.Attributes
+	}
+
+	// read the assertion ID directly from the raw XML for plaintext assertions
+	// or from the decrypted assertion XML for encrypted assertions, rather than from crewjam's Assertion.ID
+	assertionID, err = extractUnnamespacedAssertionID(assertionAttributes)
+	if err != nil {
+		return nil, fmt.Errorf("saml: %w (issuer: %q)", err, issuer)
 	}
 
 	fullResponse = ValidatedResponse{
@@ -175,4 +183,90 @@ func CalculateSAMLTimeExpiry(responseIssueInstant, assertionIssueInstant time.Ti
 		latest = assertionExpiration
 	}
 	return latest
+}
+
+// extractUnnamespacedAssertionID returns the value of the unnamespaced XML attribute named ID on a SAML Assertion (e.g. ID="_assertion123").
+// It ignores namespace declarations such as xmlns:ID="urn:example" and rejects missing, empty, or duplicate IDs.
+func extractUnnamespacedAssertionID(attributes []xml.Attr) (string, error) {
+	var assertionID string
+
+	for _, attribute := range attributes {
+		if attribute.Name.Local == "ID" && attribute.Name.Space == "" {
+			if assertionID != "" {
+				return "", errors.New("assertion contains multiple unnamespaced ID attributes")
+			}
+			if attribute.Value == "" {
+				return "", errors.New("assertion ID is empty")
+			}
+			assertionID = attribute.Value
+		}
+	}
+
+	if assertionID == "" {
+		return "", errors.New("assertion is missing an unnamespaced ID attribute")
+	}
+
+	return assertionID, nil
+}
+
+// decryptEncryptedAssertion returns the plaintext XML of an encrypted assertion element from the original raw SAMLResponse.
+// [Client.ParseResponse] invokes it after crewjam validation and the multiple-assertion guard.
+// When upgrading github.com/crewjam/saml, compare its findChildren and decryptElement paths with this helper
+// so AssertionID still comes from the assertion crewjam validated.
+func decryptEncryptedAssertion(serviceProvider *saml.ServiceProvider, rawResponseXML []byte) ([]byte, error) {
+	var (
+		responseDocument     = etree.NewDocument()
+		decryptionKey    any = serviceProvider.Key
+	)
+
+	if err := responseDocument.ReadFromBytes(rawResponseXML); err != nil {
+		return nil, fmt.Errorf("failed to parse encrypted SAMLResponse: %w", err)
+	}
+	responseElement := responseDocument.Root()
+	if responseElement == nil {
+		return nil, errors.New("encrypted SAMLResponse has no root element")
+	}
+
+	encryptedAssertionElement, err := findOneChildByNamespace(responseElement,
+		"urn:oasis:names:tc:SAML:2.0:assertion", "EncryptedAssertion")
+	if err != nil {
+		return nil, err
+	}
+	encryptedDataElement, err := findOneChildByNamespace(encryptedAssertionElement,
+		"http://www.w3.org/2001/04/xmlenc#", "EncryptedData")
+	if err != nil {
+		return nil, err
+	}
+
+	// match crewjam's direct EncryptedKey lookup. xmlenc.Decrypt also handles an EncryptedKey nested inside EncryptedData's KeyInfo
+	if encryptedKeyElement := encryptedAssertionElement.FindElement("./EncryptedKey"); encryptedKeyElement != nil {
+		decryptionKey, err = xmlenc.Decrypt(serviceProvider.Key, encryptedKeyElement)
+		if err != nil {
+			return nil, fmt.Errorf("failed to decrypt encrypted assertion key: %w", err)
+		}
+	}
+
+	plaintextAssertionXML, err := xmlenc.Decrypt(decryptionKey, encryptedDataElement)
+	if err != nil {
+		return nil, fmt.Errorf("failed to decrypt encrypted assertion: %w", err)
+	}
+	return plaintextAssertionXML, nil
+}
+
+// findOneChildByNamespace finds exactly one direct child with the given XML namespace and name.
+func findOneChildByNamespace(parentElement *etree.Element, namespaceURI string, elementName string) (*etree.Element, error) {
+	var matchingChild *etree.Element
+	for _, childElement := range parentElement.ChildElements() {
+		if childElement.Tag != elementName || childElement.NamespaceURI() != namespaceURI {
+			continue
+		}
+		if matchingChild != nil {
+			return nil, fmt.Errorf("multiple %s children in namespace %q", elementName, namespaceURI)
+		}
+		matchingChild = childElement
+	}
+	if matchingChild == nil {
+		return nil, fmt.Errorf("missing %s child in namespace %q", elementName, namespaceURI)
+	}
+	return matchingChild, nil
 }

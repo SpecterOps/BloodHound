@@ -360,7 +360,7 @@ func TestParseResponse_EncryptedAssertionIDSource(t *testing.T) {
 			require.NoError(t, err)
 			require.NotNil(t, validated)
 			require.NotNil(t, validated.Assertion)
-			assert.Equal(t, assertionID, validated.Assertion.ID)
+			assert.Equal(t, assertionID, validated.AssertionID)
 		})
 	}
 }
