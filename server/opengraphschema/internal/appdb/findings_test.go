@@ -35,6 +35,7 @@ const (
 	expectedGetSchemaFindingsSQL   = `SELECT sf.id, sf.type, sf.schema_extension_id, sf.kind_id, sf.environment_id, sf.name, sf.display_name, sf.pz_display_name, sf.created_at, se.id AS extension_id, se.name AS extension_name, se.display_name AS extension_display_name, se.version AS extension_version, se.is_builtin AS extension_is_builtin, se.namespace AS extension_namespace, se.created_at AS extension_created_at, se.updated_at AS extension_updated_at, k.name AS kind_name, ARRAY(SELECT sfs.subtype FROM schema_findings_subtypes AS sfs WHERE sfs.schema_finding_id = sf.id) AS subtypes FROM schema_findings AS sf JOIN schema_extensions AS se ON sf.schema_extension_id = se.id JOIN kind AS k ON sf.kind_id = k.id`
 	expectedCountSchemaFindingsSQL = `SELECT COUNT(*) FROM schema_findings AS sf JOIN schema_extensions AS se ON sf.schema_extension_id = se.id JOIN kind AS k ON sf.kind_id = k.id`
 	expectedDeleteFindingSQL       = `DELETE FROM schema_findings WHERE id = $1`
+	expectedUpdateFindingSQL       = `UPDATE schema_findings SET type = $1, display_name = $2, pz_display_name = $3, kind_id = $4, environment_id = $5 WHERE id = $6 RETURNING id, type, schema_extension_id, kind_id, environment_id, name, display_name, pz_display_name, created_at`
 )
 
 func schemaFindingColumns() []string {
@@ -217,6 +218,77 @@ func TestStore_DeleteFinding(t *testing.T) {
 			WillReturnError(databaseError)
 
 		require.ErrorIs(t, store.DeleteFinding(context.Background(), 17), databaseError)
+		require.NoError(t, pool.ExpectationsWereMet())
+	})
+}
+
+func TestStore_UpdateFinding(t *testing.T) {
+	t.Parallel()
+
+	var (
+		ctx         = context.Background()
+		findingID   = int32(17)
+		createdAt   = time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+		displayName = "Updated Display Name"
+		pzName      = "Updated PZ Display Name"
+		input       = services.FindingInput{
+			Type:          services.FindingTypeList,
+			EnvironmentId: 11,
+			KindId:        9,
+			DisplayName:   displayName,
+			PZDisplayName: null.StringFrom(pzName),
+		}
+	)
+
+	t.Run("success", func(t *testing.T) {
+		t.Parallel()
+
+		store, pool := newTestStore(t)
+		pool.ExpectQuery(expectedUpdateFindingSQL).
+			WithArgs(input.Type, input.DisplayName, input.PZDisplayName.Ptr(), input.KindId, input.EnvironmentId, findingID).
+			WillReturnRows(pool.NewRows([]string{
+				"id", "type", "schema_extension_id", "kind_id", "environment_id",
+				"name", "display_name", "pz_display_name", "created_at",
+			}).AddRow(
+				findingID,
+				input.Type,
+				int32(7),
+				input.KindId,
+				input.EnvironmentId,
+				"T0WriteOwner",
+				input.DisplayName,
+				pzName,
+				createdAt,
+			)).RowsWillBeClosed()
+
+		updatedFinding, err := store.UpdateFinding(ctx, findingID, input)
+		require.NoError(t, err)
+		assert.Equal(t, findingID, updatedFinding.ID)
+		assert.Equal(t, input.Type, updatedFinding.Type)
+		assert.Equal(t, int32(7), updatedFinding.SchemaExtensionId)
+		assert.Equal(t, input.KindId, updatedFinding.KindId)
+		assert.Equal(t, input.EnvironmentId, updatedFinding.EnvironmentId)
+		assert.Equal(t, "T0WriteOwner", updatedFinding.Name)
+		assert.Equal(t, input.DisplayName, updatedFinding.DisplayName)
+		assert.Equal(t, pzName, updatedFinding.PZDisplayName.ValueOrZero())
+		assert.Equal(t, createdAt, updatedFinding.CreatedAt)
+		require.NoError(t, pool.ExpectationsWereMet())
+	})
+
+	t.Run("finding not found", func(t *testing.T) {
+		t.Parallel()
+
+		store, pool := newTestStore(t)
+		pool.ExpectQuery(expectedUpdateFindingSQL).
+			WithArgs(input.Type, input.DisplayName, input.PZDisplayName.Ptr(), input.KindId, input.EnvironmentId, findingID).
+			WillReturnRows(pool.NewRows([]string{
+				"id", "type", "schema_extension_id", "kind_id", "environment_id",
+				"name", "display_name", "pz_display_name", "created_at",
+			})).RowsWillBeClosed()
+
+		updatedFinding, err := store.UpdateFinding(ctx, findingID, input)
+		require.ErrorIs(t, err, services.ErrFindingNotFound)
+		assert.Equal(t, services.Finding{}, updatedFinding)
 		require.NoError(t, pool.ExpectationsWereMet())
 	})
 }

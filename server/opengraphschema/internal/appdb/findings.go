@@ -37,6 +37,18 @@ const (
 	schemaFindingConstraintUniqueName = "schema_findings_name_key"
 )
 
+var findingReturnFields = []string{
+	"id",
+	"type",
+	"schema_extension_id",
+	"kind_id",
+	"environment_id",
+	"name",
+	"display_name",
+	"pz_display_name",
+	"created_at",
+}
+
 type findingRow struct {
 	ID                int32                `db:"id"`
 	Type              services.FindingType `db:"type"`
@@ -87,17 +99,7 @@ func (s *Store) CreateFinding(ctx context.Context, findingType services.FindingT
 		sqlbuilder.Build("NULLIF($0, '')", pzDisplayName),
 		sqlbuilder.Raw("NOW()"),
 	)
-	insertBuilder.Returning(
-		"id",
-		"type",
-		"schema_extension_id",
-		"kind_id",
-		"environment_id",
-		"name",
-		"display_name",
-		"pz_display_name",
-		"created_at",
-	)
+	insertBuilder.Returning(findingReturnFields...)
 
 	sqlQuery, args := insertBuilder.Build()
 
@@ -285,6 +287,32 @@ func (s *Store) DeleteFinding(ctx context.Context, findingID int32) error {
 	}
 
 	return nil
+}
+
+// UpdateFinding updates the mutable fields of a finding and returns its persisted values.
+func (s *Store) UpdateFinding(ctx context.Context, findingID int32, findingInput services.FindingInput) (services.Finding, error) {
+	updateBuilder := sqlbuilder.PostgreSQL.NewUpdateBuilder()
+	updateBuilder.Update(tableSchemaFindings)
+	updateBuilder.Set(
+		updateBuilder.Assign("type", findingInput.Type),
+		updateBuilder.Assign("display_name", findingInput.DisplayName),
+		updateBuilder.Assign("pz_display_name", findingInput.PZDisplayName.Ptr()),
+		updateBuilder.Assign("kind_id", findingInput.KindId),
+		updateBuilder.Assign("environment_id", findingInput.EnvironmentId),
+	)
+	updateBuilder.Where(updateBuilder.Equal("id", findingID))
+	updateBuilder.Returning(findingReturnFields...)
+
+	sqlQuery, args := updateBuilder.Build()
+	if rows, err := s.db.Query(ctx, sqlQuery, args...); err != nil {
+		return services.Finding{}, fmt.Errorf("updating schema finding %d: %w", findingID, err)
+	} else if row, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[findingRow]); errors.Is(err, pgx.ErrNoRows) {
+		return services.Finding{}, services.ErrFindingNotFound
+	} else if err != nil {
+		return services.Finding{}, fmt.Errorf("reading updated schema finding %d: %w", findingID, err)
+	} else {
+		return toFinding(row), nil
+	}
 }
 
 func checkFindingError(err error, name string) error {

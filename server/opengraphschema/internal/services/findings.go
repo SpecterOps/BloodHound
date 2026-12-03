@@ -58,3 +58,14 @@ type Finding struct {
 	// This is the extension a finding is associated with, it is enriched by the db getters
 	Extension Extension
 }
+
+// FindingInput represents updatable fields of a finding
+type FindingInput struct {
+	Type FindingType
+	// EnvironmentId stores the environment kind ID (DAWGs `kind` table)
+	EnvironmentId int32
+	KindId        int32
+	DisplayName   string
+	// PZ Variant Display Title
+	PZDisplayName null.String
+}
