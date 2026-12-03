@@ -298,25 +298,18 @@ func GetCitrixRDPSupport(ctx context.Context, service ParameterService) bool {
 // PruneTTL
 
 type PruneTTLParameters struct {
-	BaseTTL           time.Duration `json:"base_ttl,omitempty" validate:"duration,min=P4D,max=P30D"`
 	HasSessionEdgeTTL time.Duration `json:"has_session_edge_ttl,omitempty" validate:"duration,min=P2D,max=P7D"`
 }
 
 // Because PruneTTLs are stored as ISO strings, but we want to use them as durations, we override UnmarshalJSON to handle the conversion
 func (s *PruneTTLParameters) UnmarshalJSON(data []byte) error {
 	pTTL := struct {
-		BaseTTL           string `json:"base_ttl,omitempty"`
 		HasSessionEdgeTTL string `json:"has_session_edge_ttl,omitempty"`
 	}{}
 
 	if err := json.Unmarshal(data, &pTTL); err != nil {
 		return fmt.Errorf("error unmarshaling data for PruneTTLParameters: %w", err)
 	} else {
-		if duration, err := iso8601.FromString(pTTL.BaseTTL); err != nil {
-			return errors.New("missing or invalid base_ttl")
-		} else {
-			s.BaseTTL = duration.ToDuration()
-		}
 		if duration, err := iso8601.FromString(pTTL.HasSessionEdgeTTL); err != nil {
 			return errors.New("missing or invalid has_session_edge_ttl")
 		} else {
@@ -329,7 +322,6 @@ func (s *PruneTTLParameters) UnmarshalJSON(data []byte) error {
 
 func GetPruneTTLParameters(ctx context.Context, service ParameterService) PruneTTLParameters {
 	result := PruneTTLParameters{
-		BaseTTL:           DefaultPruneBaseTTL,
 		HasSessionEdgeTTL: DefaultPruneHasSessionEdgeTTL,
 	}
 

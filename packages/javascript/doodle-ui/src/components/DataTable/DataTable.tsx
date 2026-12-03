@@ -670,23 +670,16 @@ const DataTable = <TData, TValue>(props: DataTableProps<TData, TValue>) => {
                                                     width = isLastColumn ? lastColumnStyle : width;
                                                 }
 
-                                                //column level prop to enable drag and drop
-                                                //set in columnDef meta: {enableDragging: boolean}
-                                                const isColDraggingEnabled =
-                                                    enableDragAndDrop &&
-                                                    cell.column.columnDef.meta?.enableDragging !== false;
-
                                                 const isCellFocused = focusedCell
                                                     ? focusedCell.rowIndex === row.index &&
                                                       focusedCell.colIndex === index
                                                     : row.index === 0 && index === 0;
 
-                                                const cellContent = (
+                                                return (
                                                     <TableCell
                                                         ref={tableCellRef}
                                                         key={cell.id}
                                                         cell={cell}
-                                                        enableDragging={enableDragAndDrop && isColDraggingEnabled}
                                                         className={cn(dataTableCellClasses, propsClassName)}
                                                         {...tableCellRest}
                                                         tabIndex={isCellFocused && !focusedCell?.childFocused ? 0 : -1}
@@ -720,17 +713,6 @@ const DataTable = <TData, TValue>(props: DataTableProps<TData, TValue>) => {
                                                         }}>
                                                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                                                     </TableCell>
-                                                );
-
-                                                return isColDraggingEnabled ? (
-                                                    <SortableContext
-                                                        key={cell.id}
-                                                        items={columnOrder ?? []}
-                                                        strategy={horizontalListSortingStrategy}>
-                                                        {cellContent}
-                                                    </SortableContext>
-                                                ) : (
-                                                    cellContent
                                                 );
                                             })}
                                         </TableRow>

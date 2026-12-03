@@ -58,7 +58,8 @@ $ yarn add @bloodhoundenterprise/DoodleUI
 
 ### Dependencies
 
--   [Node.js 22.x](https://nodejs.org/)
+-   [Node.js 22.12 or newer](https://nodejs.org/) for Storybook development and builds.
+-   Yarn 4 (the repository pins the version in the root `package.json`).
 
 ### Typography
 
