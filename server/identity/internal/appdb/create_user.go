@@ -26,12 +26,12 @@ import (
 	"strings"
 	"time"
 
-	iso8601 "github.com/channelmeter/iso8601duration"
 	"github.com/gofrs/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/specterops/bloodhound/cmd/api/src/auth"
 	"github.com/specterops/bloodhound/cmd/api/src/bhctx"
+	"github.com/specterops/bloodhound/cmd/api/src/model/appcfg"
 	"github.com/specterops/bloodhound/packages/go/bhlog/attr"
 	"github.com/specterops/bloodhound/server/identity/internal/services"
 )
@@ -103,27 +103,24 @@ func (s *Store) CheckSSOProvider(ctx context.Context, id int32) error {
 
 func (s *Store) GetPasswordExpiration(ctx context.Context) time.Duration {
 	var (
-		value  []byte
-		config struct {
-			Duration string `json:"duration"`
-		}
+		value      []byte
+		expiration appcfg.PasswordExpiration
 	)
-	rows, err := s.db.Query(ctx, "SELECT value FROM parameters WHERE key = $1", "auth.password_expiration_window")
+	rows, err := s.db.Query(ctx, "SELECT value FROM parameters WHERE key = $1", appcfg.PasswordExpirationWindow)
 	if err == nil {
 		value, err = pgx.CollectOneRow(rows, pgx.RowTo[[]byte])
 	}
-	if err == nil {
-		err = json.Unmarshal(value, &config)
+	if err != nil {
+		slog.WarnContext(ctx, "Failed to fetch password expiration configuration; returning default values")
+		return appcfg.DefaultPasswordExpirationWindow
 	}
-	if err == nil {
-		if duration, parseErr := iso8601.FromString(config.Duration); parseErr == nil {
-			return duration.ToDuration()
-		} else {
-			err = parseErr
-		}
+	if err := json.Unmarshal(value, &expiration); err != nil {
+		slog.WarnContext(ctx, "Invalid password expiration configuration supplied; returning default values.",
+			attr.Error(err),
+			slog.String("parameter_key", string(appcfg.PasswordExpirationWindow)))
+		return appcfg.DefaultPasswordExpirationWindow
 	}
-	slog.WarnContext(ctx, "Invalid or missing password expiration configuration; using default", "error", err)
-	return 90 * 24 * time.Hour
+	return expiration.Duration
 }
 
 func (s *Store) CreateUser(ctx context.Context, user services.User) (services.User, error) {
