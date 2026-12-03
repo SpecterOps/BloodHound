@@ -158,6 +158,9 @@ func (s DatabaseConfiguration) awsEndpointLookup() string {
 type CollectorManifest struct {
 	Latest   string             `json:"latest"`
 	Versions []CollectorVersion `json:"versions"`
+	// Embedded is false when the collector binaries are not shipped with this BloodHound instance
+	// (e.g. the bloodhound-slim container image) and must be downloaded from their GitHub releases instead.
+	Embedded bool `json:"embedded"`
 }
 
 type CollectorVersion struct {
@@ -281,6 +284,7 @@ type Configuration struct {
 	RecreateDefaultAdmin            bool                      `json:"recreate_default_admin"`
 	EnableUserAnalytics             bool                      `json:"enable_user_analytics"`
 	ForceDownloadEmbeddedCollectors bool                      `json:"force_download_embedded_collectors"`
+	DisableEmbeddedCollectors       bool                      `json:"disable_embedded_collectors"`
 	EnableAuditLogStdout            bool                      `json:"enable_audit_log_stdout"`
 	EmbeddedExtensionsBasePath      string                    `json:"embedded_extensions_base_path"`
 	Teleport                        TeleportConfiguration     `json:"teleport"`
@@ -434,6 +438,15 @@ const (
 func (s Configuration) SaveCollectorManifests() (CollectorManifests, error) {
 	manifests := CollectorManifests{}
 
+	if s.DisableEmbeddedCollectors {
+		slog.Info("Embedded collectors are disabled; collectors must be downloaded from their GitHub releases")
+
+		manifests[azureHoundCollector] = CollectorManifest{Versions: []CollectorVersion{}, Embedded: false}
+		manifests[sharpHoundCollector] = CollectorManifest{Versions: []CollectorVersion{}, Embedded: false}
+
+		return manifests, nil
+	}
+
 	if azureHoundManifest, err := generateCollectorManifest(filepath.Join(s.CollectorsDirectory(), azureHoundCollector)); err != nil {
 		slog.Error("Error generating AzureHound manifest file", attr.Error(err))
 	} else {
@@ -485,6 +498,7 @@ func generateCollectorManifest(collectorDir string) (CollectorManifest, error) {
 	return CollectorManifest{
 		Latest:   latestVersion,
 		Versions: collectorVersions,
+		Embedded: true,
 	}, nil
 }
 

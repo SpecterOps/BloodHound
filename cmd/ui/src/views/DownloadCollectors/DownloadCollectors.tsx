@@ -23,12 +23,37 @@ import { addSnackbar } from 'src/ducks/global/actions';
 import { useGetCollectorsByType } from 'src/hooks/useCollectors';
 import { useAppDispatch } from 'src/store';
 
+const collectorGitHubReleaseUrls: Record<CommunityCollectorType, string> = {
+    sharphound: 'https://github.com/SpecterOps/SharpHound/releases/latest',
+    azurehound: 'https://github.com/SpecterOps/AzureHound/releases/latest',
+};
+
+const GitHubReleaseLink = ({ collectorType, label }: { collectorType: CommunityCollectorType; label: string }) => (
+    <Paper>
+        <Box p={2}>
+            <Typography variant='body1'>
+                <Link
+                    href={collectorGitHubReleaseUrls[collectorType]}
+                    target='_blank'
+                    rel='noopener noreferrer'
+                    data-testid={`download-collectors-${collectorType}-github-link`}>
+                    Download {label} from GitHub releases
+                </Link>
+            </Typography>
+        </Box>
+    </Paper>
+);
+
 const DownloadCollectors = () => {
     /* Hooks */
     const dispatch = useAppDispatch();
     const sharpHoundCollectorsQuery = useGetCollectorsByType('sharphound');
     const azureHoundCollectorsQuery = useGetCollectorsByType('azurehound');
     const { data: openHoundEnabled } = useFeatureFlag('openhound_support');
+
+    // Collectors are not shipped with the bloodhound-slim image; link to their GitHub releases instead
+    const sharpHoundIsExternal = sharpHoundCollectorsQuery.data?.data.embedded === false;
+    const azureHoundIsExternal = azureHoundCollectorsQuery.data?.data.embedded === false;
 
     const openHoundHref = 'https://hub.docker.com/r/specterops/openhound';
 
@@ -102,7 +127,7 @@ const DownloadCollectors = () => {
             <div className='grid gap-8 py-4'>
                 {(sharpHoundCollectorsQuery.isError ||
                     azureHoundCollectorsQuery.isError ||
-                    sharpHoundCollectorsQuery.data?.data.versions.length === 0) && (
+                    (!sharpHoundIsExternal && sharpHoundCollectorsQuery.data?.data.versions.length === 0)) && (
                     <Alert severity='warning'>
                         A browser extension (such as an ad blocker or other privacy extension) may prevent download
                         links on this page from being displayed. Pause or disable your browser extensions and then
@@ -122,6 +147,8 @@ const DownloadCollectors = () => {
                                 </Typography>
                             </Box>
                         </div>
+                    ) : sharpHoundIsExternal ? (
+                        <GitHubReleaseLink collectorType='sharphound' label='SharpHound' />
                     ) : sharpHoundCollectorsQuery.isError ||
                       sharpHoundCollectorsQuery.data?.data.versions.length === 0 ? (
                         <Typography variant='body1'>
@@ -156,6 +183,8 @@ const DownloadCollectors = () => {
                                 </Typography>
                             </Box>
                         </Paper>
+                    ) : azureHoundIsExternal ? (
+                        <GitHubReleaseLink collectorType='azurehound' label='AzureHound' />
                     ) : azureHoundCollectorsQuery.isError ||
                       azureHoundCollectorsQuery.data!.data.versions.length === 0 ? (
                         <Typography variant='body1'>

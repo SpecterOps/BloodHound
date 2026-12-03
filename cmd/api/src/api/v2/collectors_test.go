@@ -51,12 +51,31 @@ func TestResources_DownloadCollectorByVersion(t *testing.T) {
 		responseHeader http.Header
 	}
 	type testData struct {
-		name         string
-		buildRequest func() *http.Request
-		setupMocks   func(t *testing.T, mock *mock)
-		expected     expected
+		name                      string
+		buildRequest              func() *http.Request
+		disableEmbeddedCollectors bool
+		setupMocks                func(t *testing.T, mock *mock)
+		expected                  expected
 	}
 	tt := []testData{
+		{
+			name: "Error: embedded collectors disabled - Not Found",
+			buildRequest: func() *http.Request {
+				return &http.Request{
+					URL: &url.URL{
+						Path: "/api/v2/collectors/azurehound/latest",
+					},
+					Method: http.MethodGet,
+				}
+			},
+			disableEmbeddedCollectors: true,
+			setupMocks:                func(t *testing.T, mock *mock) {},
+			expected: expected{
+				responseCode:   http.StatusNotFound,
+				responseBody:   `{"errors":[{"context":"","message":"Collectors are not embedded in this BloodHound instance; download them from their GitHub releases instead"}],"http_status":404,"request_id":"","timestamp":"0001-01-01T00:00:00Z"}`,
+				responseHeader: http.Header{"Content-Type": []string{"application/json"}},
+			},
+		},
 		{
 			name: "Error: invalid collector type - Bad Request",
 			buildRequest: func() *http.Request {
@@ -188,6 +207,7 @@ func TestResources_DownloadCollectorByVersion(t *testing.T) {
 			}
 
 			resources := v2.Resources{
+				Config:              config.Configuration{DisableEmbeddedCollectors: testCase.disableEmbeddedCollectors},
 				CollectorManifests:  collectorManifests,
 				FileServiceResolver: mock.mockFileServiceResolver,
 			}
@@ -222,12 +242,31 @@ func TestResources_DownloadCollectorChecksumByVersion(t *testing.T) {
 		responseHeader http.Header
 	}
 	type testData struct {
-		name         string
-		buildRequest func() *http.Request
-		setupMocks   func(t *testing.T, mock *mock)
-		expected     expected
+		name                      string
+		buildRequest              func() *http.Request
+		disableEmbeddedCollectors bool
+		setupMocks                func(t *testing.T, mock *mock)
+		expected                  expected
 	}
 	tt := []testData{
+		{
+			name: "Error: embedded collectors disabled - Not Found",
+			buildRequest: func() *http.Request {
+				return &http.Request{
+					URL: &url.URL{
+						Path: "/api/v2/collectors/azurehound/latest/checksum",
+					},
+					Method: http.MethodGet,
+				}
+			},
+			disableEmbeddedCollectors: true,
+			setupMocks:                func(t *testing.T, mock *mock) {},
+			expected: expected{
+				responseCode:   http.StatusNotFound,
+				responseBody:   `{"errors":[{"context":"","message":"Collectors are not embedded in this BloodHound instance; download them from their GitHub releases instead"}],"http_status":404,"request_id":"","timestamp":"0001-01-01T00:00:00Z"}`,
+				responseHeader: http.Header{"Content-Type": []string{"application/json"}},
+			},
+		},
 		{
 			name: "Error: invalid collector type - Bad Request",
 			buildRequest: func() *http.Request {
@@ -359,6 +398,7 @@ func TestResources_DownloadCollectorChecksumByVersion(t *testing.T) {
 			testCase.setupMocks(t, mock)
 
 			resources := v2.Resources{
+				Config:              config.Configuration{DisableEmbeddedCollectors: testCase.disableEmbeddedCollectors},
 				CollectorManifests:  collectorManifests,
 				FileServiceResolver: mock.mockFileServiceResolver,
 			}

@@ -43,5 +43,7 @@ get:
       $ref: './../responses/bad-request.yaml'
     401:
       $ref: './../responses/unauthorized.yaml'
+    404:
+      $ref: './../responses/not-found.yaml'
     500:
       $ref: './../responses/internal-server-error.yaml'

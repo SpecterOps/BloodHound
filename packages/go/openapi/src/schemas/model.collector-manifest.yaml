@@ -22,3 +22,9 @@ properties:
     type: array
     items:
       $ref: './model.collector-version.yaml'
+  embedded:
+    type: boolean
+    description: |
+      Whether the collector binaries are embedded in this BloodHound instance. When false
+      (e.g. the bloodhound-slim container image), no versions are listed and collectors
+      must be downloaded from their GitHub releases instead.

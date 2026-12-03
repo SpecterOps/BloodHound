@@ -37,6 +37,8 @@ const (
 
 	CollectorTypePathParameterName       = "collector_type"
 	CollectorReleaseTagPathParameterName = "release_tag"
+
+	ErrorResponseEmbeddedCollectorsDisabled = "Collectors are not embedded in this BloodHound instance; download them from their GitHub releases instead"
 )
 
 type CollectorType string
@@ -87,6 +89,8 @@ func (s *Resources) DownloadCollectorByVersion(response http.ResponseWriter, req
 
 	if CollectorType(collectorType).String() == "InvalidCollectorType" {
 		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, fmt.Sprintf("Invalid collector type: %s", collectorType), request), response)
+	} else if s.Config.DisableEmbeddedCollectors {
+		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusNotFound, ErrorResponseEmbeddedCollectorsDisabled, request), response)
 	} else if fileName, err := retrieveCollectorZipFileName(releaseTag, collectorType, s.CollectorManifests); err != nil {
 		slog.ErrorContext(request.Context(), "Manifest doesn't exist for collector", slog.String("collector_type", collectorType))
 		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusInternalServerError, api.ErrorResponseDetailsInternalServerError, request), response)
@@ -123,6 +127,8 @@ func (s *Resources) DownloadCollectorChecksumByVersion(response http.ResponseWri
 
 	if CollectorType(collectorType).String() == "InvalidCollectorType" {
 		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, fmt.Sprintf("Invalid collector type: %s", collectorType), request), response)
+	} else if s.Config.DisableEmbeddedCollectors {
+		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusNotFound, ErrorResponseEmbeddedCollectorsDisabled, request), response)
 	} else if fileName, err := retrieveCollectorSHA256FileName(releaseTag, collectorType, s.CollectorManifests); err != nil {
 		slog.ErrorContext(request.Context(), "Manifest doesn't exist for collector", slog.String("collector_type", collectorType))
 		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusInternalServerError, api.ErrorResponseDetailsInternalServerError, request), response)

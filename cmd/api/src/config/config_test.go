@@ -18,6 +18,8 @@ package config_test
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/specterops/bloodhound/cmd/api/src/config"
@@ -412,4 +414,44 @@ func TestParseConfiguration_DefaultAdminEnabled(t *testing.T) {
 			require.Equal(t, testCase.expectedEnabled, configuration.DefaultAdmin.Enabled)
 		})
 	}
+}
+
+func TestConfiguration_SaveCollectorManifests(t *testing.T) {
+	t.Run("embedded collectors", func(t *testing.T) {
+		var (
+			collectorsDirectory = t.TempDir()
+			sharpHoundDirectory = filepath.Join(collectorsDirectory, "sharphound")
+			azureHoundDirectory = filepath.Join(collectorsDirectory, "azurehound")
+			configuration       = config.Configuration{CollectorsBasePath: collectorsDirectory}
+		)
+
+		require.NoError(t, os.MkdirAll(sharpHoundDirectory, 0o755))
+		require.NoError(t, os.MkdirAll(azureHoundDirectory, 0o755))
+		require.NoError(t, os.WriteFile(filepath.Join(sharpHoundDirectory, "sharphound-v2.0.0.zip"), []byte{}, 0o644))
+		require.NoError(t, os.WriteFile(filepath.Join(sharpHoundDirectory, "sharphound-v2.0.0.zip.sha256"), []byte("abc123  sharphound-v2.0.0.zip\n"), 0o644))
+
+		manifests, err := configuration.SaveCollectorManifests()
+		require.NoError(t, err)
+
+		require.Contains(t, manifests, "sharphound")
+		assert.True(t, manifests["sharphound"].Embedded)
+		assert.Equal(t, "v2.0.0", manifests["sharphound"].Latest)
+		assert.Equal(t, []config.CollectorVersion{{Version: "v2.0.0", SHA256Sum: "abc123"}}, manifests["sharphound"].Versions)
+
+		require.Contains(t, manifests, "azurehound")
+		assert.True(t, manifests["azurehound"].Embedded)
+		assert.Empty(t, manifests["azurehound"].Versions)
+	})
+
+	t.Run("embedded collectors disabled", func(t *testing.T) {
+		var (
+			configuration = config.Configuration{CollectorsBasePath: t.TempDir(), DisableEmbeddedCollectors: true}
+			expected      = config.CollectorManifest{Versions: []config.CollectorVersion{}, Embedded: false}
+		)
+
+		manifests, err := configuration.SaveCollectorManifests()
+		require.NoError(t, err)
+
+		assert.Equal(t, config.CollectorManifests{"sharphound": expected, "azurehound": expected}, manifests)
+	})
 }
