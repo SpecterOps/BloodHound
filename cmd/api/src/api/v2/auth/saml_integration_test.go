@@ -187,105 +187,118 @@ func TestManagementResource_SAMLCallbackHandler_AssertionReplay(t *testing.T) {
 	modifiedResponse := buildUnsignedResponse(modifiedResponseID, signedAssertion, true)
 	freshResponse := buildUnsignedResponse(freshResponseID, newSignedAssertion(freshAssertionID), false)
 
-	var (
-		controller         = gomock.NewController(t)
-		mockDatabase       = mocks.NewMockDatabase(controller)
-		consumedResponses  = map[string]struct{}{}
-		consumedAssertions = map[string]struct{}{}
-		sessionWrites      int
-		replayRejected     bool
-		submittedResponse  string
-		submittedAssertion string
-	)
-
-	mockDatabase.EXPECT().
-		CreateSAMLConsumedIdentifiers(gomock.Any(), providerID, metadataURL.String(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _ int32, _, responseID, assertionID string, _ time.Time) error {
-			submittedResponse, submittedAssertion = responseID, assertionID
-			// consumed SAMLResponse and assertion IDs are stored in these in-memory maps across subtests, simulating
-			// the saml_consumed_identifiers table used to detect replays
-			_, responseConsumed := consumedResponses[responseID]
-			_, assertionConsumed := consumedAssertions[assertionID]
-			replayRejected = responseConsumed || assertionConsumed
-			if replayRejected {
-				return database.ErrSAMLIdentifierAlreadyConsumed
-			}
-
-			consumedResponses[responseID] = struct{}{}
-			consumedAssertions[assertionID] = struct{}{}
-			return nil
-		}).AnyTimes()
-	mockDatabase.EXPECT().LookupUser(gomock.Any(), principalName).Return(model.User{
-		PrincipalName: principalName,
-		SSOProviderID: null.Int32From(providerID),
-	}, nil).AnyTimes()
-	mockDatabase.EXPECT().GetConfigurationParameter(gomock.Any(), appcfg.SessionTTLHours).Return(appcfg.Parameter{
-		Key: appcfg.SessionTTLHours,
-		Value: types.JSONBObject{Object: appcfg.SessionTTLHoursParameter{
-			Hours: appcfg.DefaultSessionTTLHours,
-		}},
-	}, nil).AnyTimes()
-	mockDatabase.EXPECT().CreateAuditLog(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
-	mockDatabase.EXPECT().CreateUserSession(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, session model.UserSession) (model.UserSession, error) {
-			sessionWrites++
-			session.ID = int64(sessionWrites)
-			session.CreatedAt = now
-			return session, nil
-		}).AnyTimes()
-
-	cfg := config.Configuration{SAML: config.SAMLConfiguration{
-		ServiceProviderCertificate: ValidCert,
-		ServiceProviderKey:         ValidKey,
-	}}
-	cfg.Crypto.JWT.SetSigningKeyBytes([]byte("test-session-signing-key-with-32-bytes"))
-	resource := v2auth.NewManagementResource(cfg, mockDatabase, auth.NewAuthorizer(mockDatabase), api.NewAuthenticator(cfg, mockDatabase, nil), nil, nil, nil)
-
 	testCases := []struct {
-		name        string
-		response    string
-		responseID  string
-		assertionID string
-		wantSession bool
+		name              string
+		replayResponse    string
+		replayResponseID  string
+		includeFreshLogin bool
 	}{
-		{"initial_login", initialResponse, initialResponseID, firstAssertionID, true},
-		{"response_id_only_replay", controlResponse, controlResponseID, firstAssertionID, false},
-		{"namespace_carrier_replay", modifiedResponse, modifiedResponseID, firstAssertionID, false},
-		{"fresh_login", freshResponse, freshResponseID, freshAssertionID, true},
+		{
+			name:             "response_id_only_replay",
+			replayResponse:   controlResponse,
+			replayResponseID: controlResponseID,
+		},
+		{
+			name:              "namespace_carrier_replay",
+			replayResponse:    modifiedResponse,
+			replayResponseID:  modifiedResponseID,
+			includeFreshLogin: true,
+		},
 	}
 
-	// These requests share the replay store and must run in order.
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			form := url.Values{"SAMLResponse": {testCase.response}}
-			request := httptest.NewRequest(http.MethodPost, callbackURL, strings.NewReader(form.Encode()))
-			request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-			request = request.WithContext((&bhctx.Context{Host: &hostURL}).ConstructGoContext())
-			recorder := httptest.NewRecorder()
-			previousSessionWrites := sessionWrites
-			submittedResponse, submittedAssertion = "", ""
-			replayRejected = false
+			var (
+				controller         = gomock.NewController(t)
+				mockDatabase       = mocks.NewMockDatabase(controller)
+				consumedResponses  = map[string]struct{}{}
+				consumedAssertions = map[string]struct{}{}
+				sessionWrites      int
+				replayRejected     bool
+				submittedResponse  string
+				submittedAssertion string
+			)
 
-			resource.SAMLCallbackHandler(recorder, request, ssoProviderRecord)
+			mockDatabase.EXPECT().
+				CreateSAMLConsumedIdentifiers(gomock.Any(), providerID, metadataURL.String(), gomock.Any(), gomock.Any(), gomock.Any()).
+				DoAndReturn(func(_ context.Context, _ int32, _, responseID, assertionID string, _ time.Time) error {
+					submittedResponse, submittedAssertion = responseID, assertionID
+					_, responseConsumed := consumedResponses[responseID]
+					_, assertionConsumed := consumedAssertions[assertionID]
+					replayRejected = responseConsumed || assertionConsumed
+					if replayRejected {
+						return database.ErrSAMLIdentifierAlreadyConsumed
+					}
 
-			var tokenCookie string
-			for _, cookie := range recorder.Result().Cookies() {
-				if cookie.Name == api.AuthTokenCookieName {
-					tokenCookie = cookie.Value
+					consumedResponses[responseID] = struct{}{}
+					consumedAssertions[assertionID] = struct{}{}
+					return nil
+				}).AnyTimes()
+			mockDatabase.EXPECT().LookupUser(gomock.Any(), principalName).Return(model.User{
+				PrincipalName: principalName,
+				SSOProviderID: null.Int32From(providerID),
+			}, nil).AnyTimes()
+			mockDatabase.EXPECT().GetConfigurationParameter(gomock.Any(), appcfg.SessionTTLHours).Return(appcfg.Parameter{
+				Key: appcfg.SessionTTLHours,
+				Value: types.JSONBObject{Object: appcfg.SessionTTLHoursParameter{
+					Hours: appcfg.DefaultSessionTTLHours,
+				}},
+			}, nil).AnyTimes()
+			mockDatabase.EXPECT().CreateAuditLog(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
+			mockDatabase.EXPECT().CreateUserSession(gomock.Any(), gomock.Any()).
+				DoAndReturn(func(_ context.Context, session model.UserSession) (model.UserSession, error) {
+					sessionWrites++
+					session.ID = int64(sessionWrites)
+					session.CreatedAt = now
+					return session, nil
+				}).AnyTimes()
+
+			cfg := config.Configuration{SAML: config.SAMLConfiguration{
+				ServiceProviderCertificate: ValidCert,
+				ServiceProviderKey:         ValidKey,
+			}}
+			cfg.Crypto.JWT.SetSigningKeyBytes([]byte("test-session-signing-key-with-32-bytes"))
+			resource := v2auth.NewManagementResource(cfg, mockDatabase, auth.NewAuthorizer(mockDatabase), api.NewAuthenticator(cfg, mockDatabase, nil), nil, nil, nil)
+
+			invokeCallback := func(step, encodedResponse, responseID, assertionID string, wantSession bool) {
+				t.Helper()
+
+				form := url.Values{"SAMLResponse": {encodedResponse}}
+				request := httptest.NewRequest(http.MethodPost, callbackURL, strings.NewReader(form.Encode()))
+				request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+				request = request.WithContext((&bhctx.Context{Host: &hostURL}).ConstructGoContext())
+				recorder := httptest.NewRecorder()
+				previousSessionWrites := sessionWrites
+				submittedResponse, submittedAssertion = "", ""
+				replayRejected = false
+
+				resource.SAMLCallbackHandler(recorder, request, ssoProviderRecord)
+
+				var tokenCookie string
+				for _, cookie := range recorder.Result().Cookies() {
+					if cookie.Name == api.AuthTokenCookieName {
+						tokenCookie = cookie.Value
+					}
 				}
+				if wantSession {
+					assert.Equal(t, 1, sessionWrites-previousSessionWrites, "%s must create a session", step)
+					assert.NotEmpty(t, tokenCookie, "%s must issue an auth cookie", step)
+				} else {
+					assert.Equal(t, 0, sessionWrites-previousSessionWrites, "%s must not create a session", step)
+					assert.Empty(t, tokenCookie, "%s must not issue an auth cookie", step)
+					assert.NotContains(t, consumedResponses, responseID, "%s must not consume its response ID", step)
+				}
+				assert.Equal(t, responseID, submittedResponse, "%s response ID submitted to replay persistence", step)
+				assert.Equal(t, assertionID, submittedAssertion, "%s assertion ID submitted to replay persistence", step)
+				assert.Equal(t, !wantSession, replayRejected, "%s replay decision", step)
+				assert.Equal(t, http.StatusFound, recorder.Code, "%s callback status", step)
 			}
-			if testCase.wantSession {
-				assert.Equal(t, 1, sessionWrites-previousSessionWrites, "valid login must create a session")
-				assert.NotEmpty(t, tokenCookie)
-			} else {
-				assert.Equal(t, 0, sessionWrites-previousSessionWrites, "replay must not create a session")
-				assert.Empty(t, tokenCookie)
-				assert.NotContains(t, consumedResponses, testCase.responseID)
+
+			invokeCallback("initial login", initialResponse, initialResponseID, firstAssertionID, true)
+			invokeCallback("replay", testCase.replayResponse, testCase.replayResponseID, firstAssertionID, false)
+			if testCase.includeFreshLogin {
+				invokeCallback("fresh login", freshResponse, freshResponseID, freshAssertionID, true)
 			}
-			assert.Equal(t, testCase.responseID, submittedResponse, "response ID submitted to replay persistence")
-			assert.Equal(t, testCase.assertionID, submittedAssertion, "signed assertion ID submitted to replay persistence")
-			assert.Equal(t, !testCase.wantSession, replayRejected)
-			assert.Equal(t, http.StatusFound, recorder.Code)
 		})
 	}
 }
