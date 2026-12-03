@@ -230,7 +230,8 @@ describe('DownloadCollectors', () => {
         const sharpHoundLink = await screen.findByRole('link', { name: 'Download SharpHound from GitHub releases' });
         expect(sharpHoundLink).toHaveAttribute('href', 'https://github.com/SpecterOps/SharpHound/releases/latest');
 
-        const azureHoundLink = screen.getByRole('link', { name: 'Download AzureHound from GitHub releases' });
+        // the collector queries run in parallel, so wait for each link independently
+        const azureHoundLink = await screen.findByRole('link', { name: 'Download AzureHound from GitHub releases' });
         expect(azureHoundLink).toHaveAttribute('href', 'https://github.com/SpecterOps/AzureHound/releases/latest');
 
         expect(
