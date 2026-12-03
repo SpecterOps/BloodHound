@@ -52,11 +52,6 @@ type remediationRow struct {
 	LongRemediation  null.String `db:"long_remediation"`
 }
 
-type remediationByFindingNameRow struct {
-	remediationRow
-	DisplayName string `db:"display_name"`
-}
-
 func toRemediation(row remediationRow) services.Remediation {
 	return services.Remediation{
 		FindingID:        row.FindingID,
@@ -122,7 +117,6 @@ func (s *Store) GetRemediationByFindingName(ctx context.Context, findingName str
 	selectBuilder := sqlbuilder.PostgreSQL.NewSelectBuilder()
 	selectBuilder.Select(
 		"sr.finding_id",
-		"sf.display_name AS display_name",
 		"MAX(sr.content) FILTER (WHERE sr.content_type = 'short_description') AS short_description",
 		"MAX(sr.content) FILTER (WHERE sr.content_type = 'long_description') AS long_description",
 		"MAX(sr.content) FILTER (WHERE sr.content_type = 'short_remediation') AS short_remediation",
@@ -136,13 +130,12 @@ func (s *Store) GetRemediationByFindingName(ctx context.Context, findingName str
 	sqlQuery, args := selectBuilder.Build()
 	if rows, err := s.db.Query(ctx, sqlQuery, args...); err != nil {
 		return services.Remediation{}, fmt.Errorf("fetching remediation for finding %q: %w", findingName, err)
-	} else if row, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[remediationByFindingNameRow]); errors.Is(err, pgx.ErrNoRows) {
+	} else if row, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[remediationRow]); errors.Is(err, pgx.ErrNoRows) {
 		return services.Remediation{}, services.ErrRemediationNotFound
 	} else if err != nil {
 		return services.Remediation{}, fmt.Errorf("reading remediation for finding %q: %w", findingName, err)
 	} else {
-		remediation := toRemediation(row.remediationRow)
-		remediation.DisplayName = row.DisplayName
+		remediation := toRemediation(row)
 		return remediation, nil
 	}
 }

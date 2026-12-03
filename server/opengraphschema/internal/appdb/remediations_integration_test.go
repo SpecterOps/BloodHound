@@ -109,7 +109,6 @@ func TestStore_E2ERemediations_Integration(t *testing.T) {
 		remediation, err := store.GetRemediationByFindingName(ctx, findingA.Name)
 		require.NoError(t, err)
 		assert.Equal(t, findingA.ID, remediation.FindingID)
-		assert.Equal(t, findingA.DisplayName, remediation.DisplayName)
 		assert.Equal(t, "short description", remediation.ShortDescription)
 		assert.Equal(t, "long remediation", remediation.LongRemediation)
 	})

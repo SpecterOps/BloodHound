@@ -27,7 +27,7 @@ import (
 const (
 	expectedCreateRemediationSQL           = `WITH inserted_remediations AS (INSERT INTO schema_remediations (finding_id, content_type, content) VALUES ($1, $2, $3), ($4, $5, $6), ($7, $8, $9), ($10, $11, $12) RETURNING finding_id, content_type, content) SELECT finding_id, MAX(content) FILTER (WHERE content_type = 'short_description') AS short_description, MAX(content) FILTER (WHERE content_type = 'long_description') AS long_description, MAX(content) FILTER (WHERE content_type = 'short_remediation') AS short_remediation, MAX(content) FILTER (WHERE content_type = 'long_remediation') AS long_remediation FROM inserted_remediations GROUP BY finding_id`
 	expectedGetRemediationByFindingIDSQL   = `SELECT finding_id, MAX(content) FILTER (WHERE content_type = 'short_description') AS short_description, MAX(content) FILTER (WHERE content_type = 'long_description') AS long_description, MAX(content) FILTER (WHERE content_type = 'short_remediation') AS short_remediation, MAX(content) FILTER (WHERE content_type = 'long_remediation') AS long_remediation FROM schema_remediations WHERE finding_id = $1 GROUP BY finding_id`
-	expectedGetRemediationByFindingNameSQL = `SELECT sr.finding_id, sf.display_name AS display_name, MAX(sr.content) FILTER (WHERE sr.content_type = 'short_description') AS short_description, MAX(sr.content) FILTER (WHERE sr.content_type = 'long_description') AS long_description, MAX(sr.content) FILTER (WHERE sr.content_type = 'short_remediation') AS short_remediation, MAX(sr.content) FILTER (WHERE sr.content_type = 'long_remediation') AS long_remediation FROM schema_remediations AS sr JOIN schema_findings AS sf ON sr.finding_id = sf.id WHERE sf.name = $1 GROUP BY sr.finding_id, sf.display_name`
+	expectedGetRemediationByFindingNameSQL = `SELECT sr.finding_id, MAX(sr.content) FILTER (WHERE sr.content_type = 'short_description') AS short_description, MAX(sr.content) FILTER (WHERE sr.content_type = 'long_description') AS long_description, MAX(sr.content) FILTER (WHERE sr.content_type = 'short_remediation') AS short_remediation, MAX(sr.content) FILTER (WHERE sr.content_type = 'long_remediation') AS long_remediation FROM schema_remediations AS sr JOIN schema_findings AS sf ON sr.finding_id = sf.id WHERE sf.name = $1 GROUP BY sr.finding_id, sf.display_name`
 	expectedUpdateRemediationSQL           = `WITH upserted_remediations AS (INSERT INTO schema_remediations (finding_id, content_type, content) VALUES ($1, $2, $3), ($4, $5, $6), ($7, $8, $9), ($10, $11, $12) ON CONFLICT (finding_id, content_type) DO UPDATE SET content = EXCLUDED.content RETURNING finding_id, content_type, content) SELECT finding_id, MAX(content) FILTER (WHERE content_type = 'short_description') AS short_description, MAX(content) FILTER (WHERE content_type = 'long_description') AS long_description, MAX(content) FILTER (WHERE content_type = 'short_remediation') AS short_remediation, MAX(content) FILTER (WHERE content_type = 'long_remediation') AS long_remediation FROM upserted_remediations GROUP BY finding_id`
 	expectedDeleteRemediationSQL           = `DELETE FROM schema_remediations WHERE finding_id = $1`
 )
@@ -35,12 +35,6 @@ const (
 func remediationResultColumns() []string {
 	return []string{
 		"finding_id", "short_description", "long_description", "short_remediation", "long_remediation",
-	}
-}
-
-func remediationByNameResultColumns() []string {
-	return []string{
-		"finding_id", "display_name", "short_description", "long_description", "short_remediation", "long_remediation",
 	}
 }
 
@@ -154,8 +148,8 @@ func TestStore_GetRemediationByFindingName_DBFailures(t *testing.T) {
 		store, pool := newTestStore(t)
 		pool.ExpectQuery(expectedGetRemediationByFindingNameSQL).
 			WithArgs(findingName).
-			WillReturnRows(pool.NewRows(remediationByNameResultColumns()).AddRow(
-				"invalid-id", "Finding display name", "short", "long", "short fix", "long fix",
+			WillReturnRows(pool.NewRows(remediationResultColumns()).AddRow(
+				"invalid-id", "short", "long", "short fix", "long fix",
 			)).RowsWillBeClosed()
 
 		_, err := store.GetRemediationByFindingName(ctx, findingName)

@@ -23,7 +23,6 @@ var ErrRemediationNotFound = errors.New("remediation not found")
 
 type Remediation struct {
 	FindingID        int32
-	DisplayName      string
 	ShortDescription string
 	LongDescription  string
 	ShortRemediation string
