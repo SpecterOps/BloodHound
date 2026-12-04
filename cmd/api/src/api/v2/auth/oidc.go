@@ -359,7 +359,7 @@ func (s ManagementResource) exchangeCodeForToken(reqCtx context.Context, ssoProv
 		defer response.Body.Close()
 
 		if response.StatusCode != http.StatusOK {
-			return nil, fmt.Errorf("token endpoint returned HTTP Status Code %d", response.StatusCode)
+			return nil, tokenEndpointError(response)
 		} else if body, err := io.ReadAll(response.Body); err != nil {
 			return nil, fmt.Errorf("cannot fetch token: %w", err)
 		} else {
@@ -403,6 +403,43 @@ func (s ManagementResource) exchangeCodeForToken(reqCtx context.Context, ssoProv
 	}
 }
 
+func tokenEndpointError(response *http.Response) error {
+	var (
+		statusError = fmt.Errorf("token endpoint returned HTTP Status Code %d", response.StatusCode)
+		payload     struct {
+			Code string `json:"error"`
+		}
+	)
+
+	// The OIDC transport limits the response body. Discard partial bodies on read errors
+	if body, err := io.ReadAll(response.Body); err != nil {
+		return statusError
+	} else {
+		contentType, _, _ := mime.ParseMediaType(response.Header.Get(headers.ContentType.String()))
+
+		switch contentType {
+		case mediatypes.ApplicationXWwwFormUrlencoded.String(), "text/plain":
+			if values, err := url.ParseQuery(string(body)); err != nil {
+				return statusError
+			} else {
+				payload.Code = values.Get("error")
+			}
+		default:
+			if err := json.Unmarshal(body, &payload); err != nil {
+				return statusError
+			}
+		}
+
+		// Log only the token endpoint error codes defined in RFC 6749 section 5.2
+		switch payload.Code {
+		case "invalid_request", "invalid_client", "invalid_grant", "unauthorized_client", "unsupported_grant_type", "invalid_scope":
+			return fmt.Errorf("%w: %s", statusError, payload.Code)
+		default:
+			return statusError
+		}
+	}
+}
+
 func (s ManagementResource) getOIDCClaims(reqCtx context.Context, provider *oidc.Provider, ssoProvider model.SSOProvider, pkceVerifier *http.Cookie, code string) (oidcClaims, error) {
 	var (
 		oidcVerifier      = provider.Verifier(&oidc.Config{ClientID: ssoProvider.OIDCProvider.ClientID})
@@ -427,7 +464,8 @@ func (s ManagementResource) getOIDCClaims(reqCtx context.Context, provider *oidc
 		return claims, errors.New("token response must include id_token as a string")
 	} else if idToken, err := oidcVerifier.Verify(reqCtx, rawIDToken); err != nil {
 		return claims, fmt.Errorf("id token verification: %v", err)
-	} else if idToken.Issuer != ssoProvider.OIDCProvider.Issuer { // OpenID Connect Discovery §4.3 requires exact equality: https://openid.net/specs/openid-connect-discovery-1_0.html#ProviderConfigurationValidation
+	} else if idToken.Issuer != ssoProvider.OIDCProvider.Issuer && // OpenID Connect Discovery §4.3 requires exact equality: https://openid.net/specs/openid-connect-discovery-1_0.html#ProviderConfigurationValidation
+		!(ssoProvider.OIDCProvider.Issuer == "https://accounts.google.com" && idToken.Issuer == "accounts.google.com") { // Match go-oidc's exception for Google's schemeless token issuer when the configured issuer is https://accounts.google.com
 		return claims, errors.New("ID token issuer does not match the configured OIDC issuer url")
 	} else if err := idToken.Claims(&claims); errors.Is(err, ErrEmailMissing) {
 		return claims, err

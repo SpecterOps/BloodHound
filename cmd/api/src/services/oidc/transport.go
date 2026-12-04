@@ -171,9 +171,22 @@ func dialDestination(ctx context.Context, network, address string, lookupIP func
 		}
 	}
 
-	for _, ipAddress := range addresses {
+	deadline, _ := ctx.Deadline()
+	for index, ipAddress := range addresses {
+		if err := ctx.Err(); err != nil {
+			dialErrors = append(dialErrors, err)
+			break
+		}
+
+		// Share the remaining time so a stalled address leaves time for fallbacks
+		remainingAddresses := len(addresses) - index
+		attemptCtx, cancelAttempt := context.WithTimeout(ctx, time.Until(deadline)/time.Duration(remainingAddresses))
+
 		// Dial the validated IP directly. The request URL keeps its original TLS hostname
-		if connection, err := dial(ctx, network, net.JoinHostPort(ipAddress.Unmap().String(), port)); err == nil {
+		connection, err := dial(attemptCtx, network, net.JoinHostPort(ipAddress.Unmap().String(), port))
+		cancelAttempt()
+
+		if err == nil {
 			return connection, nil
 		} else {
 			dialErrors = append(dialErrors, err)

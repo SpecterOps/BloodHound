@@ -22,6 +22,8 @@ import (
 	"net/http"
 	"net/netip"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -110,4 +112,39 @@ func TestDialDestinationUsesResolvedIPAddresses(t *testing.T) {
 	require.ErrorIs(t, err, dialError)
 	assert.Equal(t, 1, lookupCount)
 	assert.Equal(t, []string{"93.184.216.34:8443", "[2606:4700::1111]:8443"}, dialedAddresses)
+}
+
+func TestDialDestinationFallsBackAfterStalledAddress(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var (
+			overallDeadline = time.Now().Add(10 * time.Second)
+			dialedAddresses []string
+		)
+
+		client, server := net.Pipe()
+		defer client.Close()
+		defer server.Close()
+
+		lookup := func(context.Context, string, string) ([]netip.Addr, error) {
+			return []netip.Addr{netip.MustParseAddr("93.184.216.34"), netip.MustParseAddr("2606:4700::1111")}, nil
+		}
+		dial := func(ctx context.Context, network, address string) (net.Conn, error) {
+			dialedAddresses = append(dialedAddresses, address)
+			if address == "93.184.216.34:443" {
+				<-ctx.Done()
+				return nil, ctx.Err()
+			}
+
+			deadline, ok := ctx.Deadline()
+			require.True(t, ok)
+			require.True(t, deadline.After(time.Now()), "fallback needs time to connect")
+			require.False(t, deadline.After(overallDeadline), "fallback must respect the overall deadline")
+			return client, nil
+		}
+
+		connection, err := dialDestination(context.Background(), "tcp", "example.com:443", lookup, dial)
+		require.NoError(t, err)
+		assert.Same(t, client, connection)
+		assert.Equal(t, []string{"93.184.216.34:443", "[2606:4700::1111]:443"}, dialedAddresses)
+	})
 }
