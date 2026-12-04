@@ -44,7 +44,7 @@ const meta = {
         action: {
             control: 'object',
             description:
-                'Optional action button with a `label` and an `onClick` handler. Set `isDisabled` to disable the button. Use `ariaLabel` to set its accessible name, especially for icon-only actions. By default the accessible name is the string `label`, or `Alert action` for other labels.',
+                'Optional action button with a `label` and an `onClick` handler. Set `isDisabled` to disable the button. Use `ariaLabel` to set its accessible name, especially for icon-only actions. By default the accessible name is the label string, or `Alert action` for other labels.',
             table: {
                 type: {
                     summary: '{ label: ReactNode; onClick: () => void; isDisabled?: boolean; ariaLabel?: string }',
