@@ -43,35 +43,44 @@ const Alert = forwardRef<
     HTMLDivElement,
     Omit<HTMLAttributes<HTMLDivElement>, 'children'> &
         VariantProps<typeof alertVariants> & {
-            action?: { label: string; onClick: () => void };
+            action?: { label: ReactNode; onClick: () => void; isDisabled?: boolean; ariaLabel?: string };
             children: ReactNode;
             onClose?: () => void;
             title?: string;
         }
->(({ action, children, className, onClose, title, variant = 'default', ...props }, ref) => (
-    <div ref={ref} role='alert' className={cn(alertVariants({ variant }), className)} {...props}>
-        <div className={alertIconClasses}>{iconMap[variant ?? 'default']}</div>
+>(({ action, children, className, onClose, title, variant = 'default', ...props }, ref) => {
+    const alertActionAriaLabel =
+        action?.ariaLabel ?? (typeof action?.label === 'string' ? action?.label : 'Alert action');
+    return (
+        <div ref={ref} role='alert' className={cn(alertVariants({ variant }), className)} {...props}>
+            <div className={alertIconClasses}>{iconMap[variant ?? 'default']}</div>
 
-        <div className={alertBodyClasses}>
-            {title && <h5 className={alertTitleClasses}>{title}</h5>}
-            {children}
+            <div className={alertBodyClasses}>
+                {title && <h5 className={alertTitleClasses}>{title}</h5>}
+                {children}
+            </div>
+
+            <div className={alertActionsClasses}>
+                {action && (
+                    <button
+                        disabled={action.isDisabled}
+                        aria-label={alertActionAriaLabel}
+                        className={alertActionClasses}
+                        onClick={action.onClick}
+                        type='button'>
+                        {action.label}
+                    </button>
+                )}
+
+                {onClose && (
+                    <button aria-label='Dismiss alert' className={alertDismissClasses} onClick={onClose} type='button'>
+                        <FontAwesomeIcon icon={faClose} className={alertDismissIconClasses} />
+                    </button>
+                )}
+            </div>
         </div>
-
-        <div className={alertActionsClasses}>
-            {action && (
-                <button aria-label='Alert action' className={alertActionClasses} onClick={action.onClick} type='button'>
-                    {action.label}
-                </button>
-            )}
-
-            {onClose && (
-                <button aria-label='Dismiss alert' className={alertDismissClasses} onClick={onClose} type='button'>
-                    <FontAwesomeIcon icon={faClose} className={alertDismissIconClasses} />
-                </button>
-            )}
-        </div>
-    </div>
-));
+    );
+});
 
 Alert.displayName = 'Alert';
 
