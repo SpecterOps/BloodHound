@@ -88,7 +88,7 @@ func (s *Service) Begin(ctx context.Context, entry AuditLogEntry) (uuid.UUID, er
 	}
 
 	if err = s.database.CreateAuditLog(ctx, s.newLog(ctx, commitID, entry, StatusIntent, nil)); err != nil {
-		return uuid.Nil, fmt.Errorf("%w: creating audit intent: %s", ErrAuditLog, err)
+		return uuid.Nil, fmt.Errorf("%w: creating audit intent: %w", ErrAuditLog, err)
 	}
 
 	return commitID, nil

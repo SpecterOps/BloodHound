@@ -17,6 +17,7 @@
 package handlers_test
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -26,9 +27,14 @@ import (
 	"testing"
 
 	"github.com/gorilla/mux"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/specterops/bloodhound/cmd/api/src/api"
 	"github.com/specterops/bloodhound/cmd/api/src/auth"
+	"github.com/specterops/bloodhound/cmd/api/src/services/dogtags"
 	testutils "github.com/specterops/bloodhound/cmd/api/src/utils/test"
+	"github.com/specterops/bloodhound/server/audit"
+	"github.com/specterops/bloodhound/server/identity/internal/appdb"
 	"github.com/specterops/bloodhound/server/identity/internal/handlers"
 	"github.com/specterops/bloodhound/server/identity/internal/handlers/mocks"
 	"github.com/specterops/bloodhound/server/identity/internal/services"
@@ -144,4 +150,37 @@ func TestHandlers_CreateUser(t *testing.T) {
 			assert.JSONEq(t, "null", string(envelope.Data.EnvironmentTargetedAccessControl))
 		})
 	}
+}
+
+func TestHandlers_CreateUser_AuditIntentTimeout(t *testing.T) {
+	t.Parallel()
+
+	poolConfig, err := pgxpool.ParseConfig("postgres://localhost/postgres?sslmode=disable")
+	require.NoError(t, err)
+	poolConfig.BeforeConnect = func(context.Context, *pgx.ConnConfig) error {
+		return context.DeadlineExceeded
+	}
+	pool, err := pgxpool.NewWithConfig(t.Context(), poolConfig)
+	require.NoError(t, err)
+	t.Cleanup(pool.Close)
+
+	var (
+		store        = appdb.NewStore(pool)
+		auditor      = audit.NewAuditLogAdapter(pool, auth.NewIdentityResolver())
+		userCreator  = services.NewCreateUserService(store, nil, dogtags.NewTestService(dogtags.TestOverrides{}), nil, false)
+		identity     = services.NewService(store, services.WithUserCreator(userCreator))
+		handlerSet   = handlers.NewHandlersContainer(identity, auth.NewAuthorizer(nil))
+		recorder     = httptest.NewRecorder()
+		request      = httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/v2/bloodhound-users", strings.NewReader(`{"principal":"new-user"}`))
+		responseBody api.ErrorWrapper
+	)
+	store.ConfigureAudit(auditor, false)
+	request.Header.Set("Content-Type", "application/json")
+
+	// With no role, provider, or password lookup, the intent insert is the first database operation.
+	handlerSet.CreateUser(recorder, request)
+
+	require.Equal(t, http.StatusInternalServerError, recorder.Code)
+	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &responseBody))
+	assert.Equal(t, []api.ErrorDetails{{Message: "request timed out"}}, responseBody.Errors)
 }
