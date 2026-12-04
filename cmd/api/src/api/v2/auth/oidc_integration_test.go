@@ -713,7 +713,7 @@ func TestManagementResource_OIDCOutboundPolicy(t *testing.T) {
 					assert.NotContains(t, location.String(), "PRIVATE_PROVIDER_DETAIL")
 					assert.NotContains(t, response.Body.String(), "PRIVATE_PROVIDER_DETAIL")
 				}
-				
+
 				if testCase.signingKeyStatus != 0 {
 					assert.NotContains(t, location.String(), signingKeyBody)
 					assert.NotContains(t, response.Body.String(), signingKeyBody)
