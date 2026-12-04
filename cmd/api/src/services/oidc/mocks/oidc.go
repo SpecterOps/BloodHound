@@ -27,6 +27,7 @@ package mocks
 
 import (
 	context "context"
+	http "net/http"
 	reflect "reflect"
 
 	oidc "github.com/coreos/go-oidc/v3/oidc"
@@ -55,6 +56,21 @@ func NewMockService(ctrl *gomock.Controller) *MockService {
 // EXPECT returns an object that allows the caller to indicate expected use.
 func (m *MockService) EXPECT() *MockServiceMockRecorder {
 	return m.recorder
+}
+
+// DoRequest mocks base method.
+func (m *MockService) DoRequest(request *http.Request) (*http.Response, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DoRequest", request)
+	ret0, _ := ret[0].(*http.Response)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DoRequest indicates an expected call of DoRequest.
+func (mr *MockServiceMockRecorder) DoRequest(request any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DoRequest", reflect.TypeOf((*MockService)(nil).DoRequest), request)
 }
 
 // NewProvider mocks base method.

@@ -18,8 +18,9 @@ import { DeepPartial, LoginRedirectState } from 'bh-shared-ui';
 import { createAuthStateWithPermissions } from 'bh-shared-ui/testing';
 import { rest } from 'msw';
 import { setupServer } from 'msw/node';
+import Notifier from 'src/components/Notifier';
 import { AppState } from 'src/store';
-import { render, waitFor } from 'src/test-utils';
+import { render, screen, waitFor } from 'src/test-utils';
 
 import Login from './Login';
 
@@ -57,6 +58,22 @@ afterEach(() => {
 afterAll(() => server.close());
 
 describe('Login', () => {
+    it('displays the generic OIDC sign-in error from the callback redirect', async () => {
+        const errorMessage = 'SSO sign-in failed. Please contact your administrator.';
+        const redirectQuery = new URLSearchParams({ error: errorMessage });
+
+        render(
+            <>
+                <Login />
+                <Notifier />
+            </>,
+            { route: `/login?${redirectQuery}` }
+        );
+
+        expect(await screen.findByText(errorMessage, { exact: true })).toBeInTheDocument();
+        expect(screen.queryByText('SYNTHETIC_JWKS_BODY', { exact: false })).not.toBeInTheDocument();
+    });
+
     it('forwards the original destination to home after authentication', async () => {
         locationState = {
             from: {
