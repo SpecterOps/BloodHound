@@ -161,6 +161,24 @@ func TestStore_E2EFindings_Integration(t *testing.T) {
 		assert.Equal(t, []string{"subtype-a"}, findings[0].Subtypes)
 	})
 
+	t.Run("GetFindings/success_filtered_by_extension_field", func(t *testing.T) {
+		findings, count, err := store.GetFindings(
+			ctx,
+			params.Filters{
+				"namespace": {{
+					Operator: params.Equals,
+					Value:    "TST",
+				}},
+			},
+			params.SortItems{{Field: "name", Direction: params.Ascending}},
+			0,
+			0,
+		)
+		require.NoError(t, err)
+		require.Len(t, findings, 3)
+		assert.Equal(t, 3, count)
+	})
+
 	t.Run("GetFindings/unknown_filter", func(t *testing.T) {
 		_, _, err := store.GetFindings(ctx, params.Filters{
 			"unsupported": {{Operator: params.Equals, Value: "value"}},
