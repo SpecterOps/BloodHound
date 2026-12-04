@@ -100,7 +100,7 @@ func Register(deps Deps) {
 	analysis.Register(deps.Router, deps.Pool)
 	appcfg.Register(deps.Router, deps.Pool, deps.ConfigUpdateSideEffects, deps.GraphRetentionManager, auditLogAdapter)
 	serverauth.Register(deps.Router, deps.Pool)
-	identity.Register(deps.Router, deps.Pool, deps.IdentityOptions...)
+	identity.Register(deps.Router, deps.Pool, auditLogAdapter, deps.IdentityOptions...)
 	featureflags.Register(deps.Router, deps.Pool, auditLogAdapter)
 	graphdb.Register(deps.Router, deps.Pool, deps.Graph, deps.DogTags)
 	opengraphschema.Register(deps.Router, deps.Pool, featureFlagAdapter)
