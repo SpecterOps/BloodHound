@@ -477,7 +477,10 @@ describe('MainNav subnav item', () => {
                 subNav: [
                     {
                         title: 'Section',
-                        items: [{ label: 'Child', path: '/administration/child' } as SubNavItem],
+                        items: [
+                            { label: 'Child', path: '/administration/child' } as SubNavItem,
+                            { label: 'Second Child', path: '/administration/second-child' } as SubNavItem,
+                        ],
                     },
                 ],
             },
@@ -546,4 +549,33 @@ describe('MainNav subnav item', () => {
         expect(await screen.findByTestId('sub-nav')).toBeInTheDocument();
         expect(screen.getByText('Child')).toBeInTheDocument();
     });
+
+    it.each([false, true])(
+        'focuses the first submenu link on Enter and restores trigger focus on Escape with nav expanded=%s',
+        async (isExpanded) => {
+            const user = userEvent.setup();
+            window.localStorage.setItem(NAV_EXPANDED_STORAGE_KEY, JSON.stringify(isExpanded));
+            render(<MainNav mainNavData={subNavData} />);
+            const trigger = screen.getByRole('button', { name: 'Administration' });
+            act(() => trigger.focus());
+
+            await user.keyboard('{Enter}');
+
+            expect(trigger).toHaveAttribute('aria-expanded', 'true');
+            expect(screen.getByRole('link', { name: 'Child' })).toHaveFocus();
+
+            await user.tab();
+            expect(screen.getByRole('link', { name: 'Second Child' })).toHaveFocus();
+
+            await user.keyboard('{Escape}');
+
+            expect(screen.queryByTestId('sub-nav')).not.toBeInTheDocument();
+            expect(trigger).toHaveAttribute('aria-expanded', 'false');
+            expect(trigger).toHaveFocus();
+
+            await user.keyboard('{Enter}');
+            expect(screen.getByRole('link', { name: 'Child' })).toHaveFocus();
+            window.localStorage.clear();
+        }
+    );
 });

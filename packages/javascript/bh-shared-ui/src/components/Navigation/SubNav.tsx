@@ -23,7 +23,7 @@ import { cn } from '../../utils';
 import { AppLink } from './AppLink';
 import { isRouteActive } from './utils';
 
-const SubNavListItem: FC<{ item: Pick<SubNavItem, 'label' | 'path'> }> = ({ item }) => {
+const SubNavListItem: FC<{ item: Pick<SubNavItem, 'label' | 'path'>; onEscape: () => void }> = ({ item, onEscape }) => {
     const location = useLocation();
     const { label, path } = item;
     const isActiveRoute = isRouteActive(location.pathname, path);
@@ -47,7 +47,14 @@ const SubNavListItem: FC<{ item: Pick<SubNavItem, 'label' | 'path'> }> = ({ item
                     TypographyVariants({ variant: 'body2' }),
                     'truncate !text-inherit'
                 )}
-                to={path}>
+                to={path}
+                onKeyDown={(event) => {
+                    if (event.key === 'Escape') {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        onEscape();
+                    }
+                }}>
                 {label}
             </AppLink>
         </li>
@@ -70,12 +77,13 @@ const SubNav: React.FC<{
 }> = ({ isExpanded, close, sections, triggerRef }) => {
     // Handles slide-in transition
     const [visible, setVisible] = useState(false);
+    const ref = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
+        ref.current?.querySelector<HTMLAnchorElement>('a[href]')?.focus();
         requestAnimationFrame(() => setVisible(true));
     }, []);
 
-    const ref = useRef<HTMLDivElement>(null);
     const handleClickOutside = useCallback(
         (e: Event) => {
             // trigger element excluded to prevent unintended reopens
@@ -85,6 +93,11 @@ const SubNav: React.FC<{
         [triggerRef, close]
     );
     useOnClickOutside(ref, handleClickOutside);
+
+    const handleEscape = () => {
+        close();
+        triggerRef?.current?.focus();
+    };
 
     return (
         <nav
@@ -112,7 +125,7 @@ const SubNav: React.FC<{
                     </Typography>
                     {/* Section items */}
                     {section.items.map((item, itemIndex) => (
-                        <SubNavListItem key={itemIndex} item={item} />
+                        <SubNavListItem key={itemIndex} item={item} onEscape={handleEscape} />
                     ))}
                 </ul>
             ))}
