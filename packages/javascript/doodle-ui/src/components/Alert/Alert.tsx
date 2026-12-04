@@ -39,11 +39,23 @@ const iconMap = {
     warning: <AppIcon.Warning />,
 };
 
+type AlertActionStringLabel = {
+    label: string;
+    ariaLabel?: string;
+};
+
+type AlertActionNodeLabel = {
+    label: ReactNode;
+    ariaLabel: string;
+};
+
+type AlertAction = { onClick: () => void; isDisabled?: boolean } & (AlertActionStringLabel | AlertActionNodeLabel);
+
 const Alert = forwardRef<
     HTMLDivElement,
     Omit<HTMLAttributes<HTMLDivElement>, 'children'> &
         VariantProps<typeof alertVariants> & {
-            action?: { label: ReactNode; onClick: () => void; isDisabled?: boolean; ariaLabel?: string };
+            action?: AlertAction;
             children: ReactNode;
             onClose?: () => void;
             title?: string;
