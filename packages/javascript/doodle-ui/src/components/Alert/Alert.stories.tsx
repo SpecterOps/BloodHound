@@ -29,7 +29,9 @@ const meta = {
         docs: {
             description: {
                 component:
-                    'A contextual feedback message for user actions. Alerts communicate status or important information and support an optional title alongside body content. Use the `variant` prop to convey different severities — `default`, `error`, `info`, `success`, or `warning`.',
+                    'A contextual feedback message for user actions. ' +
+                    'Alerts communicate status or important information and support an optional title alongside body content. ' +
+                    'Use the `variant` prop to convey different severities — `default`, `error`, `info`, `success`, or `warning`.',
             },
         },
     },
@@ -44,7 +46,10 @@ const meta = {
         action: {
             control: 'object',
             description:
-                'Optional action button with a `label` and an `onClick` handler. Set `isDisabled` to disable the button. Use `ariaLabel` to set its accessible name, especially for icon-only actions. By default the accessible name is the label string, or `Alert action` for other labels.',
+                'Optional action button with a `label` and an `onClick` handler. ' +
+                'Set `isDisabled` to disable the button. ' +
+                'Use `ariaLabel` to set its accessible name, especially for icon-only actions. ' +
+                'By default the accessible name is the label string, or `Alert action` for other labels.',
             table: {
                 type: {
                     summary: '{ label: ReactNode; onClick: () => void; isDisabled?: boolean; ariaLabel?: string }',
@@ -60,6 +65,10 @@ const meta = {
                 type: { summary: '() => void' },
                 defaultValue: { summary: 'undefined' },
             },
+        },
+        closeAlertAriaLabel: {
+            control: 'text',
+            description: 'Optional accessible name for the close button.',
         },
         title: {
             control: 'text',
