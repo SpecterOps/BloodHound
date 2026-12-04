@@ -79,6 +79,13 @@ func TestRegister_RegistersRoutes(t *testing.T) {
 			expected: expected{routeRegistered: true},
 		},
 		{
+			name: "Success: POST /api/v2/bloodhound-users is registered",
+			buildRequest: func() *http.Request {
+				return httptest.NewRequest(http.MethodPost, "/api/v2/bloodhound-users", nil)
+			},
+			expected: expected{routeRegistered: true},
+		},
+		{
 			name: "Success: GET /api/v2/tokens is registered",
 			buildRequest: func() *http.Request {
 				return httptest.NewRequest(http.MethodGet, "/api/v2/tokens", nil)
@@ -100,7 +107,7 @@ func TestRegister_RegistersRoutes(t *testing.T) {
 			)
 
 			require.NotPanics(t, func() {
-				identity.Register(&routerInst, pool)
+				identity.Register(&routerInst, pool, identity.CreateUserDependencies{})
 			})
 
 			assert.Equal(t, testCase.expected.routeRegistered, routerInst.MuxRouter().Match(testCase.buildRequest(), &match))
@@ -181,7 +188,7 @@ func TestRegister_WithAuthTokenReader(t *testing.T) {
 			request = bhctx.SetRequestContext(request, &bhctx.Context{AuthCtx: auth.Context{Owner: model.User{
 				Unique: model.Unique{ID: ownerID}, Roles: model.Roles{{Permissions: userPermissions}},
 			}}})
-			identity.Register(&routerInst, new(pgxpool.Pool), identity.WithAuthTokenReader(reader))
+			identity.Register(&routerInst, new(pgxpool.Pool), identity.CreateUserDependencies{}, identity.WithAuthTokenReader(reader))
 			routerInst.Handler().ServeHTTP(recorder, request)
 			assert.Equal(t, testCase.wantStatus, recorder.Code, recorder.Body.String())
 			assert.Equal(t, testCase.wantCalled, called)
@@ -250,7 +257,7 @@ func TestRegister_AuthTokenScopingUsesConfiguredAuthorizer(t *testing.T) {
 				})
 			)
 
-			identity.Register(&routerInst, new(pgxpool.Pool), identity.WithAuthTokenReader(reader))
+			identity.Register(&routerInst, new(pgxpool.Pool), identity.CreateUserDependencies{}, identity.WithAuthTokenReader(reader))
 			routerInst.Handler().ServeHTTP(recorder, request)
 			require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
 			assert.True(t, called)

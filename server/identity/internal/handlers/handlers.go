@@ -33,6 +33,7 @@ import (
 
 // Identity defines the identity service boundary for the identity handlers package.
 type Identity interface {
+	CreateUser(ctx context.Context, input services.CreateUserInput) (services.User, error)
 	GetRole(ctx context.Context, id int32) (services.Role, error)
 	GetPermission(ctx context.Context, id int) (services.Permission, error)
 	ListRoles(ctx context.Context, queryFilters params.Filters, sortItems params.SortItems) ([]services.Role, error)
