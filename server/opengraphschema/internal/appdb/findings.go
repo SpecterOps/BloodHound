@@ -142,8 +142,8 @@ func (s *Store) GetFindings(ctx context.Context, filters params.Filters, sort pa
 		"sf.id",
 		"sf.type",
 		"sf.schema_extension_id",
-		"sf.kind_id",        //
-		"sf.environment_id", //
+		"sf.kind_id",
+		"sf.environment_id",
 		"sf.name",
 		"sf.display_name",
 		"sf.pz_display_name",
@@ -152,8 +152,8 @@ func (s *Store) GetFindings(ctx context.Context, filters params.Filters, sort pa
 		"se.name AS extension_name",
 		"se.display_name AS extension_display_name",
 		"se.version AS extension_version",
-		"se.is_builtin AS extension_is_builtin", //
-		"se.namespace AS extension_namespace",   //
+		"se.is_builtin AS extension_is_builtin",
+		"se.namespace AS extension_namespace",
 		"se.created_at AS extension_created_at",
 		"se.updated_at AS extension_updated_at",
 		"k.name AS kind_name",
