@@ -231,6 +231,7 @@ func TestRegister_WiresFeatureModuleRoutes(t *testing.T) {
 		{"datapipe status", http.MethodGet, "/api/v2/datapipe/status"},
 		{"feature flags list", http.MethodGet, "/api/v2/features"},
 		{"feature flag toggle", http.MethodPut, "/api/v2/features/1/toggle"},
+		{"identity create user", http.MethodPost, "/api/v2/bloodhound-users"},
 		{"relationship request", http.MethodGet, "/api/v2/relationships/1"},
 		{"node kind request", http.MethodGet, "/api/v2/node-kinds/1"},
 		{"saved query request", http.MethodGet, "/api/v2/saved-queries/1"},
