@@ -58,7 +58,6 @@ describe('Marketplace catalog', () => {
 
     it('models Enterprise availability and keeps the CE catalog free of Enterprise-only destinations', () => {
         expect(enterpriseExtensions.filter(({ availability }) => availability === 'early-access')).toEqual([
-            expect.objectContaining({ name: 'AWS', badge: 'Beta' }),
             expect.objectContaining({ name: 'Microsoft Entra Agent ID', badge: 'Beta' }),
         ]);
         expect(enterpriseIntegrations.filter(({ publisher }) => publisher === 'partner')).toHaveLength(4);
