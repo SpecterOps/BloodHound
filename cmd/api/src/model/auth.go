@@ -349,9 +349,27 @@ func UserAssociations() []string {
 	}
 }
 
+type OIDCIdentity struct {
+	Issuer  string
+	Subject string
+}
+
+func (s OIDCIdentity) Complete() bool {
+	return s.Issuer != "" && s.Subject != ""
+}
+
+// Accepts reports whether the verified identity agrees with every stored value.
+func (s OIDCIdentity) Accepts(identity OIDCIdentity) bool {
+	return identity.Complete() &&
+		(s.Issuer == "" || s.Issuer == identity.Issuer) &&
+		(s.Subject == "" || s.Subject == identity.Subject)
+}
+
 type User struct {
 	SSOProvider                      *SSOProvider                       `json:"-" `
 	SSOProviderID                    null.Int32                         `json:"sso_provider_id,omitempty"`
+	OIDCIssuer                       null.String                        `json:"-" gorm:"column:oidc_issuer;<-:create"`
+	OIDCSubject                      null.String                        `json:"-" gorm:"column:oidc_subject;<-:create"`
 	AuthSecret                       *AuthSecret                        `gorm:"constraint:OnDelete:CASCADE;"`
 	AuthTokens                       AuthTokens                         `json:"-" gorm:"constraint:OnDelete:CASCADE;"`
 	Roles                            Roles                              `json:"roles" gorm:"many2many:users_roles"`
@@ -372,6 +390,10 @@ type User struct {
 	EULAAccepted bool `json:"eula_accepted"`
 
 	Unique
+}
+
+func (s User) OIDCIdentity() OIDCIdentity {
+	return OIDCIdentity{Issuer: s.OIDCIssuer.ValueOrZero(), Subject: s.OIDCSubject.ValueOrZero()}
 }
 
 func (s *User) AuditData() AuditData {

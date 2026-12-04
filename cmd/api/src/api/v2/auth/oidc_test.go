@@ -18,6 +18,7 @@ package auth_test
 
 import (
 	"context"
+	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/rsa"
 	"encoding/base64"
@@ -432,9 +433,9 @@ func TestManagementResource_OIDCLoginHandler(t *testing.T) {
 				}, nil)
 				mocks.mockOIDC.EXPECT().NewProvider(gomock.Any(), "https://test-issuer.com").Return(&oidc.Provider{}, errors.New("error"))
 			}, expected: expected{
-				responseCode:   http.StatusFound,
-				responseHeader: http.Header{"Location": []string{"/api/v2/sso/slug/login/ui/login?error=Your+SSO+connection+failed+due+to+misconfiguration%2C+please+contact+your+Administrator"}},
-			},
+			responseCode:   http.StatusFound,
+			responseHeader: http.Header{"Location": []string{"/api/v2/sso/slug/login/ui/login?error=Your+SSO+connection+failed+due+to+misconfiguration%2C+please+contact+your+Administrator"}},
+		},
 		},
 		{
 			name: "Success: OIDC Login, Redirect to Provider - Found",
@@ -1148,7 +1149,10 @@ func TestManagementResource_OIDCRequiresHTTPS(t *testing.T) {
 
 			mockAuthenticator := apimocks.NewMockAuthenticator(ctrl)
 			if testCase.expectedError == "" {
-				mockAuthenticator.EXPECT().CreateSSOSession(gomock.Any(), gomock.Any(), userEmail, provider)
+				mockAuthenticator.EXPECT().CreateSSOSession(gomock.Any(), gomock.Any(), userEmail, provider, model.OIDCIdentity{
+					Issuer:  issuer,
+					Subject: "test-user",
+				})
 			}
 
 			resource := v2auth.NewManagementResource(config.Configuration{}, nil, auth.Authorizer{}, mockAuthenticator, nil, nil, nil)
@@ -1169,4 +1173,115 @@ func TestManagementResource_OIDCRequiresHTTPS(t *testing.T) {
 			}
 		})
 	}
+}
+func TestManagementResource_OIDCCallbackPassesVerifiedIdentity(t *testing.T) {
+	const (
+		//issuer   = "https://idp.example.test"
+		clientID = "bloodhound"
+		email    = "user@example.test"
+		subject  = "provider-user-id"
+		state    = "test-state"
+	)
+	providerMux := http.NewServeMux()
+	providerServer := httptest.NewTLSServer(providerMux)
+	t.Cleanup(providerServer.Close)
+	issuer := providerServer.URL
+
+	originalTransport := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = originalTransport })
+	http.DefaultTransport = providerServer.Client().Transport
+
+	providerMux.HandleFunc("/.well-known/openid-configuration", func(response http.ResponseWriter, request *http.Request) {
+		response.Header().Set("Content-Type", "application/json")
+		assert.NoError(t, json.NewEncoder(response).Encode(oidc.ProviderConfig{
+			IssuerURL:  issuer,
+			TokenURL:   issuer + "/token",
+			JWKSURL:    issuer + "/keys",
+			Algorithms: []string{jwt.SigningMethodEdDSA.Alg()},
+		}))
+	})
+
+	publicKey, privateKey, err := ed25519.GenerateKey(rand.Reader)
+	require.NoError(t, err)
+
+	token := jwt.NewWithClaims(jwt.SigningMethodEdDSA, jwt.MapClaims{
+		"iss":   issuer,
+		"sub":   subject,
+		"aud":   clientID,
+		"exp":   time.Now().Add(time.Hour).Unix(),
+		"email": email,
+	})
+	signedToken, err := token.SignedString(privateKey)
+	require.NoError(t, err)
+
+	//providerMux := http.NewServeMux()
+	providerMux.HandleFunc("/token", func(response http.ResponseWriter, request *http.Request) {
+		response.Header().Set("Content-Type", "application/json")
+		assert.NoError(t, json.NewEncoder(response).Encode(map[string]string{
+			"access_token": "test-access-token",
+			"token_type":   "Bearer",
+			"id_token":     signedToken,
+		}))
+	})
+	providerMux.HandleFunc("/keys", func(response http.ResponseWriter, request *http.Request) {
+		response.Header().Set("Content-Type", "application/json")
+		assert.NoError(t, json.NewEncoder(response).Encode(map[string]any{
+			"keys": []map[string]string{{
+				"kty": "OKP",
+				"crv": "Ed25519",
+				"x":   base64.RawURLEncoding.EncodeToString(publicKey),
+			}},
+		}))
+	})
+	//providerServer := httptest.NewServer(providerMux)
+	//t.Cleanup(providerServer.Close)
+	//
+	//providerConfig := oidc.ProviderConfig{
+	//	IssuerURL:  issuer,
+	//	TokenURL:   providerServer.URL + "/token",
+	//	JWKSURL:    providerServer.URL + "/keys",
+	//	Algorithms: []string{jwt.SigningMethodEdDSA.Alg()},
+	//}
+	ssoProvider := model.SSOProvider{
+		Type: model.SessionAuthProviderOIDC,
+		Slug: "test-provider",
+		OIDCProvider: &model.OIDCProvider{
+			Issuer:   issuer,
+			ClientID: clientID,
+		},
+	}
+
+	controller := gomock.NewController(t)
+	authenticator := apimocks.NewMockAuthenticator(controller)
+	//oidcService := oidcmock.NewMockService(controller)
+
+	resource := v2auth.NewManagementResource(
+		config.Configuration{}, nil, auth.Authorizer{}, authenticator, nil, nil, nil,
+	)
+	//resource.OIDC = oidcService
+
+	hostURL := &url.URL{Scheme: "https", Host: "bloodhound.example.test"}
+	ctx := bhctx.Set(t.Context(), &bhctx.Context{Host: hostURL})
+	params := url.Values{
+		api.FormParameterCode:  {"test-code"},
+		api.FormParameterState: {state},
+	}
+	request := httptest.NewRequestWithContext(
+		ctx, http.MethodPost, "/api/v2/sso/test-provider/callback?"+params.Encode(), nil,
+	)
+	request.AddCookie(&http.Cookie{Name: api.AuthStateCookieName, Value: state})
+	request.AddCookie(&http.Cookie{Name: api.AuthPKCECookieName, Value: "test-verifier"})
+	response := httptest.NewRecorder()
+
+	//oidcService.EXPECT().
+	//	NewProvider(request.Context(), issuer).
+	//	Return(providerConfig.NewProvider(t.Context()), nil)
+	// keep
+	authenticator.EXPECT().
+		CreateSSOSession(request, response, email, ssoProvider, model.OIDCIdentity{
+			Issuer:  issuer,
+			Subject: subject,
+		})
+
+	resource.OIDCCallbackHandler(response, request, ssoProvider)
 }

@@ -40,6 +40,7 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/database"
 	dbMocks "github.com/specterops/bloodhound/cmd/api/src/database/mocks"
 	"github.com/specterops/bloodhound/cmd/api/src/database/types"
+	"github.com/specterops/bloodhound/cmd/api/src/database/types/null"
 	"github.com/specterops/bloodhound/cmd/api/src/model"
 	"github.com/specterops/bloodhound/cmd/api/src/model/appcfg"
 	"github.com/specterops/bloodhound/packages/go/headers"
@@ -48,6 +49,48 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 )
+
+func TestValidateSessionOIDCIdentity(t *testing.T) {
+	var (
+		issuer  = null.StringFrom("https://idp.example.com")
+		subject = null.StringFrom("subject")
+	)
+
+	for _, test := range []struct {
+		name         string
+		providerType model.SessionAuthProvider
+		user         model.User
+		invalid      bool
+	}{
+		{name: "OIDC without identity", providerType: model.SessionAuthProviderOIDC, invalid: true},
+		{name: "OIDC with issuer only", providerType: model.SessionAuthProviderOIDC, user: model.User{OIDCIssuer: issuer}, invalid: true},
+		{name: "OIDC with subject only", providerType: model.SessionAuthProviderOIDC, user: model.User{OIDCSubject: subject}, invalid: true},
+		{name: "OIDC with complete identity", providerType: model.SessionAuthProviderOIDC, user: model.User{OIDCIssuer: issuer, OIDCSubject: subject}},
+		{name: "SAML without identity", providerType: model.SessionAuthProviderSAML},
+		{name: "password without identity", providerType: model.SessionAuthProviderSecret, user: model.User{AuthSecret: &model.AuthSecret{}}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			var (
+				ctx           = t.Context()
+				databaseMock  = dbMocks.NewMockDatabase(gomock.NewController(t))
+				authenticator = api.NewAuthenticator(config.Configuration{}, databaseMock, nil)
+				session       = model.UserSession{
+					User:             test.user,
+					AuthProviderType: test.providerType,
+					ExpiresAt:        time.Now().Add(time.Hour),
+				}
+			)
+
+			databaseMock.EXPECT().GetUserSession(ctx, int64(1)).Return(session, nil)
+			_, err := authenticator.ValidateSession(ctx, "1")
+			if test.invalid {
+				require.ErrorIs(t, err, api.ErrInvalidAuth)
+			} else {
+				require.NoError(t, err)
+			}
+		})
+	}
+}
 
 func Test_NewRequestSignature(t *testing.T) {
 	t.Run("returns error on context timeout", func(t *testing.T) {

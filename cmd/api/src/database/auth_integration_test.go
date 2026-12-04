@@ -928,12 +928,23 @@ func TestDatabase_GetUserSSOSession(t *testing.T) {
 
 		// Initialize the OIDCProvider without setting SSOProviderID
 		newOIDCProvider, err := dbInst.CreateOIDCProvider(testCtx, "test", oidcProvider.Issuer, oidcProvider.ClientID, model.SSOProviderConfig{})
-		require.Nil(t, err)
+		require.NoError(t, err)
 
 		user.SSOProviderID = null.Int32From(int32(newOIDCProvider.SSOProviderID))
 		err = dbInst.UpdateUser(testCtx, user)
-		require.Nil(t, err)
+		require.NoError(t, err)
 
+		// Seed a session issued before the account had an OIDC identity.
+		var legacySessionID int64
+		err = dbInst.(*database.BloodhoundDB).Pool().QueryRow(testCtx,
+			`INSERT INTO user_sessions (user_id, auth_provider_type, auth_provider_id, expires_at, created_at, updated_at)
+			VALUES ($1, $2, $3, NOW() + INTERVAL '1 hour', NOW(), NOW()) RETURNING id`,
+			user.ID, model.SessionAuthProviderOIDC, newOIDCProvider.ID).Scan(&legacySessionID)
+		require.NoError(t, err)
+
+		staleUser := user
+		user.OIDCIssuer = null.StringFrom(oidcProvider.Issuer)
+		user.OIDCSubject = null.StringFrom("subject")
 		userSession := model.UserSession{
 			AuthProviderID:   newOIDCProvider.ID,
 			AuthProviderType: model.SessionAuthProviderOIDC,
@@ -943,11 +954,29 @@ func TestDatabase_GetUserSSOSession(t *testing.T) {
 		}
 
 		newUserSession, err := dbInst.CreateUserSession(testCtx, userSession)
-		require.Nil(t, err)
+		require.NoError(t, err)
 
 		dbSess, err := dbInst.GetUserSession(testCtx, newUserSession.ID)
-		require.Nil(t, err)
+		require.NoError(t, err)
 		require.NotNil(t, dbSess.User.SSOProvider)
 		require.NotNil(t, dbSess.User.SSOProvider.OIDCProvider)
+		require.Equal(t, user.OIDCIdentity(), dbSess.User.OIDCIdentity())
+
+		legacySession, err := dbInst.GetUserSession(testCtx, legacySessionID)
+		require.NoError(t, err)
+		require.Equal(t, legacySessionID, legacySession.ID)
+		require.True(t, legacySession.Expired())
+
+		require.NoError(t, dbInst.UpdateUser(testCtx, staleUser))
+		_, err = dbInst.CreateUserSession(testCtx, userSession)
+		require.NoError(t, err)
+
+		firstSession, err := dbInst.GetUserSession(testCtx, newUserSession.ID)
+		require.NoError(t, err)
+		require.False(t, firstSession.Expired())
+
+		userSession.User.OIDCSubject = null.StringFrom("different-subject")
+		_, err = dbInst.CreateUserSession(testCtx, userSession)
+		require.ErrorIs(t, err, database.ErrOIDCIdentityMismatch)
 	})
 }
