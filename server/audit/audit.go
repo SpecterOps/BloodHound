@@ -31,6 +31,7 @@ type Entry = services.AuditLogEntry
 type Action = services.Action
 
 const (
+	ActionCreateUser                   Action = "CreateUser"
 	ActionUpdateParameter              Action = "UpdateParameter"
 	ActionToggleEarlyAccessFeatureFlag Action = "ToggleEarlyAccessFeatureFlag"
 

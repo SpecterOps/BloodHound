@@ -857,7 +857,9 @@ paths:
   /api/v2/domains/{domain_id}/available-types:
     $ref: "./paths/attack-paths.domains.id.available-types.yaml"
   /api/v2/domains/{domain_id}/details:
-    $ref: "./paths/attack-paths.domains.id.details.yaml"
+    $ref: './paths/attack-paths.domains.id.details.yaml'
+  /api/v2/domains/{domain_id}/finding-details:
+    $ref: './paths/attack-paths.domains.id.finding-details.yaml'
   /api/v2/domains/{domain_id}/sparkline:
     $ref: "./paths/attack-paths.domains.id.sparkline.yaml"
   /api/v2/attack-paths/{attack_path_id}/acceptance:

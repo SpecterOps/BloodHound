@@ -177,6 +177,15 @@ func RoleAssociations() []string {
 	}
 }
 
+const (
+	RoleUploadOnly    = "Upload-Only"
+	RoleReadOnly      = "Read-Only"
+	RoleAuditor       = "Auditor"
+	RoleUser          = "User"
+	RolePowerUser     = "Power User"
+	RoleAdministrator = "Administrator"
+)
+
 type Role struct {
 	Name        string      `json:"name"`
 	Description string      `json:"description"`
@@ -282,6 +291,21 @@ func (s Roles) Has(other Role) bool {
 	return false
 }
 
+// environmentUnrestrictedRoleNames lists the roles that may never be restricted by environment targeted access control.
+var environmentUnrestrictedRoleNames = []string{RoleAdministrator, RolePowerUser, RoleAuditor}
+
+// HasEnvironmentUnrestrictedRole reports whether any of the roles always grants access to all environments, regardless
+// of the user's all_environments setting or environment targeted access control list.
+func (s Roles) HasEnvironmentUnrestrictedRole() bool {
+	for _, roleName := range environmentUnrestrictedRoleNames {
+		if s.Has(Role{Name: roleName}) {
+			return true
+		}
+	}
+
+	return false
+}
+
 func (s Roles) RemoveByName(name string) Roles {
 	for idx, role := range s {
 		if role.Name == name {
@@ -377,8 +401,11 @@ func (s *User) GetID() uuid.UUID {
 	return s.ID
 }
 
+// HasAllEnvironments reports whether the user has effective access to all environments. Users holding a role that may
+// never be restricted by environment targeted access control are always unrestricted, even if their stored
+// all_environments value is false.
 func (s *User) HasAllEnvironments() bool {
-	return s.AllEnvironments
+	return s.AllEnvironments || s.Roles.HasEnvironmentUnrestrictedRole()
 }
 
 type Users []User
