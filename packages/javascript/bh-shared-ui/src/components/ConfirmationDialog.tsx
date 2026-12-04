@@ -102,12 +102,13 @@ const ConfirmationDialog: React.FC<{
             {iconPosition === 'right' && icon}
         </>
     );
+    const describedByProp = describedBy === undefined ? {} : { 'aria-describedby': describedBy };
 
     return (
         <Dialog open={open} data-testid='confirmation-dialog'>
             <DialogPortal>
                 <DialogContent
-                    {...(describedBy === undefined ? {} : { 'aria-describedby': describedBy })}
+                    {...describedByProp}
                     onCloseAutoFocus={(event) => {
                         if (!onRestoreFocus) return;
                         event.preventDefault();
