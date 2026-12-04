@@ -54,74 +54,6 @@ func (_m *MockDatabase) EXPECT() *MockDatabase_Expecter {
 	return &MockDatabase_Expecter{mock: &_m.Mock}
 }
 
-// GetEnvironmentsFiltered provides a mock function for the type MockDatabase
-func (_mock *MockDatabase) GetEnvironmentsFiltered(ctx context.Context, onlyBuiltin bool) ([]services.Environment, error) {
-	ret := _mock.Called(ctx, onlyBuiltin)
-
-	if len(ret) == 0 {
-		panic("no return value specified for GetEnvironmentsFiltered")
-	}
-
-	var r0 []services.Environment
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, bool) ([]services.Environment, error)); ok {
-		return returnFunc(ctx, onlyBuiltin)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, bool) []services.Environment); ok {
-		r0 = returnFunc(ctx, onlyBuiltin)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]services.Environment)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, bool) error); ok {
-		r1 = returnFunc(ctx, onlyBuiltin)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockDatabase_GetEnvironmentsFiltered_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetEnvironmentsFiltered'
-type MockDatabase_GetEnvironmentsFiltered_Call struct {
-	*mock.Call
-}
-
-// GetEnvironmentsFiltered is a helper method to define mock.On call
-//   - ctx context.Context
-//   - onlyBuiltin bool
-func (_e *MockDatabase_Expecter) GetEnvironmentsFiltered(ctx interface{}, onlyBuiltin interface{}) *MockDatabase_GetEnvironmentsFiltered_Call {
-	return &MockDatabase_GetEnvironmentsFiltered_Call{Call: _e.mock.On("GetEnvironmentsFiltered", ctx, onlyBuiltin)}
-}
-
-func (_c *MockDatabase_GetEnvironmentsFiltered_Call) Run(run func(ctx context.Context, onlyBuiltin bool)) *MockDatabase_GetEnvironmentsFiltered_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 bool
-		if args[1] != nil {
-			arg1 = args[1].(bool)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockDatabase_GetEnvironmentsFiltered_Call) Return(environments []services.Environment, err error) *MockDatabase_GetEnvironmentsFiltered_Call {
-	_c.Call.Return(environments, err)
-	return _c
-}
-
-func (_c *MockDatabase_GetEnvironmentsFiltered_Call) RunAndReturn(run func(ctx context.Context, onlyBuiltin bool) ([]services.Environment, error)) *MockDatabase_GetEnvironmentsFiltered_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
 // GetExtension provides a mock function for the type MockDatabase
 func (_mock *MockDatabase) GetExtension(ctx context.Context, id int32) (services.Extension, error) {
 	ret := _mock.Called(ctx, id)
@@ -384,6 +316,98 @@ func (_c *MockDatabase_GetRelationshipKind_Call) Return(relationshipKind service
 }
 
 func (_c *MockDatabase_GetRelationshipKind_Call) RunAndReturn(run func(ctx context.Context, id int32) (services.RelationshipKind, error)) *MockDatabase_GetRelationshipKind_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ListEnvironments provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) ListEnvironments(ctx context.Context, filters params.Filters, sort params.SortItems, skip int, limit int) ([]services.Environment, int, error) {
+	ret := _mock.Called(ctx, filters, sort, skip, limit)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListEnvironments")
+	}
+
+	var r0 []services.Environment
+	var r1 int
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, params.Filters, params.SortItems, int, int) ([]services.Environment, int, error)); ok {
+		return returnFunc(ctx, filters, sort, skip, limit)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, params.Filters, params.SortItems, int, int) []services.Environment); ok {
+		r0 = returnFunc(ctx, filters, sort, skip, limit)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]services.Environment)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, params.Filters, params.SortItems, int, int) int); ok {
+		r1 = returnFunc(ctx, filters, sort, skip, limit)
+	} else {
+		r1 = ret.Get(1).(int)
+	}
+	if returnFunc, ok := ret.Get(2).(func(context.Context, params.Filters, params.SortItems, int, int) error); ok {
+		r2 = returnFunc(ctx, filters, sort, skip, limit)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
+}
+
+// MockDatabase_ListEnvironments_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListEnvironments'
+type MockDatabase_ListEnvironments_Call struct {
+	*mock.Call
+}
+
+// ListEnvironments is a helper method to define mock.On call
+//   - ctx context.Context
+//   - filters params.Filters
+//   - sort params.SortItems
+//   - skip int
+//   - limit int
+func (_e *MockDatabase_Expecter) ListEnvironments(ctx interface{}, filters interface{}, sort interface{}, skip interface{}, limit interface{}) *MockDatabase_ListEnvironments_Call {
+	return &MockDatabase_ListEnvironments_Call{Call: _e.mock.On("ListEnvironments", ctx, filters, sort, skip, limit)}
+}
+
+func (_c *MockDatabase_ListEnvironments_Call) Run(run func(ctx context.Context, filters params.Filters, sort params.SortItems, skip int, limit int)) *MockDatabase_ListEnvironments_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 params.Filters
+		if args[1] != nil {
+			arg1 = args[1].(params.Filters)
+		}
+		var arg2 params.SortItems
+		if args[2] != nil {
+			arg2 = args[2].(params.SortItems)
+		}
+		var arg3 int
+		if args[3] != nil {
+			arg3 = args[3].(int)
+		}
+		var arg4 int
+		if args[4] != nil {
+			arg4 = args[4].(int)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+			arg4,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_ListEnvironments_Call) Return(environments []services.Environment, n int, err error) *MockDatabase_ListEnvironments_Call {
+	_c.Call.Return(environments, n, err)
+	return _c
+}
+
+func (_c *MockDatabase_ListEnvironments_Call) RunAndReturn(run func(ctx context.Context, filters params.Filters, sort params.SortItems, skip int, limit int) ([]services.Environment, int, error)) *MockDatabase_ListEnvironments_Call {
 	_c.Call.Return(run)
 	return _c
 }
