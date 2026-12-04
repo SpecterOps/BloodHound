@@ -33,6 +33,7 @@ import (
 
 	"github.com/beevik/etree"
 	"github.com/crewjam/saml"
+	"github.com/crewjam/saml/xmlenc"
 	bhceSAML "github.com/specterops/bloodhound/cmd/api/src/services/saml"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -103,8 +104,8 @@ func TestParseResponse(t *testing.T) {
 	}
 }
 
-// TestParseResponse_MultipleAssertions verifies the multiple-assertion rejection: the assertions pass crewjam's own validation,
-// but a SAMLResponse carrying more than one is still rejected (regardless of signing).
+// TestParseResponse_MultipleAssertions verifies that ParseResponse rejects a SAMLResponse with multiple assertions (regardless of signing),
+// even when crewjam accepts one of them
 func TestParseResponse_MultipleAssertions(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -143,7 +144,7 @@ func TestParseResponse_MultipleAssertions(t *testing.T) {
 	}
 }
 
-// TestParseResponse_EmptyIdentifiers verifies ParseResponse's checks for an empty Response ID and empty assertion ID"
+// TestParseResponse_EmptyIdentifiers verifies ParseResponse's checks for an empty Response ID and empty assertion ID
 func TestParseResponse_EmptyIdentifiers(t *testing.T) {
 	t.Run("empty Response ID is rejected", func(t *testing.T) {
 		var (
@@ -196,6 +197,198 @@ func TestParseResponse_ResponseFields(t *testing.T) {
 	// rounded to the millisecond so IssueInstant matches exactly after crewjam's round trip
 	assert.True(t, issueInstant.Equal(validated.ResponseIssueInstant),
 		"expected ResponseIssueInstant %s to equal %s", validated.ResponseIssueInstant, issueInstant)
+}
+
+// TestParseResponse_ResponseIssueInstantWithoutTimezone verifies that a SAMLResponse with a timezone-less IssueInstant is accepted
+func TestParseResponse_ResponseIssueInstantWithoutTimezone(t *testing.T) {
+	var (
+		idp                           = newTestIdP(t)
+		encodedResponse, expectedTime = idp.buildUnsignedSAMLResponse(t, defaultResponseID)
+		zonedInstant                  = expectedTime.Format(time.RFC3339Nano)
+		zonedAttribute                = `IssueInstant="` + zonedInstant + `"`
+		unzonedAttribute              = `IssueInstant="` + strings.TrimSuffix(zonedInstant, "Z") + `"`
+	)
+
+	responseXML, err := base64.StdEncoding.DecodeString(encodedResponse)
+	require.NoError(t, err)
+	responseStartTag, remainingResponse, found := strings.Cut(string(responseXML), ">")
+	require.True(t, found)
+	require.Contains(t, responseStartTag, "<samlp:Response")
+	require.Contains(t, responseStartTag, zonedAttribute)
+	responseStartTag = strings.Replace(responseStartTag, zonedAttribute, unzonedAttribute, 1)
+	request := newSAMLRequest(t, base64.StdEncoding.EncodeToString([]byte(responseStartTag+">"+remainingResponse)))
+
+	validated, err := (&bhceSAML.Client{}).ParseResponse(idp.newServiceProvider(), request, nil)
+
+	require.NoError(t, err)
+	require.NotNil(t, validated)
+	assert.Equal(t, expectedTime, validated.ResponseIssueInstant)
+}
+
+// TestParseResponse_AssertionID verifies that ParseResponse reads a plaintext assertion's unnamespaced ID,
+// rejects a namespace declaration in its place, and rejects duplicate unnamespaced ID attributes.
+func TestParseResponse_AssertionID(t *testing.T) {
+	const (
+		assertionID              = "_real_assertion_id"
+		misleadingNamespaceValue = "urn:example:misleading-assertion-id"
+	)
+
+	testCases := []struct {
+		name                 string
+		removeUnnamespacedID bool
+		prependDuplicateID   bool
+		wantAssertionID      string
+		wantError            string
+	}{
+		{
+			name:            "unnamespaced ID wins over namespace declaration",
+			wantAssertionID: assertionID,
+		},
+		{
+			name:                 "namespace declaration alone is rejected",
+			removeUnnamespacedID: true,
+			wantError:            "assertion is missing an unnamespaced ID attribute",
+		},
+		{
+			name:               "duplicate unnamespaced IDs are rejected",
+			prependDuplicateID: true,
+			wantError:          "assertion contains multiple unnamespaced ID attributes",
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			var (
+				idp = newTestIdP(t)
+				now = time.Now().Round(time.Millisecond).UTC()
+			)
+			acsURL, err := url.Parse(idp.acsURL)
+			require.NoError(t, err)
+
+			responseBuilder := saml.IdpAuthnRequest{
+				IDP:             idp.idp,
+				Now:             now,
+				SPSSODescriptor: &saml.SPSSODescriptor{},
+				ACSEndpoint:     &saml.IndexedEndpoint{Location: acsURL.String()},
+				Assertion:       idp.buildAssertion(assertionID, now),
+			}
+			// supplying AssertionEl leaves it unsigned while MakeResponse signs the enclosing response
+			responseBuilder.AssertionEl = responseBuilder.Assertion.Element()
+			responseBuilder.AssertionEl.CreateAttr("xmlns:ID", misleadingNamespaceValue)
+			if testCase.removeUnnamespacedID {
+				require.NotNil(t, responseBuilder.AssertionEl.RemoveAttr("ID"))
+			}
+			require.NoError(t, responseBuilder.MakeResponse())
+
+			document := etree.NewDocument()
+			document.SetRoot(responseBuilder.ResponseEl)
+			rawXML, err := document.WriteToBytes()
+			require.NoError(t, err)
+			if testCase.prependDuplicateID {
+				const assertionStart = "<saml:Assertion "
+				require.Contains(t, string(rawXML), assertionStart)
+				// etree retains the last ID for crewjam validation; raw XML still contains both IDs
+				rawXML = []byte(strings.Replace(string(rawXML), assertionStart,
+					assertionStart+`ID="_shadow_assertion_id" `, 1))
+			}
+			request := newSAMLRequest(t, base64.StdEncoding.EncodeToString(rawXML))
+
+			validated, err := (&bhceSAML.Client{}).ParseResponse(idp.newServiceProvider(), request, nil)
+
+			if testCase.wantError != "" {
+				require.Error(t, err)
+				assert.Nil(t, validated)
+				assert.Contains(t, err.Error(), testCase.wantError)
+			} else {
+				require.NoError(t, err)
+				require.NotNil(t, validated)
+				assert.Equal(t, testCase.wantAssertionID, validated.AssertionID)
+			}
+		})
+	}
+}
+
+func TestParseResponse_EncryptedAssertionIDSource(t *testing.T) {
+	const (
+		assertionID              = "_encrypted_assertion_id"
+		misleadingNamespaceValue = "urn:example:misleading-assertion-id"
+	)
+
+	testCases := []struct {
+		name                   string
+		addMisleadingNamespace bool
+	}{
+		{name: "encrypted assertion with unnamespaced ID"},
+		{name: "encrypted assertion with misleading namespace declaration", addMisleadingNamespace: true},
+	}
+
+	var (
+		idp                 = newTestIdP(t)
+		certificateTime     = time.Now().UTC()
+		certificateTemplate = x509.Certificate{
+			SerialNumber: big.NewInt(2),
+			Subject:      pkix.Name{CommonName: "sp.test"},
+			NotBefore:    certificateTime.Add(-time.Hour),
+			NotAfter:     certificateTime.Add(time.Hour),
+		}
+	)
+	encryptionKey, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+	certificateDER, err := x509.CreateCertificate(rand.Reader, &certificateTemplate, &certificateTemplate, &encryptionKey.PublicKey, encryptionKey)
+	require.NoError(t, err)
+	encryptionCertificate, err := x509.ParseCertificate(certificateDER)
+	require.NoError(t, err)
+	acsURL, err := url.Parse(idp.acsURL)
+	require.NoError(t, err)
+	serviceProvider := idp.newServiceProvider()
+	serviceProvider.Key = encryptionKey
+	serviceProvider.Certificate = encryptionCertificate
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			var now = time.Now().Round(time.Millisecond).UTC()
+			assertionElement := idp.buildAssertion(assertionID, now).Element()
+			if testCase.addMisleadingNamespace {
+				assertionElement.CreateAttr("xmlns:ID", misleadingNamespaceValue)
+			}
+			assertionDocument := etree.NewDocument()
+			assertionDocument.SetRoot(assertionElement)
+			plaintextXML, err := assertionDocument.WriteToBytes()
+			require.NoError(t, err)
+			if testCase.addMisleadingNamespace {
+				require.Contains(t, string(plaintextXML), `xmlns:ID="`+misleadingNamespaceValue+`"`)
+			}
+
+			encryptedDataElement, err := xmlenc.OAEP().Encrypt(encryptionCertificate, plaintextXML, nil)
+			require.NoError(t, err)
+			encryptedDataElement.CreateAttr("Type", "http://www.w3.org/2001/04/xmlenc#Element")
+			encryptedAssertionElement := etree.NewElement("saml:EncryptedAssertion")
+			encryptedAssertionElement.CreateAttr("xmlns:saml", "urn:oasis:names:tc:SAML:2.0:assertion")
+			encryptedAssertionElement.AddChild(encryptedDataElement)
+
+			// Supplying AssertionEl skips assertion signing; MakeResponse signs the outer response.
+			responseBuilder := saml.IdpAuthnRequest{
+				IDP:             idp.idp,
+				Now:             now,
+				SPSSODescriptor: &saml.SPSSODescriptor{},
+				ACSEndpoint:     &saml.IndexedEndpoint{Location: acsURL.String()},
+				AssertionEl:     encryptedAssertionElement,
+			}
+			require.NoError(t, responseBuilder.MakeResponse())
+			responseDocument := etree.NewDocument()
+			responseDocument.SetRoot(responseBuilder.ResponseEl)
+			responseXML, err := responseDocument.WriteToBytes()
+			require.NoError(t, err)
+			request := newSAMLRequest(t, base64.StdEncoding.EncodeToString(responseXML))
+
+			validated, err := (&bhceSAML.Client{}).ParseResponse(serviceProvider, request, nil)
+
+			require.NoError(t, err)
+			require.NotNil(t, validated)
+			require.NotNil(t, validated.Assertion)
+			assert.Equal(t, assertionID, validated.AssertionID)
+		})
+	}
 }
 
 // --- TEST SETUP ---
