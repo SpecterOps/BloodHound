@@ -361,6 +361,8 @@ export type GetCollectorsResponse = BasicResponse<{
         sha256sum: string;
         deprecated: boolean;
     }[];
+    /** false when collectors are not shipped with this instance (e.g. the bloodhound-slim image) */
+    embedded?: boolean;
 }>;
 
 export type GetCommunityCollectorsResponse = BasicResponse<Record<CommunityCollectorType, CollectorManifest[]>>;

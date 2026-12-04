@@ -22,6 +22,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net"
 	"net/url"
@@ -158,6 +159,9 @@ func (s DatabaseConfiguration) awsEndpointLookup() string {
 type CollectorManifest struct {
 	Latest   string             `json:"latest"`
 	Versions []CollectorVersion `json:"versions"`
+	// Embedded is false when no collector binaries were found in the collectors directory (e.g. the
+	// bloodhound-slim container image); clients should then link to the collector's GitHub releases instead.
+	Embedded bool `json:"embedded"`
 }
 
 type CollectorVersion struct {
@@ -434,16 +438,16 @@ const (
 func (s Configuration) SaveCollectorManifests() (CollectorManifests, error) {
 	manifests := CollectorManifests{}
 
-	if azureHoundManifest, err := generateCollectorManifest(filepath.Join(s.CollectorsDirectory(), azureHoundCollector)); err != nil {
-		slog.Error("Error generating AzureHound manifest file", attr.Error(err))
-	} else {
-		manifests[azureHoundCollector] = azureHoundManifest
-	}
+	for _, collector := range []string{azureHoundCollector, sharpHoundCollector} {
+		if manifest, err := generateCollectorManifest(filepath.Join(s.CollectorsDirectory(), collector)); err != nil {
+			slog.Error("Error generating collector manifest file", slog.String("collector_type", collector), attr.Error(err))
+		} else {
+			if !manifest.Embedded {
+				slog.Info("No embedded collector binaries found; clients will be referred to the GitHub releases", slog.String("collector_type", collector))
+			}
 
-	if sharpHoundManifest, err := generateCollectorManifest(filepath.Join(s.CollectorsDirectory(), sharpHoundCollector)); err != nil {
-		slog.Error("Error generating SharpHound manifest file", attr.Error(err))
-	} else {
-		manifests[sharpHoundCollector] = sharpHoundManifest
+			manifests[collector] = manifest
+		}
 	}
 
 	return manifests, nil
@@ -451,13 +455,16 @@ func (s Configuration) SaveCollectorManifests() (CollectorManifests, error) {
 
 func generateCollectorManifest(collectorDir string) (CollectorManifest, error) {
 	var (
-		collectorVersions []CollectorVersion
+		collectorVersions = []CollectorVersion{}
 		latestVersion     string
 	)
 
 	if semverRegex, err := regexp.Compile("v[0-9]+.[0-9]+.[0-9]+"); err != nil {
 		return CollectorManifest{}, fmt.Errorf("error compiling semver regex: %w", err)
-	} else if collectorFiles, err := os.ReadDir(collectorDir); err != nil {
+	} else if collectorFiles, err := os.ReadDir(collectorDir); errors.Is(err, fs.ErrNotExist) {
+		// No collector binaries are shipped with this instance (e.g. the bloodhound-slim container image)
+		return CollectorManifest{Versions: collectorVersions, Embedded: false}, nil
+	} else if err != nil {
 		return CollectorManifest{}, fmt.Errorf("error reading downloads directory %s: %w", collectorDir, err)
 	} else {
 		for _, collectorFile := range collectorFiles {
@@ -485,6 +492,7 @@ func generateCollectorManifest(collectorDir string) (CollectorManifest, error) {
 	return CollectorManifest{
 		Latest:   latestVersion,
 		Versions: collectorVersions,
+		Embedded: len(collectorVersions) > 0,
 	}, nil
 }
 

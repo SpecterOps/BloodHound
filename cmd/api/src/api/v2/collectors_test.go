@@ -20,6 +20,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -51,12 +52,54 @@ func TestResources_DownloadCollectorByVersion(t *testing.T) {
 		responseHeader http.Header
 	}
 	type testData struct {
-		name         string
-		buildRequest func() *http.Request
-		setupMocks   func(t *testing.T, mock *mock)
-		expected     expected
+		name                 string
+		buildRequest         func() *http.Request
+		collectorNotEmbedded bool
+		setupMocks           func(t *testing.T, mock *mock)
+		expected             expected
 	}
 	tt := []testData{
+		{
+			name: "Error: collector file not found in file service (e.g. slim image) - Not Found",
+			buildRequest: func() *http.Request {
+				return &http.Request{
+					URL: &url.URL{
+						Path: "/api/v2/collectors/azurehound/v1.0.0",
+					},
+					Method: http.MethodGet,
+				}
+			},
+			collectorNotEmbedded: true,
+			setupMocks: func(t *testing.T, mock *mock) {
+				mock.mockFileServiceResolver.EXPECT().Resolve(storage.FileServiceCollectors).Return(mock.mockFS, nil)
+				mock.mockFS.EXPECT().ReadFile(gomock.Any(), "azurehound/azurehound-v1.0.0.zip").Return(nil, fmt.Errorf("get object: %w", fs.ErrNotExist))
+			},
+			expected: expected{
+				responseCode:   http.StatusNotFound,
+				responseBody:   `{"errors":[{"context":"","message":"Collector file not found; if collectors are not embedded in this BloodHound instance, download them from their GitHub releases instead"}],"http_status":404,"request_id":"","timestamp":"0001-01-01T00:00:00Z"}`,
+				responseHeader: http.Header{"Content-Type": []string{"application/json"}},
+			},
+		},
+		{
+			name: "Success: collector not embedded locally but served by file service (e.g. S3) - OK",
+			buildRequest: func() *http.Request {
+				return &http.Request{
+					URL: &url.URL{
+						Path: "/api/v2/collectors/azurehound/v1.0.0",
+					},
+					Method: http.MethodGet,
+				}
+			},
+			collectorNotEmbedded: true,
+			setupMocks: func(t *testing.T, mock *mock) {
+				mock.mockFileServiceResolver.EXPECT().Resolve(storage.FileServiceCollectors).Return(mock.mockFS, nil)
+				mock.mockFS.EXPECT().ReadFile(gomock.Any(), "azurehound/azurehound-v1.0.0.zip").Return([]byte{}, nil)
+			},
+			expected: expected{
+				responseCode:   http.StatusOK,
+				responseHeader: http.Header{"Content-Disposition": []string{"attachment; filename=\"azurehound-v1.0.0.zip\""}, "Content-Type": []string{"application/octet-stream"}},
+			},
+		},
 		{
 			name: "Error: invalid collector type - Bad Request",
 			buildRequest: func() *http.Request {
@@ -184,6 +227,7 @@ func TestResources_DownloadCollectorByVersion(t *testing.T) {
 				"azurehound": {
 					Latest:   "latest",
 					Versions: []config.CollectorVersion{},
+					Embedded: !testCase.collectorNotEmbedded,
 				},
 			}
 
@@ -222,12 +266,54 @@ func TestResources_DownloadCollectorChecksumByVersion(t *testing.T) {
 		responseHeader http.Header
 	}
 	type testData struct {
-		name         string
-		buildRequest func() *http.Request
-		setupMocks   func(t *testing.T, mock *mock)
-		expected     expected
+		name                 string
+		buildRequest         func() *http.Request
+		collectorNotEmbedded bool
+		setupMocks           func(t *testing.T, mock *mock)
+		expected             expected
 	}
 	tt := []testData{
+		{
+			name: "Error: collector file not found in file service (e.g. slim image) - Not Found",
+			buildRequest: func() *http.Request {
+				return &http.Request{
+					URL: &url.URL{
+						Path: "/api/v2/collectors/azurehound/v1.0.0/checksum",
+					},
+					Method: http.MethodGet,
+				}
+			},
+			collectorNotEmbedded: true,
+			setupMocks: func(t *testing.T, mock *mock) {
+				mock.mockFileServiceResolver.EXPECT().Resolve(storage.FileServiceCollectors).Return(mock.mockFS, nil)
+				mock.mockFS.EXPECT().ReadFile(gomock.Any(), "azurehound/azurehound-v1.0.0.zip.sha256").Return(nil, fmt.Errorf("get object: %w", fs.ErrNotExist))
+			},
+			expected: expected{
+				responseCode:   http.StatusNotFound,
+				responseBody:   `{"errors":[{"context":"","message":"Collector file not found; if collectors are not embedded in this BloodHound instance, download them from their GitHub releases instead"}],"http_status":404,"request_id":"","timestamp":"0001-01-01T00:00:00Z"}`,
+				responseHeader: http.Header{"Content-Type": []string{"application/json"}},
+			},
+		},
+		{
+			name: "Success: collector not embedded locally but served by file service (e.g. S3) - OK",
+			buildRequest: func() *http.Request {
+				return &http.Request{
+					URL: &url.URL{
+						Path: "/api/v2/collectors/azurehound/v1.0.0/checksum",
+					},
+					Method: http.MethodGet,
+				}
+			},
+			collectorNotEmbedded: true,
+			setupMocks: func(t *testing.T, mock *mock) {
+				mock.mockFileServiceResolver.EXPECT().Resolve(storage.FileServiceCollectors).Return(mock.mockFS, nil)
+				mock.mockFS.EXPECT().ReadFile(gomock.Any(), "azurehound/azurehound-v1.0.0.zip.sha256").Return([]byte{}, nil)
+			},
+			expected: expected{
+				responseCode:   http.StatusOK,
+				responseHeader: http.Header{"Content-Disposition": []string{"attachment; filename=\"azurehound-v1.0.0.zip.sha256\""}, "Content-Type": []string{"application/octet-stream"}},
+			},
+		},
 		{
 			name: "Error: invalid collector type - Bad Request",
 			buildRequest: func() *http.Request {
@@ -348,6 +434,7 @@ func TestResources_DownloadCollectorChecksumByVersion(t *testing.T) {
 				"azurehound": {
 					Latest:   "latest",
 					Versions: []config.CollectorVersion{},
+					Embedded: !testCase.collectorNotEmbedded,
 				},
 			}
 

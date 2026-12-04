@@ -2442,6 +2442,9 @@
           "401": {
             "$ref": "#/components/responses/unauthorized"
           },
+          "404": {
+            "$ref": "#/components/responses/not-found"
+          },
           "500": {
             "$ref": "#/components/responses/internal-server-error"
           }
@@ -2490,6 +2493,9 @@
           },
           "401": {
             "$ref": "#/components/responses/unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/not-found"
           },
           "500": {
             "$ref": "#/components/responses/internal-server-error"
@@ -27681,6 +27687,10 @@
             "items": {
               "$ref": "#/components/schemas/model.collector-version"
             }
+          },
+          "embedded": {
+            "type": "boolean",
+            "description": "Whether collector binaries were found in this BloodHound instance's collectors directory.\nWhen false (e.g. the bloodhound-slim container image), no versions are listed and collectors\nmust be downloaded from their GitHub releases instead.\n"
           }
         }
       },
