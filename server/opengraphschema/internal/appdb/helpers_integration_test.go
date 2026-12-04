@@ -23,6 +23,7 @@ import (
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/specterops/bloodhound/server/opengraphschema/internal/services"
 	"github.com/stretchr/testify/require"
 )
 
@@ -78,27 +79,28 @@ func seedNodeKind(t *testing.T, ctx context.Context, pool *pgxpool.Pool) testSet
 	return testSetupData{kindID: kindID, nodeKindID: nodeKindID, extensionID: extensionID}
 }
 
-// seedEnvironment inserts an extension, environment kind and source kind, and a
-// schema_environment linking them, returning the environment kind name.
-func seedEnvironment(t *testing.T, pool *pgxpool.Pool, extName, kindName string, isBuiltin bool) string {
+// seedEnvironment inserts an environment and returns its expected list projection.
+func seedEnvironment(t *testing.T, pool *pgxpool.Pool, extName, kindName string, isBuiltin bool) services.Environment {
 	t.Helper()
 	ctx := context.Background()
+	environment := services.Environment{
+		SchemaExtensionDisplayName: extName + " Display",
+		EnvironmentKindName:        kindName,
+	}
 
-	var extID int
 	require.NoError(t, pool.QueryRow(ctx, `
 		INSERT INTO schema_extensions (name, namespace, display_name, version, is_builtin)
 		VALUES ($1, $2, $3, '1.0.0', $4) RETURNING id
-	`, extName, extName, extName+" Display", isBuiltin).Scan(&extID))
+	`, extName, extName, environment.SchemaExtensionDisplayName, isBuiltin).Scan(&environment.SchemaExtensionID))
 
-	var envKindID, sourceKindID int
-	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO kind (name) VALUES ($1) RETURNING id`, kindName).Scan(&envKindID))
-	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO kind (name) VALUES ($1) RETURNING id`, kindName+"_source").Scan(&sourceKindID))
+	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO kind (name) VALUES ($1) RETURNING id`, kindName).Scan(&environment.EnvironmentKindID))
+	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO kind (name) VALUES ($1) RETURNING id`, kindName+"_source").Scan(&environment.SourceKindID))
 
-	_, err := pool.Exec(ctx, `
+	require.NoError(t, pool.QueryRow(ctx, `
 		INSERT INTO schema_environments (schema_extension_id, environment_kind_id, source_kind_id)
-		VALUES ($1, $2, $3)
-	`, extID, envKindID, sourceKindID)
-	require.NoError(t, err)
+		VALUES ($1, $2, $3) RETURNING id, created_at, updated_at`,
+		environment.SchemaExtensionID, environment.EnvironmentKindID, environment.SourceKindID).
+		Scan(&environment.ID, &environment.CreatedAt, &environment.UpdatedAt))
 
-	return kindName
+	return environment
 }

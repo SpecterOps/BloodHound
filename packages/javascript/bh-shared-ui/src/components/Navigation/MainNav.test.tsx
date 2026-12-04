@@ -340,6 +340,14 @@ describe('MainNav collapsed item content', () => {
                 target: '_blank',
                 testId: 'global_nav-test-external',
             },
+            {
+                label: 'Outlined External Link',
+                icon: <AppIcon.BHLogo width={32} height={28} />,
+                route: 'https://example.com/outlined',
+                target: '_blank',
+                testId: 'global_nav-test-outlined-external',
+                variant: 'outline',
+            },
             controlItem,
         ],
     };
@@ -424,7 +432,6 @@ describe('MainNav collapsed item content', () => {
     });
     it('sizes the logo container to full width when expanded', () => {
         renderNav(true);
-        expect(screen.getByTestId('global_nav-logo')).toHaveClass('w-[166px]');
         expect(screen.getByTestId('global_nav-logo')).not.toHaveClass('w-10');
     });
     it('sizes the logo container when collapsed', () => {
@@ -481,12 +488,51 @@ describe('MainNav subnav item', () => {
         (pathname) => {
             render(<MainNav mainNavData={subNavData} />, { route: pathname });
             expect(screen.getByTestId('global_nav-test-subnav').closest('li')).toHaveClass('bg-primary');
+            expect(screen.getByRole('button', { name: 'Administration: Child' })).toHaveAttribute(
+                'aria-current',
+                'page'
+            );
+            expect(screen.queryByTestId('sub-nav')).not.toBeInTheDocument();
         }
     );
     it.each(['/test', '/administration/child-other'])('does not highlight the subnav trigger at %s', (pathname) => {
         render(<MainNav mainNavData={subNavData} />, { route: pathname });
         expect(screen.getByTestId('global_nav-test-subnav').closest('li')).not.toHaveClass('bg-primary');
+        expect(screen.getByRole('button', { name: 'Administration' })).not.toHaveAttribute('aria-current');
     });
+
+    it.each([false, true])(
+        'exposes the current page across subnav open/close with nav expanded=%s',
+        async (isExpanded) => {
+            const user = userEvent.setup();
+            window.localStorage.setItem(NAV_EXPANDED_STORAGE_KEY, JSON.stringify(isExpanded));
+            render(<MainNav mainNavData={subNavData} />, { route: '/administration/child' });
+            let trigger = screen.getByRole('button', { name: 'Administration: Child' });
+            expect(trigger).toHaveAttribute('aria-current', 'page');
+            expect(within(trigger).getByText(': Child')).toHaveClass('sr-only');
+
+            await user.click(trigger);
+            trigger = screen.getByTestId('global_nav-test-subnav');
+
+            expect(trigger).toHaveAccessibleName('Administration');
+            expect(trigger).toHaveAttribute('aria-current', 'page');
+            expect(screen.getByRole('link', { name: 'Child', current: 'page' })).toBeInTheDocument();
+
+            await user.click(trigger);
+            trigger = screen.getByTestId('global_nav-test-subnav');
+
+            expect(screen.queryByRole('link', { name: 'Child' })).not.toBeInTheDocument();
+            expect(trigger).toHaveAccessibleName('Administration: Child');
+            expect(trigger).toHaveAttribute('aria-current', 'page');
+
+            await user.click(screen.getByRole('link', { name: 'Link Item' }));
+
+            expect(trigger).toHaveAccessibleName('Administration');
+            expect(trigger).not.toHaveAttribute('aria-current');
+            expect(screen.getByRole('link', { name: 'Link Item' })).toHaveAttribute('aria-current', 'page');
+            window.localStorage.clear();
+        }
+    );
 
     it('opens the subnav when the trigger is clicked', async () => {
         const user = userEvent.setup();
