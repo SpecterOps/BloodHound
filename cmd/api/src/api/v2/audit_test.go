@@ -21,6 +21,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"testing"
 
 	"github.com/specterops/bloodhound/cmd/api/src/api"
@@ -122,6 +123,17 @@ func TestResources_ListAuditLogs_InvalidPredicate(t *testing.T) {
 	}
 }
 
+func TestResources_ListAuditLogs_RejectsPartialFilter(t *testing.T) {
+	resources := v2.Resources{DB: mocks.NewMockDatabase(gomock.NewController(t))}
+	request := httptest.NewRequest(http.MethodGet, "/api/v2/audit?actor_name=eq:foo&actor_name=%20eq:bar", nil)
+	response := httptest.NewRecorder()
+
+	resources.ListAuditLogs(response, request)
+
+	require.Equal(t, http.StatusBadRequest, response.Code)
+	require.Contains(t, response.Body.String(), api.ErrorResponseDetailsBadQueryParameterFilters)
+}
+
 func TestResources_ListAuditLogs_PredicateMismatchWithColumn(t *testing.T) {
 	var (
 		mockCtrl  = gomock.NewController(t)
@@ -210,6 +222,90 @@ func TestResources_ListAuditLogs(t *testing.T) {
 		response := httptest.NewRecorder()
 		router.ServeHTTP(response, req)
 		require.Equal(t, http.StatusOK, response.Code)
+	}
+}
+
+func TestResources_ListAuditLogs_FilterCombinations(t *testing.T) {
+	var testCases = []struct {
+		name        string
+		queryParams url.Values
+		expectedSQL []string
+	}{
+		{
+			name:        "status equality uses OR",
+			queryParams: url.Values{"status": {"eq:success", "eq:failure"}},
+			expectedSQL: []string{"(status = E'success' or status = E'failure')"},
+		},
+		{
+			name:        "action equality uses OR",
+			queryParams: url.Values{"action": {"eq:LoginAttempt", "eq:CreateUser"}},
+			expectedSQL: []string{"(action = E'LoginAttempt' or action = E'CreateUser')"},
+		},
+		{
+			name:        "action and status selections are combined with AND",
+			queryParams: url.Values{"action": {"eq:LoginAttempt", "eq:CreateUser"}, "status": {"eq:success", "eq:failure"}},
+			expectedSQL: []string{
+				"(action = E'LoginAttempt' or action = E'CreateUser') and (status = E'success' or status = E'failure')",
+				"(status = E'success' or status = E'failure') and (action = E'LoginAttempt' or action = E'CreateUser')",
+			},
+		},
+		{
+			name:        "ID range retains AND",
+			queryParams: url.Values{"id": {"gt:100", "lt:110"}},
+			expectedSQL: []string{"id > 100 and id < 110"},
+		},
+		{
+			name:        "other equality filters retain AND",
+			queryParams: url.Values{"id": {"eq:100", "eq:110"}},
+			expectedSQL: []string{"id = 100 and id = 110"},
+		},
+		{
+			name:        "status exclusions retain AND",
+			queryParams: url.Values{"status": {"neq:failure", "neq:intent"}},
+			expectedSQL: []string{"status != E'failure' and status != E'intent'"},
+		},
+		{
+			name:        "actor email preserves the complete address",
+			queryParams: url.Values{"actor_email": {"eq:first.last+audit@example-domain.com"}},
+			expectedSQL: []string{"actor_email = E'first.last+audit@example-domain.com'"},
+		},
+		{
+			name:        "status selections use OR and exclusions use AND",
+			queryParams: url.Values{"status": {"eq:success", "eq:failure", "neq:intent"}},
+			expectedSQL: []string{"(status = E'success' or status = E'failure') and status != E'intent'"},
+		},
+		{
+			name:        "action selections use OR even when an exclusion comes first",
+			queryParams: url.Values{"action": {"neq:DeleteUser", "eq:LoginAttempt", "eq:CreateUser"}},
+			expectedSQL: []string{"(action = E'LoginAttempt' or action = E'CreateUser') and action != E'DeleteUser'"},
+		},
+		{
+			name:        "single status selection and exclusion use AND",
+			queryParams: url.Values{"status": {"eq:success", "neq:intent"}},
+			expectedSQL: []string{"status = E'success' and status != E'intent'"},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			var (
+				mockController = gomock.NewController(t)
+				mockDatabase   = mocks.NewMockDatabase(mockController)
+				resources      = v2.Resources{DB: mockDatabase}
+				request        = httptest.NewRequest(http.MethodGet, "/api/v2/audit?"+testCase.queryParams.Encode(), nil)
+				response       = httptest.NewRecorder()
+			)
+
+			mockDatabase.EXPECT().ListAuditLogs(
+				gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), "",
+				gomock.Cond(func(filter model.SQLFilter) bool {
+					return slices.Contains(testCase.expectedSQL, filter.SQLString) && len(filter.Params) == 0
+				}),
+			).Return(model.AuditLogs{}, 0, nil)
+
+			resources.ListAuditLogs(response, request)
+			require.Equal(t, http.StatusOK, response.Code)
+		})
 	}
 }
 

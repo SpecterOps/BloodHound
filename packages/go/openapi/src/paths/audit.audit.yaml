@@ -19,7 +19,10 @@ parameters:
 get:
   operationId: ListAuditLogs
   summary: List audit logs
-  description: Returns a list of audit logs.
+  description: >
+    Returns a list of audit logs. Filters on different fields are combined
+    with AND. Repeated eq filters on action or status use OR within each
+    field. All other predicates are combined with AND.
   tags:
     - Audit
     - Community
@@ -46,7 +49,7 @@ get:
     - name: after
       description: Return logs created after the specified time. Value should be in
         the RFC-3339 format. If not supplied, this will default to 1
-        year before the current time. Must not be later than `before`.
+        year before the supplied or defaulted before value. Must not be later than `before`.
       in: query
       schema:
         type: string
@@ -68,9 +71,16 @@ get:
       schema:
         $ref: './../schemas/api.params.predicate.filter.string.yaml'
     - name: action
+      description: >
+        Filter by event type using eq or neq predicates. Multiple eq values
+        match any selected event type. Any neq predicates must also match.
       in: query
+      style: form
+      explode: true
       schema:
-        $ref: './../schemas/api.params.predicate.filter.string.yaml'
+        type: array
+        items:
+          $ref: './../schemas/api.params.predicate.filter.string.yaml'
     - name: request_id
       in: query
       schema:
@@ -80,12 +90,17 @@ get:
       schema:
         $ref: './../schemas/api.params.predicate.filter.string.yaml'
     - name: status
-      description: Filter results by column value. Valid filter predicates are `eq`,
-        `neq`. Valid values are `success` and `failure`.
+      description: >
+        Filter by status using eq or neq predicates. Valid values are success,
+        failure, and intent. Multiple eq values match any selected status.
+        Any neq predicates must also match.
       in: query
+      style: form
+      explode: true
       schema:
-        # this might be suitable for a pattern match
-        $ref: './../schemas/api.params.predicate.filter.string.yaml'
+        type: array
+        items:
+          $ref: './../schemas/api.params.predicate.filter.string.yaml'
   responses:
     200:
       description: OK

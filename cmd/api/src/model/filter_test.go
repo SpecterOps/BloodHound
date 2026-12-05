@@ -17,6 +17,8 @@
 package model_test
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/specterops/bloodhound/cmd/api/src/model"
@@ -25,6 +27,15 @@ import (
 	"github.com/specterops/dawgs/query"
 	"github.com/stretchr/testify/require"
 )
+
+func TestLiteralQueryParameterFilterPreservesDecodedNewlines(t *testing.T) {
+	request := httptest.NewRequest(http.MethodGet, "/?action=eq:first%0Asecond", nil)
+	filters, err := model.NewLiteralQueryParameterFilterParser().ParseQueryParameterFilters(request)
+	require.NoError(t, err)
+	require.Equal(t, model.QueryParameterFilters{
+		{Name: "action", Operator: model.Equals, Value: "first\nsecond"},
+	}, filters["action"])
+}
 
 func TestBuildSQLFilter(t *testing.T) {
 	testCases := []struct {
