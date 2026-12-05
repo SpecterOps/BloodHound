@@ -28,13 +28,20 @@ permissions:
   contents: read
 
 jobs:
+  vulnerability-scan:
+    name: Scan Go and Yarn Dependencies
+    uses: ./.github/workflows/vulnerability-scans.yml
+    with:
+      # Gate RC and production releases; main findings are informational.
+      fail-build: ${{ github.ref_type == 'tag' }}
+
   run-slow-go-tests:
     name: Run Slow Go Tests
     uses: ./.github/workflows/run-slow-go-tests.yml
 
   bloodhound-container-image:
     name: Build and Publish BloodHound Container Image
-    needs: run-slow-go-tests
+    needs: [run-slow-go-tests, vulnerability-scan]
     uses: ./.github/workflows/reusable.build-container-image.yml
     with:
       container_image_repository_name: |
