@@ -35,7 +35,7 @@ describe('Marketplace', () => {
         expect(enterpriseExtensionsRegion).toHaveTextContent(
             'SpecterOps-authored OpenGraph extensions for additional identity and infrastructure platforms.'
         );
-        expect(extensionsRegion).toHaveTextContent('· 26 items');
+        expect(extensionsRegion).toHaveTextContent('· 34 items');
         expect(enterpriseIntegrationsRegion).toHaveTextContent('· 11 items');
         expect(communityIntegrationsRegion).toHaveTextContent('· 3 items');
         expect(developmentExtensionsRegion).toHaveTextContent('· 8 items');
@@ -48,9 +48,9 @@ describe('Marketplace', () => {
             'OpenGraph Enterprise Extensions in Development',
             'Enterprise Integrations',
         ]);
-        expect(screen.getAllByRole('article')).toHaveLength(53);
+        expect(screen.getAllByRole('article')).toHaveLength(61);
         expect(screen.getAllByText('Enterprise Extension')).toHaveLength(13);
-        expect(screen.getAllByText('Community Extension')).toHaveLength(26);
+        expect(screen.getAllByText('Community Extension')).toHaveLength(34);
         expect(screen.getAllByText('Enterprise Integration')).toHaveLength(11);
         expect(screen.getAllByText('Community Integration')).toHaveLength(3);
         expect(within(developmentExtensionsRegion).getAllByText('Under development')).toHaveLength(8);
@@ -80,7 +80,11 @@ describe('Marketplace', () => {
         expect(developmentCta).toHaveAttribute('rel', 'noopener noreferrer');
 
         const awsCard = screen.getByRole('article', { name: 'AWS' });
-        expect(within(awsCard).getByText('Beta')).toBeInTheDocument();
+        expect(within(awsCard).queryByText('Beta')).not.toBeInTheDocument();
+        expect(within(awsCard).getByRole('link', { name: /Learn More AWS/ })).toHaveAttribute(
+            'href',
+            'https://bloodhound.specterops.io/openhound/collectors/aws/overview'
+        );
         expect(within(awsCard).getByTestId('product-logo')).toHaveAttribute('src', '/img/product-logos/aws.svg');
 
         const enterpriseNote = screen.getByRole('note', { name: 'BloodHound Enterprise extension capabilities' });
@@ -111,6 +115,12 @@ describe('Marketplace', () => {
         expect(within(mcpCard).getByRole('link', { name: /Learn More BloodHound MCP/ })).toHaveAttribute(
             'href',
             'https://github.com/mwnickerson/bloodhound_mcp'
+        );
+
+        const cliCard = screen.getByRole('article', { name: 'BloodHound CLI' });
+        expect(within(cliCard).getByRole('link', { name: /Learn More BloodHound CLI/ })).toHaveAttribute(
+            'href',
+            'https://github.com/SpecterOps/bloodhound-cli'
         );
         expect(screen.queryByText(/upgrade your license/i)).not.toBeInTheDocument();
     });
@@ -143,14 +153,18 @@ describe('Marketplace', () => {
 
         await user.click(publisherFilter);
         await user.click(screen.getByRole('option', { name: 'SpecterOps' }));
-        expect(screen.getAllByRole('article')).toHaveLength(16);
+        expect(screen.getAllByRole('article')).toHaveLength(17);
         expect(screen.getByRole('article', { name: 'MSSQL' })).toBeInTheDocument();
 
         await user.click(availabilityFilter);
         await user.click(screen.getByRole('option', { name: 'Early Access' }));
-        expect(screen.getAllByRole('article')).toHaveLength(2);
-        expect(screen.getByRole('article', { name: 'AWS' })).toBeInTheDocument();
+        expect(screen.getAllByRole('article')).toHaveLength(1);
+        expect(screen.queryByRole('article', { name: 'AWS' })).not.toBeInTheDocument();
         expect(screen.getByRole('article', { name: 'Microsoft Entra Agent ID' })).toBeInTheDocument();
+
+        await user.click(availabilityFilter);
+        await user.click(screen.getByRole('option', { name: 'Generally Available' }));
+        expect(screen.getByRole('article', { name: 'AWS' })).toBeInTheDocument();
 
         await user.click(availabilityFilter);
         await user.click(screen.getByRole('option', { name: 'Coming Soon' }));

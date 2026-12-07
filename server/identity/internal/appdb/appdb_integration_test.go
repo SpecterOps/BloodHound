@@ -19,20 +19,29 @@
 package appdb_test
 
 import (
+	"bytes"
 	"context"
+	"database/sql"
+	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gofrs/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/peterldowns/pgtestdb"
 	"github.com/specterops/bloodhound/cmd/api/src/auth"
+	"github.com/specterops/bloodhound/cmd/api/src/bhctx"
 	"github.com/specterops/bloodhound/cmd/api/src/config"
 	"github.com/specterops/bloodhound/cmd/api/src/database"
+	"github.com/specterops/bloodhound/cmd/api/src/database/types/null"
+	"github.com/specterops/bloodhound/cmd/api/src/model"
 	"github.com/specterops/bloodhound/cmd/api/src/test/integration/utils"
 	"github.com/specterops/bloodhound/packages/go/params"
+	"github.com/specterops/bloodhound/server/audit"
 	"github.com/specterops/bloodhound/server/identity/internal/appdb"
 	"github.com/specterops/bloodhound/server/identity/internal/services"
 	"github.com/stretchr/testify/assert"
@@ -61,7 +70,9 @@ func setupStoreAndPool(t *testing.T) (*appdb.Store, *pgxpool.Pool) {
 
 	t.Cleanup(func() { bhDB.Close(ctx) })
 
-	return appdb.NewStore(bhDB.Pool()), bhDB.Pool()
+	store := appdb.NewStore(dbPool)
+	store.ConfigureAudit(audit.NewAuditLogAdapter(dbPool, auth.NewIdentityResolver()), false)
+	return store, dbPool
 }
 
 // getPostgresConfig reads the integration test connection details from the
@@ -713,7 +724,7 @@ func TestStore_ListUsers_Integration(t *testing.T) {
 
 		user, ok := byID[userID]
 		require.True(t, ok, "expected the user with a NULL last_login to be returned")
-		assert.True(t, user.LastLogin.IsZero(), "a NULL last_login should scan to the zero-value time, matching legacy gorm coercion")
+		assert.True(t, user.LastLogin.IsZero(), "a NULL last_login should scan to the zero-value time")
 	})
 
 	t.Run("returns users sorted by principal_name ascending", func(t *testing.T) {
@@ -1015,10 +1026,7 @@ func seedNullUser(t *testing.T, ctx context.Context, pool *pgxpool.Pool, roleID 
 	return id
 }
 
-// TestStore_NullColumns_Integration is a regression test for rows whose nullable
-// columns hold NULL, as on databases populated outside of gorm. The legacy gorm
-// reads coerced those NULLs to zero values; the pgx reads must do the same rather
-// than failing to scan.
+// TestStore_NullColumns_Integration checks that NULL columns scan to zero values.
 func TestStore_NullColumns_Integration(t *testing.T) {
 	type mock struct {
 		store *appdb.Store
@@ -1153,4 +1161,167 @@ func TestStore_NullColumns_Integration(t *testing.T) {
 			testCase.expected.assertResponse(t, ctx, mock, seeded{permissionID: permissionID, roleID: roleID, userID: userID})
 		})
 	}
+}
+
+func TestStore_CreateUserProviderAndRoleLookups_Integration(t *testing.T) {
+
+	var (
+		ctx         = context.Background()
+		store, pool = setupStoreAndPool(t)
+	)
+
+	roles, err := store.GetRolesByID(ctx, nil)
+	require.NoError(t, err)
+	require.Empty(t, roles)
+
+	var roleID int32
+	err = pool.QueryRow(ctx, "SELECT id FROM roles ORDER BY id LIMIT 1").Scan(&roleID)
+	require.NoError(t, err)
+	roles, err = store.GetRolesByID(ctx, []int32{roleID, -1})
+	require.NoError(t, err)
+	require.Len(t, roles, 1)
+	require.Equal(t, roleID, roles[0].ID)
+
+	var ssoID, samlID int32
+	err = pool.QueryRow(ctx, "INSERT INTO sso_providers (name, slug, type) VALUES ($1, $2, $3) RETURNING id", "test-provider", "test-provider", 1).Scan(&ssoID)
+	require.NoError(t, err)
+	err = pool.QueryRow(ctx, "INSERT INTO saml_providers (name, sso_provider_id) VALUES ($1, $2) RETURNING id", "test-saml", ssoID).Scan(&samlID)
+	require.NoError(t, err)
+	providerID, err := store.GetSAMLSSOProviderID(ctx, samlID)
+	require.NoError(t, err)
+	require.True(t, providerID.Valid)
+	require.Equal(t, ssoID, providerID.Int32)
+	require.NoError(t, store.CheckSSOProvider(ctx, ssoID))
+	_, err = store.GetSAMLSSOProviderID(ctx, -1)
+	require.ErrorIs(t, err, database.ErrNotFound)
+	require.ErrorIs(t, store.CheckSSOProvider(ctx, -1), database.ErrNotFound)
+}
+
+func TestStore_CreateUserTransactionAndAudit_Integration(t *testing.T) {
+
+	var (
+		ctx         = context.Background()
+		store, pool = setupStoreAndPool(t)
+	)
+	var roleID int32
+	require.NoError(t, pool.QueryRow(ctx, "SELECT id FROM roles ORDER BY id LIMIT 1").Scan(&roleID))
+	roles, err := store.GetRolesByID(ctx, []int32{roleID})
+	require.NoError(t, err)
+	user, err := store.CreateUser(ctx, services.User{
+		PrincipalName: "identity-test", EmailAddress: sql.NullString{String: "TEST@EXAMPLE.COM", Valid: true},
+		FirstName: sql.NullString{String: "Test", Valid: true}, LastName: sql.NullString{String: "User", Valid: true},
+		AllEnvironments: true, EULAAccepted: true, Roles: roles,
+	})
+	require.NoError(t, err)
+	require.Equal(t, "test@example.com", user.EmailAddress.String)
+	var count int
+	require.NoError(t, pool.QueryRow(ctx, "SELECT count(*) FROM users_roles WHERE user_id = $1 AND role_id = $2", user.ID.String(), roleID).Scan(&count))
+	require.Equal(t, 1, count)
+	require.NoError(t, pool.QueryRow(ctx, "SELECT count(*) FROM audit_logs WHERE action = 'CreateUser' AND fields->>'principal_name' = $1 AND status IN ('intent', 'success')", user.PrincipalName).Scan(&count))
+	require.Equal(t, 2, count)
+	_, err = store.CreateUser(ctx, user)
+	require.ErrorIs(t, err, services.ErrDuplicateUserPrincipal)
+	require.NoError(t, pool.QueryRow(ctx, "SELECT count(*) FROM audit_logs WHERE action = 'CreateUser' AND fields->>'principal_name' = $1 AND status = 'failure'", user.PrincipalName).Scan(&count))
+	require.Equal(t, 1, count)
+	user.PrincipalName = "duplicate-email"
+	_, err = store.CreateUser(ctx, user)
+	require.ErrorIs(t, err, services.ErrDuplicateEmail)
+	var failure string
+	require.NoError(t, pool.QueryRow(ctx, "SELECT fields->>'error' FROM audit_logs WHERE action = 'CreateUser' AND fields->>'principal_name' = $1 AND status = 'failure'", user.PrincipalName).Scan(&failure))
+	require.Equal(t, "duplicate user email address: <nil>", failure)
+}
+
+func TestStore_CreateUserSecretAndEnvironment_Integration(t *testing.T) {
+
+	var (
+		ctx         = context.Background()
+		store, pool = setupStoreAndPool(t)
+		expiration  = time.Date(2030, 1, 2, 3, 4, 5, 0, time.UTC)
+	)
+	user, err := store.CreateUser(ctx, services.User{
+		PrincipalName: "secret-user", EmailAddress: sql.NullString{String: "UPPER@example.com", Valid: true},
+		FirstName: sql.NullString{String: "", Valid: true}, LastName: sql.NullString{String: "", Valid: true},
+		EULAAccepted: true, AuthSecret: &services.AuthSecret{Digest: "digest", DigestMethod: "argon2", ExpiresAt: expiration},
+		EnvironmentTargetedAccessControl: []services.EnvironmentAccessControl{{EnvironmentID: "example"}},
+	})
+	require.NoError(t, err)
+	require.Equal(t, "UPPER@example.com", user.EmailAddress.String)
+	require.NotNil(t, user.AuthSecret)
+	require.NotZero(t, user.AuthSecret.ID)
+	require.Len(t, user.EnvironmentTargetedAccessControl, 1)
+	require.Equal(t, user.ID.String(), user.EnvironmentTargetedAccessControl[0].UserID)
+	var digest string
+	require.NoError(t, pool.QueryRow(ctx, "SELECT digest FROM auth_secrets WHERE user_id = $1", user.ID.String()).Scan(&digest))
+	require.Equal(t, "digest", digest)
+	var count int
+	require.NoError(t, pool.QueryRow(ctx, "SELECT count(*) FROM environment_targeted_access_control WHERE user_id = $1 AND environment_id = $2", user.ID.String(), "example").Scan(&count))
+	require.Equal(t, 1, count)
+	require.Equal(t, 90*24*time.Hour, store.GetPasswordExpiration(ctx))
+	_, err = pool.Exec(ctx, `UPDATE parameters SET value = '{"duration":"P7D"}' WHERE key = 'auth.password_expiration_window'`)
+	require.NoError(t, err)
+	require.Equal(t, 7*24*time.Hour, store.GetPasswordExpiration(ctx))
+	_, err = store.CreateUser(ctx, services.User{PrincipalName: "rollback-user", EmailAddress: sql.NullString{String: "rollback@example.com", Valid: true}, EnvironmentTargetedAccessControl: []services.EnvironmentAccessControl{{EnvironmentID: "duplicate"}, {EnvironmentID: "duplicate"}}})
+	require.Error(t, err)
+	require.NoError(t, pool.QueryRow(ctx, "SELECT count(*) FROM users WHERE principal_name = 'rollback-user'").Scan(&count))
+	require.Zero(t, count)
+}
+
+func TestStore_CreateUserAuditStdout_Integration(t *testing.T) {
+	var (
+		store, pool    = setupStoreAndPool(t)
+		output         bytes.Buffer
+		previousLogger = slog.Default()
+		actor          = model.User{PrincipalName: "audit-admin", EmailAddress: null.StringFrom("audit-admin@example.com")}
+	)
+	actor.ID = uuid.Must(uuid.NewV4())
+	ctx := bhctx.Set(context.Background(), &bhctx.Context{
+		RequestID: "create-audit-request", RequestIP: "127.0.0.1",
+		AuthCtx: auth.Context{Owner: actor},
+	})
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&output, nil)))
+	t.Cleanup(func() { slog.SetDefault(previousLogger) })
+	store.ConfigureAudit(audit.NewAuditLogAdapter(pool, auth.NewIdentityResolver()), true)
+	_, err := store.CreateUser(ctx, services.User{PrincipalName: "audit-created", EmailAddress: sql.NullString{String: "audit-created@example.com", Valid: true}})
+	require.NoError(t, err)
+	_, err = store.CreateUser(ctx, services.User{PrincipalName: "audit-created", EmailAddress: sql.NullString{String: "audit-duplicate@example.com", Valid: true}})
+	require.ErrorIs(t, err, services.ErrDuplicateUserPrincipal)
+	decoder := json.NewDecoder(&output)
+	var commitID any
+	for _, status := range []string{"intent", "success", "intent", "failure"} {
+		var entry map[string]any
+		require.NoError(t, decoder.Decode(&entry))
+		if status == "failure" {
+			require.Equal(t, "Database error", entry["msg"])
+			queryText, ok := entry["query"].(string)
+			require.True(t, ok)
+			require.Contains(t, queryText, "INSERT INTO users")
+			require.NotContains(t, queryText, "audit-created")
+			entry = nil
+			require.NoError(t, decoder.Decode(&entry))
+		}
+		require.Equal(t, "audit_log", entry["namespace"])
+		require.Equal(t, "CreateUser", entry["action"])
+		require.Equal(t, actor.ID.String(), entry["actor_id"])
+		require.Equal(t, actor.PrincipalName, entry["actor_name"])
+		require.Equal(t, actor.EmailAddress.String, entry["actor_email"])
+		require.Equal(t, "create-audit-request", entry["request_id"])
+		require.Equal(t, "127.0.0.1", entry["source_ip_address"])
+		require.Equal(t, status, entry["status"])
+		require.NotEmpty(t, entry["commit_id"])
+		if status == "intent" {
+			commitID = entry["commit_id"]
+		} else {
+			require.Equal(t, commitID, entry["commit_id"])
+		}
+		require.NotContains(t, entry, "audit_log", "audit attributes must remain at the top level")
+		var fields map[string]any
+		require.NoError(t, json.Unmarshal([]byte(entry["fields"].(string)), &fields))
+		require.Equal(t, "audit-created", fields["principal_name"])
+		if status == "failure" {
+			require.Equal(t, "duplicate user principal name: <nil>", fields["error"])
+		}
+	}
+	var auditCount int
+	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM audit_logs WHERE request_id = 'create-audit-request'`).Scan(&auditCount))
+	require.Equal(t, 4, auditCount)
 }

@@ -39,6 +39,15 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--common-dark': common.dark,
             '--common-white': common.white,
 
+            '--chart-indigo': light.chart.indigo,
+            '--chart-green': light.chart.green,
+            '--chart-magenta': light.chart.magenta,
+            '--chart-brown': light.chart.brown,
+            '--chart-blue': light.chart.blue,
+            '--chart-teal': light.chart.teal,
+            '--chart-olive': light.chart.olive,
+            '--chart-slate': light.chart.slate,
+
             // UTILITIES / risk level
             // '--risk-critical': palette.purple.A300,
             // '--risk-high': palette.red.A300,
@@ -299,6 +308,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--data-table-wrapper-border': 'var(--neutral-light-4)',
             '--data-table-resize-fill': 'var(--neutral-5)',
             '--data-table-resize-active-fill': 'var(--primary)',
+            '--data-table-header-border': palette.neutral.light[400],
 
             // Components/Switch
             '--switch-fill': palette.neutral.dark[700],
@@ -379,7 +389,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             // '--edge-label-text': 'var(--text-main)',
 
             // Utilities
-            // '--icon': 'var(--text-main)',
+            '--icon': 'var(--text-main)',
             // '--icon-contrast': 'var(--text-contrast)',
             '--icon-disabled': palette.grey[700],
             // '--divider': palette.neutral.light[500],
@@ -658,6 +668,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--data-table-wrapper-border': 'var(--neutral-900)',
             '--data-table-resize-fill': 'var(--neutral-light-5)',
             '--data-table-resize-active-fill': 'var(--secondary)',
+            '--data-table-header-border': palette.neutral.dark[700],
 
             // Components/Switch
             '--switch-fill': common.white,
@@ -738,7 +749,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             // '--edge-label-text': 'var(--text-main)',
 
             // Utilities
-            // '--icon': 'var(--text-main)',
+            '--icon': 'var(--text-main)',
             // '--icon-contrast': 'var(--text-contrast)',
             '--icon-disabled': common.disabled,
             // '--divider': palette.neutral.dark[500],

@@ -64,7 +64,11 @@ describe('Users', () => {
         expect(within(testUserRow).getByRole('button')).toBeInTheDocument();
 
         // open the update user dialog for Marshall
-        await userEvent.click(within(testUserRow).getByRole('button', { name: 'Show user actions' }));
+        await userEvent.click(
+            within(testUserRow).getByRole('button', {
+                name: `Show options for ${testBloodHoundUsers[1].principal_name}`,
+            })
+        );
         await screen.findByRole('menuitem', { name: /update user/i, hidden: false });
         await userEvent.click(screen.getByRole('menuitem', { name: /update user/i, hidden: false }));
         expect(await screen.findByTestId('update-user-dialog')).toBeVisible();
@@ -140,7 +144,7 @@ describe('Users', () => {
         const testAdminRow = await screen.findByRole('row', { name: /test_admin/i });
 
         await waitFor(() =>
-            expect(within(testAdminRow).getByRole('button', { name: 'Show user actions' })).not.toBeDisabled()
+            expect(within(testAdminRow).getByRole('button', { name: 'Show options for test_admin' })).not.toBeDisabled()
         );
     });
 
@@ -159,7 +163,7 @@ describe('Users', () => {
         const testAdminRow = await screen.findByRole('row', { name: /test_admin/i });
 
         await waitFor(() =>
-            expect(within(testAdminRow).getByRole('button', { name: 'Show user actions' })).toBeDisabled()
+            expect(within(testAdminRow).getByRole('button', { name: 'Show options for test_admin' })).toBeDisabled()
         );
     });
 
@@ -168,7 +172,7 @@ describe('Users', () => {
 
         const noMFARow = await screen.findByRole('row', { name: /test_admin/i });
 
-        await userEvent.click(within(noMFARow).getByRole('button', { name: 'Show user actions' }));
+        await userEvent.click(within(noMFARow).getByRole('button', { name: 'Show options for test_admin' }));
         await screen.findByRole('menuitem', { name: /update user/i, hidden: false });
         expect(screen.queryByRole('menuitem', { name: /disable mfa/i, hidden: false })).not.toBeInTheDocument();
     });
@@ -178,7 +182,7 @@ describe('Users', () => {
 
         const withMFARow = await screen.findByRole('row', { name: /mfa_user/i });
 
-        await userEvent.click(within(withMFARow).getByRole('button', { name: 'Show user actions' }));
+        await userEvent.click(within(withMFARow).getByRole('button', { name: 'Show options for mfa_user' }));
         expect(screen.queryByRole('menuitem', { name: /disable mfa/i, hidden: false })).toBeInTheDocument();
     });
 
@@ -187,7 +191,7 @@ describe('Users', () => {
 
         const withMFARow = await screen.findByRole('row', { name: /mfa_user/i });
 
-        await userEvent.click(within(withMFARow).getByRole('button', { name: 'Show user actions' }));
+        await userEvent.click(within(withMFARow).getByRole('button', { name: 'Show options for mfa_user' }));
         await userEvent.click(screen.getByRole('menuitem', { name: /disable mfa/i }));
 
         const dialog = screen.queryByRole('dialog', { name: /disable multi-factor authentication/i });
@@ -212,7 +216,7 @@ describe('Users', () => {
 
         const withMFARow = await screen.findByRole('row', { name: /mfa_user/i });
 
-        await userEvent.click(within(withMFARow).getByRole('button', { name: 'Show user actions' }));
+        await userEvent.click(within(withMFARow).getByRole('button', { name: 'Show options for mfa_user' }));
         await userEvent.click(screen.getByRole('menuitem', { name: /disable mfa/i }));
 
         const dialog = screen.queryByRole('dialog', { name: /disable multi-factor authentication/i });

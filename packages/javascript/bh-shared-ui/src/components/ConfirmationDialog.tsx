@@ -32,6 +32,9 @@ const ConfirmationDialog: React.FC<{
     text: string | JSX.Element;
     onCancel: () => void;
     onConfirm: () => void;
+    canDismissOnEscape?: boolean;
+    onRestoreFocus?: () => void;
+    'aria-describedby'?: string;
     challengeText?: string;
     isLoading?: boolean;
     isConfirmDisabled?: boolean;
@@ -47,6 +50,9 @@ const ConfirmationDialog: React.FC<{
     title,
     text,
     onCancel,
+    canDismissOnEscape = true,
+    onRestoreFocus,
+    'aria-describedby': describedBy,
     isLoading,
     isConfirmDisabled,
     error,
@@ -96,11 +102,24 @@ const ConfirmationDialog: React.FC<{
             {iconPosition === 'right' && icon}
         </>
     );
+    const describedByProp = describedBy === undefined ? {} : { 'aria-describedby': describedBy };
 
     return (
         <Dialog open={open} data-testid='confirmation-dialog'>
             <DialogPortal>
-                <DialogContent>
+                <DialogContent
+                    {...describedByProp}
+                    onCloseAutoFocus={(event) => {
+                        if (!onRestoreFocus) return;
+                        event.preventDefault();
+                        onRestoreFocus();
+                    }}
+                    onEscapeKeyDown={(event) => {
+                        if (!canDismissOnEscape) return;
+                        event.stopPropagation();
+                        event.preventDefault();
+                        if (!isLoading) handleClose();
+                    }}>
                     <DialogTitle className='text-lg'>{title}</DialogTitle>
                     <DialogDescription asChild className='text-lg'>
                         {/* Description can contain block elements that cannot be nested inside a paragraph, so using a div asChild */}

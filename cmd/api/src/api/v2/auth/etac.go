@@ -22,7 +22,6 @@ import (
 
 	"github.com/specterops/bloodhound/cmd/api/src/api"
 	v2 "github.com/specterops/bloodhound/cmd/api/src/api/v2"
-	"github.com/specterops/bloodhound/cmd/api/src/auth"
 	"github.com/specterops/bloodhound/cmd/api/src/model"
 	"github.com/specterops/bloodhound/cmd/api/src/queries"
 	"github.com/specterops/bloodhound/packages/go/graphschema"
@@ -106,5 +105,5 @@ func handleETACRequest(updateUserRequest v2.UpdateUserRequest, roles model.Roles
 // hasValidRolesForETAC will check the passed in roles to determine if a user can have ETAC controls applied to theem
 // returning true if they may be ETAC controlled and false if they may not
 func hasValidRolesForETAC(roles model.Roles) bool {
-	return !roles.Has(model.Role{Name: auth.RoleAdministrator}) && !roles.Has(model.Role{Name: auth.RolePowerUser}) && !roles.Has(model.Role{Name: auth.RoleAuditor})
+	return !roles.HasEnvironmentUnrestrictedRole()
 }

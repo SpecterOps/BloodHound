@@ -189,15 +189,7 @@ func (s *Handlers) SetApplicationConfiguration(response http.ResponseWriter, req
 	}
 
 	// handle backcompat cases which interact with different sources of truth
-	handlePruneTTLCase := false
 	if setConfigBody.Key == services.PruneTTL {
-		if retentionPoliciesFeatureEnabled, err := s.ffReader.IsEnabled(ctx, "retention_policies"); err != nil {
-			slog.ErrorContext(ctx, "Error fetching `retention_policies` feature flag; defaulting to false", attr.Error(err))
-		} else if retentionPoliciesFeatureEnabled {
-			handlePruneTTLCase = true
-		}
-	}
-	if handlePruneTTLCase {
 		if err := s.setPruneTTLBackcompat(ctx, setConfigBody.Value); err != nil {
 			handleServiceError(ctx, response, err)
 			return
@@ -258,14 +250,10 @@ func (s *Handlers) updateNextScheduledAnalysisStartTime(ctx context.Context, val
 func (s *Handlers) handleGetBackcompat(ctx context.Context, parameters []services.Parameter) error {
 	for i := range parameters {
 		if parameters[i].Key == services.PruneTTL {
-			if retentionPoliciesFeatureEnabled, err := s.ffReader.IsEnabled(ctx, "retention_policies"); err != nil {
-				slog.ErrorContext(ctx, "Error fetching `retention_policies` feature flag; defaulting to false", attr.Error(err))
-			} else if retentionPoliciesFeatureEnabled {
-				var err error
-				parameters[i].Value, err = s.getPruneTTLBackcompat(ctx, parameters[i].Value)
-				if err != nil {
-					return err
-				}
+			var err error
+			parameters[i].Value, err = s.getPruneTTLBackcompat(ctx, parameters[i].Value)
+			if err != nil {
+				return err
 			}
 		}
 	}
@@ -274,11 +262,8 @@ func (s *Handlers) handleGetBackcompat(ctx context.Context, parameters []service
 }
 
 func (s *Handlers) getPruneTTLBackcompat(ctx context.Context, fetchedvalue types.JSONBObject) (types.JSONBObject, error) {
-	// TODO BED-10166: stop assuming the base_ttl is in the config
-	// only expect has_session_edge_ttl
-
 	// Get stored config value for prune TTL
-	var pruneTTLConfig services.PruneTTLParameter
+	var pruneTTLConfig services.BackcompatPruneTTLParameter
 	if err := fetchedvalue.Map(&pruneTTLConfig); err != nil {
 		return types.JSONBObject{}, err
 	}
@@ -295,7 +280,7 @@ func (s *Handlers) getPruneTTLBackcompat(ctx context.Context, fetchedvalue types
 }
 
 func (s *Handlers) setPruneTTLBackcompat(ctx context.Context, value types.JSONBObject) error {
-	var pruneTTLConfig services.PruneTTLParameter
+	var pruneTTLConfig services.BackcompatPruneTTLParameter
 	if err := value.Map(&pruneTTLConfig); err != nil {
 		return err
 	}
@@ -303,9 +288,15 @@ func (s *Handlers) setPruneTTLBackcompat(ctx context.Context, value types.JSONBO
 		return err
 	}
 
-	// TODO BED-10166: stop updating the base_ttl value in the config
-	// only update has_session_edge_ttl
-	return s.service.UpsertApplicationConfiguration(ctx, services.PruneTTL, value)
+	// remove the "base_ttl" field from the stored object
+	var objectToStore = pruneTTLConfig
+	objectToStore.BaseTTL = 0
+	valueToStore, err := types.NewJSONBObject(objectToStore)
+	if err != nil {
+		return err
+	}
+
+	return s.service.UpsertApplicationConfiguration(ctx, services.PruneTTL, valueToStore)
 }
 
 func handleServiceError(ctx context.Context, response http.ResponseWriter, err error) {

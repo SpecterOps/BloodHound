@@ -41,7 +41,13 @@ import (
 	"github.com/specterops/dawgs/query"
 )
 
+// RequiresMigration reports whether the graph requires a migration for the running BloodHound version.
 func RequiresMigration(ctx context.Context, db graph.Database) (bool, error) {
+	return RequiresMigrationForVersion(ctx, db, version.GetVersion())
+}
+
+// RequiresMigrationForVersion reports whether the graph requires a migration for the given running version.
+func RequiresMigrationForVersion(ctx context.Context, db graph.Database, runningVersion version.Version) (bool, error) {
 	if currentMigration, err := GetMigrationData(ctx, db); err != nil {
 		if errors.Is(err, graph.ErrNoResultsFound) || errors.Is(err, ErrNoMigrationData) {
 			return true, nil
@@ -49,8 +55,29 @@ func RequiresMigration(ctx context.Context, db graph.Database) (bool, error) {
 			return false, fmt.Errorf("unable to get graph db migration data: %w", err)
 		}
 	} else {
-		return version.GetVersion().GreaterThan(currentMigration), nil
+		return VersionRequiresMigration(runningVersion, currentMigration), nil
 	}
+}
+
+func Version_9110_Migration(ctx context.Context, db graph.Database) error {
+	defer measure.LogAndMeasureWithThreshold(slog.LevelInfo, "Migration to remove SQLAdmin relationships")()
+
+	return db.BatchOperation(ctx, func(batch graph.Batch) error {
+		relationships, err := ops.FetchRelationships(batch.Relationships().Filter(
+			query.Kind(query.Relationship(), graph.StringKind("SQLAdmin")),
+		))
+		if err != nil {
+			return err
+		}
+
+		for _, relationship := range relationships {
+			if err := batch.DeleteRelationship(relationship.ID); err != nil {
+				return err
+			}
+		}
+
+		return nil
+	})
 }
 
 // Version_930_Migration returns a migration that backfills custom_node_kinds rows for any node kind
@@ -744,6 +771,10 @@ func GetManifest(nodeKindData schemalessNodeKindBackfillData) []Migration {
 		{
 			Version: version.Version{Major: 9, Minor: 3, Patch: 0},
 			Execute: Version_930_Migration(nodeKindData),
+		},
+		{
+			Version: version.Version{Major: 9, Minor: 11, Patch: 0},
+			Execute: Version_9110_Migration,
 		},
 	}
 }
