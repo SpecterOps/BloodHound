@@ -268,6 +268,10 @@ func (s *BloodhoundDB) UpdateUser(ctx context.Context, user model.User) error {
 			}
 		}
 
+		if err := clearOIDCIdentityOnProviderChange(tx, user); err != nil {
+			return fmt.Errorf("clear OIDC identity: %w", err)
+		}
+
 		result := tx.WithContext(ctx).Save(&user)
 
 		if result.Error != nil {
@@ -612,6 +616,32 @@ func (s *BloodhoundDB) provisionOIDCRole(ctx context.Context, user *model.User, 
 		return CheckError(tx.Exec(`INSERT INTO users_roles (user_id, role_id) VALUES (?, ?)
 			ON CONFLICT (user_id) DO UPDATE SET role_id = EXCLUDED.role_id`, user.ID, role.ID))
 	})
+}
+
+// clearOIDCIdentityOnProviderChange unbinds the stored OIDC identity when a user is moved to a different SSO provider,
+// so the next login through the new provider can bind its own identity. It takes the same row lock as bindOIDCIdentity,
+// so an in-flight callback for the old provider either binds first and is cleared here, or is rejected afterward.
+func clearOIDCIdentityOnProviderChange(tx *gorm.DB, user model.User) error {
+	var current model.User
+
+	if err := CheckError(tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+		Select("id", "sso_provider_id", "oidc_issuer", "oidc_subject").
+		First(&current, "id = ?", user.ID)); err != nil {
+		return err
+	}
+
+	if current.SSOProviderID.Equal(user.SSOProviderID) || (!current.OIDCIssuer.Valid && !current.OIDCSubject.Valid) {
+		return nil
+	}
+
+	if err := CheckError(tx.Exec(`UPDATE users SET oidc_issuer = NULL, oidc_subject = NULL WHERE id = ?`, user.ID)); err != nil {
+		return err
+	}
+
+	// Sessions issued under the old identity must not survive the unbinding.
+	return CheckError(tx.Exec(`UPDATE user_sessions SET expires_at = NOW(), updated_at = NOW()
+		WHERE user_id = ? AND auth_provider_type = ? AND expires_at > NOW()`,
+		user.ID, model.SessionAuthProviderOIDC))
 }
 
 func bindOIDCIdentity(tx *gorm.DB, user model.User) error {

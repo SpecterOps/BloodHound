@@ -1005,3 +1005,57 @@ func TestDatabase_GetUserSSOSession(t *testing.T) {
 		require.False(t, firstSession.Expired())
 	})
 }
+
+func TestDatabase_UpdateUserClearsOIDCIdentityOnProviderChange(t *testing.T) {
+	var (
+		testCtx      = context.Background()
+		dbInst, user = initAndCreateUser(t)
+		issuer       = "https://localhost/auth"
+	)
+
+	providerA, err := dbInst.CreateOIDCProvider(testCtx, "provider-a", issuer, "bloodhound", model.SSOProviderConfig{})
+	require.NoError(t, err)
+	providerB, err := dbInst.CreateOIDCProvider(testCtx, "provider-b", issuer, "bloodhound", model.SSOProviderConfig{})
+	require.NoError(t, err)
+
+	user.SSOProviderID = null.Int32From(int32(providerA.SSOProviderID))
+	require.NoError(t, dbInst.UpdateUser(testCtx, user))
+
+	// Bind the account to provider A and give it an active OIDC session.
+	pool := dbInst.(*database.BloodhoundDB).Pool()
+	_, err = pool.Exec(testCtx, `UPDATE users SET oidc_issuer = $1, oidc_subject = 'subject' WHERE id = $2`, issuer, user.ID)
+	require.NoError(t, err)
+	var sessionID int64
+	err = pool.QueryRow(testCtx,
+		`INSERT INTO user_sessions (user_id, auth_provider_type, auth_provider_id, expires_at, created_at, updated_at)
+		VALUES ($1, $2, $3, NOW() + INTERVAL '1 hour', NOW(), NOW()) RETURNING id`,
+		user.ID, model.SessionAuthProviderOIDC, providerA.ID).Scan(&sessionID)
+	require.NoError(t, err)
+
+	t.Run("update without provider change keeps the identity", func(t *testing.T) {
+		user.FirstName = null.StringFrom("Renamed")
+		require.NoError(t, dbInst.UpdateUser(testCtx, user))
+
+		currentUser, err := dbInst.GetUser(testCtx, user.ID)
+		require.NoError(t, err)
+		require.Equal(t, model.OIDCIdentity{Issuer: issuer, Subject: "subject"}, currentUser.OIDCIdentity())
+
+		session, err := dbInst.GetUserSession(testCtx, sessionID)
+		require.NoError(t, err)
+		require.False(t, session.Expired())
+	})
+
+	t.Run("provider change clears the identity and retires OIDC sessions", func(t *testing.T) {
+		user.SSOProviderID = null.Int32From(int32(providerB.SSOProviderID))
+		require.NoError(t, dbInst.UpdateUser(testCtx, user))
+
+		currentUser, err := dbInst.GetUser(testCtx, user.ID)
+		require.NoError(t, err)
+		require.Equal(t, model.OIDCIdentity{}, currentUser.OIDCIdentity())
+		require.Equal(t, null.Int32From(int32(providerB.SSOProviderID)), currentUser.SSOProviderID)
+
+		session, err := dbInst.GetUserSession(testCtx, sessionID)
+		require.NoError(t, err)
+		require.True(t, session.Expired())
+	})
+}
