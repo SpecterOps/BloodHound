@@ -26,6 +26,7 @@ import (
 	"github.com/huandu/go-sqlbuilder"
 	"github.com/jackc/pgx/v5"
 	"github.com/specterops/bloodhound/packages/go/params"
+	"github.com/specterops/bloodhound/server/audit"
 	"github.com/specterops/bloodhound/server/identity/internal/services"
 )
 
@@ -99,11 +100,18 @@ type role struct {
 }
 
 type Store struct {
-	db pgxQuerier
+	db          pgxQuerier
+	auditor     *audit.AuditLogAdapter
+	auditStdout bool
 }
 
 func NewStore(db pgxQuerier) *Store {
 	return &Store{db: db}
+}
+
+func (s *Store) ConfigureAudit(auditor *audit.AuditLogAdapter, stdout bool) {
+	s.auditor = auditor
+	s.auditStdout = stdout
 }
 
 func toPermission(row permission) services.Permission {
@@ -466,10 +474,7 @@ func buildRoleOrderBy(sortItems params.SortItems) ([]string, error) {
 	return orderBy, nil
 }
 
-// ListRoles retrieves all roles matching the supplied filters, ordered by the
-// supplied sort items, and preloads each role's permissions. It mirrors the
-// legacy GetAllRoles behavior, which returns every matching role without
-// pagination.
+// ListRoles returns all matching roles with their permissions, without pagination.
 func (s *Store) ListRoles(ctx context.Context, queryFilters params.Filters, sortItems params.SortItems) ([]services.Role, error) {
 	var (
 		roleSB            = sqlbuilder.PostgreSQL.NewSelectBuilder()
@@ -819,9 +824,6 @@ func (s *Store) getEnvironmentAccessControlForUsers(ctx context.Context, userIDs
 	return etacByUser, nil
 }
 
-// getAuthSecretsForUsers retrieves the auth secret for every supplied user id in
-// a single query and groups them by user id. SSO users without a secret are
-// absent from the returned map, mirroring the legacy nil AuthSecret.
 func (s *Store) getAuthSecretsForUsers(ctx context.Context, userIDs []string) (map[uuid.UUID]*services.AuthSecret, error) {
 	var (
 		sb             = sqlbuilder.PostgreSQL.NewSelectBuilder()
@@ -854,11 +856,7 @@ func (s *Store) getAuthSecretsForUsers(ctx context.Context, userIDs []string) (m
 	return secretByUser, nil
 }
 
-// ListUsers retrieves all users matching the supplied filters, ordered by the
-// supplied sort items, excluding support accounts, and preloads each user's
-// roles (with permissions), environment-targeted access control entries and auth
-// secret. It mirrors the legacy GetAllUsers behavior, which returns every
-// matching user without pagination.
+// ListUsers returns all matching non-support users and their associations, without pagination.
 func (s *Store) ListUsers(ctx context.Context, queryFilters params.Filters, sortItems params.SortItems) ([]services.User, error) {
 	var (
 		userSB       = sqlbuilder.PostgreSQL.NewSelectBuilder()

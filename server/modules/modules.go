@@ -24,6 +24,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/specterops/bloodhound/cmd/api/src/api/router"
 	apiauth "github.com/specterops/bloodhound/cmd/api/src/auth"
+	"github.com/specterops/bloodhound/cmd/api/src/config"
+	"github.com/specterops/bloodhound/cmd/api/src/queries"
 	"github.com/specterops/bloodhound/cmd/api/src/services/dogtags"
 	"github.com/specterops/bloodhound/cmd/api/src/services/graphretention"
 	"github.com/specterops/bloodhound/server/alerts"
@@ -45,13 +47,16 @@ import (
 // cutting dependencies (graph database, filesystem, caches, etc.) are added
 // here so that every module has a single, consistent place to pull from.
 type Deps struct {
-	Router           *router.Router
-	Pool             *pgxpool.Pool
-	Graph            graph.Database
-	DogTags          dogtags.Service
-	AlertPublisher   alerts.Publisher
-	IdentityOptions  []identity.Option
-	IdentityResolver apiauth.IdentityResolver
+	Router                    *router.Router
+	Pool                      *pgxpool.Pool
+	Graph                     graph.Database
+	DogTags                   dogtags.Service
+	Config                    config.Configuration
+	GraphQuery                queries.Graph
+	IdentityCreateUserOptions identity.CreateUserOptions
+	AlertPublisher            alerts.Publisher
+	IdentityOptions           []identity.Option
+	IdentityResolver          apiauth.IdentityResolver
 	// Included to allow the config module to continue requesting some side effect
 	// legacy DB requests until that functionality can be migrated to onion
 	ConfigUpdateSideEffects appcfg.ConfigUpdateSideEffecter
@@ -100,7 +105,13 @@ func Register(deps Deps) {
 	analysis.Register(deps.Router, deps.Pool)
 	appcfg.Register(deps.Router, deps.Pool, deps.ConfigUpdateSideEffects, deps.GraphRetentionManager, auditLogAdapter)
 	serverauth.Register(deps.Router, deps.Pool)
-	identity.Register(deps.Router, deps.Pool, deps.IdentityOptions...)
+	identity.Register(deps.Router, deps.Pool, identity.CreateUserDependencies{
+		Config:     deps.Config,
+		DogTags:    deps.DogTags,
+		GraphQuery: deps.GraphQuery,
+		Auditor:    auditLogAdapter,
+		Options:    deps.IdentityCreateUserOptions,
+	}, deps.IdentityOptions...)
 	featureflags.Register(deps.Router, deps.Pool, auditLogAdapter)
 	graphdb.Register(deps.Router, deps.Pool, deps.Graph, deps.DogTags)
 	opengraphschema.Register(deps.Router, deps.Pool, featureFlagAdapter)
