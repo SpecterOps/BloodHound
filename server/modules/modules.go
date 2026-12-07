@@ -113,7 +113,7 @@ func Register(deps Deps) {
 		GraphQuery: deps.GraphQuery,
 		Auditor:    auditLogAdapter,
 		Options:    deps.IdentityCreateUserOptions,
-	}, auditLogAdapter, deps.IdentityOptions...)
+	}, deps.IdentityOptions...)
 	featureflags.Register(deps.Router, deps.Pool, auditLogAdapter)
 	graphdb.Register(deps.Router, deps.Pool, deps.Graph, deps.DogTags)
 	opengraphschema.Register(deps.Router, deps.Pool, featureFlagAdapter)

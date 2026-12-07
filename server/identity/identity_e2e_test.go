@@ -256,11 +256,7 @@ func newListUsersHandler(db *database.BloodhoundDB) http.HandlerFunc {
 // registerIdentityRoutes registers the identity slice's production routes on the
 // harness router.
 func registerIdentityRoutes(routerInst *router.Router, db *database.BloodhoundDB) {
-<<<<<<< HEAD
 	identity.Register(routerInst, db.Pool(), identity.CreateUserDependencies{})
-=======
-	identity.Register(routerInst, db.Pool(), identity.CreateUserDependencies{}, audit.NewAuditLogAdapter(db.Pool(), auth.NewIdentityResolver()))
->>>>>>> 10ea07c9dbe (fix: update audit logging with new audit helper)
 }
 
 // seedUser inserts a user row directly via the pool with every non-defaulted
@@ -1449,11 +1445,7 @@ func TestIdentity_ListAuthTokens(t *testing.T) {
 		noCreateTokenUser = model.User{Unique: model.Unique{ID: ownerID}, Roles: model.Roles{{Permissions: model.Permissions{permissions.AuthManageSelf}}}}
 		noManageSelfUser  = model.User{Unique: model.Unique{ID: ownerID}, Roles: model.Roles{{Permissions: model.Permissions{permissions.AuthCreateToken}}}}
 	)
-<<<<<<< HEAD
 	identity.Register(&routerInst, pool, identity.CreateUserDependencies{})
-=======
-	identity.Register(&routerInst, pool, identity.CreateUserDependencies{}, audit.NewAuditLogAdapter(pool, auth.NewIdentityResolver()))
->>>>>>> 10ea07c9dbe (fix: update audit logging with new audit helper)
 	handler := routerInst.Handler()
 	tokenIDsIn := func(t *testing.T, body []byte) []uuid.UUID {
 		t.Helper()
@@ -1657,7 +1649,7 @@ func TestIdentity_CreateAuthToken(t *testing.T) {
 		noManageSelfUser  = model.User{Unique: model.Unique{ID: ownerID}, Roles: model.Roles{{Permissions: model.Permissions{permissions.AuthCreateToken}}}}
 		legacyFieldNames  = []string{"id", "user_id", "name", "key", "hmac_method", "last_access", "expires_at", "created_by", "created_at", "updated_at", "deleted_at"}
 	)
-	identity.Register(&routerInst, pool, audit.NewAuditLogAdapter(pool, auth.NewIdentityResolver()))
+	identity.Register(&routerInst, pool, identity.CreateUserDependencies{})
 	handler := routerInst.Handler()
 
 	// assertAuditStatuses checks the CreateAuthToken audit rows written for the token with

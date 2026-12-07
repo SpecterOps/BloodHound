@@ -200,6 +200,7 @@ type Service struct {
 	createUserService UserCreator
 	tokenConfigReader TokenConfigReader
 	auditor           Auditor
+	auditLogStdout    bool
 	randomSource      io.Reader
 	now               func() time.Time
 }
@@ -218,6 +219,13 @@ func WithAuthTokenReader(reader AuthTokenReader) Option {
 	}
 	return func(service *Service) {
 		service.authTokenReader = reader
+	}
+}
+
+// WithAuditLogStdout also writes identity audit entries to stdout.
+func WithAuditLogStdout(enabled bool) Option {
+	return func(service *Service) {
+		service.auditLogStdout = enabled
 	}
 }
 
@@ -407,8 +415,9 @@ func (s *Service) CreateAuthToken(ctx context.Context, requester AuthTokenReques
 func (s *Service) createAuditedAuthToken(ctx context.Context, authToken CreatedAuthToken) (CreatedAuthToken, error) {
 	var (
 		entry = audit.Entry{
-			Action: audit.ActionCreateAuthToken,
-			Fields: authTokenAuditData(authToken.AuthToken),
+			Action:      audit.ActionCreateAuthToken,
+			Fields:      authTokenAuditData(authToken.AuthToken),
+			LogToStdout: s.auditLogStdout,
 		}
 		commitID     uuid.UUID
 		createdToken CreatedAuthToken

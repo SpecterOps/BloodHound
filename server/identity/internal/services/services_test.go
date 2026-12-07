@@ -707,7 +707,7 @@ func TestService_CreateAuthToken(t *testing.T) {
 		auditAction   = audit.ActionCreateAuthToken
 		auditEntryHas = testifymock.MatchedBy(func(entry audit.Entry) bool {
 			_, hasKey := entry.Fields["key"]
-			return entry.Action == auditAction && !hasKey && entry.Fields["name"] == "my token"
+			return entry.Action == auditAction && !hasKey && !entry.LogToStdout && entry.Fields["name"] == "my token"
 		})
 		auditIntent = func(mock mock) {
 			mock.auditor.EXPECT().Begin(ctx, auditEntryHas).Return(commitID, nil)
@@ -909,4 +909,30 @@ func TestService_CreateAuthToken(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestService_CreateAuthToken_AuditLogStdout(t *testing.T) {
+	t.Parallel()
+
+	var (
+		ctx                   = context.Background()
+		requester             = services.AuthTokenRequester{UserID: uuid.FromStringOrNil("11111111-1111-1111-1111-111111111111"), IsUser: true}
+		commitID              = uuid.FromStringOrNil("33333333-3333-3333-3333-333333333333")
+		databaseMock          = mocks.NewMockDatabase(t)
+		tokenConfigReaderMock = mocks.NewMockTokenConfigReader(t)
+		auditorMock           = mocks.NewMockAuditor(t)
+		stdoutEntry           = testifymock.MatchedBy(func(entry audit.Entry) bool { return entry.LogToStdout })
+		svc                   = services.NewService(databaseMock, tokenConfigReaderMock, auditorMock, services.WithAuditLogStdout(true), services.WithRandomSource(bytes.NewReader(bytes.Repeat([]byte{0x01}, 40))))
+	)
+
+	tokenConfigReaderMock.EXPECT().GetConfigAPITokens(ctx).Return(appcfg.APITokensParameter{Enabled: true}, nil)
+	tokenConfigReaderMock.EXPECT().GetConfigAPITokenExpiration(ctx).Return(appcfg.APITokenExpirationParameter{}, nil)
+	auditorMock.EXPECT().Begin(ctx, stdoutEntry).Return(commitID, nil)
+	databaseMock.EXPECT().CreateAuthToken(ctx, testifymock.Anything).RunAndReturn(func(_ context.Context, authToken services.CreatedAuthToken) (services.CreatedAuthToken, error) {
+		return authToken, nil
+	})
+	auditorMock.EXPECT().Complete(ctx, commitID, stdoutEntry, nil).Return(nil)
+
+	_, err := svc.CreateAuthToken(ctx, requester, services.CreateAuthTokenRequest{Name: "my token"})
+	require.NoError(t, err)
 }

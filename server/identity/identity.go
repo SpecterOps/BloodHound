@@ -47,9 +47,6 @@ type CreateUserDependencies struct {
 
 type AuthToken = services.AuthToken
 
-// Auditor records the intent and outcome of auditable identity operations.
-type Auditor = services.Auditor
-
 // AuthTokenReader allows applications to enforce additional token visibility
 // rules without replacing identity's requester authorization and scoping.
 type AuthTokenReader = services.AuthTokenReader
@@ -64,8 +61,10 @@ func WithAuthTokenReader(reader AuthTokenReader) Option {
 
 // Register builds the identity store -> service -> handler chain and attaches
 // the identity routes to the provided router.
-func Register(routerInst *router.Router, pool *pgxpool.Pool, createUserDependencies CreateUserDependencies, auditor Auditor, options ...Option) {
+func Register(routerInst *router.Router, pool *pgxpool.Pool, createUserDependencies CreateUserDependencies, options ...Option) {
 	var (
+		auditor           = resolveAuditor(pool, createUserDependencies.Auditor)
+		auditLogStdout    = createUserDependencies.Config.EnableAuditLogStdout
 		store             = appdb.NewStore(pool)
 		createUserService = services.NewCreateUserService(
 			store,
@@ -74,15 +73,12 @@ func Register(routerInst *router.Router, pool *pgxpool.Pool, createUserDependenc
 			createUserDependencies.GraphQuery,
 			createUserDependencies.Options.RequireEULAAcceptance,
 		)
-		svc        = services.NewService(store, appcfg.NewConfigurationReadAdapter(pool), append([]Option{services.WithUserCreator(createUserService)}, auditor, options...)...)
-		handlerSet = handlers.NewHandlersContainer(svc, routerInst.Authorizer())
+		serviceOptions = append([]Option{services.WithUserCreator(createUserService), services.WithAuditLogStdout(auditLogStdout)}, options...)
+		svc            = services.NewService(store, appcfg.NewConfigurationReadAdapter(pool), auditor, serviceOptions...)
+		handlerSet     = handlers.NewHandlersContainer(svc, routerInst.Authorizer())
 	)
 
-	auditor := createUserDependencies.Auditor
-	if auditor == nil && pool != nil {
-		auditor = audit.NewAuditLogAdapter(pool, auth.NewIdentityResolver())
-	}
-	store.ConfigureAudit(auditor, createUserDependencies.Config.EnableAuditLogStdout)
+	store.ConfigureAudit(auditor, auditLogStdout)
 	routes.Register(routerInst, handlerSet)
 	for _, path := range createUserDependencies.Options.Aliases {
 		routes.RegisterCreateUserRoute(routerInst, handlerSet, path)
@@ -91,11 +87,21 @@ func Register(routerInst *router.Router, pool *pgxpool.Pool, createUserDependenc
 
 // RegisterUserListAlias registers the list-users endpoint at an enterprise
 // backwards-compatibility path (e.g. /api/v2/bhe-users).
-func RegisterUserListAlias(routerInst *router.Router, pool *pgxpool.Pool, auditor Auditor, path string) {
+func RegisterUserListAlias(routerInst *router.Router, pool *pgxpool.Pool, path string) {
 	var (
 		store      = appdb.NewStore(pool)
-		svc        = services.NewService(store, appcfg.NewConfigurationReadAdapter(pool), auditor)
+		svc        = services.NewService(store, appcfg.NewConfigurationReadAdapter(pool), resolveAuditor(pool, nil))
 		handlerSet = handlers.NewHandlersContainer(svc, routerInst.Authorizer())
 	)
 	routes.RegisterUserListRoute(routerInst, handlerSet, path)
+}
+
+// resolveAuditor returns the supplied audit adapter, or builds one from the pool.
+// It never returns nil: a nil pointer would pass NewService's nil check inside the Auditor interface.
+func resolveAuditor(pool *pgxpool.Pool, auditor *audit.AuditLogAdapter) *audit.AuditLogAdapter {
+	if auditor == nil {
+		return audit.NewAuditLogAdapter(pool, auth.NewIdentityResolver())
+	}
+
+	return auditor
 }
