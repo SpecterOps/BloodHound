@@ -15,7 +15,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Typography, TypographyVariants } from 'doodle-ui';
-import { FC, RefObject, useCallback, useEffect, useRef, useState } from 'react';
+import { FC, KeyboardEventHandler, RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useOnClickOutside } from '../../hooks';
 import { SubNavItem, SubNavSection } from '../../types';
@@ -23,7 +23,10 @@ import { cn } from '../../utils';
 import { AppLink } from './AppLink';
 import { isRouteActive } from './utils';
 
-const SubNavListItem: FC<{ item: Pick<SubNavItem, 'label' | 'path'> }> = ({ item }) => {
+const SubNavListItem: FC<{
+    item: Pick<SubNavItem, 'label' | 'path'>;
+    onKeyDown: KeyboardEventHandler<HTMLAnchorElement>;
+}> = ({ item, onKeyDown }) => {
     const location = useLocation();
     const { label, path } = item;
     const isActiveRoute = isRouteActive(location.pathname, path);
@@ -47,7 +50,8 @@ const SubNavListItem: FC<{ item: Pick<SubNavItem, 'label' | 'path'> }> = ({ item
                     TypographyVariants({ variant: 'body2' }),
                     'truncate !text-inherit'
                 )}
-                to={path}>
+                to={path}
+                onKeyDown={onKeyDown}>
                 {label}
             </AppLink>
         </li>
@@ -70,12 +74,13 @@ const SubNav: React.FC<{
 }> = ({ isExpanded, close, sections, triggerRef }) => {
     // Handles slide-in transition
     const [visible, setVisible] = useState(false);
+    const ref = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
+        ref.current?.querySelector<HTMLAnchorElement>('a[href]')?.focus();
         requestAnimationFrame(() => setVisible(true));
     }, []);
 
-    const ref = useRef<HTMLDivElement>(null);
     const handleClickOutside = useCallback(
         (e: Event) => {
             // trigger element excluded to prevent unintended reopens
@@ -85,6 +90,21 @@ const SubNav: React.FC<{
         [triggerRef, close]
     );
     useOnClickOutside(ref, handleClickOutside);
+
+    const handleKeyDown: KeyboardEventHandler<HTMLAnchorElement> = (event) => {
+        const isLeavingSubNav =
+            event.key === 'Tab' &&
+            event.shiftKey &&
+            event.currentTarget === ref.current?.querySelector('a[href]') &&
+            triggerRef?.current;
+
+        if (event.key === 'Escape' || isLeavingSubNav) {
+            event.preventDefault();
+            event.stopPropagation();
+            close();
+            triggerRef?.current?.focus();
+        }
+    };
 
     return (
         <nav
@@ -103,7 +123,9 @@ const SubNav: React.FC<{
             )}
             data-testid='sub-nav'
             ref={ref}
-            onMouseLeave={close}>
+            onMouseLeave={() => {
+                if (!ref.current?.contains(document.activeElement)) close();
+            }}>
             {sections.map((section, sectionIndex) => (
                 <ul key={sectionIndex} className='flex flex-col gap-2'>
                     {/* Section title */}
@@ -112,7 +134,7 @@ const SubNav: React.FC<{
                     </Typography>
                     {/* Section items */}
                     {section.items.map((item, itemIndex) => (
-                        <SubNavListItem key={itemIndex} item={item} />
+                        <SubNavListItem key={itemIndex} item={item} onKeyDown={handleKeyDown} />
                     ))}
                 </ul>
             ))}
