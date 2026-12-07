@@ -320,14 +320,16 @@ func (s ManagementResource) OIDCCallbackHandler(response http.ResponseWriter, re
 		slog.ErrorContext(request.Context(), "[OIDC] Exchange failed", attr.Error(err))
 		api.RedirectToLoginURL(response, request, fmt.Sprintf("Exchange failed: %s", err.Error()))
 	} else {
+		options := api.OIDCSessionOptions{Identity: claims.Identity}
 		if ssoProvider.Config.AutoProvision.Enabled {
-			if err := jitOIDCUserUpsert(request.Context(), ssoProvider, claims, s.db, s.DogTags); err != nil {
-				// It is safe to let this request drop into the CreateSSOSession function below to ensure proper audit logging
+			if provisionedRole, err := prepareOIDCUserProvisioning(request.Context(), ssoProvider, claims, s.db, s.DogTags); err != nil {
 				slog.ErrorContext(request.Context(), "[OIDC] Error during JIT User Creation", attr.Error(err))
+			} else {
+				options.ProvisionedRole = provisionedRole
 			}
 		}
 
-		s.authenticator.CreateSSOSession(request, response, claims.Email, ssoProvider, claims.Identity)
+		s.authenticator.CreateSSOSession(request, response, claims.Email, ssoProvider, options)
 	}
 }
 
@@ -441,29 +443,25 @@ func getOIDCClaims(reqCtx context.Context, provider *oidc.Provider, ssoProvider 
 	}
 }
 
-func jitOIDCUserUpsert(ctx context.Context, ssoProvider model.SSOProvider, claims oidcClaims, u jitUserUpserter, dogTagsService dogtags.Service) error {
+func prepareOIDCUserProvisioning(ctx context.Context, ssoProvider model.SSOProvider, claims oidcClaims, u jitUserUpserter, dogTagsService dogtags.Service) (*model.Role, error) {
 	if roles, err := SanitizeAndGetRoles(ctx, ssoProvider.Config.AutoProvision, claims.Roles, u); err != nil {
-		return fmt.Errorf("sanitize roles: %v", err)
+		return nil, fmt.Errorf("sanitize roles: %w", err)
 	} else if len(roles) != 1 {
-		return fmt.Errorf("invalid roles")
+		return nil, fmt.Errorf("invalid roles")
 	} else if user, err := u.LookupUser(ctx, claims.Email); err != nil {
 		if errors.Is(err, database.ErrNotFound) {
-			return jitOIDCUserCreate(ctx, ssoProvider, claims, u, roles, dogTagsService)
+			return nil, jitOIDCUserCreate(ctx, ssoProvider, claims, u, roles, dogTagsService)
 		}
-		return fmt.Errorf("user lookup: %v", err)
+		return nil, fmt.Errorf("user lookup: %w", err)
 	} else if !user.SSOProviderID.Valid || user.SSOProviderID.Int32 != ssoProvider.ID {
-		return api.ErrUserNotAuthorizedForProvider
+		return nil, api.ErrUserNotAuthorizedForProvider
 	} else if !user.OIDCIdentity().Accepts(claims.Identity) {
-		return api.ErrOIDCIdentityMismatch
-	} else if ssoProvider.Config.AutoProvision.RoleProvision && !user.Roles.Has(roles[0]) {
-		//  roles should only ever have 1 role
-		user.Roles = roles
-		if err := u.UpdateUser(ctx, user); err != nil {
-			return fmt.Errorf("update user: %v", err)
-		}
+		return nil, api.ErrOIDCIdentityMismatch
+	} else if ssoProvider.Config.AutoProvision.RoleProvision {
+		return &roles[0], nil
 	}
 
-	return nil
+	return nil, nil
 }
 
 func jitOIDCUserCreate(ctx context.Context, ssoProvider model.SSOProvider, claims oidcClaims, u jitUserUpserter, roles model.Roles, dogTagsService dogtags.Service) error {

@@ -943,14 +943,22 @@ func TestDatabase_GetUserSSOSession(t *testing.T) {
 		require.NoError(t, err)
 
 		staleUser := user
+		roles, err := dbInst.GetAllRoles(testCtx, "", model.SQLFilter{})
+		require.NoError(t, err)
+		provisionedRole, found := roles.FindByName(auth.RoleReadOnly)
+		require.True(t, found)
+		require.Len(t, staleUser.Roles, 1)
+		require.False(t, staleUser.Roles.Has(provisionedRole))
+
 		user.OIDCIssuer = null.StringFrom(oidcProvider.Issuer)
 		user.OIDCSubject = null.StringFrom("subject")
 		userSession := model.UserSession{
-			AuthProviderID:   newOIDCProvider.ID,
-			AuthProviderType: model.SessionAuthProviderOIDC,
-			User:             user,
-			UserID:           user.ID,
-			ExpiresAt:        time.Now().UTC().Add(time.Hour),
+			AuthProviderID:      newOIDCProvider.ID,
+			AuthProviderType:    model.SessionAuthProviderOIDC,
+			User:                user,
+			UserID:              user.ID,
+			ExpiresAt:           time.Now().UTC().Add(time.Hour),
+			OIDCProvisionedRole: &provisionedRole,
 		}
 
 		newUserSession, err := dbInst.CreateUserSession(testCtx, userSession)
@@ -961,6 +969,27 @@ func TestDatabase_GetUserSSOSession(t *testing.T) {
 		require.NotNil(t, dbSess.User.SSOProvider)
 		require.NotNil(t, dbSess.User.SSOProvider.OIDCProvider)
 		require.Equal(t, user.OIDCIdentity(), dbSess.User.OIDCIdentity())
+		require.Equal(t, model.Roles{provisionedRole}.IDs(), dbSess.User.Roles.IDs())
+
+		// A second callback also saw an unbound account before the first session committed.
+		losingSession := userSession
+		losingSession.User = staleUser
+		losingSession.User.OIDCIssuer = null.StringFrom(oidcProvider.Issuer)
+		losingSession.User.OIDCSubject = null.StringFrom("different-subject")
+		losingSession.OIDCProvisionedRole = &staleUser.Roles[0]
+		rejectedSession, err := dbInst.CreateUserSession(testCtx, losingSession)
+		require.ErrorIs(t, err, database.ErrOIDCIdentityMismatch)
+		require.Zero(t, rejectedSession.ID)
+
+		currentUser, err := dbInst.GetUser(testCtx, user.ID)
+		require.NoError(t, err)
+		require.Equal(t, user.OIDCIdentity(), currentUser.OIDCIdentity())
+		require.Equal(t, model.Roles{provisionedRole}.IDs(), currentUser.Roles.IDs())
+
+		activeSessions, err := dbInst.LookupActiveSessionsByUser(testCtx, currentUser)
+		require.NoError(t, err)
+		require.Len(t, activeSessions, 1)
+		require.Equal(t, newUserSession.ID, activeSessions[0].ID)
 
 		legacySession, err := dbInst.GetUserSession(testCtx, legacySessionID)
 		require.NoError(t, err)
@@ -974,9 +1003,5 @@ func TestDatabase_GetUserSSOSession(t *testing.T) {
 		firstSession, err := dbInst.GetUserSession(testCtx, newUserSession.ID)
 		require.NoError(t, err)
 		require.False(t, firstSession.Expired())
-
-		userSession.User.OIDCSubject = null.StringFrom("different-subject")
-		_, err = dbInst.CreateUserSession(testCtx, userSession)
-		require.ErrorIs(t, err, database.ErrOIDCIdentityMismatch)
 	})
 }

@@ -433,9 +433,9 @@ func TestManagementResource_OIDCLoginHandler(t *testing.T) {
 				}, nil)
 				mocks.mockOIDC.EXPECT().NewProvider(gomock.Any(), "https://test-issuer.com").Return(&oidc.Provider{}, errors.New("error"))
 			}, expected: expected{
-			responseCode:   http.StatusFound,
-			responseHeader: http.Header{"Location": []string{"/api/v2/sso/slug/login/ui/login?error=Your+SSO+connection+failed+due+to+misconfiguration%2C+please+contact+your+Administrator"}},
-		},
+				responseCode:   http.StatusFound,
+				responseHeader: http.Header{"Location": []string{"/api/v2/sso/slug/login/ui/login?error=Your+SSO+connection+failed+due+to+misconfiguration%2C+please+contact+your+Administrator"}},
+			},
 		},
 		{
 			name: "Success: OIDC Login, Redirect to Provider - Found",
@@ -1149,10 +1149,10 @@ func TestManagementResource_OIDCRequiresHTTPS(t *testing.T) {
 
 			mockAuthenticator := apimocks.NewMockAuthenticator(ctrl)
 			if testCase.expectedError == "" {
-				mockAuthenticator.EXPECT().CreateSSOSession(gomock.Any(), gomock.Any(), userEmail, provider, model.OIDCIdentity{
+				mockAuthenticator.EXPECT().CreateSSOSession(gomock.Any(), gomock.Any(), userEmail, provider, api.OIDCSessionOptions{Identity: model.OIDCIdentity{
 					Issuer:  issuer,
 					Subject: "test-user",
-				})
+				}})
 			}
 
 			resource := v2auth.NewManagementResource(config.Configuration{}, nil, auth.Authorizer{}, mockAuthenticator, nil, nil, nil)
@@ -1278,10 +1278,10 @@ func TestManagementResource_OIDCCallbackPassesVerifiedIdentity(t *testing.T) {
 	//	Return(providerConfig.NewProvider(t.Context()), nil)
 	// keep
 	authenticator.EXPECT().
-		CreateSSOSession(request, response, email, ssoProvider, model.OIDCIdentity{
+		CreateSSOSession(request, response, email, ssoProvider, api.OIDCSessionOptions{Identity: model.OIDCIdentity{
 			Issuer:  issuer,
 			Subject: subject,
-		})
+		}})
 
 	resource.OIDCCallbackHandler(response, request, ssoProvider)
 }

@@ -545,6 +545,8 @@ type UserSession struct {
 	ExpiresAt        time.Time
 	Flags            types.JSONBBoolObject `json:"flags"`
 
+	OIDCProvisionedRole *Role `gorm:"-" json:"-"`
+
 	BigSerial
 }
 

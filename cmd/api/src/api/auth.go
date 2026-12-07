@@ -143,12 +143,18 @@ func (s authExtensions) jwtKeyFunc(_ *jwt.Token) (any, error) {
 	return s.cfg.Crypto.JWT.SigningKeyBytes()
 }
 
+// OIDCSessionOptions contains the verified identity and any role to apply during session creation.
+type OIDCSessionOptions struct {
+	Identity        model.OIDCIdentity
+	ProvisionedRole *model.Role
+}
+
 type Authenticator interface {
 	LoginWithSecret(ctx context.Context, loginRequest LoginRequest) (LoginDetails, error)
 	ValidateSecret(ctx context.Context, secret string, authSecret model.AuthSecret) error
 	ValidateRequestSignature(tokenID uuid.UUID, request *http.Request, serverTime time.Time) (auth.Context, int, error)
 	CreateSession(ctx context.Context, user model.User, authProvider any) (string, error)
-	CreateSSOSession(request *http.Request, response http.ResponseWriter, principalNameOrEmail string, ssoProvider model.SSOProvider, identities ...model.OIDCIdentity)
+	CreateSSOSession(request *http.Request, response http.ResponseWriter, principalNameOrEmail string, ssoProvider model.SSOProvider, oidcOptions ...OIDCSessionOptions)
 	ValidateBearerToken(ctx context.Context, jwtToken string) (auth.Context, error)
 	ValidateSession(ctx context.Context, jwtTokenString string) (auth.Context, error)
 }
@@ -411,14 +417,15 @@ func SetSecureBrowserCookie(request *http.Request, response http.ResponseWriter,
 	})
 }
 
-func (s AuthenticatorBase) CreateSSOSession(request *http.Request, response http.ResponseWriter, principalNameOrEmail string, ssoProvider model.SSOProvider, identities ...model.OIDCIdentity) {
+func (s AuthenticatorBase) CreateSSOSession(request *http.Request, response http.ResponseWriter, principalNameOrEmail string, ssoProvider model.SSOProvider, oidcOptions ...OIDCSessionOptions) {
 	var (
 		hostURL    = *bhctx.FromRequest(request).Host
 		requestCtx = request.Context()
 		err        error
 
-		authProvider any
-		user         model.User
+		authProvider    any
+		user            model.User
+		provisionedRole *model.Role
 
 		commitID        uuid.UUID
 		auditLogFields  = types.JSONUntypedObject{"username": principalNameOrEmail, "sso_provider_id": ssoProvider.ID}
@@ -471,22 +478,17 @@ func (s AuthenticatorBase) CreateSSOSession(request *http.Request, response http
 		}
 
 		if ssoProvider.Type == model.SessionAuthProviderOIDC {
-			if len(identities) == 1 {
-				storedSubject, _ := user.OIDCSubject.Value()
-				slog.InfoContext(requestCtx, "[OIDC] Login subject comparison",
-					slog.String("token_sub", identities[0].Subject),
-					slog.Any("stored_sub", storedSubject))
-			}
-			if len(identities) != 1 || !user.OIDCIdentity().Accepts(identities[0]) {
+			if len(oidcOptions) != 1 || !user.OIDCIdentity().Accepts(oidcOptions[0].Identity) {
 				auditLogFields["error"] = ErrOIDCIdentityMismatch
 				RedirectToLoginURL(response, request, "Your user is not allowed, please contact your Administrator")
 				return
 			}
-			user.OIDCIssuer = null.StringFrom(identities[0].Issuer)
-			user.OIDCSubject = null.StringFrom(identities[0].Subject)
+			user.OIDCIssuer = null.StringFrom(oidcOptions[0].Identity.Issuer)
+			user.OIDCSubject = null.StringFrom(oidcOptions[0].Identity.Subject)
+			provisionedRole = oidcOptions[0].ProvisionedRole
 		}
 
-		if sessionJWT, err := s.CreateSession(requestCtx, user, authProvider); err != nil {
+		if sessionJWT, err := s.createSession(requestCtx, user, authProvider, provisionedRole); err != nil {
 			auditLogFields["error"] = err
 			if locationURL := URLJoinPath(hostURL, UserDisabledPath); errors.Is(err, ErrUserDisabled) {
 				response.Header().Add(headers.Location.String(), locationURL.String())
@@ -513,6 +515,10 @@ func (s AuthenticatorBase) CreateSSOSession(request *http.Request, response http
 }
 
 func (s AuthenticatorBase) CreateSession(ctx context.Context, user model.User, authProvider any) (string, error) {
+	return s.createSession(ctx, user, authProvider, nil)
+}
+
+func (s AuthenticatorBase) createSession(ctx context.Context, user model.User, authProvider any, provisionedRole *model.Role) (string, error) {
 	if user.IsDisabled {
 		return "", ErrUserDisabled
 	}
@@ -540,6 +546,7 @@ func (s AuthenticatorBase) CreateSession(ctx context.Context, user model.User, a
 	case model.OIDCProvider:
 		userSession.AuthProviderType = model.SessionAuthProviderOIDC
 		userSession.AuthProviderID = typedAuthProvider.ID
+		userSession.OIDCProvisionedRole = provisionedRole
 	default:
 		return "", ErrInvalidAuthProvider
 	}

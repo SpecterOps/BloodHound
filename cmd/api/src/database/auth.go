@@ -573,16 +573,45 @@ func (s *BloodhoundDB) CreateUserSession(ctx context.Context, userSession model.
 			if err := bindOIDCIdentity(tx, userSession.User); err != nil {
 				return err
 			}
+			if userSession.OIDCProvisionedRole != nil {
+				transactionDB := NewBloodhoundDB(tx, s.pool, s.idResolver, s.config)
+				if err := transactionDB.provisionOIDCRole(ctx, &newUserSession.User, *userSession.OIDCProvisionedRole); err != nil {
+					return fmt.Errorf("provision OIDC role: %w", err)
+				}
+			}
 		}
 
 		if err := CheckError(tx.Exec(`UPDATE users SET last_login = ? WHERE id = ?`, time.Now().UTC(), userSession.UserID)); err != nil {
 			return err
 		}
 
+		if userSession.AuthProviderType == model.SessionAuthProviderOIDC {
+			// The user already exists. Saving the session must not persist associations from the login snapshot.
+			return CheckError(tx.Omit("User").Create(&newUserSession))
+		}
 		return CheckError(tx.Create(&newUserSession))
 	})
 
 	return newUserSession, err
+}
+
+// provisionOIDCRole requires the caller to hold the user row lock acquired by bindOIDCIdentity.
+func (s *BloodhoundDB) provisionOIDCRole(ctx context.Context, user *model.User, role model.Role) error {
+	var currentRoles model.Roles
+	if err := s.db.WithContext(ctx).Model(user).Association("Roles").Find(&currentRoles); err != nil {
+		return err
+	}
+	if currentRoles.Has(role) {
+		user.Roles = currentRoles
+		return nil
+	}
+
+	user.Roles = model.Roles{role}
+	auditEntry := model.AuditEntry{Action: model.AuditLogActionUpdateUser, Model: user}
+	return s.AuditableTransaction(ctx, auditEntry, func(tx *gorm.DB) error {
+		return CheckError(tx.Exec(`INSERT INTO users_roles (user_id, role_id) VALUES (?, ?)
+			ON CONFLICT (user_id) DO UPDATE SET role_id = EXCLUDED.role_id`, user.ID, role.ID))
+	})
 }
 
 func bindOIDCIdentity(tx *gorm.DB, user model.User) error {

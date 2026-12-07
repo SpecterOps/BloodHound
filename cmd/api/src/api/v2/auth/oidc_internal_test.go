@@ -59,7 +59,9 @@ func TestJITOIDCUserIdentity(t *testing.T) {
 				user.OIDCSubject == null.StringFrom(claims.Identity.Subject)
 		})).Return(model.User{}, nil)
 
-		require.NoError(t, jitOIDCUserUpsert(ctx, provider, claims, databaseMock, dogTagsService))
+		provisionedRole, err := prepareOIDCUserProvisioning(ctx, provider, claims, databaseMock, dogTagsService)
+		require.NoError(t, err)
+		require.Nil(t, provisionedRole)
 	})
 
 	t.Run("different subject blocks role update", func(t *testing.T) {
@@ -71,7 +73,9 @@ func TestJITOIDCUserIdentity(t *testing.T) {
 			OIDCSubject:   null.StringFrom("other-subject"),
 		}, nil)
 
-		require.ErrorIs(t, jitOIDCUserUpsert(ctx, provider, claims, databaseMock, dogTagsService), api.ErrOIDCIdentityMismatch)
+		provisionedRole, err := prepareOIDCUserProvisioning(ctx, provider, claims, databaseMock, dogTagsService)
+		require.ErrorIs(t, err, api.ErrOIDCIdentityMismatch)
+		require.Nil(t, provisionedRole)
 	})
 
 	t.Run("different issuer blocks role update", func(t *testing.T) {
@@ -83,19 +87,19 @@ func TestJITOIDCUserIdentity(t *testing.T) {
 			OIDCSubject:   null.StringFrom(claims.Identity.Subject),
 		}, nil)
 
-		require.ErrorIs(t, jitOIDCUserUpsert(ctx, provider, claims, databaseMock, dogTagsService), api.ErrOIDCIdentityMismatch)
+		provisionedRole, err := prepareOIDCUserProvisioning(ctx, provider, claims, databaseMock, dogTagsService)
+		require.ErrorIs(t, err, api.ErrOIDCIdentityMismatch)
+		require.Nil(t, provisionedRole)
 	})
 
-	t.Run("legacy role update leaves the account unbound", func(t *testing.T) {
+	t.Run("legacy account defers role update to session creation", func(t *testing.T) {
 		databaseMock := dbmocks.NewMockDatabase(gomock.NewController(t))
 		databaseMock.EXPECT().GetAllRoles(ctx, "", model.SQLFilter{}).Return(model.Roles{role}, nil)
 		databaseMock.EXPECT().LookupUser(ctx, claims.Email).Return(model.User{
 			SSOProviderID: null.Int32From(provider.ID),
 		}, nil)
-		databaseMock.EXPECT().UpdateUser(ctx, gomock.Cond(func(user model.User) bool {
-			return user.Roles.Has(role) && !user.OIDCIssuer.Valid && !user.OIDCSubject.Valid
-		})).Return(nil)
-
-		require.NoError(t, jitOIDCUserUpsert(ctx, provider, claims, databaseMock, dogTagsService))
+		provisionedRole, err := prepareOIDCUserProvisioning(ctx, provider, claims, databaseMock, dogTagsService)
+		require.NoError(t, err)
+		require.Equal(t, &role, provisionedRole)
 	})
 }
