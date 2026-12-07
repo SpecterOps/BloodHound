@@ -36,8 +36,6 @@ const (
 	queryParamSchemaEnvironmentKindID = "schema_environment_kind_id"
 	queryParamSchemaExtensionID       = "schema_extension_id"
 	filterCreatedAt                   = "created_at"
-	queryParamStart                   = "start"
-	queryParamEnd                     = "end"
 	errorInvalidRFC3339               = "invalid RFC-3339 datetime format: %v"
 )
 
@@ -119,13 +117,13 @@ func (s *Handlers) ListAggregations(response http.ResponseWriter, request *http.
 
 	queryFilters[queryParamSchemaEnvironmentKindID] = []params.Filter{{Field: queryParamSchemaEnvironmentKindID, Operator: params.Equals, Value: strconv.FormatInt(schemaEnvironmentKindID, 10)}}
 
-	if start, err = params.ParseTimeQueryParameter(queryParams, queryParamStart, defaultStart); err != nil {
-		responses.WriteError(ctx, http.StatusBadRequest, fmt.Sprintf(errorInvalidRFC3339, queryParams[queryParamStart]), response)
+	if start, err = params.ParseTimeQueryParameter(queryParams, params.QueryParameterStart, defaultStart); err != nil {
+		responses.WriteError(ctx, http.StatusBadRequest, fmt.Sprintf(errorInvalidRFC3339, queryParams[params.QueryParameterStart]), response)
 		return
 	}
 
-	if end, err = params.ParseTimeQueryParameter(queryParams, queryParamEnd, defaultEnd); err != nil {
-		responses.WriteError(ctx, http.StatusBadRequest, fmt.Sprintf(errorInvalidRFC3339, queryParams[queryParamEnd]), response)
+	if end, err = params.ParseTimeQueryParameter(queryParams, params.QueryParameterEnd, defaultEnd); err != nil {
+		responses.WriteError(ctx, http.StatusBadRequest, fmt.Sprintf(errorInvalidRFC3339, queryParams[params.QueryParameterEnd]), response)
 		return
 	}
 
