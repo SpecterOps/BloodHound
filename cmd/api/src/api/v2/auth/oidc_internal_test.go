@@ -19,6 +19,7 @@ package auth
 import (
 	"testing"
 
+	"github.com/gofrs/uuid"
 	"github.com/specterops/bloodhound/cmd/api/src/api"
 	"github.com/specterops/bloodhound/cmd/api/src/database"
 	dbmocks "github.com/specterops/bloodhound/cmd/api/src/database/mocks"
@@ -95,11 +96,13 @@ func TestJITOIDCUserIdentity(t *testing.T) {
 	t.Run("legacy account defers role update to session creation", func(t *testing.T) {
 		databaseMock := dbmocks.NewMockDatabase(gomock.NewController(t))
 		databaseMock.EXPECT().GetAllRoles(ctx, "", model.SQLFilter{}).Return(model.Roles{role}, nil)
-		databaseMock.EXPECT().LookupUser(ctx, claims.Email).Return(model.User{
+		legacyUser := model.User{
 			SSOProviderID: null.Int32From(provider.ID),
-		}, nil)
+			Unique:        model.Unique{ID: uuid.Must(uuid.NewV4())},
+		}
+		databaseMock.EXPECT().LookupUser(ctx, claims.Email).Return(legacyUser, nil)
 		provisionedRole, err := prepareOIDCUserProvisioning(ctx, provider, claims, databaseMock, dogTagsService)
 		require.NoError(t, err)
-		require.Equal(t, &role, provisionedRole)
+		require.Equal(t, &api.OIDCProvisionedRole{UserID: legacyUser.ID, Role: role}, provisionedRole)
 	})
 }

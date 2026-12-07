@@ -443,7 +443,7 @@ func getOIDCClaims(reqCtx context.Context, provider *oidc.Provider, ssoProvider 
 	}
 }
 
-func prepareOIDCUserProvisioning(ctx context.Context, ssoProvider model.SSOProvider, claims oidcClaims, u jitUserUpserter, dogTagsService dogtags.Service) (*model.Role, error) {
+func prepareOIDCUserProvisioning(ctx context.Context, ssoProvider model.SSOProvider, claims oidcClaims, u jitUserUpserter, dogTagsService dogtags.Service) (*api.OIDCProvisionedRole, error) {
 	if roles, err := SanitizeAndGetRoles(ctx, ssoProvider.Config.AutoProvision, claims.Roles, u); err != nil {
 		return nil, fmt.Errorf("sanitize roles: %w", err)
 	} else if len(roles) != 1 {
@@ -458,7 +458,7 @@ func prepareOIDCUserProvisioning(ctx context.Context, ssoProvider model.SSOProvi
 	} else if !user.OIDCIdentity().Accepts(claims.Identity) {
 		return nil, api.ErrOIDCIdentityMismatch
 	} else if ssoProvider.Config.AutoProvision.RoleProvision {
-		return &roles[0], nil
+		return &api.OIDCProvisionedRole{UserID: user.ID, Role: roles[0]}, nil
 	}
 
 	return nil, nil

@@ -26,6 +26,8 @@ import (
 	"fmt"
 	"io/fs"
 	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"os"
 	"strings"
 	"testing"
@@ -36,6 +38,7 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/api"
 	apimocks "github.com/specterops/bloodhound/cmd/api/src/api/mocks"
 	"github.com/specterops/bloodhound/cmd/api/src/auth"
+	"github.com/specterops/bloodhound/cmd/api/src/bhctx"
 	"github.com/specterops/bloodhound/cmd/api/src/config"
 	"github.com/specterops/bloodhound/cmd/api/src/database"
 	dbMocks "github.com/specterops/bloodhound/cmd/api/src/database/mocks"
@@ -87,6 +90,69 @@ func TestValidateSessionOIDCIdentity(t *testing.T) {
 				require.ErrorIs(t, err, api.ErrInvalidAuth)
 			} else {
 				require.NoError(t, err)
+			}
+		})
+	}
+}
+
+func TestCreateSSOSessionOIDCProvisionedRoleUser(t *testing.T) {
+	var (
+		role        = model.Role{Name: "Viewer", Serial: model.Serial{ID: 1}}
+		email       = "user@example.com"
+		identity    = model.OIDCIdentity{Issuer: "https://idp.example.com", Subject: "subject"}
+		ssoProvider = model.SSOProvider{
+			Serial:       model.Serial{ID: 2},
+			Type:         model.SessionAuthProviderOIDC,
+			OIDCProvider: &model.OIDCProvider{Serial: model.Serial{ID: 3}},
+		}
+		user = model.User{
+			PrincipalName: email,
+			SSOProviderID: null.Int32From(ssoProvider.ID),
+			Unique:        model.Unique{ID: uuid.Must(uuid.NewV4())},
+		}
+		hostURL = &url.URL{Scheme: "https", Host: "bloodhound.example.com"}
+	)
+
+	for _, test := range []struct {
+		name           string
+		provisionedFor uuid.UUID
+		rejected       bool
+	}{
+		{name: "role prepared for the session user is applied", provisionedFor: user.ID},
+		{name: "role prepared for a different user is rejected", provisionedFor: uuid.Must(uuid.NewV4()), rejected: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			var (
+				databaseMock  = dbMocks.NewMockDatabase(gomock.NewController(t))
+				authenticator = api.NewAuthenticator(config.Configuration{}, databaseMock, nil)
+				request       = httptest.NewRequestWithContext(
+					bhctx.Set(t.Context(), &bhctx.Context{Host: hostURL}), http.MethodGet, "https://bloodhound.example.com/callback", nil,
+				)
+				response = httptest.NewRecorder()
+				options  = api.OIDCSessionOptions{
+					Identity:        identity,
+					ProvisionedRole: &api.OIDCProvisionedRole{UserID: test.provisionedFor, Role: role},
+				}
+			)
+
+			databaseMock.EXPECT().CreateAuditLog(gomock.Any(), gomock.Any()).AnyTimes()
+			databaseMock.EXPECT().LookupUser(gomock.Any(), email).Return(user, nil)
+			if !test.rejected {
+				databaseMock.EXPECT().GetConfigurationParameter(gomock.Any(), appcfg.SessionTTLHours).Return(appcfg.Parameter{}, nil).AnyTimes()
+				databaseMock.EXPECT().CreateUserSession(gomock.Any(), gomock.Cond(func(session model.UserSession) bool {
+					return session.User.ID == user.ID && session.OIDCProvisionedRole != nil && session.OIDCProvisionedRole.ID == role.ID
+				})).Return(model.UserSession{}, nil)
+			}
+
+			authenticator.CreateSSOSession(request, response, email, ssoProvider, options)
+
+			require.Equal(t, http.StatusFound, response.Code)
+			location, err := response.Result().Location()
+			require.NoError(t, err)
+			if test.rejected {
+				require.Equal(t, "Your user is not allowed, please contact your Administrator", location.Query().Get("error"))
+			} else {
+				require.Empty(t, location.Query().Get("error"))
 			}
 		})
 	}

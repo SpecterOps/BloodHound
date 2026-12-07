@@ -143,10 +143,16 @@ func (s authExtensions) jwtKeyFunc(_ *jwt.Token) (any, error) {
 	return s.cfg.Crypto.JWT.SigningKeyBytes()
 }
 
+// OIDCProvisionedRole is a role prepared during JIT provisioning for a specific user.
+type OIDCProvisionedRole struct {
+	UserID uuid.UUID
+	Role   model.Role
+}
+
 // OIDCSessionOptions contains the verified identity and any role to apply during session creation.
 type OIDCSessionOptions struct {
 	Identity        model.OIDCIdentity
-	ProvisionedRole *model.Role
+	ProvisionedRole *OIDCProvisionedRole
 }
 
 type Authenticator interface {
@@ -483,9 +489,17 @@ func (s AuthenticatorBase) CreateSSOSession(request *http.Request, response http
 				RedirectToLoginURL(response, request, "Your user is not allowed, please contact your Administrator")
 				return
 			}
+			if pendingRole := oidcOptions[0].ProvisionedRole; pendingRole != nil {
+				// The role was prepared against an earlier lookup; refuse to apply it to a different account.
+				if pendingRole.UserID != user.ID {
+					auditLogFields["error"] = ErrOIDCIdentityMismatch
+					RedirectToLoginURL(response, request, "Your user is not allowed, please contact your Administrator")
+					return
+				}
+				provisionedRole = &pendingRole.Role
+			}
 			user.OIDCIssuer = null.StringFrom(oidcOptions[0].Identity.Issuer)
 			user.OIDCSubject = null.StringFrom(oidcOptions[0].Identity.Subject)
-			provisionedRole = oidcOptions[0].ProvisionedRole
 		}
 
 		if sessionJWT, err := s.createSession(requestCtx, user, authProvider, provisionedRole); err != nil {
