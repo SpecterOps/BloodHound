@@ -90,6 +90,12 @@ func (s AggregationsView) IsSortable(field string) bool {
 }
 func (s AggregationsView) JSONView() ([]byte, error) { return json.Marshal(s) }
 
+type AggregationCountsView struct{}
+
+func (s AggregationCountsView) IsSortable(field string) bool {
+	return field == filterCreatedAt
+}
+
 func (s *Handlers) ListAggregations(response http.ResponseWriter, request *http.Request) {
 	var (
 		ctx                        = request.Context()
@@ -142,6 +148,10 @@ func (s *Handlers) ListAggregations(response http.ResponseWriter, request *http.
 		return
 	}
 	responses.WriteJSON(ctx, BuildAggregationsView(aggregations, start, end, count, bhCtx.Skip, bhCtx.Limit), http.StatusOK, response)
+}
+
+func (s *Handlers) ListAggregationCounts(response http.ResponseWriter, request *http.Request) {
+	responses.WriteError(request.Context(), http.StatusNotImplemented, http.StatusText(http.StatusNotImplemented), response)
 }
 
 func handleAggregationError(ctx context.Context, err error, response http.ResponseWriter) {
