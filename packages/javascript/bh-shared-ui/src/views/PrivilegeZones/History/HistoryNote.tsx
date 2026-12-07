@@ -15,36 +15,64 @@
 // SPDX-License-Identifier: Apache-2.0
 import { Card, CardContent, CardFooter, CardTitle } from 'doodle-ui';
 import { DateTime } from 'luxon';
+import { Fragment, useEffect } from 'react';
 import { LuxonFormat } from '../../..';
 import { AppIcon } from '../../../components';
 import { useHistoryTableContext } from './HistoryTableContext';
 
+type AnnouncementDocument = Document & { ariaNotify?: (text: string) => void };
+
+const ordinalDay = new Intl.PluralRules('en', { type: 'ordinal' });
+const ordinalSuffixes = { zero: 'th', one: 'st', two: 'nd', few: 'rd', many: 'th', other: 'th' };
+
 const HistoryNote = () => {
-    const { selected } = useHistoryTableContext();
+    const { notePanelId, selected } = useHistoryTableContext();
+    const announcementDocument: AnnouncementDocument | undefined =
+        typeof document === 'undefined' ? undefined : document;
+    const hasNativeAnnouncement = typeof announcementDocument?.ariaNotify === 'function';
+    const createdAt = selected ? DateTime.fromISO(selected.created_at, { locale: 'en' }) : null;
+    const displayDate = createdAt?.toFormat(LuxonFormat.ISO_8601);
+    const spokenDate = createdAt?.isValid
+        ? `${createdAt.monthLong} ${createdAt.day}${ordinalSuffixes[ordinalDay.select(createdAt.day)]}, ${createdAt.year}`
+        : displayDate;
+    const attributionPrefix = selected ? `By ${selected.email || selected.actor} on ` : '';
+
+    useEffect(() => {
+        if (selected?.note) announcementDocument?.ariaNotify?.(`${selected.note}\n\n${attributionPrefix}${spokenDate}`);
+    }, [announcementDocument, selected, attributionPrefix, spokenDate]);
 
     return (
-        <div>
+        <section aria-label='History note'>
             <Card className='flex justify-center mb-4 p-4 h-14'>
                 <CardTitle className='flex items-center gap-2'>
-                    <AppIcon.LinedPaper size={24} className='-mb-[3px]' />
+                    <AppIcon.LinedPaper aria-hidden='true' size={24} className='-mb-[3px]' />
                     Note
                 </CardTitle>
             </Card>
 
-            {selected && (
-                <Card className='p-4'>
-                    <CardContent>
-                        <p className='text-xl'>{selected.note}</p>
-                    </CardContent>
-                    <CardFooter>
-                        <p>
-                            By {selected.email} on{' '}
-                            {DateTime.fromISO(selected.created_at).toFormat(LuxonFormat.ISO_8601)}
-                        </p>
-                    </CardFooter>
-                </Card>
-            )}
-        </div>
+            <Card
+                id={notePanelId}
+                className={selected ? 'p-4' : 'border-0'}
+                aria-live={hasNativeAnnouncement ? undefined : 'polite'}
+                aria-atomic={hasNativeAnnouncement ? undefined : true}>
+                {selected && (
+                    <Fragment key={selected.id}>
+                        <CardContent>
+                            <p className='whitespace-pre-wrap break-words text-xl'>{selected.note}</p>
+                        </CardContent>
+                        <CardFooter>
+                            <p>
+                                {attributionPrefix}
+                                <time dateTime={createdAt?.toISODate() ?? undefined}>
+                                    <span aria-hidden='true'>{displayDate}</span>
+                                    <span className='sr-only'>{spokenDate}</span>
+                                </time>
+                            </p>
+                        </CardFooter>
+                    </Fragment>
+                )}
+            </Card>
+        </section>
     );
 };
 
