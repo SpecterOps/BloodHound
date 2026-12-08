@@ -105,7 +105,12 @@ const ConfirmationDialog: React.FC<{
     const describedByProp = describedBy === undefined ? {} : { 'aria-describedby': describedBy };
 
     return (
-        <Dialog open={open} data-testid='confirmation-dialog'>
+        <Dialog
+            open={open}
+            onOpenChange={(isOpen) => {
+                if (!isOpen && !isLoading) handleClose();
+            }}
+            data-testid='confirmation-dialog'>
             <DialogPortal>
                 <DialogContent
                     {...describedByProp}
@@ -115,10 +120,11 @@ const ConfirmationDialog: React.FC<{
                         onRestoreFocus();
                     }}
                     onEscapeKeyDown={(event) => {
-                        if (!canDismissOnEscape) return;
+                        if (!canDismissOnEscape) {
+                            event.preventDefault();
+                            return;
+                        }
                         event.stopPropagation();
-                        event.preventDefault();
-                        if (!isLoading) handleClose();
                     }}>
                     <DialogTitle className='text-lg'>{title}</DialogTitle>
                     <DialogDescription asChild className='text-lg'>

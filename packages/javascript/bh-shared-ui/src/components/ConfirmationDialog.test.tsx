@@ -60,6 +60,26 @@ describe('ConfirmationDialog', () => {
         expect(testOnConfirm).toHaveBeenCalledTimes(1);
     });
 
+    it('cancels from the backdrop when idle', async () => {
+        cleanup();
+        const props = {
+            onConfirm: testOnConfirm,
+            onCancel: testonCancel,
+            text: 'text-test',
+            title: 'title-test',
+        };
+        const { rerender } = render(<ConfirmationDialog {...props} open isLoading />);
+        const backdrop = screen.getByRole('dialog', { name: 'title-test' }).previousElementSibling!;
+
+        await user.click(backdrop);
+        expect(testonCancel).not.toHaveBeenCalled();
+
+        rerender(<ConfirmationDialog {...props} open />);
+        await user.click(backdrop);
+        expect(testonCancel).toHaveBeenCalledTimes(1);
+        expect(testOnConfirm).not.toHaveBeenCalled();
+    });
+
     it('keeps the dialog open when Escape dismissal is disabled', async () => {
         cleanup();
         render(
