@@ -80,24 +80,6 @@ describe('ConfirmationDialog', () => {
         expect(testOnConfirm).not.toHaveBeenCalled();
     });
 
-    it('keeps the dialog open when Escape dismissal is disabled', async () => {
-        cleanup();
-        render(
-            <ConfirmationDialog
-                open
-                onConfirm={testOnConfirm}
-                onCancel={testonCancel}
-                text='text-test'
-                title='title-test'
-                canDismissOnEscape={false}
-            />
-        );
-        await user.keyboard('{Escape}');
-
-        expect(testonCancel).not.toHaveBeenCalled();
-        expect(screen.getByRole('dialog', { name: 'title-test' })).toBeVisible();
-    });
-
     it('uses a custom accessible description when provided', () => {
         cleanup();
         render(
@@ -122,7 +104,7 @@ describe('ConfirmationDialog', () => {
         expect(screen.getByRole('button', { name: 'Retry' })).toBeVisible();
     });
 
-    it('dismisses on Escape by default when idle and restores focus on close', async () => {
+    it('dismisses on Escape when idle and restores focus on close', async () => {
         cleanup();
         const restoreFocus = vi.fn();
         const props = {
