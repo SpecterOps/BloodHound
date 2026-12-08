@@ -86,13 +86,16 @@ describe('HistoryNotes Component', () => {
         await user.keyboard('{Enter}');
         expect(noteButton).toHaveFocus();
 
-        const attribution = 'By spam@example.com on December 7th, 2026';
-        expect(announce).toHaveBeenCalledExactlyOnceWith(`${noteText}\n\n${attribution}`);
+        expect(announce).toHaveBeenCalledExactlyOnceWith(
+            `${noteText}\n\nBy spam@example.com on December 7th, two thousand twenty six`
+        );
 
         await user.tab();
         expect(noteButton).not.toHaveFocus();
         await user.tab({ shift: true });
         expect(noteButton).toHaveFocus();
-        expect(noteButton).toHaveAccessibleDescription(`${noteText.replace(/\s+/g, ' ')} ${attribution}`);
+        expect(noteButton).toHaveAccessibleDescription(
+            `${noteText.replace(/\s+/g, ' ')} By spam@example.com on December 7th, 2026`
+        );
     });
 });
