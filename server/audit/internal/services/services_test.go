@@ -111,7 +111,6 @@ func TestService_Begin(t *testing.T) {
 
 	var (
 		actorID        = uuid.Must(uuid.NewV4())
-		writeErr       = errors.New("write failed")
 		requestContext = bhctx.Set(context.Background(), &bhctx.Context{
 			RequestID: "request-id",
 			RequestIP: "127.0.0.1",
@@ -161,9 +160,9 @@ func TestService_Begin(t *testing.T) {
 			}{logCount: 1},
 		},
 		{
-			name: "Error: audit insert failure",
+			name: "Error: audit insert times out",
 			setupMocks: func(m *mock) {
-				m.database.err = writeErr
+				m.database.err = context.DeadlineExceeded
 			},
 			expected: struct {
 				error      error
@@ -189,8 +188,7 @@ func TestService_Begin(t *testing.T) {
 
 			if testCase.expected.error != nil {
 				assert.ErrorIs(t, err, testCase.expected.error)
-				assert.NotErrorIs(t, err, writeErr)
-				assert.ErrorContains(t, err, writeErr.Error())
+				assert.ErrorIs(t, err, context.DeadlineExceeded)
 				assert.True(t, commitID.IsNil())
 			} else {
 				require.NoError(t, err)

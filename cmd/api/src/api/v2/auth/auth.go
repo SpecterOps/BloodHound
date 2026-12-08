@@ -49,7 +49,6 @@ import (
 )
 
 const (
-	ErrResponseDetailsNumRoles               = "a user can only have one role"
 	ErrResponseDetailsInvalidCurrentPassword = "unable to verify current password"
 	ErrResponseDetailsMFAActivated           = "multi-factor authentication already active"
 	ErrResponseDetailsMFAEnrollmentRequired  = "multi-factor authentication enrollment is required before activation"
@@ -82,109 +81,6 @@ func NewManagementResource(authConfig config.Configuration, db database.Database
 		GraphQuery:                 graphQuery,
 		DogTags:                    dogTagsService,
 		AlertPublisher:             alertPublisher,
-	}
-}
-
-func (s ManagementResource) CreateUser(response http.ResponseWriter, request *http.Request) {
-	var (
-		createUserRequest v2.CreateUserRequest
-		userTemplate      model.User
-	)
-
-	if err := api.ReadJSONRequestPayloadLimited(&createUserRequest, request); err != nil {
-		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, err.Error(), request), response)
-	} else if len(createUserRequest.Roles) > 1 {
-		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, ErrResponseDetailsNumRoles, request), response)
-	} else if roles, err := s.db.GetRoles(request.Context(), createUserRequest.Roles); err != nil {
-		api.HandleDatabaseError(request, response, err)
-	} else {
-		userTemplate.Roles = roles
-		userTemplate.FirstName = null.StringFrom(createUserRequest.FirstName)
-		userTemplate.LastName = null.StringFrom(createUserRequest.LastName)
-		userTemplate.EmailAddress = null.StringFrom(createUserRequest.EmailAddress)
-		userTemplate.PrincipalName = createUserRequest.Principal
-		// EULA Acceptance does not pertain to Bloodhound Community Edition; this flag is used for Bloodhound Enterprise users.
-		userTemplate.EULAAccepted = true
-
-		if createUserRequest.Secret != "" {
-			if errs := validation.Validate(createUserRequest.SetUserSecretRequest); errs != nil {
-				api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, errs.Error(), request), response)
-				return
-			} else if secretDigest, err := s.secretDigester.Digest(createUserRequest.Secret); err != nil {
-				slog.ErrorContext(
-					request.Context(),
-					"Error while attempting to digest secret for user",
-					attr.Error(err),
-				)
-				api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusInternalServerError, api.ErrorResponseDetailsInternalServerError, request), response)
-				return
-			} else {
-				passwordExpiration := appcfg.GetPasswordExpiration(request.Context(), s.db)
-
-				userTemplate.AuthSecret = &model.AuthSecret{
-					Digest:       secretDigest.String(),
-					DigestMethod: s.secretDigester.Method(),
-					ExpiresAt:    time.Now().Add(passwordExpiration).UTC(),
-				}
-
-				if createUserRequest.NeedsPasswordReset {
-					userTemplate.AuthSecret.ExpiresAt = time.Time{}
-				}
-			}
-		}
-
-		if createUserRequest.SAMLProviderID != "" {
-			if samlProviderID, err := serde.ParseInt32(createUserRequest.SAMLProviderID); err != nil {
-				api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, fmt.Sprintf("SAML Provider ID must be a number: %v", err.Error()), request), response)
-				return
-			} else if samlProvider, err := s.db.GetSAMLProvider(request.Context(), samlProviderID); err != nil {
-				slog.ErrorContext(
-					request.Context(),
-					"Error while attempting to fetch SAML provider",
-					slog.String("saml_provider_id", createUserRequest.SAMLProviderID),
-					attr.Error(err),
-				)
-				api.HandleDatabaseError(request, response, err)
-				return
-			} else {
-				userTemplate.SSOProviderID = samlProvider.SSOProviderID
-			}
-		} else if createUserRequest.SSOProviderID.Valid {
-			if _, err := s.db.GetSSOProviderById(request.Context(), createUserRequest.SSOProviderID.Int32); err != nil {
-				api.HandleDatabaseError(request, response, err)
-				return
-			} else {
-				userTemplate.SSOProviderID = createUserRequest.SSOProviderID
-			}
-		}
-
-		// ETAC DogTags
-		// This is to handle an edge case where GORM defaults this value to false on user creation
-		// Once ETAC is available to GA, this can be removed
-		userTemplate.AllEnvironments = true
-		if etacEnabled := s.DogTags.GetFlagAsBool(dogtags.ETAC_ENABLED); etacEnabled {
-			// Access to all environments will be denied by default
-			// The migration sets the default for all_environments to true, which will enable all users to have access to all environments until ETAC is explicitly enabled
-			userTemplate.AllEnvironments = false
-
-			if err := handleETACRequest(createUserRequest.UpdateUserRequest, roles, &userTemplate, s.GraphQuery); err != nil {
-				api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, err.Error(), request), response)
-				return
-			}
-		}
-
-		if newUser, err := s.db.CreateUser(request.Context(), userTemplate); err != nil {
-			if errors.Is(err, database.ErrDuplicateUserPrincipal) {
-				api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusConflict, api.ErrorResponseUserDuplicatePrincipal, request), response)
-			} else if errors.Is(err, database.ErrDuplicateEmail) {
-				api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusConflict, api.ErrorResponseUserDuplicateEmail, request), response)
-			} else {
-				api.HandleDatabaseError(request, response, err)
-			}
-		} else {
-			api.WriteBasicResponse(request.Context(), newUser, http.StatusOK, response)
-		}
-
 	}
 }
 

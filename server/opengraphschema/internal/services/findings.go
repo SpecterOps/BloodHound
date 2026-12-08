@@ -16,6 +16,59 @@
 
 package services
 
+import (
+	"errors"
+	"time"
+
+	"github.com/specterops/bloodhound/cmd/api/src/database/types/null"
+	"github.com/specterops/dawgs/graph"
+)
+
+var (
+	ErrDuplicateSchemaFindingName = errors.New("duplicate schema finding name")
+	ErrFindingNotFound            = errors.New("finding not found")
+)
+
+type FindingType int
+
+const (
+	FindingTypeRelationship FindingType = 1
+	FindingTypeList         FindingType = 2
+)
+
+// Finding represents an individual finding (e.g., T0WriteOwner, T0ADCSESC1, T0DCSync)
+type Finding struct {
+	ID                int32
+	Type              FindingType
+	SchemaExtensionId int32
+	// EnvironmentId stores the environment kind ID (DAWGs `kind` table)
+	EnvironmentId int32
+	KindId        int32
+	Name          string
+	DisplayName   string
+	// PZ Variant Display Title
+	PZDisplayName null.String
+	CreatedAt     time.Time
+
+	// This is the kind that the finding is associated with based on the kind_id, it is enriched by db getters
+	Kind graph.Kind
+	// This is the subtypes a finding is associated with, it is enriched by the db getters
+	Subtypes []string
+	// This is the extension a finding is associated with, it is enriched by the db getters
+	Extension Extension
+}
+
+// FindingInput represents updatable fields of a finding
+type FindingInput struct {
+	Type FindingType
+	// EnvironmentId stores the environment kind ID (DAWGs `kind` table)
+	EnvironmentId int32
+	KindId        int32
+	DisplayName   string
+	// PZ Variant Display Title
+	PZDisplayName null.String
+}
+
 type (
 	RelationshipFindingsInput []RelationshipFindingInput
 	RelationshipFindingInput  struct {
@@ -27,10 +80,3 @@ type (
 		RemediationInput     RemediationInput
 	}
 )
-
-type RemediationInput struct {
-	ShortDescription string
-	LongDescription  string
-	ShortRemediation string
-	LongRemediation  string
-}

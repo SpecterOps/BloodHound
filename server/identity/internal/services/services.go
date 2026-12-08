@@ -40,6 +40,11 @@ type Permission struct {
 	DeletedAt sql.NullTime
 }
 
+var (
+	ErrDuplicateUserPrincipal = errors.New("duplicate user principal name")
+	ErrDuplicateEmail         = errors.New("duplicate user email address")
+)
+
 // ErrNoPermissionFound indicates that no permission with the given ID was found.
 var ErrNoPermissionFound = errors.New("no permission was found")
 
@@ -58,6 +63,7 @@ var ErrNoRoleFound = errors.New("no role was found")
 
 // AuthSecret is the credential material associated with a user.
 type AuthSecret struct {
+	Digest        string
 	ID            int32
 	DigestMethod  string
 	ExpiresAt     time.Time
@@ -149,11 +155,18 @@ type Database interface {
 }
 
 type Service struct {
-	db              Database
-	authTokenReader AuthTokenReader
+	db                Database
+	authTokenReader   AuthTokenReader
+	createUserService UserCreator
 }
 
 type Option func(*Service)
+
+func WithUserCreator(creator UserCreator) Option {
+	return func(service *Service) {
+		service.createUserService = creator
+	}
+}
 
 func WithAuthTokenReader(reader AuthTokenReader) Option {
 	if reader == nil {
@@ -170,6 +183,10 @@ func NewService(databaseInterface Database, options ...Option) *Service {
 		option(service)
 	}
 	return service
+}
+
+func (s *Service) CreateUser(ctx context.Context, input CreateUserInput) (User, error) {
+	return s.createUserService.CreateUser(ctx, input)
 }
 
 func (s *Service) GetRole(ctx context.Context, id int32) (Role, error) {
