@@ -41,6 +41,7 @@ export * from './useFileUploadQuery';
 export * from './useFinishedJobs';
 export * from './useGraphHasData';
 export * from './useGraphItem/useGraphItem';
+export * from './useGraphProjection';
 export * from './useInfiniteScroll';
 export * from './useInitialEnvironment';
 export * from './useIsMouseDragging';

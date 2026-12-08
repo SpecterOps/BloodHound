@@ -33,6 +33,7 @@ import {
     REL_ID_PREFIX,
 } from '../../utils';
 import { escapeCypherString } from '../../utils/cypher';
+import { isCollapsedItemId } from '../../utils/graphProjection/ids';
 import { useExploreParams } from '../useExploreParams';
 
 export const isRelationshipResponse = (
@@ -120,22 +121,27 @@ export const useGetNodeById = (id?: number) => {
         retryOnMount: false,
         retry: false,
         refetchOnWindowFocus: false,
-        keepPreviousData: true,
+        // A disabled query must never return the previously selected node.
+        keepPreviousData: id !== undefined,
     });
 };
 
 export const useGraphItem = (itemId?: string | null) => {
-    const parsed = parseItemId(itemId ?? '');
+    // Collapsed groups exist only in the graph view, so their ids must never reach the API. They resolve to an
+    // undefined node id, which disables the node query without it keeping the previously selected node.
+    const isCollapsed = isCollapsedItemId(itemId);
+    const parsed = parseItemId(isCollapsed ? '' : itemId ?? '');
     const isCypherBased = parsed.itemType !== 'none';
     const cypherQuery = useCypherGraphItem(parsed);
 
-    const isRelationship = !!itemId?.includes(REL_ID_PREFIX);
+    const isRelationship = !isCollapsed && !!itemId?.includes(REL_ID_PREFIX);
     const relationshipId = isRelationship && itemId ? parseInt(itemId.slice(REL_ID_PREFIX.length)) : undefined;
     const relQuery = useGetRelationshipById(relationshipId);
 
-    const nodeId = itemId ? parseInt(itemId) : undefined;
+    const nodeId = itemId && !isCollapsed ? parseInt(itemId) : undefined;
     const nodeQuery = useGetNodeById(nodeId);
 
+    if (isCollapsed) return nodeQuery;
     if (isCypherBased) return cypherQuery;
     if (isRelationship) return relQuery;
     return nodeQuery;
