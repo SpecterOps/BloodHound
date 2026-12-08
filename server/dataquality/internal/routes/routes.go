@@ -32,6 +32,8 @@ type FeatureFlags interface {
 }
 
 func Register(routerInst *router.Router, handler *handlers.Handlers, featureFlags FeatureFlags) {
+	var aggregationCountsView handlers.AggregationCountsView
+
 	routerInst.GET("/api/v2/data-quality-stats-aggregations", handler.ListAggregations).
 		RequirePermissions(auth.Permissions().GraphDBRead).
 		CheckFeatureFlag(featureFlags, appcfg.FeatureOpenGraphExtensionManagement).
@@ -41,6 +43,7 @@ func Register(routerInst *router.Router, handler *handlers.Handlers, featureFlag
 	routerInst.GET("/api/v2/data-quality-stats-aggregations/counts", handler.ListAggregationCounts).
 		RequirePermissions(auth.Permissions().GraphDBRead).
 		CheckFeatureFlag(featureFlags, featureflags.FeatureCollectorHealth).
-		WithSort(handlers.AggregationCountsView{}).
+		WithFilters(aggregationCountsView, params.QueryParameterStart, params.QueryParameterEnd).
+		WithSort(aggregationCountsView).
 		WithPaging(params.PagingConfig{DefaultLimit: 1000})
 }

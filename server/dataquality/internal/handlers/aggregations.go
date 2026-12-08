@@ -26,6 +26,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/specterops/bloodhound/cmd/api/src/auth"
 	"github.com/specterops/bloodhound/cmd/api/src/bhctx"
 	"github.com/specterops/bloodhound/packages/go/params"
 	"github.com/specterops/bloodhound/packages/go/responses"
@@ -90,6 +91,12 @@ func (s AggregationsView) JSONView() ([]byte, error) { return json.Marshal(s) }
 
 type AggregationCountsView struct{}
 
+func (s AggregationCountsView) ValidFilters() map[string]params.FilterableField {
+	return map[string]params.FilterableField{
+		queryParamSchemaExtensionID: {Operators: []params.FilterOperator{params.Equals}},
+	}
+}
+
 func (s AggregationCountsView) IsSortable(field string) bool {
 	return field == filterCreatedAt
 }
@@ -136,10 +143,7 @@ func (s *Handlers) ListAggregations(response http.ResponseWriter, request *http.
 		queryFilters[queryParamSchemaExtensionID] = []params.Filter{{Field: queryParamSchemaExtensionID, Operator: params.Equals, Value: strconv.FormatInt(extensionID, 10)}}
 	}
 
-	queryFilters[filterCreatedAt] = []params.Filter{
-		{Field: filterCreatedAt, Operator: params.GreaterThanOrEquals, Value: start.Format(time.RFC3339Nano)},
-		{Field: filterCreatedAt, Operator: params.LessThanOrEquals, Value: end.Format(time.RFC3339Nano)},
-	}
+	queryFilters[filterCreatedAt] = applyCreatedAtFilter(start, end)
 	aggregations, count, err := s.service.ListAggregations(ctx, queryFilters, bhCtx.Sort, bhCtx.Skip, bhCtx.Limit)
 	if err != nil {
 		handleAggregationError(ctx, err, response)
@@ -149,7 +153,34 @@ func (s *Handlers) ListAggregations(response http.ResponseWriter, request *http.
 }
 
 func (s *Handlers) ListAggregationCounts(response http.ResponseWriter, request *http.Request) {
-	responses.WriteError(request.Context(), http.StatusNotImplemented, http.StatusText(http.StatusNotImplemented), response)
+	var (
+		ctx                      = request.Context()
+		bhCtx                    = bhctx.Get(ctx)
+		queryParams              = request.URL.Query()
+		defaultEnd, defaultStart = params.DefaultTimeRange()
+	)
+
+	if user, found := auth.GetUserFromAuthCtx(bhCtx.AuthCtx); !found {
+		responses.WriteError(ctx, http.StatusUnauthorized, "not authenticated", response)
+	} else if start, err := params.ParseTimeQueryParameter(queryParams, params.QueryParameterStart, defaultStart); err != nil {
+		responses.WriteError(ctx, http.StatusBadRequest, fmt.Sprintf(errorInvalidRFC3339, queryParams[params.QueryParameterStart]), response)
+	} else if end, err := params.ParseTimeQueryParameter(queryParams, params.QueryParameterEnd, defaultEnd); err != nil {
+		responses.WriteError(ctx, http.StatusBadRequest, fmt.Sprintf(errorInvalidRFC3339, queryParams[params.QueryParameterEnd]), response)
+	} else {
+		bhCtx.Filters[filterCreatedAt] = applyCreatedAtFilter(start, end)
+		if _, err := s.service.ListAggregationCounts(ctx, &user, bhCtx.Filters, bhCtx.Sort, bhCtx.Skip, bhCtx.Limit); err != nil {
+			handleAggregationError(ctx, err, response)
+		} else {
+			responses.WriteError(ctx, http.StatusNotImplemented, http.StatusText(http.StatusNotImplemented), response)
+		}
+	}
+}
+
+func applyCreatedAtFilter(start, end time.Time) []params.Filter {
+	return []params.Filter{
+		{Field: filterCreatedAt, Operator: params.GreaterThanOrEquals, Value: start.Format(time.RFC3339Nano)},
+		{Field: filterCreatedAt, Operator: params.LessThanOrEquals, Value: end.Format(time.RFC3339Nano)},
+	}
 }
 
 func handleAggregationError(ctx context.Context, err error, response http.ResponseWriter) {

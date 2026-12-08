@@ -24,12 +24,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/specterops/bloodhound/cmd/api/src/api/middleware"
+	"github.com/specterops/bloodhound/cmd/api/src/auth"
 	"github.com/specterops/bloodhound/cmd/api/src/bhctx"
+	"github.com/specterops/bloodhound/cmd/api/src/model"
 	"github.com/specterops/bloodhound/packages/go/params"
 	"github.com/specterops/bloodhound/server/dataquality/internal/handlers"
 	"github.com/specterops/bloodhound/server/dataquality/internal/handlers/mocks"
 	"github.com/specterops/bloodhound/server/dataquality/internal/services"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 )
 
@@ -114,6 +118,102 @@ func TestHandlers_ListAggregations(t *testing.T) {
 				assert.Contains(t, recorder.Body.String(), `"http_status":`)
 				assert.NotContains(t, recorder.Body.String(), "private database failure")
 			}
+		})
+	}
+}
+
+func TestHandlers_ListAggregationCounts(t *testing.T) {
+	t.Parallel()
+	const route = "/api/v2/data-quality-stats-aggregations/counts"
+	var (
+		user           = model.User{PrincipalName: "reader"}
+		explicitWindow = "?schema_extension_id=eq:42&start=2026-01-01T00:00:00Z&end=2026-01-02T00:00:00Z"
+		sortItems      = params.SortItems{{Field: "created_at", Direction: params.Ascending}}
+		paging         = params.Paging{Skip: 3, Limit: 7}
+		queryFilters   = params.Filters{
+			"schema_extension_id": {{Field: "schema_extension_id", Operator: params.Equals, Value: "42", SetOperator: params.FilterAnd}},
+			"created_at": {
+				{Field: "created_at", Operator: params.GreaterThanOrEquals, Value: "2026-01-01T00:00:00Z"},
+				{Field: "created_at", Operator: params.LessThanOrEquals, Value: "2026-01-02T00:00:00Z"},
+			},
+		}
+		testCases = []struct {
+			name      string
+			query     string
+			user      auth.Context
+			sort      params.SortItems
+			paging    params.Paging
+			setupMock func(*mocks.MockDataQuality, *http.Request)
+			status    int
+		}{
+			{
+				name:   "forwards extension, time window, sort and page",
+				query:  explicitWindow,
+				user:   auth.Context{Owner: user},
+				sort:   sortItems,
+				paging: paging,
+				status: http.StatusNotImplemented,
+				setupMock: func(service *mocks.MockDataQuality, request *http.Request) {
+					service.EXPECT().ListAggregationCounts(request.Context(), &user, queryFilters, sortItems, paging.Skip, paging.Limit).Return(nil, nil).Once()
+				},
+			},
+			{
+				name:   "defaults to the last 30 days",
+				user:   auth.Context{Owner: user},
+				paging: params.Paging{Limit: 1000},
+				status: http.StatusNotImplemented,
+				setupMock: func(service *mocks.MockDataQuality, request *http.Request) {
+					before := time.Now()
+					service.EXPECT().ListAggregationCounts(request.Context(), &user, mock.MatchedBy(func(filters params.Filters) bool {
+						bounds := filters["created_at"]
+						if len(filters) != 1 || len(bounds) != 2 {
+							return false
+						}
+						start, startErr := time.Parse(time.RFC3339Nano, bounds[0].Value)
+						end, endErr := time.Parse(time.RFC3339Nano, bounds[1].Value)
+						return startErr == nil && endErr == nil && !end.Before(before) && !end.After(time.Now()) &&
+							start.Sub(end) == params.DefaultTimeRangeDuration
+					}), params.SortItems(nil), 0, 1000).Return(nil, nil).Once()
+				},
+			},
+			{
+				name:   "missing extension",
+				query:  explicitWindow,
+				user:   auth.Context{Owner: user},
+				sort:   sortItems,
+				paging: paging,
+				status: http.StatusNotFound,
+				setupMock: func(service *mocks.MockDataQuality, request *http.Request) {
+					service.EXPECT().ListAggregationCounts(request.Context(), &user, queryFilters, sortItems, paging.Skip, paging.Limit).Return(nil, services.ErrExtensionNotFound).Once()
+				},
+			},
+			{name: "unsupported extension predicate", query: "?schema_extension_id=neq:42", user: auth.Context{Owner: user}, status: http.StatusBadRequest},
+			{name: "invalid start", query: "?start=bad", user: auth.Context{Owner: user}, status: http.StatusBadRequest},
+			{name: "invalid end", query: "?end=bad", user: auth.Context{Owner: user}, status: http.StatusBadRequest},
+			{name: "missing caller", status: http.StatusUnauthorized},
+		}
+	)
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			var (
+				service  = mocks.NewMockDataQuality(t)
+				request  = httptest.NewRequest(http.MethodGet, route+testCase.query, nil)
+				recorder = httptest.NewRecorder()
+			)
+			request = bhctx.SetRequestContext(request, &bhctx.Context{
+				AuthCtx: testCase.user,
+				Sort:    testCase.sort,
+				Skip:    testCase.paging.Skip,
+				Limit:   testCase.paging.Limit,
+			})
+			if testCase.setupMock != nil {
+				testCase.setupMock(service, request)
+			}
+			handler := handlers.NewHandlers(service)
+			middleware.FilterMiddleware(handlers.AggregationCountsView{}, params.QueryParameterStart, params.QueryParameterEnd)(http.HandlerFunc(handler.ListAggregationCounts)).ServeHTTP(recorder, request)
+			assert.Equal(t, testCase.status, recorder.Code)
 		})
 	}
 }

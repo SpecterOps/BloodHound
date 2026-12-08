@@ -23,6 +23,7 @@ import (
 
 	"github.com/specterops/bloodhound/packages/go/params"
 	"github.com/specterops/bloodhound/server/opengraphschema"
+	"github.com/specterops/bloodhound/server/users"
 )
 
 type Database interface {
@@ -33,14 +34,19 @@ type OpenGraphSchema interface {
 	GetExtension(ctx context.Context, id int32) (opengraphschema.Extension, error)
 }
 
+type ETACResolver interface {
+	FilterEnvironmentsByAccess(ctx context.Context, user users.User, requestedIDs []string) ([]string, error)
+}
+
 type Service struct {
 	database        Database
 	openGraphSchema OpenGraphSchema
+	etac            ETACResolver
 }
 
-func NewService(databaseInterface Database, openGraphSchema OpenGraphSchema) *Service {
-	if databaseInterface == nil || openGraphSchema == nil {
-		panic("dataquality: service requires database and opengraph schema")
+func NewService(databaseInterface Database, openGraphSchema OpenGraphSchema, etacResolver ETACResolver) *Service {
+	if databaseInterface == nil || openGraphSchema == nil || etacResolver == nil {
+		panic("dataquality: service requires database, opengraph schema, and environment access")
 	}
-	return &Service{database: databaseInterface, openGraphSchema: openGraphSchema}
+	return &Service{database: databaseInterface, openGraphSchema: openGraphSchema, etac: etacResolver}
 }

@@ -24,6 +24,7 @@ import (
 
 	"github.com/specterops/bloodhound/packages/go/params"
 	"github.com/specterops/bloodhound/server/opengraphschema"
+	"github.com/specterops/bloodhound/server/users"
 )
 
 type Aggregation struct {
@@ -45,16 +46,39 @@ var (
 )
 
 func (s *Service) ListAggregations(ctx context.Context, queryFilters params.Filters, sortItems params.SortItems, skip, limit int) ([]Aggregation, int, error) {
+	if err := s.validateExtensionFilters(ctx, queryFilters); err != nil {
+		return nil, 0, err
+	}
+	return s.database.ListAggregations(ctx, queryFilters, sortItems, skip, limit)
+}
+
+func (s *Service) ListAggregationCounts(ctx context.Context, user users.User, queryFilters params.Filters, _ params.SortItems, _, _ int) ([]string, error) {
+	if err := s.validateExtensionFilters(ctx, queryFilters); err != nil {
+		return nil, err
+	}
+
+	environmentIDs, err := s.etac.FilterEnvironmentsByAccess(ctx, user, nil)
+	if err != nil {
+		return nil, err
+	}
+	// Nil allows every environment. A non-nil empty slice allows none.
+	if len(environmentIDs) == 1 && environmentIDs[0] == "" {
+		return []string{}, nil
+	}
+	return environmentIDs, nil
+}
+
+func (s *Service) validateExtensionFilters(ctx context.Context, queryFilters params.Filters) error {
 	for _, filter := range queryFilters["schema_extension_id"] {
 		extensionID, err := strconv.ParseInt(filter.Value, 10, 32)
 		if err != nil || filter.Operator != params.Equals || (filter.SetOperator != "" && filter.SetOperator != params.FilterAnd) {
-			return nil, 0, ErrInvalidQuery
+			return ErrInvalidQuery
 		}
 		if _, err := s.openGraphSchema.GetExtension(ctx, int32(extensionID)); errors.Is(err, opengraphschema.ErrExtensionNotFound) {
-			return nil, 0, ErrExtensionNotFound
+			return ErrExtensionNotFound
 		} else if err != nil {
-			return nil, 0, err
+			return err
 		}
 	}
-	return s.database.ListAggregations(ctx, queryFilters, sortItems, skip, limit)
+	return nil
 }

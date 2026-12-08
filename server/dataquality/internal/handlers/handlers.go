@@ -23,10 +23,12 @@ import (
 
 	"github.com/specterops/bloodhound/packages/go/params"
 	"github.com/specterops/bloodhound/server/dataquality/internal/services"
+	"github.com/specterops/bloodhound/server/users"
 )
 
 type DataQuality interface {
 	ListAggregations(ctx context.Context, queryFilters params.Filters, sortItems params.SortItems, skip, limit int) ([]services.Aggregation, int, error)
+	ListAggregationCounts(ctx context.Context, user users.User, queryFilters params.Filters, sortItems params.SortItems, skip, limit int) ([]string, error)
 }
 
 type Handlers struct{ service DataQuality }
