@@ -16,7 +16,7 @@
 import InputMask from '@mona-health/react-input-mask';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { DateTime } from 'luxon';
-import { forwardRef, useState } from 'react';
+import { type ChangeEvent, forwardRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Button } from '../Button';
 import { Dialog, DialogContent, DialogDescription, DialogPortal, DialogTitle, DialogTrigger } from '../Dialog';
@@ -41,24 +41,42 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+const formatString = 'yyyy-MM-dd';
+const now = new Date();
+const fromDate = new Date(now);
+fromDate.setFullYear(now.getFullYear() - 1);
+
+function useTypedDatePicker(initialValue = '') {
+    const [value, setValue] = useState(initialValue);
+    const [month, setMonth] = useState(now);
+    const parsedDate = DateTime.fromFormat(value, formatString);
+
+    return {
+        value,
+        onChange: (event: ChangeEvent<HTMLInputElement>) => {
+            const inputValue = event.target.value;
+            const inputDate = DateTime.fromFormat(inputValue, formatString);
+            setValue(inputValue);
+            if (inputDate.isValid) {
+                setMonth(inputDate.toJSDate());
+            }
+        },
+        calendarProps: {
+            mode: 'single' as const,
+            selected: parsedDate.isValid ? parsedDate.toJSDate() : undefined,
+            month,
+            onMonthChange: setMonth,
+            onSelect: (date: Date | undefined) =>
+                setValue(date ? DateTime.fromJSDate(date).toFormat(formatString) : ''),
+        },
+    };
+}
+
 export const Default: Story = {
     render: function Render(args) {
-        const [value, setValue] = useState('');
-        const parsedDate = DateTime.fromFormat(value, formatString);
+        const datePickerProps = useTypedDatePicker();
 
-        return (
-            <DatePicker
-                {...args}
-                value={value}
-                placeholder='yyyy-mm-dd'
-                onChange={(event) => setValue(event.target.value)}
-                calendarProps={{
-                    mode: 'single',
-                    selected: parsedDate.isValid ? parsedDate.toJSDate() : undefined,
-                    onSelect: (date) => setValue(date ? DateTime.fromJSDate(date).toFormat(formatString) : ''),
-                }}
-            />
-        );
+        return <DatePicker {...args} {...datePickerProps} placeholder='yyyy-mm-dd' />;
     },
 };
 
@@ -67,33 +85,21 @@ export const InputVariantUnderlined: Story = {
     render: Default.render,
 };
 
-const now = new Date();
-const fromDate = new Date(now);
-fromDate.setFullYear(now.getFullYear() - 1);
-
 export const BasicSingle = () => {
-    const [value, setValue] = useState(DateTime.fromJSDate(now).toFormat(formatString));
-    const parsedDate = DateTime.fromFormat(value, formatString);
+    const datePickerProps = useTypedDatePicker(DateTime.fromJSDate(now).toFormat(formatString));
 
     return (
         <DatePicker
-            value={value}
+            {...datePickerProps}
             placeholder='yyyy-mm-dd'
-            onChange={(event) => setValue(event.target.value)}
             calendarProps={{
-                fromDate: fromDate,
+                ...datePickerProps.calendarProps,
+                fromDate,
                 toDate: now,
-                mode: 'single',
-                selected: parsedDate.isValid ? parsedDate.toJSDate() : undefined,
-                onSelect: (value) => {
-                    setValue(value ? DateTime.fromJSDate(value).toFormat(formatString) : '');
-                },
             }}
         />
     );
 };
-
-const formatString = 'yyyy-MM-dd';
 
 export const SingleMasked = () => {
     const form = useForm<{ date: string }>({ defaultValues: { date: DateTime.local().toFormat(formatString) } });

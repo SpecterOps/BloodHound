@@ -41,13 +41,26 @@ describe('DatePicker stories', () => {
         );
     });
 
-    it('reflects a typed date in the calendar', async () => {
+    it.each([
+        ['Default', Default],
+        ['BasicSingle', BasicSingle],
+    ] as const)('shows the month of a date typed into %s', async (_name, Story) => {
         const user = userEvent.setup();
-        render(<Default />);
+        const typedDate = DateTime.local().minus({ months: 1 }).set({ day: 15 });
+        render(<Story />);
 
-        await user.type(screen.getByRole('textbox'), DateTime.local().set({ day: 15 }).toFormat('yyyy-MM-dd'));
+        const input = screen.getByRole('textbox');
+        await user.clear(input);
+        await user.type(input, typedDate.toFormat('yyyy-MM-dd'));
         await user.click(screen.getByRole('button', { name: 'Choose Date' }));
 
+        expect(screen.getByRole('grid', { name: typedDate.toFormat('MMMM yyyy') })).toBeInTheDocument();
         expect(screen.getByRole('gridcell', { name: '15' })).toHaveAttribute('aria-selected', 'true');
+
+        await user.click(screen.getByRole('button', { name: 'Go to previous month' }));
+
+        expect(
+            screen.getByRole('grid', { name: typedDate.minus({ months: 1 }).toFormat('MMMM yyyy') })
+        ).toBeInTheDocument();
     });
 });
