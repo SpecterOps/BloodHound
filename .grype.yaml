@@ -16,4 +16,8 @@
 
 # https://oss.anchore.com/docs/guides/vulnerability/filter-results/#ignore-specific-vulnerabilities-or-packages
 ignore:
-  # - vulnerability:
+  # esbuild reached only via Deno; vite/tsx use the node build. Mirrors .yarnrc.yml 1120679.
+  # Remove once dependents support esbuild >= 0.28.1.
+  - vulnerability: GHSA-gv7w-rqvm-qjhr
+    package:
+      name: esbuild
