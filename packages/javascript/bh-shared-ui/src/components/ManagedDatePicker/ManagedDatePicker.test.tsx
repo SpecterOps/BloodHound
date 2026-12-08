@@ -53,7 +53,7 @@ const renderDatePicker = (props: RenderDatePickerOptions = {}) => {
         clickInput: () => user.click(screen.getByRole('textbox')),
         onDateChangeMock,
         openCalendar: () => user.click(screen.getByRole('button', { name: /choose date/i })),
-        selectDate: (date: string) => user.click(screen.getAllByRole('gridcell', { name: date })[0]),
+        selectDate: (name: string) => user.click(screen.getByRole('gridcell', { name })),
         typeInput: (text: string) => user.type(screen.getByRole('textbox'), text),
     };
 };
@@ -75,7 +75,12 @@ describe('ManagedDatePicker - date validation', () => {
         const { openCalendar, selectDate } = renderDatePicker();
 
         await openCalendar();
-        await selectDate('3');
+        const spokenDate = 'January 3rd, two thousand twenty five';
+        expect(screen.getByRole('gridcell', { name: spokenDate })).toHaveAttribute(
+            'aria-braillelabel',
+            'January 3rd, 2025'
+        );
+        await selectDate(spokenDate);
 
         expect(screen.getByRole('textbox')).toHaveValue('2025-01-03');
     });

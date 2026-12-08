@@ -13,10 +13,12 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
+
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import * as React from 'react';
-import { DayPicker } from 'react-day-picker';
+import { Button as DayButton, DayPicker, type DayProps, useDayPicker, useDayRender } from 'react-day-picker';
 
+import { getDateAccessibilityProps, setBrailleLabel } from '../../formatSpokenDate';
 import { Select, SelectContent, SelectItem, SelectPortal, SelectTrigger, SelectValue } from '../Select';
 import { cn } from '../utils';
 import {
@@ -29,7 +31,39 @@ import {
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>;
 
+function CalendarDayWithAccessibleLabels({ date, displayMonth }: DayProps) {
+    const dayElementRef = React.useRef<HTMLButtonElement | null>(null);
+    const { locale } = useDayPicker();
+    const { isHidden, isButton, buttonProps, divProps } = useDayRender(date, displayMonth, dayElementRef);
+    const { 'aria-braillelabel': brailleLabel, 'aria-label': spokenDate } =
+        getDateAccessibilityProps(date, { locale }) ?? {};
+    const calendarDayRefCallback = React.useCallback(
+        (element: HTMLButtonElement | HTMLDivElement | null) => {
+            if (element === null || element instanceof HTMLButtonElement) {
+                dayElementRef.current = element;
+            }
+            setBrailleLabel(element, brailleLabel);
+        },
+        [brailleLabel]
+    );
+
+    if (isHidden) return <div role='gridcell' />;
+
+    const content = spokenDate ? <span aria-hidden='true'>{divProps.children}</span> : divProps.children;
+
+    return isButton ? (
+        <DayButton name='day' ref={calendarDayRefCallback} {...buttonProps} aria-label={spokenDate}>
+            {content}
+        </DayButton>
+    ) : (
+        <div ref={calendarDayRefCallback} {...divProps} aria-label={spokenDate}>
+            {content}
+        </div>
+    );
+}
+
 const calendarComponents = {
+    Day: CalendarDayWithAccessibleLabels,
     IconLeft: () => <ChevronLeft className={calendarIconClasses} />,
     IconRight: () => <ChevronRight className={calendarIconClasses} />,
     Dropdown: ({ 'aria-label': ariaLabel, caption, children, name, onChange, value }) => (
@@ -64,6 +98,7 @@ const calendarComponents = {
 function Calendar({
     className,
     classNames,
+    components,
     showOutsideDays = true,
     ...props
 }: CalendarProps & { onChange?: React.ChangeEventHandler<HTMLSelectElement> }) {
