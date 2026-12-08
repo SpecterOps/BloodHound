@@ -17,7 +17,9 @@
 import { lightTheme } from 'bh-shared-ui';
 import { GlyphLocation } from 'src/rendering/programs/node.glyphs';
 import * as dagre from 'src/rendering/utils/dagre';
-import { getNodeGlyphs, initGraph } from './utils';
+import { createMockLoadedController, mockMemberOfGraphData, mockUsersGroupEdgeId, mockUsersGroupId } from './mocks';
+import { projectedViewToGraphData } from './projection';
+import { getCountGlyphImage, getNodeGlyphs, initGraph } from './utils';
 
 const layoutDagreSpy = vi.spyOn(dagre, 'setDagreLayout');
 
@@ -113,6 +115,50 @@ describe('Explore utils', () => {
             expect(graph.hasEdge('rel_1')).toBeTruthy();
             expect(graph.hasEdge('rel_2')).toBeTruthy();
             expect(graph.hasEdge('rel_3')).toBeTruthy();
+        });
+
+        describe('collapsed groups', () => {
+            const collapsedGraph = (darkMode = false) => {
+                const view = createMockLoadedController(mockMemberOfGraphData()).getSnapshot()!.view;
+
+                return initGraph(projectedViewToGraphData(view), {
+                    theme: lightTheme,
+                    hideNodes: false,
+                    customIcons: {},
+                    darkMode,
+                    tagGlyphs: { Tag_Tier_Zero: 'zero-glyph', Tag_Tier_One: 'one-glyph' },
+                    tagPriority: { Tag_Tier_Zero: 1, Tag_Tier_One: 2 },
+                    pzFeatureFlagEnabled,
+                });
+            };
+
+            it('renders the representative with its label, count glyph and group attributes', () => {
+                const attributes = collapsedGraph().getNodeAttributes(mockUsersGroupId);
+
+                expect(attributes).toMatchObject({
+                    label: '3 × User',
+                    type: 'glyphs',
+                });
+                expect(attributes.glyphs).toContainEqual(
+                    expect.objectContaining({ location: GlyphLocation.TOP_LEFT, image: getCountGlyphImage('3', false) })
+                );
+            });
+
+            it('shows the highest-priority zone glyph of any member', () => {
+                const glyphs = collapsedGraph().getNodeAttribute(mockUsersGroupId, 'glyphs');
+
+                expect(glyphs).toContainEqual(
+                    expect.objectContaining({ location: GlyphLocation.TOP_RIGHT, image: 'zero-glyph' })
+                );
+            });
+
+            it('keys the group edge by its own id and keeps the original label', () => {
+                const graph = collapsedGraph();
+
+                expect(graph.hasEdge(mockUsersGroupEdgeId)).toBe(true);
+                expect(graph.hasEdge(`rel_${mockUsersGroupEdgeId}`)).toBe(false);
+                expect(graph.getEdgeAttribute(mockUsersGroupEdgeId, 'label')).toBe('MemberOf');
+            });
         });
     });
 });
@@ -237,5 +283,23 @@ describe('getNodeGlyphs', () => {
         expect(secondNodeGlyph.backgroundColor).toBe(themedOptions.glyph.colors.backgroundColor);
         expect(secondNodeGlyph.color).toBe(themedOptions.glyph.colors.color);
         expect(secondNodeGlyph.image).toBe('skull');
+    });
+});
+
+describe('getCountGlyphImage', () => {
+    it('renders the count text into an SVG data URL', () => {
+        const image = getCountGlyphImage('10.1k', true);
+
+        expect(image.startsWith('data:image/svg+xml')).toBe(true);
+        expect(decodeURIComponent(image)).toContain('>10.1k</text>');
+    });
+
+    it('uses black text in dark mode and white text in light mode', () => {
+        expect(decodeURIComponent(getCountGlyphImage('3', true))).toContain('fill="#000000"');
+        expect(decodeURIComponent(getCountGlyphImage('3', false))).toContain('fill="#FFFFFF"');
+    });
+
+    it('returns the same string for the same arguments', () => {
+        expect(getCountGlyphImage('300k', false)).toBe(getCountGlyphImage('300k', false));
     });
 });

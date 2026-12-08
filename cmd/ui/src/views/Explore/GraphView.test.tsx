@@ -27,10 +27,14 @@ import { MultiDirectedGraph } from 'graphology';
 import { GraphEdge } from 'js-client-library';
 import { rest } from 'msw';
 import { setupServer } from 'msw/node';
-import { render, screen, waitFor, within } from 'src/test-utils';
+import { QueryClient } from 'react-query';
+import { act, render, screen, waitFor, within } from 'src/test-utils';
 import GraphView from './GraphView';
 
 const captureGraph = vi.hoisted(() => vi.fn());
+const captureSigmaProps = vi.hoisted(() => vi.fn());
+const zoomToSpy = vi.hoisted(() => vi.fn());
+const resetCameraSpy = vi.hoisted(() => vi.fn());
 
 // Mock sigma here to avoid rendering conflicts in jsdom
 vi.mock('src/components/SigmaChart', async () => {
@@ -39,11 +43,12 @@ vi.mock('src/components/SigmaChart', async () => {
     return {
         default: forwardRef<unknown, { graph?: MultiDirectedGraph }>((props, ref) => {
             captureGraph(props.graph);
+            captureSigmaProps(props);
             useImperativeHandle(ref, () => ({
                 runStandardLayout: vi.fn(),
                 runSequentialLayout: vi.fn(),
-                resetCamera: vi.fn(),
-                zoomTo: vi.fn(),
+                resetCamera: resetCameraSpy,
+                zoomTo: zoomToSpy,
             }));
 
             return <div data-testid='sigma-container-wrapper' />;
@@ -577,6 +582,211 @@ describe('GraphView', () => {
             await waitFor(() => {
                 expect(screen.queryByRole('table')).not.toBeInTheDocument();
             });
+        });
+    });
+    describe('collapsed groups', () => {
+        const representativeId = 'collapsed:leaf:4:out:MemberOf:User';
+        const user = (index: number) => ({ ...searchedNode, label: `USER${index}@CORP`, objectId: `user-${index}` });
+        // Users that are members of group '4' and of nothing else, so they collapse into one group.
+        const collapsedGraphResponse = (userIds: number[]) => ({
+            data: {
+                nodes: {
+                    ...Object.fromEntries(userIds.map((index) => [String(index), user(index)])),
+                    '4': { ...searchedNode, kind: 'Group', kinds: ['Group'], objectId: 'group-4' },
+                },
+                edges: userIds.map((index) => ({
+                    id: index,
+                    source: String(index),
+                    target: '4',
+                    label: 'MemberOf',
+                    kind: 'MemberOf',
+                    lastSeen: '',
+                })),
+            },
+        });
+
+        beforeEach(() => {
+            server.use(
+                rest.get('/api/v2/features', (_req, res, ctx) =>
+                    res(ctx.json({ data: [{ key: 'tier_management_engine', enabled: false }] }))
+                ),
+                rest.post('/api/v2/graphs/cypher', (_req, res, ctx) => res(ctx.json(collapsedGraphResponse([1, 2, 3]))))
+            );
+        });
+
+        const renderCollapsedGraph = async () => {
+            render(<GraphView />, { route: '/explore?searchType=cypher&cypherSearch=encodedquery' });
+            await waitFor(() => expect(captureGraph.mock.lastCall?.[0]?.hasNode(representativeId)).toBe(true));
+            return captureGraph.mock.lastCall?.[0] as MultiDirectedGraph;
+        };
+
+        it('collapses leaf members by default', async () => {
+            const graph = await renderCollapsedGraph();
+
+            expect(graph.order).toBe(2);
+            expect(graph.getNodeAttribute(representativeId, 'label')).toBe('3 × User');
+        });
+
+        it('expands all groups in place from the graph controls', async () => {
+            const graph = await renderCollapsedGraph();
+            const expandAllButton = screen.getByRole('button', { name: 'Expand All Groups' });
+            expect(expandAllButton).toBeEnabled();
+
+            await userEvent.click(expandAllButton);
+
+            await waitFor(() => expect(graph.order).toBe(4));
+            expect(captureGraph.mock.lastCall?.[0]).toBe(graph);
+            expect(screen.getByRole('button', { name: 'Collapse All Groups' })).toBeEnabled();
+        });
+
+        it('keeps the camera after expand all and collapse all', async () => {
+            const graph = await renderCollapsedGraph();
+            resetCameraSpy.mockClear();
+
+            await userEvent.click(screen.getByRole('button', { name: 'Expand All Groups' }));
+            await waitFor(() => expect(graph.hasNode('2')).toBe(true));
+            await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+            expect(resetCameraSpy).not.toHaveBeenCalled();
+
+            await userEvent.click(screen.getByRole('button', { name: 'Collapse All Groups' }));
+            await waitFor(() => expect(graph.hasNode(representativeId)).toBe(true));
+            await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+            expect(resetCameraSpy).not.toHaveBeenCalled();
+        });
+
+        it('keeps the camera when a single group expands', async () => {
+            const graph = await renderCollapsedGraph();
+            resetCameraSpy.mockClear();
+
+            act(() => captureSigmaProps.mock.lastCall?.[0].onDoubleClickNode(representativeId));
+            await waitFor(() => expect(graph.hasNode('2')).toBe(true));
+
+            await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+            expect(resetCameraSpy).not.toHaveBeenCalled();
+        });
+
+        it('expands a group when its representative is double-clicked', async () => {
+            const graph = await renderCollapsedGraph();
+
+            captureSigmaProps.mock.lastCall?.[0].onDoubleClickNode(representativeId);
+
+            await waitFor(() => expect(graph.hasNode('2')).toBe(true));
+            expect(graph.hasNode(representativeId)).toBe(false);
+        });
+
+        it('clears a selected representative when expand all removes it', async () => {
+            render(<GraphView />, {
+                route: `/explore?searchType=cypher&cypherSearch=encodedquery&selectedItem=${encodeURIComponent(representativeId)}`,
+            });
+            await waitFor(() => expect(captureSigmaProps.mock.lastCall?.[0].highlightedItem).toBe(representativeId));
+
+            await userEvent.click(await screen.findByRole('button', { name: 'Expand All Groups' }));
+
+            await waitFor(() => expect(captureSigmaProps.mock.lastCall?.[0].highlightedItem).toBeFalsy());
+        });
+
+        const rightClick = (node: string) =>
+            act(() =>
+                captureSigmaProps.mock.lastCall?.[0].handleContextMenu({
+                    node,
+                    event: { original: { clientX: 10, clientY: 10 } },
+                })
+            );
+
+        const searchGraphFor = async (label: string) => {
+            const user = userEvent.setup();
+            await user.click(screen.getByTestId('explore_graph-controls_search-current-results'));
+            await user.type(await screen.findByPlaceholderText('Search node in results'), label);
+            const result = await screen.findByTestId('explore_search_result-list-item');
+            await act(async () => {
+                await user.click(result);
+            });
+        };
+
+        it('zooms to a searched node that is already drawn', async () => {
+            await renderCollapsedGraph();
+            zoomToSpy.mockClear();
+
+            await searchGraphFor('Searched Node');
+
+            await waitFor(() => expect(zoomToSpy).toHaveBeenCalledWith('4'));
+        });
+
+        it('does not zoom to an earlier search result when the graph is rebuilt', async () => {
+            const graphBeforeTable = await renderCollapsedGraph();
+            await searchGraphFor('Searched Node');
+            await waitFor(() => expect(zoomToSpy).toHaveBeenCalledWith('4'));
+            zoomToSpy.mockClear();
+
+            const user = userEvent.setup();
+            await user.click(screen.getByRole('button', { name: 'Layout' }));
+            await user.click(await screen.findByTestId('explore_graph-controls_table-buttonLabel'));
+            await screen.findByRole('table');
+            await user.click(screen.getByRole('button', { name: 'Layout' }));
+            await user.click(await screen.findByTestId('explore_graph-controls_table-buttonLabel'));
+
+            await waitFor(() => {
+                const rebuiltGraph = captureGraph.mock.lastCall?.[0];
+                expect(rebuiltGraph?.hasNode('4')).toBe(true);
+                expect(rebuiltGraph).not.toBe(graphBeforeTable);
+            });
+            await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+            expect(zoomToSpy).not.toHaveBeenCalled();
+        });
+
+        it('zooms to a searched member after its group expands', async () => {
+            const graph = await renderCollapsedGraph();
+            zoomToSpy.mockClear();
+
+            await searchGraphFor('USER2@CORP');
+
+            await waitFor(() => expect(zoomToSpy).toHaveBeenCalledWith('2'));
+            expect(graph.hasNode('2')).toBe(true);
+        });
+
+        it('keeps expansions when the same query refetches', async () => {
+            let requestCount = 0;
+            server.use(
+                rest.post('/api/v2/graphs/cypher', (_req, res, ctx) => {
+                    requestCount += 1;
+                    // The refetch finds one more member, so the query returns new data for the same search.
+                    return res(ctx.json(collapsedGraphResponse(requestCount === 1 ? [1, 2, 3] : [1, 2, 3, 5])));
+                })
+            );
+            const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+            render(<GraphView />, { route: '/explore?searchType=cypher&cypherSearch=encodedquery', queryClient });
+            await waitFor(() => expect(captureGraph.mock.lastCall?.[0]?.hasNode(representativeId)).toBe(true));
+            const firstGraph = captureGraph.mock.lastCall?.[0] as MultiDirectedGraph;
+
+            act(() => captureSigmaProps.mock.lastCall?.[0].onDoubleClickNode(representativeId));
+            await waitFor(() => expect(firstGraph.hasNode('2')).toBe(true));
+
+            await act(() => queryClient.invalidateQueries());
+
+            await waitFor(() => expect(captureGraph.mock.lastCall?.[0]?.hasNode('5')).toBe(true));
+            expect(captureGraph.mock.lastCall?.[0].hasNode('2')).toBe(true);
+            expect(captureGraph.mock.lastCall?.[0].hasNode(representativeId)).toBe(false);
+        });
+
+        it('opens the context menu for a node that is right-clicked', async () => {
+            await renderCollapsedGraph();
+
+            rightClick('4');
+
+            expect(await screen.findByRole('menuitem', { name: /set as starting node/i })).toBeInTheDocument();
+        });
+
+        it('does not open a context menu for the previously selected node when a representative is right-clicked', async () => {
+            await renderCollapsedGraph();
+            rightClick('4');
+            await screen.findByRole('menuitem', { name: /set as starting node/i });
+            await userEvent.keyboard('{Escape}');
+            await waitFor(() => expect(screen.queryByRole('menuitem', { name: /set as starting node/i })).toBeNull());
+
+            rightClick(representativeId);
+
+            await new Promise((resolve) => setTimeout(resolve, 100));
+            expect(screen.queryByRole('menuitem', { name: /set as starting node/i })).toBeNull();
         });
     });
 });

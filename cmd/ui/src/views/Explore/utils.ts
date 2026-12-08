@@ -26,14 +26,16 @@ import {
     getGlyphFromKinds,
     getModifiedSvgUrlFromIcon,
     getNodeSource,
+    getRepresentativeGlyphKinds,
 } from 'bh-shared-ui';
 import { MultiDirectedGraph } from 'graphology';
 import { random } from 'graphology-layout';
 import forceAtlas2 from 'graphology-layout-forceatlas2';
-import { GraphData, GraphEdge, GraphEdges, GraphNode, GraphNodes } from 'js-client-library';
+import { GraphNode } from 'js-client-library';
 import { Glyph, GlyphLocation } from 'src/rendering/programs/node.glyphs';
 import { RankDirection, setDagreLayout } from 'src/rendering/utils/dagre';
 import { EdgeDirection, EdgeParams, NodeParams, ThemedOptions } from 'src/utils';
+import type { ExploreGraphData, ExploreGraphEdge, ExploreGraphNode } from './projection';
 
 export const standardLayout = (graph: MultiDirectedGraph) => {
     forceAtlas2.assign(graph, {
@@ -59,7 +61,7 @@ export const sequentialLayout = (graph: MultiDirectedGraph) => {
     assignDagre();
 };
 
-type GraphOptions = {
+export type GraphOptions = {
     theme: Theme;
     darkMode: boolean;
     customIcons: IconDictionary;
@@ -68,31 +70,36 @@ type GraphOptions = {
     pzFeatureFlagEnabled: boolean | undefined;
     themedOptions?: ThemedOptions;
     edgeTraversability?: EdgeTraversability;
+    /** Tag kind -> priority (lower wins), used to pick a collapsed group's zone glyph. */
+    tagPriority?: Record<string, number>;
 };
 
-export const initGraph = (items: GraphData, options: GraphOptions) => {
+export type ThemedGraphOptions = GraphOptions & { themedOptions: ThemedOptions };
+
+export const getThemedOptions = (theme: Theme): ThemedOptions => ({
+    labels: {
+        labelColor: theme.contrast,
+        backgroundColor: theme.neutral.primary,
+        highlightedBackground: theme.link,
+        highlightedText: theme.neutral.primary,
+    },
+    nodeBorderColor: theme.contrast,
+    glyph: {
+        colors: {
+            backgroundColor: theme.contrast,
+            color: theme.neutral.primary, //border
+        },
+    },
+});
+
+export const initGraph = (items: ExploreGraphData, options: GraphOptions) => {
     const graph = new MultiDirectedGraph();
 
     const { nodes, edges } = items;
-    const { theme } = options;
-    const themedOptions = {
-        labels: {
-            labelColor: theme.contrast,
-            backgroundColor: theme.neutral.primary,
-            highlightedBackground: theme.link,
-            highlightedText: theme.neutral.primary,
-        },
-        nodeBorderColor: theme.contrast,
-        glyph: {
-            colors: {
-                backgroundColor: theme.contrast,
-                color: theme.neutral.primary, //border
-            },
-        },
-    };
+    const themedOptions = getThemedOptions(options.theme);
 
-    initGraphNodes(graph, nodes, { ...options, themedOptions });
-    initGraphEdges(graph, edges, { ...options, themedOptions });
+    addGraphNodes(graph, nodes, { ...options, themedOptions });
+    addGraphEdges(graph, edges, { ...options, themedOptions });
 
     random.assign(graph, { scale: 1000 });
 
@@ -163,10 +170,54 @@ export const getNodeGlyphs = (
     return glyphs;
 };
 
-const initGraphNodes = (
+const COUNT_GLYPH_SIZE = 64;
+const countGlyphCache = new Map<string, string>();
+
+const fontSizeFor = (text: string) => (text.length <= 2 ? 36 : text.length === 3 ? 30 : 24);
+
+/**
+ * SVG image for the count badge drawn in a node glyph slot. Text is white on light backgrounds and black in dark
+ * mode, matching the other glyph images.
+ */
+export const getCountGlyphImage = (countLabel: string, darkMode: boolean): string => {
+    const cacheKey = `${darkMode}:${countLabel}`;
+    const cached = countGlyphCache.get(cacheKey);
+    if (cached) return cached;
+
+    const color = darkMode ? '#000000' : '#FFFFFF';
+    const svg =
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${COUNT_GLYPH_SIZE}" height="${COUNT_GLYPH_SIZE}" viewBox="0 0 ${COUNT_GLYPH_SIZE} ${COUNT_GLYPH_SIZE}">` +
+        `<text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-family="Figtree, Arial, sans-serif" font-weight="700" font-size="${fontSizeFor(countLabel)}" fill="${color}">${countLabel}</text>` +
+        `</svg>`;
+    const image = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+
+    countGlyphCache.set(cacheKey, image);
+    return image;
+};
+
+/** Glyphs for a collapsed group's representative: its members' glyphs reduced to one of each, plus the count. */
+const getRepresentativeGlyphs = (node: ExploreGraphNode, options: ThemedGraphOptions): Glyph[] => {
+    const { themedOptions, tagGlyphs, tagPriority = {}, darkMode } = options;
+    const glyphNode: GraphNode = {
+        ...node,
+        kinds: getRepresentativeGlyphKinds(node, { tagPriority, tagGlyphs, ownedKind: tagGlyphs.owned }),
+    };
+
+    return [
+        ...getNodeGlyphs(glyphNode, options, GLYPHS),
+        {
+            location: GlyphLocation.TOP_LEFT,
+            image: getCountGlyphImage(node.collapsed?.countLabel ?? '', darkMode),
+            ...themedOptions.glyph.colors,
+        },
+    ];
+};
+
+export const addGraphNodes = (
     graph: MultiDirectedGraph,
-    nodes: GraphNodes,
-    options: GraphOptions & { themedOptions: ThemedOptions }
+    nodes: Record<string, ExploreGraphNode>,
+    options: ThemedGraphOptions,
+    positions: Record<string, { x: number; y: number }> = {}
 ) => {
     const { themedOptions, customIcons, hideNodes } = options;
 
@@ -187,7 +238,7 @@ const initGraphNodes = (
         nodeParams.color = iconInfo.color;
         nodeParams.image = iconInfo.url || '';
 
-        const glyphs = getNodeGlyphs(node, options, GLYPHS);
+        const glyphs = node.collapsed ? getRepresentativeGlyphs(node, options) : getNodeGlyphs(node, options, GLYPHS);
         if (glyphs.length > 0) {
             nodeParams.glyphs = glyphs;
             nodeParams.type = 'glyphs';
@@ -196,21 +247,18 @@ const initGraphNodes = (
         graph.addNode(key, {
             size: 25,
             borderColor: themedOptions.nodeBorderColor,
+            ...positions[key],
             ...nodeParams,
         });
     });
 };
 
-const initGraphEdges = (
-    graph: MultiDirectedGraph,
-    edges: GraphEdges,
-    options: GraphOptions & { themedOptions: ThemedOptions }
-) => {
+export const addGraphEdges = (graph: MultiDirectedGraph, edges: ExploreGraphEdge[], options: ThemedGraphOptions) => {
     const { themedOptions, edgeTraversability } = options;
 
     // Group edges with the same start and end nodes into arrays. Should be grouped regardless of direction
     const lookupSet = new Set<string>();
-    const groupedEdges = edges.reduce<Record<string, GraphEdges>>((groups, edge) => {
+    const groupedEdges = edges.reduce<Record<string, ExploreGraphEdge[]>>((groups, edge) => {
         const groupKey = getEdgeGroupKey(edge);
         const edgeKey = getEdgeKey(edge);
 
@@ -270,16 +318,16 @@ const initGraphEdges = (
                 edgeParams.groupSize = groupSize;
             }
 
-            graph.addEdgeWithKey(`${REL_ID_PREFIX}${edge.id}`, edge.source, edge.target, edgeParams);
+            graph.addEdgeWithKey(edge.key ?? `${REL_ID_PREFIX}${edge.id}`, edge.source, edge.target, edgeParams);
         }
     }
 };
 
-const getEdgeKey = (edge: GraphEdge) => {
+const getEdgeKey = (edge: ExploreGraphEdge) => {
     return `${edge.source}_${edge.kind}_${edge.target}`;
 };
 
-const getEdgeGroupKey = (edge: GraphEdge) => {
+const getEdgeGroupKey = (edge: ExploreGraphEdge) => {
     const identifiers = [edge.source, edge.target].sort();
     return `${identifiers[0]}_${identifiers[1]}`;
 };

@@ -16,36 +16,41 @@
 
 import {
     BaseExploreLayoutOptions,
+    baseGraphLayouts,
+    CameraIntent,
     ContextMenuPrivilegeZonesEnabled,
     DEFAULT_PINNED_COLUMN_KEYS,
+    defaultGraphLayout,
     EdgeTraversability,
     ExploreTable,
     FeatureFlag,
+    glyphUtils,
     GraphControls,
     GraphItemInformationPanel,
+    GraphProjectionProvider,
     GraphViewErrorAlert,
-    ManageColumnsComboBoxOption,
-    NodeClickInfo,
-    WebGLDisabledAlert,
-    baseGraphLayouts,
-    defaultGraphLayout,
-    glyphUtils,
     isNodeResponse,
     isWebGLEnabled,
     makeStoreMapFromColumnOptions,
+    ManageColumnsComboBoxOption,
+    NodeClickInfo,
     useAppName,
     useAutomaticGraphActions,
     useCustomNodeKinds,
     useEdgeTraversability,
+    useExploreGraphQueryKey,
     useExploreParams,
     useExploreSelectedItem,
     useExploreTableAutoDisplay,
     useFeatureFlag,
     useGraphHasData,
+    useGraphProjection,
     useKeybindings,
     useTagGlyphs,
+    useTagPriority,
     useTheme,
     useToggle,
+    WebGLDisabledAlert,
 } from 'bh-shared-ui';
 import { ProgressBar } from 'doodle-ui';
 import { MultiDirectedGraph } from 'graphology';
@@ -67,6 +72,12 @@ import { useAppDispatch, useAppSelector } from 'src/store';
 import { initGraph } from 'src/views/Explore/utils';
 import ContextMenu from './ContextMenu/ContextMenu';
 import ExploreSearch from './ExploreSearch/ExploreSearch';
+import {
+    applyProjectionChanges,
+    ExploreProjectedGraph,
+    graphDataToProjectionInput,
+    projectedViewToGraphData,
+} from './projection';
 import { transformIconDictionary } from './svgIcons';
 
 const GraphView: FC = () => {
@@ -100,6 +111,21 @@ const GraphView: FC = () => {
     const graphHasDataQuery = useGraphHasData();
 
     const [graphologyGraph, setGraphologyGraph] = useState<MultiDirectedGraph<Attributes, Attributes, Attributes>>();
+    // Increments when the graph is mutated in place (group expand/collapse) instead of replaced.
+    const [graphVersion, setGraphVersion] = useState(0);
+    // The graph Sigma renders, the options it was built with, and the projection view and version drawn into it.
+    const appliedProjectionRef = useRef<{
+        graph: MultiDirectedGraph;
+        graphOptions: typeof graphOptions;
+        view: ExploreProjectedGraph;
+        version: number;
+    }>();
+    // The last projection version drawn into any graph. Unlike appliedProjectionRef it survives rebuilds and table
+    // mode, so a rebuilt graph only takes camera requests made after it, not ones an earlier graph already handled.
+    const lastDrawnVersionRef = useRef<number>();
+    // A camera move the projection asked for, applied once Sigma has drawn the update: zoom to a focused node, or
+    // re-centre on the whole graph.
+    const pendingCameraRef = useRef<Exclude<CameraIntent, { type: 'preserve' }> | null>(null);
     const [contextMenu, setContextMenu] = useState<{ mouseX: number; mouseY: number } | null>(null);
 
     const sigmaChartRef = useRef<any>(null);
@@ -115,6 +141,18 @@ const GraphView: FC = () => {
 
     const { data: pzFeatureFlag } = useFeatureFlag('tier_management_engine');
     const tagGlyphs = useTagGlyphs(glyphUtils, darkMode);
+    const tagPriority = useTagPriority();
+
+    const projectionInput = useMemo(
+        () => (graphQuery.data ? graphDataToProjectionInput(graphQuery.data) : undefined),
+        [graphQuery.data]
+    );
+    const projection = useGraphProjection(projectionInput, {
+        queryKey: useExploreGraphQueryKey(),
+        focusId: selectedItem,
+        onFocusLost: clearSelectedItem,
+    });
+    const { controller: projectionController, snapshot: projectionSnapshot, activate, reveal } = projection;
 
     const autoDisplayTableEnabled = !isExploreLayoutSelected && !isExploreTableSelected;
     const [autoDisplayTable, setAutoDisplayTable] = useExploreTableAutoDisplay(autoDisplayTableEnabled);
@@ -133,25 +171,79 @@ const GraphView: FC = () => {
             customIcons: customIconsQuery?.data ?? {},
             hideNodes: displayTable,
             tagGlyphs,
+            tagPriority,
             pzFeatureFlagEnabled: pzFeatureFlag?.enabled,
         };
-    }, [theme, darkMode, customIconsQuery.data, displayTable, tagGlyphs, pzFeatureFlag?.enabled]);
+    }, [theme, darkMode, customIconsQuery.data, displayTable, tagGlyphs, tagPriority, pzFeatureFlag?.enabled]);
 
-    // Initialize graph data for rendering with sigmajs
+    // Initialize graph data for rendering with sigmajs. Everything the projection published since the drawn version is
+    // merged into one intent: unless it asks for a reload, the current graph is updated in place so Sigma keeps its
+    // camera. A reload, new options or no drawn graph builds a new graph.
     useEffect(() => {
-        if (!graphQuery.data) return;
+        if (!projectionSnapshot) return;
 
-        const graphData = graphQuery.data;
+        const currentEdgeTraversability = edgeTraversabilityRef.current;
 
         if (graphOptions.hideNodes) {
+            appliedProjectionRef.current = undefined;
             setGraphologyGraph(undefined);
-        } else {
-            const currentEdgeTraversability = edgeTraversabilityRef.current;
-            const graph = initGraph(graphData, { ...graphOptions, edgeTraversability: currentEdgeTraversability });
-            appliedEdgeTraversabilityRef.current = currentEdgeTraversability;
-            setGraphologyGraph(graph);
+            return;
         }
-    }, [graphQuery.data, graphOptions]);
+
+        const applied = appliedProjectionRef.current;
+        const isSameGraph = applied !== undefined && applied.graphOptions === graphOptions;
+        if (isSameGraph && applied.version === projectionSnapshot.version) return;
+
+        const intent = projectionController.getIntentSince(isSameGraph ? applied.version : undefined);
+        const camera = projectionController.getIntentSince(lastDrawnVersionRef.current).camera;
+        if (camera.type === 'focus') pendingCameraRef.current = camera;
+        lastDrawnVersionRef.current = projectionSnapshot.version;
+
+        if (isSameGraph && intent.layout !== 'reload') {
+            // A new graph starts centred; one updated in place keeps Sigma's frame, so a fit re-centres it explicitly.
+            if (camera.type === 'fit') pendingCameraRef.current = camera;
+            applyProjectionChanges(applied.graph, applied.view, projectionSnapshot.view, intent, {
+                ...graphOptions,
+                edgeTraversability: currentEdgeTraversability,
+                layout: exploreLayout === 'standard' ? 'standard' : 'sequential',
+            });
+            appliedProjectionRef.current = {
+                ...applied,
+                view: projectionSnapshot.view,
+                version: projectionSnapshot.version,
+            };
+            setGraphVersion((version) => version + 1);
+            return;
+        }
+
+        const graph = initGraph(projectedViewToGraphData(projectionSnapshot.view), {
+            ...graphOptions,
+            edgeTraversability: currentEdgeTraversability,
+        });
+        appliedEdgeTraversabilityRef.current = currentEdgeTraversability;
+        appliedProjectionRef.current = {
+            graph,
+            graphOptions,
+            view: projectionSnapshot.view,
+            version: projectionSnapshot.version,
+        };
+        setGraphologyGraph(graph);
+    }, [graphOptions, projectionController, projectionSnapshot, exploreLayout]);
+
+    // Apply the pending camera move once Sigma has drawn the update (and, for a focus, the node). The request is kept
+    // until the move runs, so a rerender that cancels the frame schedules it again.
+    useEffect(() => {
+        const camera = pendingCameraRef.current;
+        if (!camera || !graphologyGraph) return;
+        if (camera.type === 'focus' && !graphologyGraph.hasNode(camera.id)) return;
+
+        const frame = requestAnimationFrame(() => {
+            pendingCameraRef.current = null;
+            if (camera.type === 'focus') sigmaChartRef.current?.zoomTo(camera.id);
+            else sigmaChartRef.current?.resetCamera();
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [graphologyGraph, graphVersion]);
 
     // Update styles when schema metadata arrives without rebuilding the graph or its layout.
     useEffect(() => {
@@ -167,10 +259,12 @@ const GraphView: FC = () => {
     /* useCallback Event Handlers must appear before return statement */
     const handleContextMenu = useCallback(
         (event: SigmaNodeEventPayload) => {
+            // Node actions apply only to the graph's own nodes, not to a collapsed group.
+            if (projectionController.resolve(event.node).type !== 'item') return;
             setSelectedItem(event.node);
             setContextMenu({ mouseX: event.event.original.clientX, mouseY: event.event.original.clientY });
         },
-        [setContextMenu, setSelectedItem]
+        [projectionController, setContextMenu, setSelectedItem]
     );
 
     const handleKebabMenuClick = useCallback(
@@ -314,10 +408,12 @@ const GraphView: FC = () => {
                 highlightedItem={selectedItem}
                 onClickEdge={setSelectedItem}
                 onClickNode={setSelectedItem}
+                onDoubleClickNode={activate}
                 onClickStage={clearSelectedItem}
                 handleContextMenu={handleContextMenu}
                 showNodeLabels={showNodeLabels}
                 showEdgeLabels={showEdgeLabels}
+                graphVersion={graphVersion}
                 ref={sigmaChartRef}
             />
 
@@ -337,12 +433,16 @@ const GraphView: FC = () => {
                     onReset={() => sigmaChartRef.current?.resetCamera()}
                     currentNodes={graphQuery.data?.nodes}
                     onSearchedNodeClick={(node) => {
-                        node.id && setSelectedItem(node.id);
-                        sigmaChartRef?.current?.zoomTo(node.id);
+                        if (!node.id) return;
+                        setSelectedItem(node.id);
+                        reveal(node.id);
                     }}
+                    collapseControls={projection.collapseControls}
                 />
             </div>
-            <GraphItemInformationPanel />
+            <GraphProjectionProvider value={projection}>
+                <GraphItemInformationPanel />
+            </GraphProjectionProvider>
             <FeatureFlag
                 flagKey='tier_management_engine'
                 enabled={
