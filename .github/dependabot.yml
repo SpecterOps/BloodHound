@@ -22,6 +22,10 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 0
+    # Conventional Commits PR titles, e.g. "chore(deps): bump ..."
+    commit-message:
+      prefix: chore
+      include: scope
     labels:
       - dependencies
     groups:
@@ -35,6 +39,10 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 0
+    # Conventional Commits PR titles, e.g. "chore(deps): bump ..."
+    commit-message:
+      prefix: chore
+      include: scope
     labels:
       - dependencies
     groups:
