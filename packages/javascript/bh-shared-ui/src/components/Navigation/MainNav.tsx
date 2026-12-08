@@ -16,7 +16,7 @@
 
 import { faCaretRight, faExternalLink } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { IconButton, Typography } from 'doodle-ui';
+import { IconButton, Tooltip, Typography } from 'doodle-ui';
 import { FC, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
@@ -24,7 +24,6 @@ import { useApiVersion, useKeybindings, useNavExpanded } from '../../hooks';
 import { privilegeZonesPath } from '../../routes';
 import { cn, useAppNavigate } from '../../utils';
 import { adaptClickHandlerToKeyDown } from '../../utils/adaptClickHandlerToKeyDown';
-import { ConditionalTooltip } from '../ConditionalTooltip';
 import { AppLink } from './AppLink';
 import { SkipLink } from './SkipLink';
 import SubNav from './SubNav';
@@ -65,6 +64,7 @@ const MainNavListItem: FC<{
     const location = useLocation();
     const [isSubNavOpen, setIsSubNavOpen] = useState(false);
     const navItemRef = useRef<HTMLLIElement>(null);
+    const subNavTriggerRef = useRef<HTMLDivElement>(null);
     const { control, icon, label, route, subNav, target, testId } = item;
 
     const isOutline = item.variant === 'outline';
@@ -166,6 +166,7 @@ const MainNavListItem: FC<{
             data-testid={testId}
             onClick={onClick}
             onKeyDown={onKeyDown}
+            ref={subNavTriggerRef}
             role='button'
             tabIndex={0}>
             {labelElement}
@@ -177,16 +178,25 @@ const MainNavListItem: FC<{
 
     return (
         <>
-            <ConditionalTooltip condition={!(isExpanded || isSubNavOpen)} side='right' tooltip={label}>
+            <Tooltip
+                contentProps={{ className: 'z-navToggle' }}
+                rootProps={{ disabled: isExpanded || isSubNavOpen }}
+                tooltip={label}
+                tooltipPosition='right'>
                 <li className={navItemContainerClasses} ref={subNav && navItemRef}>
                     {navItem}
                 </li>
-            </ConditionalTooltip>
+            </Tooltip>
 
             {isSubNavVisible &&
                 navItemRef.current?.closest('nav') &&
                 createPortal(
-                    <SubNav close={closeSubNav} isExpanded={isExpanded} sections={subNav} triggerRef={navItemRef} />,
+                    <SubNav
+                        close={closeSubNav}
+                        isExpanded={isExpanded}
+                        sections={subNav}
+                        triggerRef={subNavTriggerRef}
+                    />,
                     navItemRef.current.closest('nav')!
                 )}
         </>
