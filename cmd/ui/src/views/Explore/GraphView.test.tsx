@@ -15,6 +15,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import userEvent from '@testing-library/user-event';
+import { createGroupEdgeId, createRelationshipGroupId } from 'bh-shared-ui';
 import {
     createAuthStateWithPermissions,
     cypherTestResponse,
@@ -200,14 +201,24 @@ describe('GraphView', () => {
         const metadataReady = new Promise<void>((resolve) => {
             releaseMetadata = resolve;
         });
-        const edges = ['AdminTo', 'Enroll', 'CustomAttack', 'Unknown'].map((kind, index) => ({
+        // Each kind on its own pair, plus Enroll and CustomAttack from 3 to 2, which collapse into one aggregate.
+        const edgeEnds: [string, string, string][] = [
+            ['AdminTo', '1', '2'],
+            ['Enroll', '1', '3'],
+            ['CustomAttack', '1', '1'],
+            ['Unknown', '2', '1'],
+            ['Enroll', '3', '2'],
+            ['CustomAttack', '3', '2'],
+        ];
+        const edges = edgeEnds.map(([kind, source, target], index) => ({
             id: index + 1,
-            source: '1',
-            target: kind === 'CustomAttack' ? '1' : '2',
+            source,
+            target,
             label: kind,
             kind,
             lastSeen: '',
         }));
+        const aggregateEdgeId = createGroupEdgeId(createRelationshipGroupId('3', '2'));
         server.use(
             rest.get('/api/v2/features', (_req, res, ctx) =>
                 res(
@@ -222,7 +233,14 @@ describe('GraphView', () => {
             rest.post('/api/v2/graphs/cypher', (_req, res, ctx) =>
                 res(
                     ctx.json({
-                        data: { nodes: { '1': searchedNode, '2': { ...searchedNode, objectId: 'other-node' } }, edges },
+                        data: {
+                            nodes: {
+                                '1': searchedNode,
+                                '2': { ...searchedNode, objectId: 'other-node' },
+                                '3': { ...searchedNode, objectId: 'third-node' },
+                            },
+                            edges,
+                        },
                     })
                 )
             ),
@@ -240,18 +258,21 @@ describe('GraphView', () => {
             })
         );
         render(<GraphView />, { route: '/explore?searchType=cypher&cypherSearch=encodedquery' });
-        await waitFor(() => expect(captureGraph.mock.lastCall?.[0]?.size).toBe(4));
+        await waitFor(() => expect(captureGraph.mock.lastCall?.[0]?.size).toBe(5));
         const graph = captureGraph.mock.lastCall?.[0] as MultiDirectedGraph;
         // Dashed styles are set when the graph is built; custom kinds are unknown until metadata arrives.
         expect(graph.getEdgeAttribute('rel_1', 'dashed')).toBe(false);
         expect(graph.getEdgeAttribute('rel_2', 'dashed')).toBe(true);
         expect(graph.getEdgeAttribute('rel_3', 'dashed')).toBe(true);
         expect(graph.getEdgeAttribute('rel_4', 'dashed')).toBe(true);
+        expect(graph.getEdgeAttribute(aggregateEdgeId, 'dashed')).toBe(true);
         releaseMetadata();
         await waitFor(() => expect(graph.getEdgeAttribute('rel_3', 'dashed')).toBe(false));
         expect(graph.getEdgeAttribute('rel_1', 'dashed')).toBe(false);
         expect(graph.getEdgeAttribute('rel_2', 'dashed')).toBe(true);
         expect(graph.getEdgeAttribute('rel_4', 'dashed')).toBe(true);
+        // The aggregate is solid once any of its relationships (CustomAttack) is known to be traversable.
+        expect(graph.getEdgeAttribute(aggregateEdgeId, 'dashed')).toBe(false);
         expect(captureGraph.mock.lastCall?.[0]).toBe(graph);
     });
     it('renders a hidden h1 with the text Explore for screen readers', async () => {
@@ -663,6 +684,33 @@ describe('GraphView', () => {
 
             await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
             expect(resetCameraSpy).not.toHaveBeenCalled();
+        });
+
+        it('expands collapsed relationships in place when the aggregate is double-clicked', async () => {
+            const aggregateEdgeId = createGroupEdgeId(createRelationshipGroupId('1', '4'));
+            const response = collapsedGraphResponse([1]);
+            response.data.edges.push(
+                { id: 11, source: '1', target: '4', label: 'AdminTo', kind: 'AdminTo', lastSeen: '' },
+                { id: 12, source: '1', target: '4', label: 'GenericAll', kind: 'GenericAll', lastSeen: '' }
+            );
+            server.use(rest.post('/api/v2/graphs/cypher', (_req, res, ctx) => res(ctx.json(response))));
+            render(<GraphView />, { route: '/explore?searchType=cypher&cypherSearch=encodedquery' });
+            await waitFor(() => expect(captureGraph.mock.lastCall?.[0]?.hasEdge(aggregateEdgeId)).toBe(true));
+            const graph = captureGraph.mock.lastCall?.[0] as MultiDirectedGraph;
+            const positionsBefore = graph.nodes().map((nodeId) => ({ ...graph.getNodeAttributes(nodeId) }));
+            resetCameraSpy.mockClear();
+            zoomToSpy.mockClear();
+
+            act(() => captureSigmaProps.mock.lastCall?.[0].onDoubleClickEdge(aggregateEdgeId));
+
+            await waitFor(() => expect(graph.hasEdge('rel_11')).toBe(true));
+            expect(graph.hasEdge(aggregateEdgeId)).toBe(false);
+            expect(graph.edges().sort()).toEqual(['rel_1', 'rel_11', 'rel_12'].sort());
+            expect(graph.nodes().map((nodeId) => ({ ...graph.getNodeAttributes(nodeId) }))).toEqual(positionsBefore);
+            expect(captureGraph.mock.lastCall?.[0]).toBe(graph);
+            await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+            expect(resetCameraSpy).not.toHaveBeenCalled();
+            expect(zoomToSpy).not.toHaveBeenCalled();
         });
 
         it('expands a group when its representative is double-clicked', async () => {

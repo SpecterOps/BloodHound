@@ -15,7 +15,16 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { GraphProjectionController } from './GraphProjectionController';
-import { MEMBER_OF_GROUP_ID, memberOfInput, testEdge, testInput, testNode } from './mocks';
+import { createGroupEdgeId } from './ids';
+import {
+    AB_GROUP_ID,
+    MEMBER_OF_GROUP_ID,
+    memberOfInput,
+    parallelEdgesInput,
+    testEdge,
+    testInput,
+    testNode,
+} from './mocks';
 
 const gid = MEMBER_OF_GROUP_ID;
 const computerGroupId = 'collapsed:leaf:g:in:AdminTo:Computer';
@@ -414,6 +423,109 @@ describe('GraphProjectionController', () => {
             expect(controller.getNode(gid)).toBeUndefined();
             expect(controller.resolve('u1')).toMatchObject({ type: 'hiddenItem' });
             expect(new GraphProjectionController().resolve('u1')).toEqual({ type: 'unknown', id: 'u1' });
+        });
+    });
+
+    describe('relationship groups', () => {
+        const abEdgeId = createGroupEdgeId(AB_GROUP_ID);
+        const incrementalInPlace = { layout: 'incremental', camera: { type: 'preserve' }, expansions: [] };
+        /** Only relationship groups: a -> b has three edges, b -> a one. */
+        const aggregatesOnlyInput = () => {
+            const input = parallelEdgesInput();
+            return testInput(
+                [input.nodes.a, input.nodes.b],
+                [input.edges.ab1, input.edges.ab2, input.edges.ab3, input.edges.ba1]
+            );
+        };
+
+        it('collapses parallel relationships by default', () => {
+            const controller = loaded(parallelEdgesInput());
+
+            expect(controller.resolve(abEdgeId)).toMatchObject({ type: 'group', visible: true });
+            expect(controller.resolve('ab1')).toMatchObject({ type: 'hiddenItem' });
+        });
+
+        it('expands an aggregate in place', () => {
+            const controller = loaded(parallelEdgesInput());
+
+            controller.activate(abEdgeId);
+
+            expect(controller.getSnapshot()!.intent).toEqual(incrementalInPlace);
+            expect(Object.keys(controller.getSnapshot()!.view.edges)).toEqual(
+                expect.arrayContaining(['ab1', 'ab2', 'ab3'])
+            );
+        });
+
+        it('expands all and collapses all in place when only aggregates change', () => {
+            const controller = loaded(aggregatesOnlyInput());
+
+            controller.expandAll();
+            expect(controller.getSnapshot()!.intent).toEqual(incrementalInPlace);
+
+            controller.collapseAll();
+            expect(controller.getSnapshot()!.intent).toEqual(incrementalInPlace);
+        });
+
+        it('relayouts without moving the camera when node groups change along with aggregates', () => {
+            const input = memberOfInput();
+            const controller = loaded(
+                testInput(
+                    [...Object.values(input.nodes), testNode('h', 'Computer')],
+                    [
+                        ...Object.values(input.edges),
+                        testEdge('x1', 'g', 'h', 'AdminTo'),
+                        testEdge('x2', 'g', 'h', 'CanRDP'),
+                    ]
+                )
+            );
+
+            controller.expandAll();
+            expect(controller.getSnapshot()!.intent).toEqual({
+                layout: 'relayout',
+                camera: { type: 'preserve' },
+                expansions: [],
+            });
+
+            controller.collapseAll();
+            expect(controller.getSnapshot()!.intent).toEqual({
+                layout: 'relayout',
+                camera: { type: 'preserve' },
+                expansions: [],
+            });
+        });
+
+        it('loses the focus on an aggregate once it expands', () => {
+            const controller = loaded(parallelEdgesInput());
+            controller.setFocus(abEdgeId);
+
+            controller.activate(abEdgeId);
+
+            expect(controller.isFocusLost()).toBe(true);
+        });
+
+        it('expands the aggregate of a focused relationship', () => {
+            const controller = loaded(parallelEdgesInput());
+
+            controller.setFocus('ab2');
+
+            expect(controller.resolve('ab2')).toEqual({ type: 'item', id: 'ab2', itemType: 'edge' });
+            expect(controller.getSnapshot()!.intent).toEqual(incrementalInPlace);
+        });
+
+        it('keeps an expanded aggregate expanded when the same query reloads', () => {
+            const controller = loaded(parallelEdgesInput());
+            controller.expand(AB_GROUP_ID);
+
+            controller.setGraph(parallelEdgesInput(), QUERY);
+
+            expect(controller.resolve('ab1')).toEqual({ type: 'item', id: 'ab1', itemType: 'edge' });
+        });
+
+        it('looks up input edges', () => {
+            const controller = loaded(parallelEdgesInput());
+
+            expect(controller.getEdge('ab1')?.kind).toBe('AdminTo');
+            expect(controller.getEdge(abEdgeId)).toBeUndefined();
         });
     });
 });

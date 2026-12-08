@@ -79,3 +79,30 @@ export const getFullPathHighlightedEntities = (
 
     return { highlightedNodeIds, highlightedEdgeIds };
 };
+
+/** Sigma's double-click window. */
+export const EDGE_DOUBLE_CLICK_TIMEOUT_MS = 300;
+
+/**
+ * Tells clicks on edge labels from double-clicks, which Sigma does not report for edges: a second click on the same
+ * edge within the timeout is a double-click, and the next click starts over. `reset` starts over too: call it when a
+ * click misses every edge label, so that a click elsewhere in between keeps two edge clicks apart.
+ */
+export const createEdgeClickClassifier = (timeoutMs = EDGE_DOUBLE_CLICK_TIMEOUT_MS) => {
+    let lastClick: { edgeId: string; timestamp: number } | null = null;
+
+    return {
+        classify: (edgeId: string, timestamp: number): 'click' | 'doubleClick' => {
+            if (lastClick && lastClick.edgeId === edgeId && timestamp - lastClick.timestamp < timeoutMs) {
+                lastClick = null;
+                return 'doubleClick';
+            }
+
+            lastClick = { edgeId, timestamp };
+            return 'click';
+        },
+        reset: () => {
+            lastClick = null;
+        },
+    };
+};

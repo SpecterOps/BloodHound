@@ -15,6 +15,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
+    CollapsedEdgeInfo,
     CollapsedNodeInfo,
     diffViews,
     placeExpansions,
@@ -42,7 +43,11 @@ export type ExploreGraphNode = GraphNode & { collapsed?: CollapsedNodeInfo };
  * `key` is the graphology edge key, which is also the edge's id in the projection; it defaults to `rel_<id>`. Group
  * edges have string ids; raw API edges have numeric ids.
  */
-export type ExploreGraphEdge = Omit<GraphEdge, 'id'> & { id: number | string; key?: string };
+export type ExploreGraphEdge = Omit<GraphEdge, 'id'> & {
+    id: number | string;
+    key?: string;
+    collapsed?: CollapsedEdgeInfo;
+};
 export type ExploreGraphData = { nodes: Record<string, ExploreGraphNode>; edges: ExploreGraphEdge[] };
 export type ExploreProjectedGraph = ProjectedGraph<GraphNode, GraphEdge>;
 
@@ -105,6 +110,12 @@ export const projectedViewToGraphData = (view: ExploreProjectedGraph): ExploreGr
                   label: edge.label,
                   kind: edge.kind,
                   lastSeen: '',
+                  collapsed: {
+                      groupId: edge.groupId,
+                      count: edge.count,
+                      labelStyle: edge.labelStyle,
+                      memberKinds: edge.members.map((member) => member.kind),
+                  },
               }
     );
 
@@ -126,6 +137,9 @@ const getPositions = (graph: MultiDirectedGraph): Record<string, Point> => {
     });
     return positions;
 };
+
+/** Edges between the same two nodes are drawn as a set (curved apart), so they are added and removed as one. */
+const getPairKey = (source: string, target: string) => [source, target].sort().join('\u0000');
 
 const pickNodes = (nodes: Record<string, ExploreGraphNode>, nodeIds: string[]) =>
     Object.fromEntries(nodeIds.filter((nodeId) => nodes[nodeId]).map((nodeId) => [nodeId, nodes[nodeId]]));
@@ -168,19 +182,30 @@ export const applyProjectionChanges = (
     for (const [nodeId, position] of Object.entries(displacedPositions)) {
         if (graph.hasNode(nodeId)) graph.mergeNodeAttributes(nodeId, position);
     }
+    // Every node pair that gains or loses an edge is redrawn whole, so its edges are curved apart again.
+    const changedPairKeys = new Set<string>();
     for (const edgeId of diff.removedEdgeIds) {
-        if (graph.hasEdge(edgeId)) graph.dropEdge(edgeId);
+        if (!graph.hasEdge(edgeId)) continue;
+        changedPairKeys.add(getPairKey(graph.source(edgeId), graph.target(edgeId)));
     }
+    const addedEdgeIds = new Set(diff.addedEdgeIds);
+    for (const edge of data.edges) {
+        if (edge.key !== undefined && addedEdgeIds.has(edge.key)) {
+            changedPairKeys.add(getPairKey(edge.source, edge.target));
+        }
+    }
+
+    graph
+        .filterEdges((_edgeId, _attributes, source, target) => changedPairKeys.has(getPairKey(source, target)))
+        .forEach((edgeId) => graph.dropEdge(edgeId));
     for (const nodeId of diff.removedNodeIds) {
         if (graph.hasNode(nodeId)) graph.dropNode(nodeId);
     }
 
     addGraphNodes(graph, pickNodes(data.nodes, diff.addedNodeIds), themedOptions, memberPositions);
-
-    const addedEdgeIds = new Set(diff.addedEdgeIds);
     addGraphEdges(
         graph,
-        data.edges.filter((edge) => edge.key !== undefined && addedEdgeIds.has(edge.key)),
+        data.edges.filter((edge) => changedPairKeys.has(getPairKey(edge.source, edge.target))),
         themedOptions
     );
 };

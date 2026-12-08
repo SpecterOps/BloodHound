@@ -253,6 +253,13 @@ export const addGraphNodes = (
     });
 };
 
+/**
+ * Whether an edge is drawn dashed (not traversable). A group edge (`memberKinds`) is dashed only when none of its
+ * relationships is traversable.
+ */
+export const isEdgeDashed = (edgeTraversability: EdgeTraversability, kind: string, memberKinds?: string[]): boolean =>
+    !(memberKinds ?? [kind]).some((memberKind) => edgeTraversability.get(memberKind));
+
 export const addGraphEdges = (graph: MultiDirectedGraph, edges: ExploreGraphEdge[], options: ThemedGraphOptions) => {
     const { themedOptions, edgeTraversability } = options;
 
@@ -289,12 +296,20 @@ export const addGraphEdges = (graph: MultiDirectedGraph, edges: ExploreGraphEdge
                 type: 'arrow',
                 label: edge.label,
                 kind: edge.kind,
-                dashed: edgeTraversability ? !edgeTraversability.get(edge.kind) : false,
+                dashed: edgeTraversability
+                    ? isEdgeDashed(edgeTraversability, edge.kind, edge.collapsed?.memberKinds)
+                    : false,
                 groupPosition: 0,
                 groupSize: 1,
                 exploreGraphId: key,
                 forceLabel: true,
                 ...themedOptions.labels,
+                ...(edge.collapsed && { memberKinds: edge.collapsed.memberKinds }),
+                ...(edge.collapsed?.labelStyle === 'badge' && {
+                    labelStyle: 'badge',
+                    badgeBackground: themedOptions.glyph.colors.backgroundColor,
+                    badgeText: themedOptions.glyph.colors.color,
+                }),
             };
 
             // Groups with odd-numbered totals should have a straight edge first, then curve the rest

@@ -46,7 +46,15 @@ export const EDGE_TYPES = ['curved', 'arrow'];
 
 /** Type for node data passed to custom render programs */
 export type GraphItemData = PartialButFor<
-    NodeDisplayData & { inverseSqrtZoomRatio: number; sublabel?: string; isDimmed?: boolean },
+    NodeDisplayData & {
+        inverseSqrtZoomRatio: number;
+        sublabel?: string;
+        isDimmed?: boolean;
+        /** `badge`: an edge label drawn as a count badge (collapsed relationships) in its own colors. */
+        labelStyle?: string;
+        badgeBackground?: string;
+        badgeText?: string;
+    },
     'x' | 'y' | 'size' | 'label' | 'color'
 >;
 

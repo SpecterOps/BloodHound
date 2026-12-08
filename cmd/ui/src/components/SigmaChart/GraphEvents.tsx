@@ -29,6 +29,7 @@ import {
     graphToFramedGraph,
     resetCamera,
 } from 'src/ducks/graph/utils';
+import { getEdgeLabelRenderer } from 'src/rendering/programs/edge-label';
 import { bezier } from 'src/rendering/utils/bezier';
 import { blendHexColors, getNodeRadius } from 'src/rendering/utils/utils';
 import { useAppSelector } from 'src/store';
@@ -379,11 +380,6 @@ export const GraphEvents = forwardRef(function GraphEvents(
         isExploreGraphLabelClip,
     ]);
 
-    // Toggle off edge labels when dragging a node to avoid performance hit
-    useLayoutEffect(() => {
-        setSettings({ renderEdgeLabels: draggedNode ? false : showEdgeLabels });
-    }, [draggedNode, setSettings, showEdgeLabels]);
-
     useLayoutEffect(() => {
         if (sigmaChartRef?.current) {
             if (exploreLayout === 'sequential') {
@@ -401,9 +397,11 @@ export const GraphEvents = forwardRef(function GraphEvents(
     useLayoutEffect(() => {
         setSettings({
             renderLabels: showNodeLabels,
-            renderEdgeLabels: showEdgeLabels,
+            // Plain edge labels are hidden while dragging a node to avoid a performance hit. Hidden edge labels still
+            // draw collapsed relationship badges, so badges stay.
+            edgeLabelRenderer: getEdgeLabelRenderer(showEdgeLabels && !draggedNode),
         });
-    }, [setSettings, showNodeLabels, showEdgeLabels]);
+    }, [setSettings, showNodeLabels, showEdgeLabels, draggedNode]);
 
     return null;
 });
