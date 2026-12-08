@@ -50,6 +50,7 @@ describe('NoteCell component', () => {
 
     beforeEach(() => {
         (useHistoryTableContext as jest.Mock).mockReturnValue({
+            notePanelId: 'history-note',
             selected: null,
             setSelected: mockSetSelected,
             clearSelected: mockClearSelected,
@@ -80,6 +81,7 @@ describe('NoteCell component', () => {
 
     it('renders a button when actor is not BloodHoundString and note exists', () => {
         (useHistoryTableContext as jest.Mock).mockReturnValue({
+            notePanelId: 'history-note',
             selected: defaultItem,
             setSelected: mockSetSelected,
             clearSelected: mockClearSelected,
@@ -96,7 +98,7 @@ describe('NoteCell component', () => {
 
         render(<NoteCell row={{ original: defaultItem }} />);
 
-        await user.hover(screen.getByRole('button', { name: 'Show note' }));
+        await user.hover(screen.getByRole('button', { name: `Note for ${defaultItem.target}` }));
 
         const tooltips = await screen.findAllByRole('tooltip');
         expect(tooltips).toHaveLength(1);
@@ -105,6 +107,7 @@ describe('NoteCell component', () => {
 
     it('calls setSelected with correct data on click', () => {
         (useHistoryTableContext as jest.Mock).mockReturnValue({
+            notePanelId: 'history-note',
             selected: null,
             setSelected: mockSetSelected,
             clearSelected: mockClearSelected,
@@ -120,6 +123,7 @@ describe('NoteCell component', () => {
 
     it('clears selected if same note is clicked again', () => {
         (useHistoryTableContext as jest.Mock).mockReturnValue({
+            notePanelId: 'history-note',
             selected: defaultItem,
             setSelected: mockSetSelected,
             clearSelected: mockClearSelected,
