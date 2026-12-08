@@ -36,10 +36,12 @@ const HistoryNote = () => {
         ? `${createdAt.monthLong} ${createdAt.day}${ordinalSuffixes[ordinalDay.select(createdAt.day)]}, ${createdAt.year}`
         : displayDate;
     const attributionPrefix = selected ? `By ${selected.email || selected.actor} on ` : '';
+    const noteId = selected?.id;
+    const announcementText = selected?.note ? `${selected.note}\n\n${attributionPrefix}${spokenDate}` : undefined;
 
     useEffect(() => {
-        if (selected?.note) announcementDocument?.ariaNotify?.(`${selected.note}\n\n${attributionPrefix}${spokenDate}`);
-    }, [announcementDocument, selected, attributionPrefix, spokenDate]);
+        if (noteId !== undefined && announcementText) announcementDocument?.ariaNotify?.(announcementText);
+    }, [announcementDocument, noteId, announcementText]);
 
     return (
         <section aria-label='History note'>
