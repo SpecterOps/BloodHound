@@ -35,6 +35,31 @@ var (
 	ErrGraphExtensionBuiltIn = errors.New("cannot modify a built-in graph extension")
 )
 
+// GraphExtensionInput is the desired state of an uploaded extension, independent of its wire format.
+type GraphExtensionInput struct {
+	ExtensionInput            ExtensionInput
+	RelationshipKindsInput    []RelationshipKindInput
+	NodeKindsInput            NodesInput
+	EnvironmentsInput         EnvironmentsInput
+	RelationshipFindingsInput RelationshipFindingsInput
+	PZRulesInput              PZRulesInput
+	SavedQueriesInput         SavedQueriesInput
+}
+
+type ExtensionInput struct {
+	Name        string
+	DisplayName string
+	Version     string
+	Namespace   string // the required extension prefix for node and edge kind names
+}
+
+func (s ExtensionInput) GetDisplayName() string {
+	if s.DisplayName != "" {
+		return s.DisplayName
+	}
+	return s.Name
+}
+
 // Extension is the domain representation of a schema_extensions row.
 type Extension struct {
 	ID          int32
