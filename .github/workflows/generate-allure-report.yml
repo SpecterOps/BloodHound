@@ -16,10 +16,20 @@
 name: Generate Allure Report
 
 on:
-  push:
-    branches:
-      - main
+  workflow_call:
+    outputs:
+      run_id:
+        description: "workflow run_id"
+        value: ${{ jobs.provide.outputs.run_id }}
+
 jobs:
+  provide:
+    runs-on: ubuntu-latest
+    outputs:
+      run_id: ${{ steps.set_run_id.outputs.run_id }}
+    steps:
+      - id: set_run_id
+        run: echo "run_id=${{ github.run_id }}" >> $GITHUB_OUTPUT
   call-run-go-unit-tests:
     uses: ./.github/workflows/run-go-unit-tests.yml
   call-run-ui-unit-tests:
@@ -80,11 +90,13 @@ jobs:
       - name: Attach updated history to the report
         run: |
           mkdir -p allure-report/.allure-history
-          cp .allure-history/allure-history.jsonl allure-report/.allure-history/
+          if [ -f .allure-history/allure-history.jsonl ]; then
+            cp .allure-history/allure-history.jsonl allure-report/.allure-history/
+          fi
 
-      - name: Deploy report to GitHub Pages
-        uses: peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e #v4
+      - name: Upload Allure Report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # ratchet:actions/upload-artifact@v7
         with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_branch: gh-pages
-          publish_dir: allure-report
+          name: allure-report
+          path: allure-report
+          include-hidden-files: true
