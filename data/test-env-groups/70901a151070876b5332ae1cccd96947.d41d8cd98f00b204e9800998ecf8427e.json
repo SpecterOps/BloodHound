@@ -1,1 +1,1 @@
-{"id":"70901a151070876b5332ae1cccd96947.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/packages/go/analysis/azure/post_test.go:TestFetchTenants","name":"TestFetchTenants","status":"passed","testResultsByEnv":{"default":"2cccd8b46d7e385d986fcf61a7b59984"}}
+{"id":"70901a151070876b5332ae1cccd96947.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/packages/go/analysis/azure/post_test.go:TestFetchTenants","name":"TestFetchTenants","status":"passed","testResultsByEnv":{"default":"0e41507e7ef9070050bdff39df80b88a"}}
