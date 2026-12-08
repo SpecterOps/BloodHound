@@ -64,7 +64,7 @@ export const createGlyphMapFromTags = (
     const glyphMap: Record<string, string> = {};
     const { qualifier = () => true, transformer, separateNhi } = utils;
     const nhiTag = separateNhi
-        ? // TODO : Remove this fallback once the API exposes the NHI system key.
+        ? // TODO : Remove this fallback once the API exposes the NHI system_key.
           tags?.find((tag) => tag.type === AssetGroupTagTypeLabel && tag.glyph === 'ghost')
         : undefined;
 
