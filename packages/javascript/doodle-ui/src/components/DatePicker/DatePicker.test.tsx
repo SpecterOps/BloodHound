@@ -19,6 +19,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DateTime } from 'luxon';
 import { expect } from 'vitest';
+import { DatePicker } from './DatePicker';
 import * as stories from './DatePicker.stories';
 
 const { Default, InputVariantUnderlined, BasicSingle } = composeStories(stories);
@@ -63,4 +64,28 @@ describe('DatePicker stories', () => {
             screen.getByRole('grid', { name: typedDate.minus({ months: 1 }).toFormat('MMMM yyyy') })
         ).toBeInTheDocument();
     });
+});
+
+it('keeps focus on the calendar month dropdown when the picker rerenders', async () => {
+    const user = userEvent.setup();
+    const calendarProps = {
+        captionLayout: 'dropdown' as const,
+        defaultMonth: new Date(2026, 0),
+        fromDate: new Date(2026, 0),
+        toDate: new Date(2026, 11, 31),
+    };
+    const { rerender } = render(<DatePicker calendarProps={calendarProps} placeholder='Date' />);
+
+    await user.click(screen.getByRole('button', { name: 'Choose Date' }));
+    const monthDropdown = screen.getByRole('combobox', { name: 'Month:' });
+    monthDropdown.focus();
+
+    rerender(<DatePicker calendarProps={calendarProps} placeholder='Start date' />);
+
+    expect(monthDropdown).toHaveFocus();
+
+    await user.keyboard('{Enter}');
+    await user.click(await screen.findByRole('option', { name: 'February' }));
+
+    expect(screen.getByRole('grid', { name: 'February 2026' })).toBeInTheDocument();
 });

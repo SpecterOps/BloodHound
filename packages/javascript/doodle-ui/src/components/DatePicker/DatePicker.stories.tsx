@@ -25,7 +25,7 @@ import { Input, InputProps } from '../Input';
 import { DatePicker } from './DatePicker';
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
-const meta = {
+const meta: Meta<typeof DatePicker> = {
     title: 'Components/DatePicker',
     component: DatePicker,
     parameters: {
@@ -36,7 +36,7 @@ const meta = {
     // More on argTypes: https://storybook.js.org/docs/api/argtypes
     argTypes: {},
     args: {},
-} satisfies Meta<typeof DatePicker>;
+};
 
 export default meta;
 type Story = StoryObj<typeof meta>;

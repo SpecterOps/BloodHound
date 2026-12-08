@@ -29,21 +29,44 @@ import {
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>;
 
+const calendarComponents = {
+    IconLeft: () => <ChevronLeft className={calendarIconClasses} />,
+    IconRight: () => <ChevronRight className={calendarIconClasses} />,
+    Dropdown: ({ 'aria-label': ariaLabel, caption, children, name, onChange, value }) => (
+        <Select
+            name={name}
+            onValueChange={(nextValue) => {
+                onChange?.({ target: { value: nextValue } } as React.ChangeEvent<HTMLSelectElement>);
+            }}
+            value={value === undefined ? undefined : String(value)}>
+            <SelectTrigger aria-label={ariaLabel} className={calendarDropdownTriggerClasses}>
+                <SelectValue placeholder={caption}>{caption}</SelectValue>
+            </SelectTrigger>
+            <SelectPortal>
+                <SelectContent>
+                    {React.Children.map(children, (child) => {
+                        if (!React.isValidElement<React.ComponentProps<'option'>>(child) || child.props.value == null) {
+                            return null;
+                        }
+
+                        return (
+                            <SelectItem value={String(child.props.value)} className={calendarDropdownItemClasses}>
+                                {child.props.children}
+                            </SelectItem>
+                        );
+                    })}
+                </SelectContent>
+            </SelectPortal>
+        </Select>
+    ),
+} satisfies CalendarProps['components'];
+
 function Calendar({
     className,
     classNames,
     showOutsideDays = true,
     ...props
 }: CalendarProps & { onChange?: React.ChangeEventHandler<HTMLSelectElement> }) {
-    const handleCalendarChange = (_value: string | number, e: React.ChangeEventHandler<HTMLSelectElement>) => {
-        const event = {
-            target: {
-                value: String(_value),
-            },
-        } as React.ChangeEvent<HTMLSelectElement>;
-        e(event);
-    };
-
     return (
         <DayPicker
             showOutsideDays={showOutsideDays}
@@ -52,36 +75,7 @@ function Calendar({
                 ...calendarDayClasses,
                 ...classNames,
             }}
-            components={{
-                IconLeft: () => <ChevronLeft className={calendarIconClasses} />,
-                IconRight: () => <ChevronRight className={calendarIconClasses} />,
-                Dropdown: ({ ...props }) => (
-                    <Select
-                        {...props}
-                        onValueChange={(value) => {
-                            if (props.onChange) {
-                                handleCalendarChange(value, props.onChange);
-                            }
-                        }}
-                        value={props.value as string}>
-                        <SelectTrigger className={calendarDropdownTriggerClasses}>
-                            <SelectValue placeholder={props?.caption}>{props?.caption}</SelectValue>
-                        </SelectTrigger>
-                        <SelectPortal>
-                            <SelectContent>
-                                {props.children &&
-                                    React.Children.map(props.children, (child) => (
-                                        <SelectItem
-                                            value={(child as React.ReactElement)?.props?.value}
-                                            className={calendarDropdownItemClasses}>
-                                            {(child as React.ReactElement)?.props?.children}
-                                        </SelectItem>
-                                    ))}
-                            </SelectContent>
-                        </SelectPortal>
-                    </Select>
-                ),
-            }}
+            components={calendarComponents}
             {...props}
         />
     );

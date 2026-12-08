@@ -70,7 +70,7 @@ const ScrollAreaViewport = React.forwardRef<React.ElementRef<typeof ScrollAreaPr
 
         return (
             <>
-                <ScrollAreaPrimitive.Viewport ref={ref} className={cn(scrollAreaStyles.viewport)} {...props}>
+                <ScrollAreaPrimitive.Viewport ref={ref} className={scrollAreaStyles.viewport} {...props}>
                     {children}
                 </ScrollAreaPrimitive.Viewport>
                 <ScrollAreaScrollbar

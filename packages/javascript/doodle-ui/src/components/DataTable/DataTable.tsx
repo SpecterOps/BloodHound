@@ -68,6 +68,8 @@ import { ResizeIndicator } from './components/ResizeIndicator';
 import { useTableLayout } from './useTableLayout';
 import { getExpandedColWidth, updateColumnOrder } from './utils';
 
+const spacerColumnId = 'empty-column';
+
 interface DataTableProps<TData, TValue> extends React.HTMLAttributes<HTMLDivElement> {
     /**
      * If using DataTable with a high order component and you need to spread ...rest props, consider casting the  columns prop `as ColumnDef<unknown, unknown>[]` to avoid a noisy TS error.
@@ -173,12 +175,11 @@ const DataTable = <TData, TValue>(props: DataTableProps<TData, TValue>) => {
     });
 
     const columns = useMemo(() => {
-        const columnHelper = createColumnHelper<TData>();
-
         if (growLastColumn && !isOverflowing) {
+            const columnHelper = createColumnHelper<TData>();
             return columnsProp.concat([
                 columnHelper.display({
-                    id: 'empty-column',
+                    id: spacerColumnId,
                     enableResizing: false,
                     header: () => <span className={dataTableStyles.screenReader}>empty placeholder column</span>,
                 }),
@@ -515,16 +516,18 @@ const DataTable = <TData, TValue>(props: DataTableProps<TData, TValue>) => {
                             )}
                             ref={tableHeaderRef}>
                             {table.getHeaderGroups().map((headerGroup) => {
-                                const lastDataHeader = headerGroup.headers
-                                    .filter((header) => header.column.id !== 'empty-column')
-                                    .pop();
+                                const { headers } = headerGroup;
+                                let lastDataHeaderIndex = growLastColumn ? headers.length - 1 : -1;
+                                while (headers[lastDataHeaderIndex]?.column.id === spacerColumnId) {
+                                    lastDataHeaderIndex--;
+                                }
 
                                 return (
                                     <TableRow
                                         key={headerGroup.id}
                                         {...restHeaderRowProps}
                                         className={cn(headerRowClassName, dataTableHeaderRowClasses)}>
-                                        {headerGroup.headers.map((header, index, array) => {
+                                        {headers.map((header, index) => {
                                             let propsClassName,
                                                 tableHeadRest = {};
 
@@ -536,7 +539,7 @@ const DataTable = <TData, TValue>(props: DataTableProps<TData, TValue>) => {
 
                                             let width = `${header.getSize()}px`;
                                             if (growLastColumn) {
-                                                const isLastColumn = index === array.length - 1;
+                                                const isLastColumn = index === headers.length - 1;
 
                                                 const lastColumnStyle = isOverflowing ? width : 'auto';
                                                 width = isLastColumn ? lastColumnStyle : width;
@@ -556,7 +559,7 @@ const DataTable = <TData, TValue>(props: DataTableProps<TData, TValue>) => {
                                                     enableDragging={enableDragAndDrop && isColDraggingEnabled}
                                                     className={cn(
                                                         dataTableHeadClasses,
-                                                        `${header.column.getIsResizing() ? dataTableStyles.resizingHead : ''}`,
+                                                        header.column.getIsResizing() && dataTableStyles.resizingHead,
                                                         propsClassName
                                                     )}
                                                     {...tableHeadRest}
@@ -576,13 +579,12 @@ const DataTable = <TData, TValue>(props: DataTableProps<TData, TValue>) => {
                                                               header.getContext()
                                                           )}
 
-                                                    {header.column.getCanResize() &&
-                                                        !(growLastColumn && header.id === lastDataHeader?.id) && (
-                                                            <ResizeIndicator
-                                                                header={header as Header<TData, TValue>}
-                                                                onSetExpanded={setExpanded}
-                                                            />
-                                                        )}
+                                                    {header.column.getCanResize() && index !== lastDataHeaderIndex && (
+                                                        <ResizeIndicator
+                                                            header={header as Header<TData, TValue>}
+                                                            onSetExpanded={setExpanded}
+                                                        />
+                                                    )}
                                                 </TableHead>
                                             );
 
