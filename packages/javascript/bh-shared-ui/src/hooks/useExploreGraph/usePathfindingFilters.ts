@@ -24,39 +24,53 @@ import { extractEdgeTypes, getInitialPathFilters, mapParamsToFilters } from './u
 
 export const usePathfindingFilters = () => {
     const [selectedFilters, updateSelectedFilters] = useState<EdgeCheckboxType[]>([]);
-    const { pathFilters, setExploreParams } = useExploreParams();
+    const { pathFilters, excludedPathFilters, setExploreParams } = useExploreParams();
     const { edgeCategories, isLoading } = useEdgeCategories();
 
     const filters = getInitialPathFilters(edgeCategories);
     const types = extractEdgeTypes(filters);
+    const excludedTypes = excludedPathFilters ?? [];
+    // The URL uses a sentinel to distinguish an empty allowlist from the defaults.
+    const includedTypes = pathFilters?.length ? (pathFilters[0] === EMPTY_FILTER_VALUE ? [] : pathFilters) : null;
+    const getAppliedFilters = () =>
+        mapParamsToFilters(includedTypes ?? types.filter((type) => !excludedTypes.includes(type)), filters);
 
     // Instead of tracking this in an effect, we want to create a callback to let the consumer decide when to sync down
     // query params. This is useful for our filter form where we only want to sync once when the user opens it
-    const initialize = () => {
-        if (pathFilters?.length) {
-            // Since we need to track state in the case of an empty set of filters, check for our 'empty' key here
-            const incoming = pathFilters[0] === EMPTY_FILTER_VALUE ? [] : pathFilters;
-
-            const mapped = mapParamsToFilters(incoming, filters);
-            updateSelectedFilters(mapped);
-        } else {
-            updateSelectedFilters(filters);
-        }
-    };
+    const initialize = () => updateSelectedFilters(getAppliedFilters());
 
     const handleUpdateFilters = (checked: EdgeCheckboxType[]) => updateSelectedFilters(checked);
 
+    const applyAllowlist = (edgeTypes: string[]) =>
+        setExploreParams({
+            pathFilters: edgeTypes.length ? edgeTypes : [EMPTY_FILTER_VALUE],
+            excludedPathFilters: null,
+        });
+
     const handleApplyFilters = () => {
         const selectedEdgeTypes = extractEdgeTypes(selectedFilters);
-
-        if (selectedEdgeTypes.length === 0) {
-            // query string stores a value indicating an empty set if every option is unselected
-            setExploreParams({ pathFilters: [EMPTY_FILTER_VALUE] });
-        } else if (areArraysSimilar(types, selectedEdgeTypes)) {
-            // query string is not set if user selects the default
-            setExploreParams({ pathFilters: null });
+        if (
+            (includedTypes || excludedTypes.length) &&
+            areArraysSimilar(selectedEdgeTypes, extractEdgeTypes(getAppliedFilters()))
+        ) {
+            return;
+        }
+        if (selectedEdgeTypes.length && areArraysSimilar(types, selectedEdgeTypes)) {
+            setExploreParams({ pathFilters: null, excludedPathFilters: null });
         } else {
-            setExploreParams({ pathFilters: extractEdgeTypes(selectedFilters) });
+            applyAllowlist(selectedEdgeTypes);
+        }
+    };
+
+    // The graph menu operates on the applied URL filters, independently of any dialog edits.
+    const canExcludeEdgeType = (edgeType: string) =>
+        includedTypes ? includedTypes.includes(edgeType) : !excludedTypes.includes(edgeType);
+    const excludeEdgeType = (edgeType: string) => {
+        if (!canExcludeEdgeType(edgeType)) return;
+        if (includedTypes) {
+            applyAllowlist(includedTypes.filter((type) => type !== edgeType));
+        } else {
+            setExploreParams({ excludedPathFilters: [...excludedTypes, edgeType] });
         }
     };
 
@@ -65,6 +79,8 @@ export const usePathfindingFilters = () => {
         initialize,
         handleApplyFilters,
         handleUpdateFilters,
+        canExcludeEdgeType,
+        excludeEdgeType,
         isLoading,
     };
 };

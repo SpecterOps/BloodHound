@@ -40,6 +40,7 @@ interface SigmaChartProps {
     onClickEdge: (id: string) => void;
     onClickStage: () => void;
     handleContextMenu: (event: SigmaNodeEventPayload) => void;
+    onRightClickEdge: (id: string, kind: string, event: MouseEvent) => void;
     showNodeLabels?: boolean;
     showEdgeLabels?: boolean;
 }
@@ -52,6 +53,7 @@ const SigmaChart = forwardRef<RefAttributes<HTMLDivElement>, SigmaChartProps>(fu
         onClickEdge,
         onClickStage,
         handleContextMenu,
+        onRightClickEdge,
         showNodeLabels = true,
         showEdgeLabels = true,
     }: SigmaChartProps,
@@ -97,7 +99,7 @@ const SigmaChart = forwardRef<RefAttributes<HTMLDivElement>, SigmaChartProps>(fu
                     maxCameraRatio: MAX_CAMERA_RATIO,
                     minCameraRatio: MIN_CAMERA_RATIO,
                 }}>
-                <GraphEdgeEvents onClickEdge={onClickEdge} />
+                <GraphEdgeEvents onClickEdge={onClickEdge} onRightClickEdge={onRightClickEdge} />
 
                 <GraphEvents
                     highlightedItem={highlightedItem ?? null}

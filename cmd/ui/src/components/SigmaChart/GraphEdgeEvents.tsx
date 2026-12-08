@@ -14,12 +14,11 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { useSigma } from '@react-sigma/core';
+import { useRegisterEvents, useSigma } from '@react-sigma/core';
 import { useCreateDisableZoomRef } from 'bh-shared-ui';
-import { FC, useCallback } from 'react';
+import { FC, useCallback, useEffect } from 'react';
 import {
     calculateEdgeDistanceForLabel,
-    getEdgeDataFromKey,
     getEdgeLabelTextLength,
     getEdgeSourceAndTargetDisplayData,
 } from 'src/ducks/graph/utils';
@@ -27,24 +26,44 @@ import { getBackgroundBoundInfo, getSelfEdgeStartingPoint } from 'src/rendering/
 import { getControlPointsFromGroupSize } from 'src/rendering/programs/edge.self';
 import { bezier } from 'src/rendering/utils/bezier';
 import handleWheelFromSigma from './sigma-functions';
+import { findEdgeAtPosition } from './utils';
 
 interface GraphEdgeEventProps {
     onClickEdge?: (id: string) => void;
+    onRightClickEdge: (id: string, kind: string, event: MouseEvent) => void;
 }
 
-export const GraphEdgeEvents: FC<GraphEdgeEventProps> = ({ onClickEdge }) => {
+export const GraphEdgeEvents: FC<GraphEdgeEventProps> = ({ onClickEdge, onRightClickEdge }) => {
     const sigma = useSigma();
+    const registerEvents = useRegisterEvents();
     const canvases = sigma.getCanvases();
     const sigmaContainer = document.getElementById('sigma-container');
     const mouseCanvas = canvases.mouse;
     const edgeLabelsCanvas = canvases.edgeLabels;
     const { height, width } = mouseCanvas.style;
 
+    useEffect(() => {
+        registerEvents({
+            // Sigma has already checked for a node at this position.
+            rightClickStage: ({ event }) => {
+                const edge = findEdgeAtPosition(sigma, event);
+                if (edge) onRightClickEdge(edge.id, edge.kind, event.original);
+            },
+        });
+    }, [onRightClickEdge, registerEvents, sigma]);
+
     const handleEdgeEvents = useCallback(
         (event: any) => {
-            const context = edgeLabelsCanvas.getContext('2d');
-            if (!context) return;
-            if (event.type === 'click' || event.type === 'mousemove') {
+            const isContextClick = event.type === 'contextmenu';
+            const context =
+                (event.type === 'click' ||
+                    event.type === 'mousemove' ||
+                    (isContextClick && sigma.getSettings().renderEdgeLabels)) &&
+                edgeLabelsCanvas.getContext('2d');
+            if (context) {
+                const bounds = edgeLabelsCanvas.getBoundingClientRect();
+                const viewportX = event.clientX - bounds.left;
+                const viewportY = event.clientY - bounds.top;
                 const camera = sigma.getCamera();
                 const ratio = camera.getState().ratio;
                 const inverseSqrtZoomRatio = 1 / Math.sqrt(ratio);
@@ -56,9 +75,8 @@ export const GraphEdgeEvents: FC<GraphEdgeEventProps> = ({ onClickEdge }) => {
                     const edge: string = edges[i];
                     const attributes = graph.getEdgeAttributes(edge);
 
-                    const edgeData = getEdgeDataFromKey(attributes.exploreGraphId);
-                    if (edgeData === null) continue;
-                    const nodeDisplayData = getEdgeSourceAndTargetDisplayData(edgeData.source, edgeData.target, sigma);
+                    const [sourceId, targetId] = graph.extremities(edge);
+                    const nodeDisplayData = getEdgeSourceAndTargetDisplayData(sourceId, targetId, sigma);
                     if (nodeDisplayData === null) continue;
 
                     const { source, target } = nodeDisplayData;
@@ -128,16 +146,12 @@ export const GraphEdgeEvents: FC<GraphEdgeEventProps> = ({ onClickEdge }) => {
                     const x2 = x1 + width;
                     const y2 = y1 + height;
 
-                    const offsetX = edgeLabelsCanvas.getBoundingClientRect().x;
-                    const { x: viewportX, y: viewportY } = {
-                        x: event.clientX - offsetX,
-                        y: event.clientY,
-                    };
-
                     //Check if the click happened within the bounds of the label
                     if (viewportX > x1 && viewportX < x2 && viewportY > y1 && viewportY < y2) {
                         if (event.type === 'click') {
                             onClickEdge?.(edge);
+                        } else if (isContextClick) {
+                            onRightClickEdge(edge, attributes.kind, event.nativeEvent);
                         } else {
                             //Hover the edge label
                             if (sigmaContainer) sigmaContainer.style.cursor = 'pointer';
@@ -156,12 +170,14 @@ export const GraphEdgeEvents: FC<GraphEdgeEventProps> = ({ onClickEdge }) => {
                 clientY: event.clientY,
                 deltaY: event.deltaY, // Needed for wheel events
                 button: event.button, // Needed for mousedown/dragging events
+                // Ask Sigma to hit-test the actual position instead of relying on its last hovered node.
+                isFakeSigmaMouseEvent: isContextClick,
             });
 
             mouseCanvas.dispatchEvent(customEvent);
             sigma.scheduleRefresh();
         },
-        [edgeLabelsCanvas, sigmaContainer, mouseCanvas, sigma, onClickEdge]
+        [edgeLabelsCanvas, sigmaContainer, mouseCanvas, sigma, onClickEdge, onRightClickEdge]
     );
 
     const edgeEventsRef = useCreateDisableZoomRef<HTMLCanvasElement>((e) => {

@@ -18,6 +18,7 @@ export * from './BasicObjectInfoFields';
 export * from './ContextMenu/AssetGroupMenuItemPrivilegeZonesEnabled';
 export { default as ContextMenuPrivilegeZonesEnabled } from './ContextMenu/ContextMenuPrivilegeZonesEnabled';
 export { default as CopyMenuItem } from './ContextMenu/CopyMenuItem';
+export { EdgeContextMenu, type GraphContextMenuTarget } from './ContextMenu/EdgeContextMenu';
 export { default as GraphContextMenu } from './ContextMenu/GraphContextMenu';
 export * from './ExploreSearch';
 export * from './fragments';

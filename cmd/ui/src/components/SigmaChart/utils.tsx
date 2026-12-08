@@ -15,6 +15,83 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import AbstractGraph, { Attributes } from 'graphology-types';
+import type Sigma from 'sigma';
+import type { Coordinates, EdgeDisplayData } from 'sigma/types';
+import { getControlPointsFromGroupSize } from 'src/rendering/programs/edge.self';
+import { bezier } from 'src/rendering/utils/bezier';
+
+const distanceToSegmentSquared = (point: Coordinates, start: Coordinates, end: Coordinates) => {
+    const dx = end.x - start.x;
+    const dy = end.y - start.y;
+    const lengthSquared = dx * dx + dy * dy;
+    if (!lengthSquared) return bezier.getDistanceSquared(point, start);
+
+    const position = ((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared;
+    const t = Math.max(0, Math.min(1, position));
+    return bezier.getDistanceSquared(point, { x: start.x + t * dx, y: start.y + t * dy });
+};
+
+const distanceToCurveSquared = (point: Coordinates, evaluate: (t: number) => Coordinates) => {
+    const segments = 24;
+    let distance = Infinity;
+    let start = evaluate(0);
+    for (let index = 1; index <= segments; index++) {
+        const end = evaluate(index / segments);
+        distance = Math.min(distance, distanceToSegmentSquared(point, start, end));
+        start = end;
+    }
+    return distance;
+};
+
+type RenderedEdge = EdgeDisplayData & { framedGraphNodeRadius?: number; controlInViewport?: Coordinates };
+
+// Sigma 2's built-in picker tests straight lines; use the rendered control points for our curves and self-loops.
+export const findEdgeAtPosition = (
+    sigma: Pick<
+        Sigma,
+        'getGraph' | 'getEdgeDisplayData' | 'getNodeDisplayData' | 'framedGraphToViewport' | 'scaleSize'
+    >,
+    point: Coordinates
+) => {
+    let closest: { id: string; kind: string; distance: number } | undefined;
+    sigma.getGraph().forEachEdge((id, attributes, sourceId, targetId) => {
+        const edge = sigma.getEdgeDisplayData(id) as RenderedEdge | undefined;
+        const source = sigma.getNodeDisplayData(sourceId);
+        const target = sigma.getNodeDisplayData(targetId);
+        if (!edge || !source || !target || edge.hidden || source.hidden || target.hidden) return;
+
+        const start = sigma.framedGraphToViewport(source);
+        const end = sigma.framedGraphToViewport(target);
+        const { controlInViewport } = edge;
+        let distance: number;
+        if (edge.type === 'self' && edge.framedGraphNodeRadius) {
+            const { control2, control3 } = getControlPointsFromGroupSize(
+                attributes.groupPosition,
+                edge.framedGraphNodeRadius * 3,
+                source,
+                true,
+                true
+            );
+            const firstControl = sigma.framedGraphToViewport(control2);
+            const secondControl = sigma.framedGraphToViewport(control3);
+            distance = distanceToCurveSquared(point, (t) =>
+                bezier.getCoordinatesAlongCubicBezier(start, firstControl, secondControl, end, t)
+            );
+        } else if (edge.type === 'curved' && controlInViewport) {
+            distance = distanceToCurveSquared(point, (t) =>
+                bezier.getCoordinatesAlongQuadraticBezier(start, end, controlInViewport, t)
+            );
+        } else {
+            distance = distanceToSegmentSquared(point, start, end);
+        }
+
+        const hitRadius = Math.max(4, sigma.scaleSize(edge.size));
+        if (distance <= hitRadius ** 2 && (!closest || distance <= closest.distance)) {
+            closest = { id, kind: attributes.kind, distance };
+        }
+    });
+    return closest;
+};
 
 export const getIsHighlightedItemInGraph = (
     graph: AbstractGraph<Attributes, Attributes, Attributes>,

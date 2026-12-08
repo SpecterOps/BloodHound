@@ -17,8 +17,7 @@
 import { Box, Checkbox, Collapse, FormControlLabel, Grid } from '@mui/material';
 import clsx from 'clsx';
 import { Button, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Typography } from 'doodle-ui';
-import { AssetGroupMemberCounts } from 'js-client-library';
-import { AssetGroupMemberParams } from 'js-client-library/dist/types';
+import { AssetGroupMemberCounts, AssetGroupMemberParams } from 'js-client-library';
 import { FC, useState } from 'react';
 import { cn } from '../../utils';
 import NodeIcon from '../NodeIcon';

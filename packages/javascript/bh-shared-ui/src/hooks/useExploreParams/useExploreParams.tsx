@@ -36,6 +36,7 @@ export type ExploreQueryParams = {
     relationshipQueryType: EntityRelationshipQueryTypes | null;
     relationshipQueryItemId: string | null;
     pathFilters: EdgeCheckboxType['edgeType'][] | null;
+    excludedPathFilters: string[] | null;
 };
 
 export const acceptedExploreSearchTabs = {
@@ -92,6 +93,7 @@ export const useExploreParams = (): UseExploreParamsReturn => {
         relationshipQueryType: parseRelationshipQueryType(searchParams.get('relationshipQueryType')),
         relationshipQueryItemId: searchParams.get('relationshipQueryItemId'),
         pathFilters: searchParams.getAll('pathFilters'),
+        excludedPathFilters: searchParams.getAll('excludedPathFilters'),
         setExploreParams: useCallback(
             (updatedParams: Partial<ExploreQueryParams>, navigateOpts?: NavigateOptions) =>
                 setParamsFactory(
@@ -109,6 +111,7 @@ export const useExploreParams = (): UseExploreParamsReturn => {
                         'relationshipQueryType',
                         'relationshipQueryItemId',
                         'pathFilters',
+                        'excludedPathFilters',
                     ],
                     navigateOpts
                 )(updatedParams),

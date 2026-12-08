@@ -18,6 +18,7 @@ import {
     BaseExploreLayoutOptions,
     ContextMenuPrivilegeZonesEnabled,
     DEFAULT_PINNED_COLUMN_KEYS,
+    EdgeContextMenu,
     EdgeTraversability,
     ExploreTable,
     FeatureFlag,
@@ -46,6 +47,7 @@ import {
     useTagGlyphs,
     useTheme,
     useToggle,
+    type GraphContextMenuTarget,
 } from 'bh-shared-ui';
 import { ProgressBar } from 'doodle-ui';
 import { MultiDirectedGraph } from 'graphology';
@@ -100,7 +102,7 @@ const GraphView: FC = () => {
     const graphHasDataQuery = useGraphHasData();
 
     const [graphologyGraph, setGraphologyGraph] = useState<MultiDirectedGraph<Attributes, Attributes, Attributes>>();
-    const [contextMenu, setContextMenu] = useState<{ mouseX: number; mouseY: number } | null>(null);
+    const [contextMenu, setContextMenu] = useState<GraphContextMenuTarget | null>(null);
 
     const sigmaChartRef = useRef<any>(null);
 
@@ -180,6 +182,14 @@ const GraphView: FC = () => {
             setContextMenu({ mouseX: nodeInfo.x, mouseY: nodeInfo.y });
         },
         [setSelectedItem, setContextMenu]
+    );
+
+    const handleEdgeContextMenu = useCallback(
+        (id: string, edgeKind: string, event: MouseEvent) => {
+            setSelectedItem(id);
+            setContextMenu({ mouseX: event.clientX, mouseY: event.clientY, edgeKey: id, edgeKind });
+        },
+        [setSelectedItem]
     );
 
     useKeybindings({
@@ -289,6 +299,9 @@ const GraphView: FC = () => {
         setContextMenu(null);
     };
 
+    const edgeContextMenu = contextMenu?.edgeKind !== undefined ? contextMenu : null;
+    const nodeContextMenu = !edgeContextMenu && isNodeResponse(selectedItemQuery.data) ? contextMenu : null;
+
     const handleManageColumnsChange = (columnOptions: ManageColumnsComboBoxOption[]) => {
         const newItems = makeStoreMapFromColumnOptions(columnOptions);
 
@@ -316,6 +329,7 @@ const GraphView: FC = () => {
                 onClickNode={setSelectedItem}
                 onClickStage={clearSelectedItem}
                 handleContextMenu={handleContextMenu}
+                onRightClickEdge={handleEdgeContextMenu}
                 showNodeLabels={showNodeLabels}
                 showEdgeLabels={showEdgeLabels}
                 ref={sigmaChartRef}
@@ -346,18 +360,11 @@ const GraphView: FC = () => {
             <FeatureFlag
                 flagKey='tier_management_engine'
                 enabled={
-                    <ContextMenuPrivilegeZonesEnabled
-                        contextMenu={isNodeResponse(selectedItemQuery.data) ? contextMenu : null}
-                        onClose={handleCloseContextMenu}
-                    />
+                    <ContextMenuPrivilegeZonesEnabled contextMenu={nodeContextMenu} onClose={handleCloseContextMenu} />
                 }
-                disabled={
-                    <ContextMenu
-                        contextMenu={isNodeResponse(selectedItemQuery.data) ? contextMenu : null}
-                        handleClose={handleCloseContextMenu}
-                    />
-                }
+                disabled={<ContextMenu contextMenu={nodeContextMenu} handleClose={handleCloseContextMenu} />}
             />
+            <EdgeContextMenu target={edgeContextMenu} onClose={handleCloseContextMenu} />
 
             {graphQuery.isLoading && (
                 <ProgressBar value={null} aria-label='Loading Explore graph' className='absolute inset-x-0 top-0' />

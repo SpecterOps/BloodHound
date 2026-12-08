@@ -19,7 +19,7 @@ import {
     BUILTIN_EDGE_CATEGORIES,
     COMMON_EDGE_CATEGORY,
 } from '../../views/Explore/ExploreSearch/EdgeFilter/edgeCategories';
-import { INITIAL_FILTERS } from './queries';
+import { EMPTY_FILTER_VALUE, INITIAL_FILTERS } from './queries';
 import { usePathfindingFilters } from './usePathfindingFilters';
 import { extractEdgeTypes, getInitialPathFilters } from './utils';
 
@@ -69,5 +69,42 @@ describe('usePathfindingFilters', () => {
 
         expect(hook.result.current.selectedFilters).toEqual(ENTERPRISE_INITIAL_FILTERS);
         expect(window.location.search).toEqual('');
+    });
+
+    it('adds to the default exclusions without creating an allowlist, including types absent from the dialog', async () => {
+        const hook = renderHook(() => usePathfindingFilters());
+
+        await act(() => hook.result.current.excludeEdgeType(TEST_FILTER.edgeType));
+        await act(() => hook.result.current.excludeEdgeType('UnlistedRelationshipKind'));
+
+        const params = new URLSearchParams(window.location.search);
+        expect(params.getAll('excludedPathFilters')).toEqual([TEST_FILTER.edgeType, 'UnlistedRelationshipKind']);
+        expect(params.has('pathFilters')).toBe(false);
+        expect(hook.result.current.canExcludeEdgeType(TEST_FILTER.edgeType)).toBe(false);
+
+        await act(() => hook.result.current.initialize());
+        expect(extractEdgeTypes(hook.result.current.selectedFilters)).not.toContain(TEST_FILTER.edgeType);
+        await act(() => hook.result.current.handleApplyFilters());
+        expect(window.location.search).toBe(`?${params}`);
+    });
+
+    it('represents an empty allowlist when excluding its last type', async () => {
+        const hook = renderHook(() => usePathfindingFilters(), { route: `?pathFilters=${TEST_FILTER.edgeType}` });
+
+        await act(() => hook.result.current.excludeEdgeType(TEST_FILTER.edgeType));
+
+        expect(window.location.search).toBe(`?pathFilters=${EMPTY_FILTER_VALUE}`);
+    });
+
+    it('keeps the allowlist explicit even when the remaining types match the dialog defaults', async () => {
+        const defaultTypes = extractEdgeTypes(ENTERPRISE_INITIAL_FILTERS);
+        const unlistedType = 'UnlistedRelationshipKind';
+        const params = new URLSearchParams();
+        [...defaultTypes, unlistedType].forEach((type) => params.append('pathFilters', type));
+        const hook = renderHook(() => usePathfindingFilters(), { route: `?${params}` });
+
+        await act(() => hook.result.current.excludeEdgeType(unlistedType));
+
+        expect(new URLSearchParams(window.location.search).getAll('pathFilters')).toEqual(defaultTypes);
     });
 });

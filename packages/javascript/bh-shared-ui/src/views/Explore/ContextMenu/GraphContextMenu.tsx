@@ -17,9 +17,11 @@
 import { Menu, MenuContent, MenuTrigger } from 'doodle-ui';
 import { FC, ReactNode, useCallback, useEffect, useRef } from 'react';
 
+export type GraphContextMenuPosition = { mouseX: number; mouseY: number };
+
 // Shared canvas integration for the legacy and privilege-zone graph menus.
 const GraphContextMenu: FC<{
-    contextMenu: { mouseX: number; mouseY: number } | null;
+    contextMenu: GraphContextMenuPosition | null;
     onClose: () => void;
     children: ReactNode;
 }> = ({ contextMenu, onClose, children }) => {

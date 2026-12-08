@@ -16,22 +16,25 @@
 
 import { MenuItem, MenuSub, MenuSubContent, MenuSubTrigger } from 'doodle-ui';
 
-import { NodeDetails } from 'js-client-library';
-import { useExploreSelectedItem } from '../../../hooks';
+import { isNodeResponse, useExploreSelectedItem } from '../../../hooks';
 import { usePrimaryKind } from '../../../hooks/usePrimaryKind';
 import { useNotifications } from '../../../providers';
 import { escapeCypherString } from '../../../utils/cypher';
+import { REL_ID_PREFIX } from '../../../utils/parseItemId';
 
-const CopyMenuItem = () => {
+const RELATIONSHIP_KEY_PATTERN = new RegExp(`^${REL_ID_PREFIX}(\\d+)$`);
+
+const CopyMenuItem = ({ edgeKey, edgeKind }: { edgeKey?: string; edgeKind?: string }) => {
     const { addNotification } = useNotifications();
     const { selectedItemQuery } = useExploreSelectedItem();
-    const nodeInfo = selectedItemQuery.data as NodeDetails | undefined;
+    const nodeInfo = isNodeResponse(selectedItemQuery.data) ? selectedItemQuery.data : undefined;
+    const relationshipId = edgeKey?.match(RELATIONSHIP_KEY_PATTERN)?.[1];
 
     const primaryKind = usePrimaryKind(nodeInfo?.kinds || []);
 
     const handleCopyName = () => {
-        if (nodeInfo) {
-            navigator.clipboard.writeText(nodeInfo.properties.name || nodeInfo.properties.objectid || '');
+        if (edgeKind || nodeInfo) {
+            navigator.clipboard.writeText(edgeKind || nodeInfo?.properties.name || nodeInfo?.properties.objectid || '');
             addNotification(`Name copied to clipboard`, 'copyToClipboard');
         }
     };
@@ -43,11 +46,16 @@ const CopyMenuItem = () => {
         }
     };
 
-    const handleCopyCypher = () => {
+    const copyCypher = (cypher: string) => {
+        navigator.clipboard.writeText(cypher);
+        addNotification(`Cypher copied to clipboard`, 'copyToClipboard');
+    };
+
+    const handleCopyNodeCypher = () => {
         if (nodeInfo) {
-            const cypher = `MATCH (n:${primaryKind}) WHERE n.objectid = ${escapeCypherString(nodeInfo.properties.objectid || '')} RETURN n`;
-            navigator.clipboard.writeText(cypher);
-            addNotification(`Cypher copied to clipboard`, 'copyToClipboard');
+            copyCypher(
+                `MATCH (n:${primaryKind}) WHERE n.objectid = ${escapeCypherString(nodeInfo.properties.objectid || '')} RETURN n`
+            );
         }
     };
 
@@ -58,8 +66,30 @@ const CopyMenuItem = () => {
                 className='max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto'
                 aria-label='Copy options'>
                 <MenuItem onSelect={handleCopyName}>Name</MenuItem>
-                <MenuItem onSelect={handleCopyObjectId}>Object ID</MenuItem>
-                <MenuItem onSelect={handleCopyCypher}>Cypher</MenuItem>
+                {edgeKind ? (
+                    <>
+                        <MenuItem
+                            disabled={relationshipId === undefined}
+                            onSelect={() =>
+                                copyCypher(`MATCH p = ()-[r]->() WHERE id(r) = ${relationshipId} RETURN p`)
+                            }>
+                            Cypher for this edge
+                        </MenuItem>
+                        <MenuItem
+                            onSelect={() =>
+                                copyCypher(
+                                    `MATCH p = ()-[r]->() WHERE type(r) = ${escapeCypherString(edgeKind)} RETURN p LIMIT 100`
+                                )
+                            }>
+                            Cypher for this edge type
+                        </MenuItem>
+                    </>
+                ) : (
+                    <>
+                        <MenuItem onSelect={handleCopyObjectId}>Object ID</MenuItem>
+                        <MenuItem onSelect={handleCopyNodeCypher}>Cypher</MenuItem>
+                    </>
+                )}
             </MenuSubContent>
         </MenuSub>
     );

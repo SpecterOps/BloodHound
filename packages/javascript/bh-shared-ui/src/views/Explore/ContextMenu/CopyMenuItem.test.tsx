@@ -38,12 +38,12 @@ describe('CopyMenuItem', () => {
         properties: { name: 'foo', objectid: 'bar', lastSeen: '' },
     };
 
-    const setup = () => {
+    const setup = (edge?: { edgeKey: string; edgeKind: string }) => {
         useExploreSelectedItemSpy.mockReturnValue({ selectedItemQuery: { data: selectedNode } } as any);
         const screen = render(
             <Menu open modal={false}>
                 <MenuContent>
-                    <CopyMenuItem />
+                    <CopyMenuItem {...edge} />
                 </MenuContent>
             </Menu>
         );
@@ -70,5 +70,21 @@ describe('CopyMenuItem', () => {
 
         const clipboardText = await navigator.clipboard.readText();
         expect(clipboardText).toBe(selectedNode.properties.name);
+    });
+
+    it.each([
+        ['Cypher for this edge', 'MATCH p = ()-[r]->() WHERE id(r) = 123 RETURN p'],
+        ['Cypher for this edge type', "MATCH p = ()-[r]->() WHERE type(r) = 'Vendor\\'sEdge' RETURN p LIMIT 100"],
+    ])('copies %s while the selected item query still has node data', async (name, expectedCypher) => {
+        const screen = setup({ edgeKey: 'rel_123', edgeKind: "Vendor'sEdge" });
+        const user = userEvent.setup();
+
+        await user.click(screen.getByRole('menuitem', { name: /copy/i }));
+        const option = await screen.findByRole('menuitem', { name });
+        expect(screen.queryByRole('menuitem', { name: 'Object ID' })).not.toBeInTheDocument();
+
+        fireEvent.click(option);
+
+        expect(await navigator.clipboard.readText()).toBe(expectedCypher);
     });
 });

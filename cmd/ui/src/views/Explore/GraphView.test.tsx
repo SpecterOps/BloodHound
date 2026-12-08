@@ -27,18 +27,70 @@ import { MultiDirectedGraph } from 'graphology';
 import { GraphEdge } from 'js-client-library';
 import { rest } from 'msw';
 import { setupServer } from 'msw/node';
-import { render, screen, waitFor, within } from 'src/test-utils';
+import type { ComponentProps } from 'react';
+import type { SigmaStageEventPayload } from 'sigma/sigma';
+import type { Coordinates } from 'sigma/types';
+import { GraphEdgeEvents } from 'src/components/SigmaChart/GraphEdgeEvents';
+import { fireEvent, render, screen, waitFor, within } from 'src/test-utils';
 import GraphView from './GraphView';
 
 const captureGraph = vi.hoisted(() => vi.fn());
+const sigmaHarness = vi.hoisted(() => ({ enabled: false }));
+
+vi.mock('bh-shared-ui', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('bh-shared-ui')>()),
+    isWebGLEnabled: () => true,
+}));
+
+vi.mock('@react-sigma/core', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@react-sigma/core')>();
+    return { ...actual, useSigma: useSigmaStub, useRegisterEvents: () => registerSigmaEvents };
+});
+
+const mouseCanvas = document.createElement('canvas');
+const edgeLabels = document.createElement('canvas');
+type ChartProps = ComponentProps<typeof import('src/components/SigmaChart').default>;
+let chartProps: Pick<ChartProps, 'graph' | 'showEdgeLabels'>;
+const sigmaStub = {
+    getCanvases: () => ({ mouse: mouseCanvas, edgeLabels }),
+    getSettings: () => ({ renderEdgeLabels: chartProps.showEdgeLabels }),
+    getGraph: () => chartProps.graph,
+    getEdgeDisplayData: (id: string) => chartProps.graph?.getEdgeAttributes(id),
+    getNodeDisplayData: (id: string) => ({ x: id === '1' ? 0 : 100, y: 0 }),
+    framedGraphToViewport: (point: Coordinates) => point,
+    scaleSize: (size: number) => size,
+    scheduleRefresh: () => {},
+};
+
+function useSigmaStub() {
+    return sigmaStub;
+}
+
+function registerSigmaEvents(handlers: { rightClickStage: (payload: SigmaStageEventPayload) => void }) {
+    // Emulate Sigma forwarding a click that hit no node to its stage listener.
+    mouseCanvas.oncontextmenu = (original) => {
+        const preventSigmaDefault = vi.fn();
+        handlers.rightClickStage({
+            preventSigmaDefault,
+            event: {
+                x: original.clientX,
+                y: original.clientY,
+                original,
+                preventSigmaDefault,
+                sigmaDefaultPrevented: false,
+            },
+        });
+    };
+}
 
 // Mock sigma here to avoid rendering conflicts in jsdom
 vi.mock('src/components/SigmaChart', async () => {
     const { forwardRef, useImperativeHandle } = await import('react');
 
     return {
-        default: forwardRef<unknown, { graph?: MultiDirectedGraph }>((props, ref) => {
+        default: forwardRef<unknown, ChartProps>((props, ref) => {
             captureGraph(props.graph);
+            chartProps = props;
             useImperativeHandle(ref, () => ({
                 runStandardLayout: vi.fn(),
                 runSequentialLayout: vi.fn(),
@@ -46,7 +98,11 @@ vi.mock('src/components/SigmaChart', async () => {
                 zoomTo: vi.fn(),
             }));
 
-            return <div data-testid='sigma-container-wrapper' />;
+            return (
+                <div data-testid='sigma-container-wrapper'>
+                    {sigmaHarness.enabled && <GraphEdgeEvents onRightClickEdge={props.onRightClickEdge} />}
+                </div>
+            );
         }),
     };
 });
@@ -186,10 +242,53 @@ const server = setupServer(
 );
 
 beforeAll(() => server.listen());
-afterEach(() => server.resetHandlers());
+afterEach(() => {
+    server.resetHandlers();
+    sigmaHarness.enabled = false;
+    mouseCanvas.oncontextmenu = null;
+});
 afterAll(() => server.close());
 
 describe('GraphView', () => {
+    it('filters a relationship from the default pathfinding search by right-clicking its body with labels hidden', async () => {
+        sigmaHarness.enabled = true;
+        const requestedFilters = vi.fn();
+        server.use(
+            rest.get('/api/v2/graphs/shortest-path', (req, res, ctx) => {
+                const filter = req.url.searchParams.get('relationship_kinds');
+                requestedFilters(filter);
+                return res(
+                    ctx.json({
+                        data: {
+                            nodes: { '1': searchedNode, '2': { ...searchedNode, objectId: 'other-node' } },
+                            edges: filter
+                                ? []
+                                : [{ id: 1, source: '1', target: '2', kind: 'MemberOf', label: 'MemberOf' }],
+                        },
+                    })
+                );
+            }),
+            rest.get('/api/v2/relationships/1', (_req, res, ctx) =>
+                res(ctx.json({ data: { relationship_id: 1, kind: { name: 'MemberOf' }, properties: {} } }))
+            )
+        );
+
+        const { container } = render(<GraphView />, {
+            route: '/graphview?searchType=pathfinding&primarySearch=start&secondarySearch=end',
+        });
+        await waitFor(() => expect(chartProps.graph?.hasEdge('rel_1')).toBe(true));
+
+        const user = userEvent.setup();
+        await user.click(screen.getByRole('button', { name: 'Hide Labels' }));
+        await user.click(screen.getByRole('menuitem', { name: 'Hide Edge Labels Toggle' }));
+        expect(chartProps.showEdgeLabels).toBe(false);
+
+        fireEvent.contextMenu(container.querySelector('#edge-events')!, { clientX: 50, clientY: 0, button: 2 });
+        await user.click(await screen.findByRole('menuitem', { name: 'Filter out Edge' }));
+
+        await waitFor(() => expect(requestedFilters).toHaveBeenLastCalledWith('nin:MemberOf'));
+    });
+
     it('applies traversability when metadata arrives without replacing the graph', async () => {
         let releaseMetadata!: () => void;
         const metadataReady = new Promise<void>((resolve) => {

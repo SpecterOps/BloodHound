@@ -15,8 +15,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { MultiDirectedGraph } from 'graphology';
+import type { Coordinates } from 'sigma/types';
 import { buildTestGraph } from 'src/mocks/factories/exploreGraphHighlighting';
-import { getFullPathHighlightedEntities, getIsHighlightedItemInGraph } from './utils';
+import { findEdgeAtPosition, getFullPathHighlightedEntities, getIsHighlightedItemInGraph } from './utils';
 
 const createEntityArray = (entityList: Set<string>) => [...entityList];
 
@@ -35,6 +36,37 @@ describe('SigmaChart Utils', () => {
 
     beforeEach(() => {
         graph = buildTestGraph();
+    });
+
+    it('picks curved edges and self-loops at their rendered positions', () => {
+        const graph = new MultiDirectedGraph();
+        graph.addNode('left', { x: 0, y: 0 });
+        graph.addNode('right', { x: 100, y: 0 });
+        graph.addEdgeWithKey('curve', 'left', 'right', { kind: 'MemberOf' });
+        graph.addEdgeWithKey('loop', 'left', 'left', { kind: 'AdminTo', groupPosition: 0 });
+
+        const display = { label: null, size: 4, color: '', hidden: false, forceLabel: false, zIndex: 0 };
+        const edgeDisplay = {
+            curve: { ...display, type: 'curved', controlInViewport: { x: 50, y: 60 } },
+            loop: { ...display, type: 'self', framedGraphNodeRadius: 20 },
+        };
+        const sigma = {
+            getGraph: () => graph,
+            getNodeDisplayData: (id: unknown) => ({
+                ...display,
+                x: graph.getNodeAttribute(String(id), 'x'),
+                y: 0,
+                type: 'circle',
+                highlighted: false,
+            }),
+            getEdgeDisplayData: (id: unknown) => edgeDisplay[id as keyof typeof edgeDisplay],
+            framedGraphToViewport: (point: Coordinates) => ({ x: point.x, y: -point.y }),
+            scaleSize: (size: number) => size,
+        };
+
+        expect(findEdgeAtPosition(sigma, { x: 50, y: 30 })?.id).toBe('curve');
+        expect(findEdgeAtPosition(sigma, { x: -22.5, y: -22.5 })?.id).toBe('loop');
+        expect(findEdgeAtPosition(sigma, { x: 50, y: 0 })).toBeUndefined();
     });
 
     describe('getIsHighlightedItemInGraph', () => {

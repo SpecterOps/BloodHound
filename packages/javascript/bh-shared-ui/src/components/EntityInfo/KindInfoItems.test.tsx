@@ -57,6 +57,7 @@ beforeEach(() => {
         relationshipQueryType: null,
         relationshipQueryItemId: null,
         pathFilters: [],
+        excludedPathFilters: [],
     });
 });
 
@@ -162,6 +163,7 @@ describe('KindInfoItems', () => {
             relationshipQueryType: null,
             relationshipQueryItemId: null,
             pathFilters: [],
+            excludedPathFilters: [],
         });
 
         const items = [makeNodeItem({ name: 'section-1', title: 'Section One', position: 0, node_kind_id: 1 })];

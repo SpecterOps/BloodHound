@@ -37,13 +37,26 @@ const mergeGraphResponses = (responses: GraphResponse[]): GraphResponse => {
 };
 
 export const pathfindingSearchGraphQuery = (paramOptions: Partial<ExploreQueryParams>): ExploreGraphQueryOptions => {
-    const { searchType, primarySearch, secondarySearch, tertiarySearch, quaternarySearch, pathFilters } = paramOptions;
+    const {
+        searchType,
+        primarySearch,
+        secondarySearch,
+        tertiarySearch,
+        quaternarySearch,
+        pathFilters,
+        excludedPathFilters,
+    } = paramOptions;
 
     if (!primarySearch || !searchType || !secondarySearch || areFiltersEmpty(pathFilters)) {
         return { enabled: false };
     }
 
-    const filter = pathFilters?.length ? createPathFilterString(pathFilters) : undefined;
+    let filter: string | undefined;
+    if (pathFilters?.length) {
+        filter = createPathFilterString(pathFilters);
+    } else if (excludedPathFilters?.length) {
+        filter = `nin:${excludedPathFilters.join(',')}`;
+    }
 
     // Build ordered list of waypoints
     const waypoints = [primarySearch, secondarySearch, tertiarySearch, quaternarySearch].filter(Boolean) as string[];
