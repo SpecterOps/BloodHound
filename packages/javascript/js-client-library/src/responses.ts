@@ -496,6 +496,53 @@ export type Extension = {
 
 export type GetExtensionsResponse = BasicResponse<{ extensions: Extension[] }>;
 
+export type MarketplaceCapability =
+    | 'collect-data'
+    | 'extend-graph-coverage'
+    | 'enrich-entities'
+    | 'integrations'
+    | 'visualize-data';
+
+export type MarketplaceSupport = 'specterops' | 'community' | 'unvalidated';
+
+export type MarketplaceLifecycle =
+    | 'ea'
+    | 'general'
+    | 'enterprise'
+    | 'community'
+    | 'new'
+    | 'beta'
+    | 'coming-soon'
+    | 'deprecated';
+
+export type MarketplaceInstallationStatus = 'installed' | 'update-available';
+
+export type MarketplaceItem = {
+    manifest_version: number;
+    display_name: string;
+    extension_name: string;
+    version: string;
+    description: string;
+    platform: string;
+    capability: MarketplaceCapability[];
+    author: string;
+    type: 'extension' | 'integration';
+    support?: MarketplaceSupport;
+    lifecycle?: MarketplaceLifecycle[];
+    required_collection_access?: { text: string; documentation_url?: string }[];
+    installation?: { artifact_key: string } | { documentation_url: string };
+    light_mode_logo?: string;
+    dark_mode_logo?: string;
+    /** Omitted when the extension is not installed. */
+    installation_status?: MarketplaceInstallationStatus;
+    installed_version?: string;
+    updated_at?: string;
+};
+
+export type GetMarketplaceItemsResponse = PaginatedResponse<{ items: MarketplaceItem[] }>;
+
+export type GetMarketplacePlatformsResponse = BasicResponse<{ platforms: string[] }>;
+
 export type FindingTypeResponse = BasicResponse<{ finding: string; title: string }[]>;
 
 export type FindingSchema = {
