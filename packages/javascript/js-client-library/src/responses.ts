@@ -543,6 +543,14 @@ export type GetMarketplaceItemsResponse = PaginatedResponse<{ items: Marketplace
 
 export type GetMarketplacePlatformsResponse = BasicResponse<{ platforms: string[] }>;
 
+export type MarketplaceInstall = {
+    extension_name: string;
+    version: string;
+    artifact_key: string;
+};
+
+export type InstallMarketplaceExtensionResponse = BasicResponse<MarketplaceInstall>;
+
 export type FindingTypeResponse = BasicResponse<{ finding: string; title: string }[]>;
 
 export type FindingSchema = {

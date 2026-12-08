@@ -39,6 +39,7 @@ import {
     GetCollectorJobHistoryOptions,
     GetCollectorJobSchedulesOptions,
     GetCollectorJobSecretsOptions,
+    InstallMarketplaceExtensionRequest,
     LoginRequest,
     PostureRequest,
     PreviewSelectorsRequest,
@@ -128,6 +129,7 @@ import {
     GetWebhooksResponse,
     GraphKindsResponse,
     GraphResponse,
+    InstallMarketplaceExtensionResponse,
     ListAuthTokensResponse,
     ListFileIngestJobsResponse,
     ListFileTypesForIngestResponse,
@@ -3080,6 +3082,10 @@ class BHEAPIClient {
 
     getMarketplacePlatforms = (options?: RequestOptions) =>
         this.baseClient.get<GetMarketplacePlatformsResponse>('/api/v2/marketplace/platforms', options);
+
+    /** Installs an extension bundle, or upgrades it when a higher version exists. BHE only. */
+    installMarketplaceExtension = (request: InstallMarketplaceExtensionRequest, options?: RequestOptions) =>
+        this.baseClient.post<InstallMarketplaceExtensionResponse>('/api/v2/marketplace/install', request, options);
 
     /* alerts */
     /* webhooks */
