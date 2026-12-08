@@ -32,7 +32,6 @@ import (
 	"github.com/specterops/bloodhound/packages/go/bhlog/measure"
 	"github.com/specterops/bloodhound/packages/go/stbernard/cmdrunner"
 	"github.com/specterops/bloodhound/packages/go/stbernard/environment"
-	"github.com/specterops/dawgs/util/channels"
 )
 
 // fileContentContainsGenerationDirective uses a bufio.Scanner to search a given reader line-by-line
@@ -89,29 +88,17 @@ func packageHasGenerationDirectives(packagePath string) (bool, error) {
 	return hasGolangCodeGenDirectives, nil
 }
 
-// parallelGenerateModulePackages spins up runtime.NumCPU() concurrent workers that will attempt golang code generation
-// for each GoPackage transmitted over the jobC channel.
+// parallelGenerateModulePackages starts Go generation workers up to the runtime's concurrency limit.
 func parallelGenerateModulePackages(jobC <-chan GoPackage, waitGroup *sync.WaitGroup, env environment.Environment, addErr func(err error)) {
-	for workerID := 1; workerID <= runtime.NumCPU(); workerID++ {
-		waitGroup.Add(1)
-
-		go func() {
-			defer waitGroup.Done()
-
-			for {
-				if nextPackage, canContinue := channels.Receive(context.TODO(), jobC); !canContinue {
-					break
-				} else if hasGenerationDirectives, err := packageHasGenerationDirectives(nextPackage.Dir); err != nil {
+	for range runtime.GOMAXPROCS(0) {
+		waitGroup.Go(func() {
+			for nextPackage := range jobC {
+				if hasGenerationDirectives, err := packageHasGenerationDirectives(nextPackage.Dir); err != nil {
 					addErr(err)
 				} else if hasGenerationDirectives {
-					var (
-						command = "go"
-						args    = []string{"generate", nextPackage.Dir}
-					)
-
 					executionPlan := cmdrunner.ExecutionPlan{
-						Command: command,
-						Args:    args,
+						Command: "go",
+						Args:    []string{"generate", nextPackage.Dir},
 						Path:    nextPackage.Dir,
 						Env:     env.Slice(),
 					}
@@ -120,13 +107,18 @@ func parallelGenerateModulePackages(jobC <-chan GoPackage, waitGroup *sync.WaitG
 					}
 				}
 			}
-		}()
+		})
 	}
 }
 
 // WorkspaceGenerate runs go generate ./... for all module paths passed
 func WorkspaceGenerate(modPath string, env environment.Environment) error {
 	defer measure.LogAndMeasureWithThreshold(slog.LevelDebug, "WorkspaceGenerate")()
+	modulePackages, err := moduleListPackages(modPath, env)
+	if err != nil {
+		return fmt.Errorf("getting module packages for %s: %w", modPath, err)
+	}
+
 	var (
 		errs     []error
 		errsLock = &sync.Mutex{}
@@ -141,18 +133,9 @@ func WorkspaceGenerate(modPath string, env environment.Environment) error {
 		waitGroup = &sync.WaitGroup{}
 	)
 
-	// Start the parallel workers first
-	go parallelGenerateModulePackages(jobC, waitGroup, env, addErr)
-
-	// For each known module path attempt generation of each module package
-	if modulePackages, err := moduleListPackages(modPath, env); err != nil {
-		return fmt.Errorf("getting module packages for %s: %w", modPath, err)
-	} else {
-		for _, modulePackage := range modulePackages {
-			if !channels.Submit(context.Background(), jobC, modulePackage) {
-				return fmt.Errorf("canceled")
-			}
-		}
+	parallelGenerateModulePackages(jobC, waitGroup, env, addErr)
+	for _, modulePackage := range modulePackages {
+		jobC <- modulePackage
 	}
 
 	close(jobC)

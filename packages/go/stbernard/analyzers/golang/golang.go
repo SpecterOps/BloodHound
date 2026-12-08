@@ -21,17 +21,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 
 	"github.com/specterops/bloodhound/packages/go/stbernard/analyzers/codeclimate"
 	"github.com/specterops/bloodhound/packages/go/stbernard/cmdrunner"
 	"github.com/specterops/bloodhound/packages/go/stbernard/environment"
-)
-
-const (
-	customGolangCILintName = "bloodhound-golangci-lint"
-	customGolangCILintDir  = "tmp/golangci-lint"
 )
 
 // Run golangci-lint for all module paths passed to it
@@ -40,13 +34,10 @@ const (
 func Run(cwd string, modPath string, env environment.Environment, fix bool) (codeclimate.SeverityMap, error) {
 	var lintEntries []codeclimate.Entry
 
-	if err := buildCustomGolangCILint(cwd, env); err != nil {
-		return nil, err
-	}
-
+	// The Go tool cache rebuilds the custom linter when its build inputs change.
 	executionPlan := cmdrunner.ExecutionPlan{
-		Command:        customGolangCILintPath(cwd),
-		Args:           golangCILintArgs(modPath, fix),
+		Command:        "go",
+		Args:           append([]string{"tool", "bloodhound-golangci-lint"}, golangCILintArgs(modPath, fix)...),
 		Path:           cwd,
 		Env:            env.Slice(),
 		SuppressErrors: true,
@@ -79,28 +70,4 @@ func golangCILintArgs(modPath string, fix bool) []string {
 	}
 
 	return append(args, "--", filepath.Join(modPath, "..."))
-}
-
-func buildCustomGolangCILint(cwd string, env environment.Environment) error {
-	// Overwriting the binary in place causes macOS to kill it with an invalid code signature
-	if err := os.Remove(customGolangCILintPath(cwd)); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("removing previous custom golangci-lint: %w", err)
-	}
-
-	executionPlan := cmdrunner.ExecutionPlan{
-		Command: "go",
-		Args:    []string{"tool", "golangci-lint", "custom"},
-		Path:    cwd,
-		Env:     env.Slice(),
-	}
-
-	if _, err := cmdrunner.Run(context.TODO(), executionPlan); err != nil {
-		return fmt.Errorf("building custom golangci-lint: %w", err)
-	}
-
-	return nil
-}
-
-func customGolangCILintPath(cwd string) string {
-	return filepath.Join(cwd, customGolangCILintDir, customGolangCILintName)
 }
