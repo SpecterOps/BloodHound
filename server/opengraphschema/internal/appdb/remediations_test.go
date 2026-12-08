@@ -21,6 +21,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/pashagolub/pgxmock/v6"
+	"github.com/specterops/bloodhound/server/opengraphschema/internal/services"
 	"github.com/stretchr/testify/require"
 )
 
@@ -36,6 +38,141 @@ func remediationResultColumns() []string {
 	return []string{
 		"finding_id", "short_description", "long_description", "short_remediation", "long_remediation",
 	}
+}
+
+func TestStore_CreateRemediation_Success(t *testing.T) {
+	t.Parallel()
+
+	var (
+		ctx              = context.Background()
+		findingID        = int32(7)
+		shortDescription = "short description"
+		longDescription  = "long description"
+		shortRemediation = "short remediation"
+		longRemediation  = "long remediation"
+	)
+	store, pool := newTestStore(t)
+	pool.ExpectQuery(expectedCreateRemediationSQL).
+		WithArgs(
+			findingID, "short_description", shortDescription,
+			findingID, "long_description", longDescription,
+			findingID, "short_remediation", shortRemediation,
+			findingID, "long_remediation", longRemediation,
+		).
+		WillReturnRows(pool.NewRows(remediationResultColumns()).
+			AddRow(findingID, shortDescription, longDescription, shortRemediation, longRemediation)).
+		RowsWillBeClosed()
+
+	remediation, err := store.CreateRemediation(ctx, findingID, shortDescription, longDescription, shortRemediation, longRemediation)
+	require.NoError(t, err)
+	require.Equal(t, services.Remediation{
+		FindingID:        findingID,
+		ShortDescription: shortDescription,
+		LongDescription:  longDescription,
+		ShortRemediation: shortRemediation,
+		LongRemediation:  longRemediation,
+	}, remediation)
+	require.NoError(t, pool.ExpectationsWereMet())
+}
+
+func TestStore_GetRemediationByFindingId_Success(t *testing.T) {
+	t.Parallel()
+
+	var (
+		ctx       = context.Background()
+		findingID = int32(7)
+	)
+	store, pool := newTestStore(t)
+	pool.ExpectQuery(expectedGetRemediationByFindingIDSQL).
+		WithArgs(findingID).
+		WillReturnRows(pool.NewRows(remediationResultColumns()).
+			AddRow(findingID, "short description", "long description", "short remediation", "long remediation")).
+		RowsWillBeClosed()
+
+	remediation, err := store.GetRemediationByFindingId(ctx, findingID)
+	require.NoError(t, err)
+	require.Equal(t, services.Remediation{
+		FindingID:        findingID,
+		ShortDescription: "short description",
+		LongDescription:  "long description",
+		ShortRemediation: "short remediation",
+		LongRemediation:  "long remediation",
+	}, remediation)
+	require.NoError(t, pool.ExpectationsWereMet())
+}
+
+func TestStore_GetRemediationByFindingName_Success(t *testing.T) {
+	t.Parallel()
+
+	var (
+		ctx         = context.Background()
+		findingID   = int32(7)
+		findingName = "finding"
+	)
+	store, pool := newTestStore(t)
+	pool.ExpectQuery(expectedGetRemediationByFindingNameSQL).
+		WithArgs(findingName).
+		WillReturnRows(pool.NewRows(remediationResultColumns()).
+			AddRow(findingID, "short description", "long description", "short remediation", "long remediation")).
+		RowsWillBeClosed()
+
+	remediation, err := store.GetRemediationByFindingName(ctx, findingName)
+	require.NoError(t, err)
+	require.Equal(t, services.Remediation{
+		FindingID:        findingID,
+		ShortDescription: "short description",
+		LongDescription:  "long description",
+		ShortRemediation: "short remediation",
+		LongRemediation:  "long remediation",
+	}, remediation)
+	require.NoError(t, pool.ExpectationsWereMet())
+}
+
+func TestStore_UpdateRemediation_Success(t *testing.T) {
+	t.Parallel()
+
+	var (
+		ctx              = context.Background()
+		findingID        = int32(7)
+		shortDescription = "short description"
+		longDescription  = "long description"
+		shortRemediation = "short remediation"
+		longRemediation  = "long remediation"
+	)
+	store, pool := newTestStore(t)
+	pool.ExpectQuery(expectedUpdateRemediationSQL).
+		WithArgs(
+			findingID, "short_description", shortDescription,
+			findingID, "long_description", longDescription,
+			findingID, "short_remediation", shortRemediation,
+			findingID, "long_remediation", longRemediation,
+		).
+		WillReturnRows(pool.NewRows(remediationResultColumns()).
+			AddRow(findingID, shortDescription, longDescription, shortRemediation, longRemediation)).
+		RowsWillBeClosed()
+
+	remediation, err := store.UpdateRemediation(ctx, findingID, shortDescription, longDescription, shortRemediation, longRemediation)
+	require.NoError(t, err)
+	require.Equal(t, services.Remediation{
+		FindingID:        findingID,
+		ShortDescription: shortDescription,
+		LongDescription:  longDescription,
+		ShortRemediation: shortRemediation,
+		LongRemediation:  longRemediation,
+	}, remediation)
+	require.NoError(t, pool.ExpectationsWereMet())
+}
+
+func TestStore_DeleteRemediation_Success(t *testing.T) {
+	t.Parallel()
+
+	store, pool := newTestStore(t)
+	pool.ExpectExec(expectedDeleteRemediationSQL).
+		WithArgs(int32(7)).
+		WillReturnResult(pgxmock.NewResult("DELETE", 4))
+
+	require.NoError(t, store.DeleteRemediation(context.Background(), 7))
+	require.NoError(t, pool.ExpectationsWereMet())
 }
 
 func TestStore_CreateRemediation_DBFailures(t *testing.T) {
