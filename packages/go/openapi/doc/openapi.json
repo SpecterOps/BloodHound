@@ -26297,6 +26297,145 @@
           }
         }
       }
+    },
+    "/api/v2/marketplace/items": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/header.prefer"
+        }
+      ],
+      "get": {
+        "operationId": "listMarketplaceItems",
+        "summary": "List Marketplace items.",
+        "description": "List available marketplace items. BHE Only.",
+        "tags": [
+          "Marketplace",
+          "Enterprise"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/query.skip"
+          },
+          {
+            "$ref": "#/components/parameters/query.limit"
+          },
+          {
+            "name": "sort_by",
+            "in": "query",
+            "description": "Sortable columns are `name` and `author`. Default is name, ascending.",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.query.sort-by"
+            }
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.string-strict"
+            }
+          },
+          {
+            "name": "capability",
+            "in": "query",
+            "description": "Filter by capability. \nValid values: collect-data, extend-graph-coverage, enrich-entities, integrations, visualize-data.\n",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.string-strict"
+            }
+          },
+          {
+            "name": "installation-status",
+            "in": "query",
+            "description": "Filter by installation status. \nValid values: not-installed, installed, update-available.\n",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.string-strict"
+            }
+          },
+          {
+            "name": "support",
+            "in": "query",
+            "description": "Filter by support. \nValid values: specterops, community, unvalidated.\n",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.string-strict"
+            }
+          },
+          {
+            "name": "lifecycle",
+            "in": "query",
+            "description": "Filter by lifecycle.\nValid values: ea, general, enterprise, community, new, beta, coming-soon, deprecated.\n",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.string-strict"
+            }
+          },
+          {
+            "name": "query",
+            "description": "Fuzzy search query. Runs a fuzzy search on name, author, description, and platform.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/api.response.pagination"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "data"
+                      ],
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "required": [
+                            "items"
+                          ],
+                          "properties": {
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "$ref": "#/components/schemas/model.marketplace-item"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/bad-request"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          },
+          "503": {
+            "description": "**Service Unavailable**\nThe Marketplace catalog has not completed its first successful sync.\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api.error-wrapper"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -32328,6 +32467,214 @@
             "$ref": "#/components/schemas/null.time.response"
           }
         }
+      },
+      "model.marketplace-item": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "manifest_version",
+          "display_name",
+          "extension_name",
+          "version",
+          "description",
+          "platform",
+          "capability",
+          "author",
+          "type"
+        ],
+        "properties": {
+          "manifest_version": {
+            "type": "integer"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "extension_name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string",
+            "description": "Extension version."
+          },
+          "description": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string"
+          },
+          "capability": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": [
+                "collect-data",
+                "extend-graph-coverage",
+                "enrich-entities",
+                "integrations",
+                "visualize-data"
+              ]
+            }
+          },
+          "author": {
+            "type": "string"
+          },
+          "support": {
+            "type": "string",
+            "enum": [
+              "specterops",
+              "community",
+              "unvalidated"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "extension",
+              "integration"
+            ]
+          },
+          "lifecycle": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "ea",
+                "general",
+                "enterprise",
+                "community",
+                "new",
+                "beta",
+                "coming-soon",
+                "deprecated"
+              ]
+            }
+          },
+          "required_collection_access": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "text"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string"
+                },
+                "documentation_url": {
+                  "type": "string",
+                  "format": "uri",
+                  "pattern": "^https://"
+                }
+              }
+            }
+          },
+          "installation": {
+            "description": "Required unless lifecycle contains coming-soon.",
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "method",
+                  "artifact_key"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "s3"
+                    ]
+                  },
+                  "artifact_key": {
+                    "type": "string",
+                    "description": "Exact artifact path inside the bucket.",
+                    "example": "marketplace/extension-bundles/Okta/Okta-v0.0.0.zip"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "method",
+                  "documentation_url"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "documentation"
+                    ]
+                  },
+                  "documentation_url": {
+                    "type": "string",
+                    "format": "uri",
+                    "pattern": "^https://"
+                  }
+                }
+              }
+            ]
+          },
+          "light_mode_logo": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://",
+            "readOnly": true,
+            "description": "Signed URL for the light-background S3 logo"
+          },
+          "dark_mode_logo": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://",
+            "readOnly": true,
+            "description": "Signed URL for the dark-background S3 logo"
+          },
+          "installation_status": {
+            "type": "string",
+            "enum": [
+              "not-installed",
+              "installed",
+              "update-available"
+            ],
+            "readOnly": true,
+            "description": "Installed status of the extension definitions. Omitted for instruction-only and Community listings."
+          },
+          "installed_version": {
+            "type": "string",
+            "nullable": true,
+            "readOnly": true,
+            "description": "Installed schema version, or null when the extension is not installed. Omitted for instruction-only and Community listings."
+          }
+        },
+        "anyOf": [
+          {
+            "required": [
+              "installation"
+            ]
+          },
+          {
+            "required": [
+              "lifecycle"
+            ],
+            "properties": {
+              "lifecycle": {
+                "not": {
+                  "type": "array",
+                  "items": {
+                    "not": {
+                      "enum": [
+                        "coming-soon"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
       }
     },
     "responses": {

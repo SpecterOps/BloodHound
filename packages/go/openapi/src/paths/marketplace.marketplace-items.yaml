@@ -46,7 +46,7 @@ get:
       in: query
       description: | 
         Filter by installation status. 
-        Valid values: installed, update-available.
+        Valid values: not-installed, installed, update-available.
       schema: 
         $ref: './../schemas/api.params.predicate.filter.string-strict.yaml'
     - name: support
@@ -98,3 +98,11 @@ get:
       $ref: './../responses/forbidden.yaml'
     500:
       $ref: './../responses/internal-server-error.yaml'
+    503:
+      description: |
+        **Service Unavailable**
+        The Marketplace catalog has not completed its first successful sync.
+      content:
+        application/json:
+          schema:
+            $ref: './../schemas/api.error-wrapper.yaml'

@@ -101,9 +101,13 @@ properties:
     oneOf: 
       - type: object
         required: 
+          - method
           - artifact_key
         additionalProperties: false
         properties:
+          method:
+            type: string
+            enum: [s3]
           artifact_key: 
             type: string
             description: "Exact artifact path inside the bucket."
@@ -111,9 +115,13 @@ properties:
       
       - type: object
         required: 
+          - method
           - documentation_url
         additionalProperties: false
         properties:
+          method:
+            type: string
+            enum: [documentation]
           documentation_url:
             type: string 
             format: uri
@@ -133,13 +141,17 @@ properties:
   installation_status: 
     type: string
     enum: [
+      "not-installed",
       "installed",
       "update-available"
     ]
-    description: Omitted for extensions not installed, or for instruction-only / Community listings.
+    readOnly: true
+    description: Installed status of the extension definitions. Omitted for instruction-only and Community listings.
   installed_version: 
     type: string
-    description: Omitted if the extension is not installed, or is an instruction-only / Community listing.
+    nullable: true
+    readOnly: true
+    description: Installed schema version, or null when the extension is not installed. Omitted for instruction-only and Community listings.
 anyOf:
   # this rule enforces that installation is NOT required if the lifecycle is `coming-soon`
   - required:
