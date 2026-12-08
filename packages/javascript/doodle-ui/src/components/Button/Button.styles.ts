@@ -16,12 +16,17 @@
 import { cva } from 'class-variance-authority';
 import { cn } from '../utils';
 
-export const buttonBaseClasses = cn(
+export const buttonBaseDisabledClasses =
+    'disabled:text-[color:var(--button-disabled-text)] disabled:pointer-events-none';
+
+export const buttonBaseClasses = [
     'inline-flex items-center justify-center whitespace-nowrap transition-colors',
     'focus:outline-none focus-visible:focus-ring',
-    'disabled:text-[color:var(--button-disabled-text)] disabled:pointer-events-none',
-    'has-[svg]:gap-2 [&>svg]:shrink-0'
-);
+    buttonBaseDisabledClasses,
+    'has-[svg]:gap-2 [&>svg]:shrink-0',
+];
+
+export const buttonBorderRadiusClasses = 'rounded';
 
 const containedButtonGeometryClasses = cn(
     // Optically align icons with the text glyphs rather than just the line box.

@@ -42,7 +42,7 @@ type UpdateUserETACRequest struct {
 }
 
 func CheckUserAccessToEnvironments(ctx context.Context, db database.EnvironmentTargetedAccessControlData, user model.User, environments ...string) (bool, error) {
-	if user.AllEnvironments {
+	if user.HasAllEnvironments() {
 		return true, nil
 	}
 
@@ -127,7 +127,7 @@ func ExtractEnvironmentIDsFromUser(user *model.User) []string {
 func ShouldFilterForETAC(dogTagsService dogtags.Service, user model.User) bool {
 	if etacEnabled := dogTagsService.GetFlagAsBool(dogtags.ETAC_ENABLED); !etacEnabled {
 		return false
-	} else if user.AllEnvironments {
+	} else if user.HasAllEnvironments() {
 		// no filtering required if user has all environments
 		return false
 	}

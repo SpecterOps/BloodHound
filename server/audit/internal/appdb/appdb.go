@@ -20,10 +20,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 
 	"github.com/huandu/go-sqlbuilder"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/specterops/bloodhound/packages/go/bhlog/attr"
 	"github.com/specterops/bloodhound/server/audit/internal/services"
 )
 
@@ -69,6 +71,20 @@ func (s *Store) CreateAuditLog(ctx context.Context, auditLog services.AuditLog) 
 
 	if fields, err = json.Marshal(auditLog.Fields); err != nil {
 		return fmt.Errorf("marshalling audit fields: %w", err)
+	}
+	if auditLog.LogToStdout {
+		slog.InfoContext(ctx, "Audit Log Entry",
+			attr.Namespace("audit_log"),
+			slog.String("actor_id", auditLog.ActorID),
+			slog.String("actor_name", auditLog.ActorName),
+			slog.String("actor_email", auditLog.ActorEmail),
+			slog.String("action", string(auditLog.Action)),
+			slog.String("request_id", auditLog.RequestID),
+			slog.String("source_ip_address", auditLog.SourceIPAddress),
+			slog.String("status", string(auditLog.Status)),
+			slog.String("commit_id", auditLog.CommitID.String()),
+			slog.String("fields", string(fields)),
+		)
 	}
 
 	insertBuilder.InsertInto(tableAuditLogs)
