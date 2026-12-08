@@ -69,14 +69,12 @@ type FindingInput struct {
 	PZDisplayName null.String
 }
 
-type (
-	RelationshipFindingsInput []RelationshipFindingInput
-	RelationshipFindingInput  struct {
-		Name                 string
-		DisplayName          string
-		PZDisplayName        string
-		RelationshipKindName string // edge kind
-		EnvironmentKindName  string
-		RemediationInput     RemediationInput
-	}
-)
+// RelationshipFindingInput represents a finding in an extension upload, using kind and environment names before they are resolved to IDs.
+type RelationshipFindingInput struct {
+	Name                 string
+	DisplayName          string
+	PZDisplayName        string
+	RelationshipKindName string // edge kind
+	EnvironmentKindName  string
+	RemediationInput     RemediationInput
+}

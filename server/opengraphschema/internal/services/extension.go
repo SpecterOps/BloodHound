@@ -41,7 +41,7 @@ type GraphExtensionInput struct {
 	RelationshipKindsInput    []RelationshipKindInput
 	NodeKindsInput            NodesInput
 	EnvironmentsInput         EnvironmentsInput
-	RelationshipFindingsInput RelationshipFindingsInput
+	RelationshipFindingsInput []RelationshipFindingInput
 	PZRulesInput              PZRulesInput
 	SavedQueriesInput         SavedQueriesInput
 }
