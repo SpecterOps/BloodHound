@@ -19,7 +19,6 @@ on:
   push:
     branches:
       - main
-      - BED-10680
 jobs:
   call-generate-allure-report:
     uses: ./.github/workflows/generate-allure-report.yml
