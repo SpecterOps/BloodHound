@@ -154,7 +154,7 @@ func TestHandlers_ListAggregationCounts(t *testing.T) {
 				paging: paging,
 				status: http.StatusNotImplemented,
 				setupMock: func(service *mocks.MockDataQuality, request *http.Request) {
-					service.EXPECT().ListAggregationCounts(request.Context(), &user, queryFilters, sortItems, paging.Skip, paging.Limit).Return(nil, nil).Once()
+					service.EXPECT().ListAggregationCounts(request.Context(), &user, queryFilters, sortItems, paging.Skip, paging.Limit).Return(nil, 0, nil).Once()
 				},
 			},
 			{
@@ -173,18 +173,7 @@ func TestHandlers_ListAggregationCounts(t *testing.T) {
 						end, endErr := time.Parse(time.RFC3339Nano, bounds[1].Value)
 						return startErr == nil && endErr == nil && !end.Before(before) && !end.After(time.Now()) &&
 							start.Sub(end) == params.DefaultTimeRangeDuration
-					}), params.SortItems(nil), 0, 1000).Return(nil, nil).Once()
-				},
-			},
-			{
-				name:   "missing extension",
-				query:  explicitWindow,
-				user:   auth.Context{Owner: user},
-				sort:   sortItems,
-				paging: paging,
-				status: http.StatusNotFound,
-				setupMock: func(service *mocks.MockDataQuality, request *http.Request) {
-					service.EXPECT().ListAggregationCounts(request.Context(), &user, queryFilters, sortItems, paging.Skip, paging.Limit).Return(nil, services.ErrExtensionNotFound).Once()
+					}), params.SortItems(nil), 0, 1000).Return(nil, 0, nil).Once()
 				},
 			},
 			{name: "unsupported extension predicate", query: "?schema_extension_id=neq:42", user: auth.Context{Owner: user}, status: http.StatusBadRequest},

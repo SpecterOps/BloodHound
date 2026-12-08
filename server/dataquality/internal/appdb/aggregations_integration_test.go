@@ -26,6 +26,7 @@ import (
 
 	"github.com/specterops/bloodhound/packages/go/params"
 	"github.com/specterops/bloodhound/server/dataquality/internal/appdb"
+	"github.com/specterops/bloodhound/server/dataquality/internal/services"
 	"github.com/specterops/bloodhound/server/internal/servertest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -93,6 +94,91 @@ func TestStore_ListAggregations_Integration(t *testing.T) {
 				require.NotNil(t, records[0].KindID)
 				assert.Equal(t, kindID, *records[0].KindID)
 			}
+		})
+	}
+}
+
+func TestStore_ListAggregationCounts_Integration(t *testing.T) {
+	var (
+		ctx              = context.Background()
+		pool             = servertest.NewDatabase(t).Pool()
+		store            = appdb.NewStore(pool)
+		start            = time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC)
+		later            = start.Add(time.Second)
+		ascending        = params.SortItems{{Field: "created_at", Direction: params.Ascending}}
+		allowed          = []string{"allowed"}
+		extensionID      = int32(42)
+		otherExtensionID = int32(43)
+		kindID           int32
+		otherKindID      int32
+	)
+	require.NoError(t, pool.QueryRow(ctx, "INSERT INTO kind (name) VALUES ('CountEnvironment') RETURNING id").Scan(&kindID))
+	require.NoError(t, pool.QueryRow(ctx, "INSERT INTO kind (name) VALUES ('OtherCountEnvironment') RETURNING id").Scan(&otherKindID))
+	_, err := pool.Exec(ctx, `INSERT INTO data_quality_stats
+ (run_id, schema_extension_id, schema_environment_kind_id, environment_id, metric_type, metric_name, metric_value, kind_id, created_at, deleted_at) VALUES
+ ('a', 42, $1, 'allowed', 'node', 'users', 1.5, $1, $3, NULL),
+ ('a', 42, $2, 'other', 'node', 'users', 2, $1, $4, NULL),
+ ('a', 43, $1, 'allowed', 'node', 'users', 3, $1, $3, NULL),
+ ('a', 42, $1, 'allowed', 'node', 'users', 4, $1, $3, $3),
+ ('b', 42, $1, 'allowed', 'node', 'users', 5, $1, $3, NULL),
+ ('other', 42, $2, 'other', 'node', 'users', 6, $1, $3, NULL),
+ ('older', 42, $1, 'allowed', 'node', 'users', 7, $1, $3 - interval '1 second', NULL),
+ ('older', 42, $1, 'allowed', 'node', 'users', 8, $1, $3, NULL),
+ ('later', 42, $1, 'allowed', 'node', 'users', 9, $1, $4, NULL)`, kindID, otherKindID, start, later)
+	require.NoError(t, err)
+
+	metric := func(runID string, createdAt time.Time, extensionID *int32, value float64) services.AggregationCounts {
+		return services.AggregationCounts{
+			RunID: runID, CreatedAt: createdAt, SchemaExtensionID: extensionID,
+			MetricType: "node", MetricName: "users", MetricValue: value, KindID: &kindID,
+		}
+	}
+	for _, testCase := range []struct {
+		name         string
+		end          time.Time
+		environments []string
+		extension    string
+		sort         params.SortItems
+		skip         int
+		limit        int
+		metrics      []services.AggregationCounts
+		count        int
+	}{
+		{
+			name: "page sums across environment kinds and extensions in the first tied run", end: start, limit: 1, count: 3,
+			metrics: []services.AggregationCounts{metric("a", start, &extensionID, 3.5), metric("a", start, &otherExtensionID, 3), metric("a", start, nil, 6.5)},
+		},
+		{
+			name: "filters scope both totals and the run count", end: start, environments: allowed, extension: "42", limit: 1, count: 2,
+			metrics: []services.AggregationCounts{metric("a", start, &extensionID, 1.5), metric("a", start, nil, 1.5)},
+		},
+		{name: "an extension ID with no raw rows returns no runs", end: start, extension: "999", limit: 1},
+		{
+			name: "offset moves to the next run", end: start, skip: 1, limit: 1, count: 3,
+			metrics: []services.AggregationCounts{metric("b", start, &extensionID, 5), metric("b", start, nil, 5)},
+		},
+		{name: "offset past the end keeps the count", end: start, skip: 3, limit: 1, count: 3},
+		{
+			name: "ascending sort uses the run timestamp", end: later, sort: ascending, skip: 3, limit: 1, count: 4,
+			metrics: []services.AggregationCounts{metric("later", later, &extensionID, 9), metric("later", later, nil, 9)},
+		},
+		{name: "zero limit returns only the count", end: start, limit: 0, count: 3},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			queryFilters := params.Filters{"created_at": {
+				{Field: "created_at", Operator: params.GreaterThanOrEquals, Value: start.Format(time.RFC3339Nano)},
+				{Field: "created_at", Operator: params.LessThanOrEquals, Value: testCase.end.Format(time.RFC3339Nano)},
+			}}
+			if testCase.extension != "" {
+				queryFilters["schema_extension_id"] = []params.Filter{{Field: "schema_extension_id", Operator: params.Equals, Value: testCase.extension}}
+			}
+			rows, count, err := store.ListAggregationCounts(ctx, testCase.environments, queryFilters, testCase.sort, testCase.skip, testCase.limit)
+			require.NoError(t, err)
+			assert.Equal(t, testCase.count, count)
+			for index := range rows {
+				rows[index].CreatedAt = rows[index].CreatedAt.UTC()
+			}
+			assert.Equal(t, testCase.metrics, rows)
 		})
 	}
 }

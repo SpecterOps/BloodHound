@@ -57,31 +57,37 @@ func (_m *MockDataQuality) EXPECT() *MockDataQuality_Expecter {
 }
 
 // ListAggregationCounts provides a mock function for the type MockDataQuality
-func (_mock *MockDataQuality) ListAggregationCounts(ctx context.Context, user users.User, queryFilters params.Filters, sortItems params.SortItems, skip int, limit int) ([]string, error) {
+func (_mock *MockDataQuality) ListAggregationCounts(ctx context.Context, user users.User, queryFilters params.Filters, sortItems params.SortItems, skip int, limit int) ([]services.AggregationCounts, int, error) {
 	ret := _mock.Called(ctx, user, queryFilters, sortItems, skip, limit)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListAggregationCounts")
 	}
 
-	var r0 []string
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, users.User, params.Filters, params.SortItems, int, int) ([]string, error)); ok {
+	var r0 []services.AggregationCounts
+	var r1 int
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, users.User, params.Filters, params.SortItems, int, int) ([]services.AggregationCounts, int, error)); ok {
 		return returnFunc(ctx, user, queryFilters, sortItems, skip, limit)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, users.User, params.Filters, params.SortItems, int, int) []string); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, users.User, params.Filters, params.SortItems, int, int) []services.AggregationCounts); ok {
 		r0 = returnFunc(ctx, user, queryFilters, sortItems, skip, limit)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]string)
+			r0 = ret.Get(0).([]services.AggregationCounts)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, users.User, params.Filters, params.SortItems, int, int) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, users.User, params.Filters, params.SortItems, int, int) int); ok {
 		r1 = returnFunc(ctx, user, queryFilters, sortItems, skip, limit)
 	} else {
-		r1 = ret.Error(1)
+		r1 = ret.Get(1).(int)
 	}
-	return r0, r1
+	if returnFunc, ok := ret.Get(2).(func(context.Context, users.User, params.Filters, params.SortItems, int, int) error); ok {
+		r2 = returnFunc(ctx, user, queryFilters, sortItems, skip, limit)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
 }
 
 // MockDataQuality_ListAggregationCounts_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListAggregationCounts'
@@ -138,12 +144,12 @@ func (_c *MockDataQuality_ListAggregationCounts_Call) Run(run func(ctx context.C
 	return _c
 }
 
-func (_c *MockDataQuality_ListAggregationCounts_Call) Return(strings []string, err error) *MockDataQuality_ListAggregationCounts_Call {
-	_c.Call.Return(strings, err)
+func (_c *MockDataQuality_ListAggregationCounts_Call) Return(aggregationCountss []services.AggregationCounts, n int, err error) *MockDataQuality_ListAggregationCounts_Call {
+	_c.Call.Return(aggregationCountss, n, err)
 	return _c
 }
 
-func (_c *MockDataQuality_ListAggregationCounts_Call) RunAndReturn(run func(ctx context.Context, user users.User, queryFilters params.Filters, sortItems params.SortItems, skip int, limit int) ([]string, error)) *MockDataQuality_ListAggregationCounts_Call {
+func (_c *MockDataQuality_ListAggregationCounts_Call) RunAndReturn(run func(ctx context.Context, user users.User, queryFilters params.Filters, sortItems params.SortItems, skip int, limit int) ([]services.AggregationCounts, int, error)) *MockDataQuality_ListAggregationCounts_Call {
 	_c.Call.Return(run)
 	return _c
 }

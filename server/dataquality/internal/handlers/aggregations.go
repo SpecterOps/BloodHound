@@ -168,7 +168,7 @@ func (s *Handlers) ListAggregationCounts(response http.ResponseWriter, request *
 		responses.WriteError(ctx, http.StatusBadRequest, fmt.Sprintf(errorInvalidRFC3339, queryParams[params.QueryParameterEnd]), response)
 	} else {
 		bhCtx.Filters[filterCreatedAt] = applyCreatedAtFilter(start, end)
-		if _, err := s.service.ListAggregationCounts(ctx, &user, bhCtx.Filters, bhCtx.Sort, bhCtx.Skip, bhCtx.Limit); err != nil {
+		if _, _, err := s.service.ListAggregationCounts(ctx, &user, bhCtx.Filters, bhCtx.Sort, bhCtx.Skip, bhCtx.Limit); err != nil {
 			handleAggregationError(ctx, err, response)
 		} else {
 			responses.WriteError(ctx, http.StatusNotImplemented, http.StatusText(http.StatusNotImplemented), response)

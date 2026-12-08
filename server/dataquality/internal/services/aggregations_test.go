@@ -125,48 +125,55 @@ func TestService_ListAggregationCounts(t *testing.T) {
 		user            = users.AuthenticatedUser{PrincipalName: "reader"}
 		extensionID     = int32(42)
 		extensionFilter = params.Filters{"schema_extension_id": {{Field: "schema_extension_id", Operator: params.Equals, Value: "42", SetOperator: params.FilterAnd}}}
+		allowed         = []string{"environment-1", "environment-2"}
+		sortItems       = params.SortItems{{Field: "created_at", Direction: params.Ascending}}
+		counts          = []services.AggregationCounts{{RunID: "run", SchemaExtensionID: &extensionID}}
 		unexpectedError = errors.New("lookup failed")
 		testCases       = []struct {
-			name           string
-			queryFilters   params.Filters
-			setupMock      func(*mocks.MockOpenGraphSchema, *etacmocks.MockService)
-			environmentIDs []string
-			err            error
+			name         string
+			queryFilters params.Filters
+			setupMock    func(*mocks.MockDatabase, *etacmocks.MockService)
+			rows         []services.AggregationCounts
+			count        int
+			err          error
 		}{
 			{
 				name: "unrestricted access",
-				setupMock: func(_ *mocks.MockOpenGraphSchema, access *etacmocks.MockService) {
+				setupMock: func(database *mocks.MockDatabase, access *etacmocks.MockService) {
 					access.EXPECT().FilterEnvironmentsByAccess(ctx, user, []string(nil)).Return(nil, nil).Once()
+					database.EXPECT().ListAggregationCounts(ctx, []string(nil), params.Filters(nil), sortItems, 3, 7).Return(counts, 8, nil).Once()
 				},
+				rows:  counts,
+				count: 8,
 			},
 			{
-				name:           "existing extension and restricted environments",
-				queryFilters:   extensionFilter,
-				environmentIDs: []string{"environment-1", "environment-2"},
-				setupMock: func(extensions *mocks.MockOpenGraphSchema, access *etacmocks.MockService) {
-					extensions.EXPECT().GetExtension(ctx, extensionID).Return(opengraphschema.Extension{ID: extensionID}, nil).Once()
-					access.EXPECT().FilterEnvironmentsByAccess(ctx, user, []string(nil)).Return([]string{"environment-1", "environment-2"}, nil).Once()
+				name:         "extension filter and restricted environments",
+				queryFilters: extensionFilter,
+				setupMock: func(database *mocks.MockDatabase, access *etacmocks.MockService) {
+					access.EXPECT().FilterEnvironmentsByAccess(ctx, user, []string(nil)).Return(allowed, nil).Once()
+					database.EXPECT().ListAggregationCounts(ctx, allowed, extensionFilter, sortItems, 3, 7).Return(counts, 6, nil).Once()
 				},
+				rows:  counts,
+				count: 6,
 			},
 			{
-				name:           "no allowed environments",
-				environmentIDs: []string{},
-				setupMock: func(_ *mocks.MockOpenGraphSchema, access *etacmocks.MockService) {
+				name: "no allowed environments",
+				setupMock: func(_ *mocks.MockDatabase, access *etacmocks.MockService) {
 					access.EXPECT().FilterEnvironmentsByAccess(ctx, user, []string(nil)).Return([]string{""}, nil).Once()
 				},
 			},
 			{
-				name:         "missing extension",
+				name:         "extension filter matches no raw stats",
 				queryFilters: extensionFilter,
-				err:          services.ErrExtensionNotFound,
-				setupMock: func(extensions *mocks.MockOpenGraphSchema, _ *etacmocks.MockService) {
-					extensions.EXPECT().GetExtension(ctx, extensionID).Return(opengraphschema.Extension{}, opengraphschema.ErrExtensionNotFound).Once()
+				setupMock: func(database *mocks.MockDatabase, access *etacmocks.MockService) {
+					access.EXPECT().FilterEnvironmentsByAccess(ctx, user, []string(nil)).Return(nil, nil).Once()
+					database.EXPECT().ListAggregationCounts(ctx, []string(nil), extensionFilter, sortItems, 3, 7).Return(nil, 0, nil).Once()
 				},
 			},
 			{
 				name: "environment access lookup fails",
 				err:  unexpectedError,
-				setupMock: func(_ *mocks.MockOpenGraphSchema, access *etacmocks.MockService) {
+				setupMock: func(_ *mocks.MockDatabase, access *etacmocks.MockService) {
 					access.EXPECT().FilterEnvironmentsByAccess(ctx, user, []string(nil)).Return(nil, unexpectedError).Once()
 				},
 			},
@@ -181,12 +188,11 @@ func TestService_ListAggregationCounts(t *testing.T) {
 				access     = etacmocks.NewMockService(t)
 				service    = services.NewService(database, extensions, access)
 			)
-			if testCase.setupMock != nil {
-				testCase.setupMock(extensions, access)
-			}
-			environmentIDs, err := service.ListAggregationCounts(ctx, user, testCase.queryFilters, nil, 0, 1000)
+			testCase.setupMock(database, access)
+			rows, count, err := service.ListAggregationCounts(ctx, user, testCase.queryFilters, sortItems, 3, 7)
 			require.ErrorIs(t, err, testCase.err)
-			assert.Equal(t, testCase.environmentIDs, environmentIDs)
+			assert.Equal(t, testCase.rows, rows)
+			assert.Equal(t, testCase.count, count)
 		})
 	}
 }

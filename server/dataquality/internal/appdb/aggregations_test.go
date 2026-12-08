@@ -115,3 +115,109 @@ func TestStore_ListAggregations(t *testing.T) {
 		})
 	}
 }
+
+func TestStore_ListAggregationCounts(t *testing.T) {
+	t.Parallel()
+	const (
+		scopedRuns = "SELECT run_id, MIN(created_at) AS created_at FROM data_quality_stats WHERE deleted_at IS NULL AND environment_id = ANY($1) AND schema_extension_id = $2 GROUP BY run_id HAVING MIN(created_at) >= $3 AND MIN(created_at) <= $4"
+		listCounts = "WITH matching_runs AS (" + scopedRuns + "), " +
+			"paged_runs AS (SELECT run_id, created_at FROM matching_runs ORDER BY created_at desc, run_id asc LIMIT $5 OFFSET $6), " +
+			"run_count AS (SELECT COUNT(*) AS count FROM matching_runs), " +
+			"metric_counts AS (SELECT paged_runs.run_id, paged_runs.created_at, schema_extension_id, metric_type, metric_name, SUM(metric_value) AS metric_value, kind_id " +
+			"FROM data_quality_stats JOIN paged_runs ON data_quality_stats.run_id = paged_runs.run_id WHERE deleted_at IS NULL AND environment_id = ANY($7) AND schema_extension_id = $8 " +
+			"GROUP BY paged_runs.run_id, paged_runs.created_at, metric_type, metric_name, kind_id, GROUPING SETS ((schema_extension_id), ())) " +
+			"SELECT run_count.count, metric_counts.* FROM run_count LEFT JOIN metric_counts ON TRUE " +
+			"ORDER BY created_at desc, run_id asc, schema_extension_id, metric_name, metric_type, kind_id"
+	)
+	var (
+		ctx          = context.Background()
+		start        = time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+		end          = start.Add(time.Hour)
+		extensionID  = int32(42)
+		allowed      = []string{"environment-1"}
+		columns      = []string{"count", "run_id", "created_at", "schema_extension_id", "metric_type", "metric_name", "metric_value", "kind_id"}
+		runID        = "run"
+		metricType   = "node"
+		metricName   = "users"
+		metricValue  = 5.0
+		driverError  = &pgconn.PgError{Code: "08006", Message: "connection failed"}
+		queryFilters = params.Filters{
+			"schema_extension_id": {{Field: "schema_extension_id", Operator: params.Equals, Value: "42"}},
+			"created_at": {
+				{Field: "created_at", Operator: params.GreaterThanOrEquals, Value: start.Format(time.RFC3339Nano)},
+				{Field: "created_at", Operator: params.LessThanOrEquals, Value: end.Format(time.RFC3339Nano)},
+			},
+		}
+		testCases = []struct {
+			name      string
+			limit     int
+			setupMock func(pgxmock.PgxPoolIface)
+			rows      []services.AggregationCounts
+			count     int
+			errText   string
+		}{
+			{
+				name:  "applies the same scope to the run page and its metrics",
+				limit: 1,
+				setupMock: func(pool pgxmock.PgxPoolIface) {
+					pool.ExpectQuery(listCounts).WithArgs(allowed, extensionID, start, end, 1, 1, allowed, extensionID).
+						WillReturnRows(pool.NewRows(columns).
+							AddRow(4, &runID, &start, &extensionID, &metricType, &metricName, &metricValue, nil).
+							AddRow(4, &runID, &start, nil, &metricType, &metricName, &metricValue, nil))
+				},
+				rows: []services.AggregationCounts{
+					{RunID: runID, CreatedAt: start, SchemaExtensionID: &extensionID, MetricType: metricType, MetricName: metricName, MetricValue: metricValue},
+					{RunID: runID, CreatedAt: start, MetricType: metricType, MetricName: metricName, MetricValue: metricValue},
+				},
+				count: 4,
+			},
+			{
+				name: "zero limit returns only the count",
+				setupMock: func(pool pgxmock.PgxPoolIface) {
+					pool.ExpectQuery(listCounts).WithArgs(allowed, extensionID, start, end, 0, 1, allowed, extensionID).
+						WillReturnRows(pool.NewRows(columns).AddRow(4, nil, nil, nil, nil, nil, nil, nil))
+				},
+				count: 4,
+			},
+			{
+				name:  "query failure is opaque",
+				limit: 1,
+				setupMock: func(pool pgxmock.PgxPoolIface) {
+					pool.ExpectQuery(listCounts).WithArgs(allowed, extensionID, start, end, 1, 1, allowed, extensionID).WillReturnError(driverError)
+				},
+				errText: "listing data quality counts",
+			},
+			{
+				name:  "metric scan failure is opaque",
+				limit: 1,
+				setupMock: func(pool pgxmock.PgxPoolIface) {
+					pool.ExpectQuery(listCounts).WithArgs(allowed, extensionID, start, end, 1, 1, allowed, extensionID).
+						WillReturnRows(pool.NewRows(columns).AddRow(4, &runID, &start, nil, &metricType, &metricName, &metricValue, nil).RowError(0, driverError))
+				},
+				errText: "reading data quality counts",
+			},
+		}
+	)
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			pool, err := pgxmock.NewPool(pgxmock.QueryMatcherOption(pgxmock.QueryMatcherEqual))
+			require.NoError(t, err)
+			defer pool.Close()
+			testCase.setupMock(pool)
+			rows, count, err := appdb.NewStore(pool).ListAggregationCounts(ctx, allowed, queryFilters, nil, 1, testCase.limit)
+			if testCase.errText != "" {
+				var postgresError *pgconn.PgError
+				require.ErrorContains(t, err, testCase.errText)
+				assert.NotErrorIs(t, err, driverError)
+				assert.NotErrorAs(t, err, &postgresError)
+			} else {
+				require.NoError(t, err)
+			}
+			assert.Equal(t, testCase.rows, rows)
+			assert.Equal(t, testCase.count, count)
+			require.NoError(t, pool.ExpectationsWereMet())
+		})
+	}
+}

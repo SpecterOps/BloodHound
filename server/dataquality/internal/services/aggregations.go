@@ -40,6 +40,16 @@ type Aggregation struct {
 	UpdatedAt               time.Time
 }
 
+type AggregationCounts struct {
+	RunID             string
+	CreatedAt         time.Time
+	SchemaExtensionID *int32 // Nil identifies a run-wide total.
+	MetricType        string
+	MetricName        string
+	MetricValue       float64
+	KindID            *int32
+}
+
 var (
 	ErrExtensionNotFound = errors.New("extension not found")
 	ErrInvalidQuery      = errors.New("invalid aggregation query")
@@ -52,20 +62,14 @@ func (s *Service) ListAggregations(ctx context.Context, queryFilters params.Filt
 	return s.database.ListAggregations(ctx, queryFilters, sortItems, skip, limit)
 }
 
-func (s *Service) ListAggregationCounts(ctx context.Context, user users.User, queryFilters params.Filters, _ params.SortItems, _, _ int) ([]string, error) {
-	if err := s.validateExtensionFilters(ctx, queryFilters); err != nil {
-		return nil, err
+func (s *Service) ListAggregationCounts(ctx context.Context, user users.User, queryFilters params.Filters, sortItems params.SortItems, skip, limit int) ([]AggregationCounts, int, error) {
+	if environmentIDs, err := s.etac.FilterEnvironmentsByAccess(ctx, user, nil); err != nil {
+		return nil, 0, err
+	} else if environmentIDs != nil && (len(environmentIDs) == 0 || len(environmentIDs) == 1 && environmentIDs[0] == "") {
+		return nil, 0, nil
+	} else {
+		return s.database.ListAggregationCounts(ctx, environmentIDs, queryFilters, sortItems, skip, limit)
 	}
-
-	environmentIDs, err := s.etac.FilterEnvironmentsByAccess(ctx, user, nil)
-	if err != nil {
-		return nil, err
-	}
-	// Nil allows every environment. A non-nil empty slice allows none.
-	if len(environmentIDs) == 1 && environmentIDs[0] == "" {
-		return []string{}, nil
-	}
-	return environmentIDs, nil
 }
 
 func (s *Service) validateExtensionFilters(ctx context.Context, queryFilters params.Filters) error {
