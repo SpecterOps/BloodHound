@@ -536,6 +536,7 @@ export type MarketplaceItem = {
     /** Omitted when the extension is not installed. */
     installation_status?: MarketplaceInstallationStatus;
     installed_version?: string;
+    /** Agreed with the backend but not yet in the OpenAPI schema. */
     updated_at?: string;
 };
 
