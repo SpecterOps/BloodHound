@@ -40,7 +40,10 @@ export const sliderIndicatorStyles = cva(
 );
 
 export const sliderThumbStyles = cva(
-    'group/thumb relative size-4 rounded-full border border-[color:var(--slider-thumb-border)] shadow-outer-1 has-[:focus-visible]:bg-[color:var(--slider-thumb-focus-fill)] data-[disabled]:bg-disabled',
+    [
+        'group/thumb relative size-4 rounded-full border border-[color:var(--slider-thumb-border)] shadow-outer-1',
+        'has-[:focus-visible]:focus-ring has-[:focus-visible]:bg-[color:var(--slider-thumb-focus-fill)] data-[disabled]:bg-disabled',
+    ],
     {
         variants: {
             active: {

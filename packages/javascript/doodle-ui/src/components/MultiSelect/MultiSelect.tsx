@@ -17,6 +17,7 @@
 
 import { Search } from 'lucide-react';
 import * as React from 'react';
+import { AppIcon } from '../../styleguide/components/AppIcons/AppIcons';
 import { Checkbox, CheckboxWithLabel } from '../Checkbox';
 import { Input } from '../Input';
 import { Popover, PopoverContent, PopoverTrigger } from '../Popover';
@@ -40,19 +41,6 @@ import {
     multiSelectStyles,
 } from './MultiSelect.styles';
 
-// TODO: move to doodle-ui icons system in follow-up ticket
-const CaretDown = ({ className, size = 12 }: { className?: string; size?: number }) => (
-    <svg
-        width={size}
-        height={size}
-        viewBox='0 0 10 6'
-        fill='currentColor'
-        xmlns='http://www.w3.org/2000/svg'
-        className={className}>
-        <path d='M0 0.977539L5 5.97754L10 0.977539H0Z' />
-    </svg>
-);
-
 type MultiSelectVariant = 'outlined' | 'filled';
 
 interface MultiSelectTriggerProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -64,7 +52,11 @@ const MultiSelectTrigger = React.forwardRef<HTMLButtonElement, MultiSelectTrigge
     ({ className, open, children, variant, ...props }, ref) => (
         <button ref={ref} type='button' className={cn(MultiSelectTriggerVariants({ className, variant }))} {...props}>
             <span className={multiSelectStyles.triggerLabel}>{children}</span>
-            <CaretDown className={cn(multiSelectCaretClasses, open && multiSelectStyles.openCaret)} />
+            <AppIcon.CaretDown
+                aria-hidden='true'
+                size={12}
+                className={cn(multiSelectCaretClasses, open && multiSelectStyles.openCaret)}
+            />
         </button>
     )
 );
