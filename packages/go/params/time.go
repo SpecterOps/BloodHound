@@ -22,6 +22,9 @@ import (
 )
 
 const (
+	QueryParameterStart = "start"
+	QueryParameterEnd   = "end"
+
 	// DefaultTimeRangeDuration is the default time range for range query parameters: 30 days prior to now
 	DefaultTimeRangeDuration = -30 * 24 * time.Hour
 )
