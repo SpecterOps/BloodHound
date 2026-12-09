@@ -87,7 +87,7 @@ func TestService_GetEnvironmentKindsAndSchemaEnvironmentData(t *testing.T) {
 			t.Parallel()
 			var (
 				databaseMock = mocks.NewMockDatabase(t)
-				svc          = services.NewService(databaseMock)
+				svc          = services.NewService(databaseMock, nil)
 			)
 
 			tt.setupMock(databaseMock)

@@ -22,6 +22,9 @@ import (
 	"context"
 
 	"github.com/specterops/bloodhound/packages/go/params"
+	"github.com/specterops/bloodhound/packages/go/reconcile"
+	"github.com/specterops/bloodhound/server/pgtransaction"
+	"github.com/specterops/bloodhound/server/savedqueries"
 )
 
 // Database describes the persistence capabilities the opengraphschema Service requires.
@@ -32,6 +35,20 @@ type Database interface {
 	GetKindInfos(ctx context.Context, kindName string) ([]KindInfo, error)
 	GetExtension(ctx context.Context, id int32) (Extension, error)
 	GetRelationshipKind(ctx context.Context, id int32) (RelationshipKind, error)
+	CreateExtension(ctx context.Context, extension Extension) (Extension, error)
+	UpdateExtension(ctx context.Context, extension Extension) (Extension, error)
+
+	// BeginTransaction opens a transaction the service commits or rolls back.
+	BeginTransaction(ctx context.Context) (pgtransaction.Transaction, error)
+	// NewTransactionStore builds a Database whose operations run inside transaction.
+	NewTransactionStore(transaction pgtransaction.Transaction) Database
+}
+
+// SavedQueries is the saved queries slice capability the extension upsert needs. Like Database, it
+// can be rebound to a transaction so a transaction-scoped Service reconciles inside it.
+type SavedQueries interface {
+	NewTransactionAdapter(transaction pgtransaction.Transaction) savedqueries.ExtensionSavedQueriesAdapter
+	ReconcileExtensionSavedQueries(ctx context.Context, extensionID int32, savedQueriesInput savedqueries.SavedQueriesInput) (reconcile.Result[savedqueries.SavedQuery], error)
 }
 
 type FeatureFlag interface {
@@ -40,10 +57,22 @@ type FeatureFlag interface {
 
 // Service implements the OpenGraph schema use cases on top of a Database implementation.
 type Service struct {
-	db Database
+	db           Database
+	savedQueries SavedQueries
 }
 
-// NewService constructs a Service backed by the supplied Database implementation.
-func NewService(databaseInterface Database) *Service {
-	return &Service{db: databaseInterface}
+// NewService constructs a Service backed by the supplied Database implementation and the saved
+// queries adapter the extension upsert reconciles through.
+func NewService(databaseInterface Database, savedQueries SavedQueries) *Service {
+	return &Service{db: databaseInterface, savedQueries: savedQueries}
+}
+
+// newTransactionService builds a Service whose store and cross-slice adapters are new instances
+// bound to transaction. Methods called on it use s.db and s.savedQueries as usual and never see
+// the transaction; this is the only place it is bound.
+func (s *Service) newTransactionService(transaction pgtransaction.Transaction) *Service {
+	return &Service{
+		db:           s.db.NewTransactionStore(transaction),
+		savedQueries: s.savedQueries.NewTransactionAdapter(transaction),
+	}
 }

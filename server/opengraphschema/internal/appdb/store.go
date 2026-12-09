@@ -17,9 +17,12 @@ package appdb
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/specterops/bloodhound/server/opengraphschema/internal/services"
+	"github.com/specterops/bloodhound/server/pgtransaction"
 )
 
 // pgxQuerier is the read/write surface shared by both the connection pool and
@@ -30,11 +33,13 @@ type pgxQuerier interface {
 	Exec(ctx context.Context, sql string, arguments ...any) (pgconn.CommandTag, error)
 }
 
-// pgxDriver is pgxQuerier plus the ability to open a transaction; only the
-// connection pool satisfies it.
+// pgxDriver is pgxQuerier plus the ability to open a transaction. Both the
+// connection pool and an open transaction satisfy it: Begin on the pool starts a
+// real transaction, while Begin on a transaction opens a savepoint. Store methods
+// must use Begin rather than BeginTx so they nest inside a caller's transaction.
 type pgxDriver interface {
 	pgxQuerier
-	BeginTx(ctx context.Context, txOptions pgx.TxOptions) (pgx.Tx, error)
+	Begin(ctx context.Context) (pgx.Tx, error)
 }
 
 // Store reads and writes OpenGraph extension schema data to/from PostgreSQL. Callers receive
@@ -43,7 +48,24 @@ type Store struct {
 	db pgxDriver
 }
 
-// NewStore returns a Store backed by the provided pgx connection pool.
+// NewStore returns a Store backed by the provided pgx connection pool or open transaction.
 func NewStore(db pgxDriver) *Store {
 	return &Store{db: db}
+}
+
+// BeginTransaction opens a transaction so the service can run several store and
+// cross-slice adapter writes atomically. On a pool-backed store this is a real
+// transaction; on a transaction-bound store it is a savepoint.
+func (s *Store) BeginTransaction(ctx context.Context) (pgtransaction.Transaction, error) {
+	if transaction, err := s.db.Begin(ctx); err != nil {
+		return nil, fmt.Errorf("beginning transaction: %w", err)
+	} else {
+		return transaction, nil
+	}
+}
+
+// NewTransactionStore builds a Store whose reads and writes run inside transaction, so
+// they commit or roll back with everything else the service does in it.
+func (s *Store) NewTransactionStore(transaction pgtransaction.Transaction) services.Database {
+	return NewStore(transaction)
 }

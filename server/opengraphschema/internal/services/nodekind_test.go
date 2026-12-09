@@ -98,7 +98,7 @@ func TestService_GetNodeKind(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			databaseMock := mocks.NewMockDatabase(t)
 			tt.setupMock(databaseMock)
-			svc := services.NewService(databaseMock)
+			svc := services.NewService(databaseMock, nil)
 
 			result, err := svc.GetNodeKind(ctx, nodeKindID)
 			assert.Equal(t, tt.wantResult, result)

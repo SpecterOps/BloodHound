@@ -118,7 +118,7 @@ func newExtensionsHarness(t *testing.T) extensionsHarness {
 	kindID := seedNodeKind(t, ctx, dbPool, &harness)
 	seedKindInfos(t, ctx, dbPool, kindID, harness.nodeKindID)
 
-	handlerSet := handlers.NewHandlersContainer(services.NewService(appdb.NewStore(dbPool)))
+	handlerSet := handlers.NewHandlersContainer(services.NewService(appdb.NewStore(dbPool), nil))
 
 	harness.handler = mux.NewRouter()
 	harness.handler.HandleFunc(

@@ -28,6 +28,7 @@ import (
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/handlers"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/routes"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/services"
+	"github.com/specterops/bloodhound/server/savedqueries"
 	"github.com/specterops/dawgs/graph"
 )
 
@@ -53,13 +54,13 @@ type OpenGraphSchemaRequestAdapter interface {
 // adapter backed by the pgx pool, wiring the store and service together so
 // callers obtain the service without reaching into the persistence layer.
 func NewOpenGraphSchemaRequestAdapter(pool *pgxpool.Pool) OpenGraphSchemaRequestAdapter {
-	return services.NewService(appdb.NewStore(pool))
+	return services.NewService(appdb.NewStore(pool), savedqueries.NewExtensionSavedQueriesAdapter(pool))
 }
 
 func Register(routerInst *router.Router, pool *pgxpool.Pool, featureFlagsService services.FeatureFlag) {
 	var (
 		store      = appdb.NewStore(pool)
-		service    = services.NewService(store)
+		service    = services.NewService(store, savedqueries.NewExtensionSavedQueriesAdapter(pool))
 		handlerSet = handlers.NewHandlersContainer(service)
 	)
 	routes.Register(routerInst, handlerSet, featureFlagsService)
