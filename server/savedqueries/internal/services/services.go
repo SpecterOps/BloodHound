@@ -25,7 +25,10 @@ import (
 	"time"
 )
 
-var ErrSavedQueryNotFound = errors.New("saved query not found")
+var (
+	ErrSavedQueryNotFound      = errors.New("saved query not found")
+	ErrSavedQueryAlreadyExists = errors.New("saved query already exists")
+)
 
 type Actor struct {
 	UserID          string
@@ -40,9 +43,19 @@ type SavedQuery struct {
 	Description       string
 	Category          string
 	SchemaExtensionID *int32
+	QueryKey          *string
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
 	DeletedAt         sql.NullTime
+}
+
+// SavedQueryPermission records read access permissions for a saved query
+type SavedQueryPermission struct {
+	QueryID        int64
+	SharedToUserID *string
+	Public         bool
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
 }
 
 type SavedQueryAccess struct {
