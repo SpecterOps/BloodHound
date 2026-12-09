@@ -21,7 +21,8 @@ import { hasSortableData, useSortable } from '@dnd-kit/sortable';
 import { CSS, useIsomorphicLayoutEffect } from '@dnd-kit/utilities';
 import { faGripVertical } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { Cell, Header } from '@tanstack/react-table';
+import { Cell, type CellContext, Header, type RowData } from '@tanstack/react-table';
+import { type getDateAccessibilityProps, setBrailleLabel } from '../../formatSpokenDate';
 import { IconButton } from '../IconButton';
 import { cn } from '../utils';
 import {
@@ -42,6 +43,17 @@ import {
 } from './Table.styles';
 
 type TableDragDelta = { x: number; y: number };
+
+declare module '@tanstack/react-table' {
+    interface ColumnMeta<TData extends RowData, TValue> {
+        label?: string;
+        enableDragging?: boolean;
+        getCellAccessibilityProps?: (
+            context: CellContext<TData, TValue>
+        ) => ReturnType<typeof getDateAccessibilityProps>;
+    }
+}
+
 const TableDragContext = React.createContext<{
     dragDeltas: React.MutableRefObject<Map<string, TableDragDelta>>;
     columnTransforms: ReadonlyMap<string, string>;
@@ -225,12 +237,24 @@ const TableCell = React.forwardRef(function TableCell<TData, TValue>(
     };
     const zIndex = isDragging ? 40 : cell?.column.getIsPinned() ? 30 : 1;
     const leftValue = isDragging && cell?.column.getIsPinned() ? 'initial' : '';
+    const { 'aria-braillelabel': brailleLabel, 'aria-label': spokenDate } =
+        cell?.column.columnDef.meta?.getCellAccessibilityProps?.(cell.getContext()) ?? {};
+    const cellRef = React.useCallback(
+        (element: HTMLTableCellElement | null) => setBrailleLabel(element, brailleLabel),
+        [brailleLabel]
+    );
+
     return (
         <td
+            ref={cellRef}
             className={cn(tableCellClasses, className, isDragging ? tableDraggingCellClasses : '')}
             {...props}
             style={{ ...cellStyle, ...propsStyle, zIndex: zIndex, left: leftValue }}>
-            <div ref={ref}>{props.children}</div>
+            <div ref={ref} aria-hidden={spokenDate ? true : undefined}>
+                {props.children}
+            </div>
+            {/* Screen readers can read this as cell content during table navigation. */}
+            {spokenDate && <span className='sr-only'>{spokenDate}</span>}
             {isDragging && <TableCellDragMonitor onMove={setDragDelta} />}
         </td>
     );

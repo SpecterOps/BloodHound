@@ -14,7 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { format, type Locale } from 'date-fns';
+import { format, isValid, parseISO, type Locale } from 'date-fns';
 
 const smallNumbers = [
     'zero',
@@ -57,15 +57,46 @@ function spellYearNumber(number: number, includeAnd: boolean): string {
     return `${prefix}${includeAnd && remainder < 100 ? ' and ' : ' '}${spellYearNumber(remainder, includeAnd)}`;
 }
 
+function formatDateParts(date: Date, locale?: Locale): { text: string; year?: number } {
+    const year = date.getFullYear();
+    if (year < 1) return { text: format(date, 'PPP G', { locale }) };
+    if (locale && !/^en(?:-|$)/.test(locale.code)) return { text: format(date, 'PPP', { locale }) };
+
+    return { text: format(date, 'MMMM do', { locale }), year };
+}
+
 export function formatSpokenDate(
     date: Date,
     locale?: Locale,
     yearFormat: 'numeric' | 'words' | 'words-with-and' = 'words-with-and'
 ): string {
-    const year = date.getFullYear();
-    if (year < 1) return format(date, 'PPP G', { locale });
-    if (locale && !/^en(?:-|$)/.test(locale.code)) return format(date, 'PPP', { locale });
+    const { text, year } = formatDateParts(date, locale);
+    if (year === undefined) return text;
 
     const formattedYear = yearFormat === 'numeric' ? year : spellYearNumber(year, yearFormat === 'words-with-and');
-    return `${format(date, 'MMMM do', { locale })}, ${formattedYear}`;
+    return `${text}, ${formattedYear}`;
+}
+
+export function getDateAccessibilityProps(
+    value: Date | string | undefined | null,
+    { locale, time, description }: { locale?: Locale; time?: string | true; description?: string } = {}
+) {
+    const date = typeof value === 'string' ? parseISO(value) : value;
+    if (!date || !isValid(date)) return;
+
+    const displayedTime = time === true ? format(date, 'p zzz', { locale }) : time;
+    const suffix = `${displayedTime ? ` at ${displayedTime}` : ''}${description ? `, ${description}` : ''}`;
+    const spokenDate = formatSpokenDate(date, locale, 'words');
+    const brailleDate = formatSpokenDate(date, locale, 'numeric');
+
+    return {
+        'aria-label': `${spokenDate}${suffix}`,
+        'aria-braillelabel': brailleDate === spokenDate ? undefined : `${brailleDate}${suffix}`,
+    };
+}
+
+// React 18 forwards this ARIA attribute but warns when it is set through JSX.
+export function setBrailleLabel(element: HTMLElement | null, label?: string) {
+    if (label) element?.setAttribute('aria-braillelabel', label);
+    else element?.removeAttribute('aria-braillelabel');
 }

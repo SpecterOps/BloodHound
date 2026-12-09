@@ -17,7 +17,7 @@
 import { faCalendarDay } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
-import { InputHTMLAttributes, forwardRef, useState } from 'react';
+import { InputHTMLAttributes, forwardRef, useId, useState } from 'react';
 import { Calendar, CalendarProps } from '../Calendar';
 import { IconButton } from '../IconButton';
 import { Input, InputProps } from '../Input';
@@ -34,6 +34,10 @@ interface DatePickerProps extends InputHTMLAttributes<HTMLInputElement>, InputPr
 export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
     ({ calendarProps, InputElement, onOpenChange, ...props }, ref) => {
         const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
+        const generatedCalendarId = useId();
+        const calendarId = calendarProps?.id || generatedCalendarId;
+        // DayPicker appends the zero-based month index to each caption ID.
+        const calendarCaptionId = `${calendarId}-0`;
 
         const handleOpenChange = (open: boolean) => {
             setCalendarOpen(open);
@@ -65,8 +69,16 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
                         </IconButton>
                     </PopoverTrigger>
                 </div>
-                <PopoverContent align='end' alignOffset={-7} className={datePickerContentClasses}>
-                    <Calendar classNames={{ day_selected: 'bg-primary text-neutral-light-1' }} {...calendarProps} />
+                <PopoverContent
+                    align='end'
+                    alignOffset={-7}
+                    className={datePickerContentClasses}
+                    aria-labelledby={calendarCaptionId}>
+                    <Calendar
+                        classNames={{ day_selected: 'bg-primary text-neutral-light-1' }}
+                        {...calendarProps}
+                        id={calendarId}
+                    />
                 </PopoverContent>
             </Popover>
         );

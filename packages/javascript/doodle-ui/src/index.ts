@@ -14,5 +14,5 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 export * from './components';
-export { formatSpokenDate } from './formatSpokenDate';
+export { formatSpokenDate, getDateAccessibilityProps, setBrailleLabel } from './formatSpokenDate';
 export * from './tailwind';

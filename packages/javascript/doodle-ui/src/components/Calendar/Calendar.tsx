@@ -15,17 +15,48 @@
 // SPDX-License-Identifier: Apache-2.0
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import * as React from 'react';
-import { DayPicker } from 'react-day-picker';
+import { Button as DayButton, DayPicker, type DayProps, useDayPicker, useDayRender } from 'react-day-picker';
 
+import { getDateAccessibilityProps, setBrailleLabel } from '../../formatSpokenDate';
 import { TextButtonVariants } from '../Button/Button';
 import { Select, SelectContent, SelectItem, SelectPortal, SelectTrigger, SelectValue } from '../Select';
 import { cn } from '../utils';
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>;
 
+function CalendarDay({ date, displayMonth }: DayProps) {
+    const ref = React.useRef<HTMLButtonElement | null>(null);
+    const { locale } = useDayPicker();
+    const { isHidden, isButton, buttonProps, divProps } = useDayRender(date, displayMonth, ref);
+    const { 'aria-braillelabel': brailleLabel, 'aria-label': spokenDate } =
+        getDateAccessibilityProps(date, { locale }) ?? {};
+    const buttonRef = React.useCallback(
+        (element: HTMLButtonElement | null) => {
+            ref.current = element;
+            setBrailleLabel(element, brailleLabel);
+        },
+        [brailleLabel]
+    );
+
+    if (isHidden) return <div role='gridcell' />;
+
+    const content = spokenDate ? <span aria-hidden='true'>{divProps.children}</span> : divProps.children;
+
+    return isButton ? (
+        <DayButton name='day' ref={buttonRef} {...buttonProps} aria-label={spokenDate}>
+            {content}
+        </DayButton>
+    ) : (
+        <div ref={(element) => setBrailleLabel(element, brailleLabel)} {...divProps} aria-label={spokenDate}>
+            {content}
+        </div>
+    );
+}
+
 function Calendar({
     className,
     classNames,
+    components,
     showOutsideDays = true,
     ...props
 }: CalendarProps & { onChange?: React.ChangeEventHandler<HTMLSelectElement> }) {
@@ -53,7 +84,8 @@ function Calendar({
                     'flex h-7 font-medium dark:text-white justify-center items-center grow [.is-multiple_&]:flex',
                 caption_dropdowns: 'flex justify-center gap-1 grow dropdowns pl-8 pr-9',
                 multiple_months: 'is-multiple',
-                vhidden: 'hidden [.is-between_&]:flex [.is-end_&]:flex [.is-start.is-end_&]:hidden',
+                vhidden:
+                    'sr-only [.is-between_&]:not-sr-only [.is-between_&]:flex [.is-end_&]:not-sr-only [.is-end_&]:flex [.is-start.is-end_&]:sr-only',
                 nav: "flex items-center [&:has([name='previous-month'])]:order-first [&:has([name='next-month'])]:order-last gap-1",
                 nav_button: cn(TextButtonVariants(), 'h-7 w-7 bg-transparent p-0 opacity-50 hover:opacity-100'),
                 nav_button_previous: 'absolute left-1',
@@ -79,6 +111,7 @@ function Calendar({
                 ...classNames,
             }}
             components={{
+                Day: CalendarDay,
                 IconLeft: () => <ChevronLeft className='h-4 w-4' />,
                 IconRight: () => <ChevronRight className='h-4 w-4' />,
                 Dropdown: ({ ...props }) => (
@@ -111,6 +144,7 @@ function Calendar({
                         </SelectPortal>
                     </Select>
                 ),
+                ...components,
             }}
             {...props}
         />
