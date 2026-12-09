@@ -79,6 +79,61 @@ jobs:
       ecr_aws_access_key_id: ${{ secrets.ECR_AWS_ACCESS_KEY_ID }}
       ecr_aws_secret_access_key: ${{ secrets.ECR_AWS_SECRET_ACCESS_KEY }}
 
+  bloodhound-slim-container-image:
+    name: Build and Publish BloodHound Slim Container Image
+    needs: run-slow-go-tests
+    uses: ./.github/workflows/reusable.build-container-image.yml
+    with:
+      container_image_repository_name: |
+        docker.io/specterops/bloodhound
+        590372943691.dkr.ecr.us-east-1.amazonaws.com/bhce/deployment
+      # Slim image omits the embedded SharpHound and AzureHound collectors
+      build_target: bloodhound-slim
+      build_context: .
+      image_sbom: true
+      image_provenance: mode=max
+      build_outputs: type=image,push=true
+      dockerfile: dockerfiles/bloodhound.Dockerfile
+      # Reuse the shared layers from the full image build, but write to a separate scope so the
+      # two parallel builds do not overwrite each other's cache
+      image_cache_from: |
+        type=gha
+        type=gha,scope=bloodhound-slim
+      image_cache_to: type=gha,mode=max,scope=bloodhound-slim
+      # All tags get a "-slim" suffix (e.g. latest-slim, edge-slim, 8.1.0-slim)
+      image_flavor: |
+        latest=${{ (github.ref_name == 'main' || contains(github.ref_name, '-rc')) == false }}
+        suffix=-slim,onlatest=true
+      image_tags: |
+        # Edge builds from main
+        ## edge-<git_sha>-slim
+        type=edge,branch=main
+        type=sha,format=short,prefix=edge-,enable=${{ github.ref_name == 'main' }}
+
+        # Release candidates
+        ## candidate-<git_sha>-slim
+        type=sha,format=short,prefix=candidate-,enable=${{ contains(github.ref_name, '-rc') }}
+        type=raw,value=candidate,enable=${{ contains(github.ref_name, '-rc') }}
+        type=semver,pattern={{version}}
+
+        # Production releases
+        ## production-<git_sha>-slim
+        type=sha,format=short,prefix=production-,enable=${{ github.ref_type == 'tag' && !contains(github.ref_name, '-rc') }}
+        type=raw,value=production,enable=${{ github.ref_type == 'tag' && !contains(github.ref_name, '-rc') }}
+        type=semver,pattern={{major}}.{{minor}},enable=${{ ! contains(github.ref_name, '-rc') }}
+        type=semver,pattern={{major}},enable=${{ ! contains(github.ref_name, '-rc') }}
+      build_args: |
+        checkout_hash=${{ github.sha }}
+        ${{ github.ref_name != 'main' && format('version={0}', github.ref_name) }}
+    secrets:
+      dockerhub_account: ${{ secrets.DOCKERHUB_USERNAME }}
+      dockerhub_token: ${{ secrets.DOCKERHUB_TOKEN }}
+      ghcr_account: ${{ github.actor }}
+      ghcr_token: ${{ secrets.GITHUB_TOKEN }}
+      gh_access_token: ${{ secrets.GITHUB_TOKEN }}
+      ecr_aws_access_key_id: ${{ secrets.ECR_AWS_ACCESS_KEY_ID }}
+      ecr_aws_secret_access_key: ${{ secrets.ECR_AWS_SECRET_ACCESS_KEY }}
+
   cosign-image-signing:
     needs: bloodhound-container-image
     name: Sign and Verify ${{ matrix.registry_kind }} image
@@ -98,6 +153,33 @@ jobs:
       registry_kind: ${{ matrix.registry_kind }}
       image_repository: ${{ matrix.image_repository }}
       image_digest: ${{ needs.bloodhound-container-image.outputs.image_digest }}
+      aws_region: us-east-1
+      certificate_identity: https://github.com/SpecterOps/BloodHound/.github/workflows/reusable.cosign-image-signing.yml@${{ github.ref }}
+    secrets:
+      dockerhub_account: ${{ secrets.DOCKERHUB_USERNAME }}
+      dockerhub_token: ${{ secrets.DOCKERHUB_TOKEN }}
+      ecr_aws_access_key_id: ${{ secrets.ECR_AWS_ACCESS_KEY_ID }}
+      ecr_aws_secret_access_key: ${{ secrets.ECR_AWS_SECRET_ACCESS_KEY }}
+
+  cosign-slim-image-signing:
+    needs: bloodhound-slim-container-image
+    name: Sign and Verify ${{ matrix.registry_kind }} slim image
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - registry_kind: dockerhub
+            image_repository: docker.io/specterops/bloodhound
+          - registry_kind: ecr
+            image_repository: 590372943691.dkr.ecr.us-east-1.amazonaws.com/bhce/deployment
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/reusable.cosign-image-signing.yml
+    with:
+      registry_kind: ${{ matrix.registry_kind }}
+      image_repository: ${{ matrix.image_repository }}
+      image_digest: ${{ needs.bloodhound-slim-container-image.outputs.image_digest }}
       aws_region: us-east-1
       certificate_identity: https://github.com/SpecterOps/BloodHound/.github/workflows/reusable.cosign-image-signing.yml@${{ github.ref }}
     secrets:

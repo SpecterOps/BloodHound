@@ -19,6 +19,7 @@ package v2
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"path/filepath"
@@ -37,6 +38,8 @@ const (
 
 	CollectorTypePathParameterName       = "collector_type"
 	CollectorReleaseTagPathParameterName = "release_tag"
+
+	ErrorResponseCollectorFileNotFound = "Collector file not found; if collectors are not embedded in this BloodHound instance, download them from their GitHub releases instead"
 )
 
 type CollectorType string
@@ -93,7 +96,11 @@ func (s *Resources) DownloadCollectorByVersion(response http.ResponseWriter, req
 	} else if collectorsFileService, err := s.FileServiceResolver.Resolve(storage.FileServiceCollectors); err != nil {
 		slog.ErrorContext(request.Context(), "Unable to resolve collectors file service", attr.Error(err))
 		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusInternalServerError, api.ErrorResponseDetailsInternalServerError, request), response)
-	} else if data, err := collectorsFileService.ReadFile(request.Context(), filepath.Join(collectorType, fileName)); err != nil {
+	} else if data, err := collectorsFileService.ReadFile(request.Context(), filepath.Join(collectorType, fileName)); errors.Is(err, fs.ErrNotExist) {
+		// The file service is the source of truth: the local manifest may be empty (e.g. bloodhound-slim) while
+		// a configured S3 store or late local mount still serves the file
+		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusNotFound, ErrorResponseCollectorFileNotFound, request), response)
+	} else if err != nil {
 		slog.ErrorContext(request.Context(), "Could not open collector file for download", attr.Error(err))
 		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusInternalServerError, api.ErrorResponseDetailsInternalServerError, request), response)
 	} else {
@@ -129,7 +136,11 @@ func (s *Resources) DownloadCollectorChecksumByVersion(response http.ResponseWri
 	} else if collectorsFileService, err := s.FileServiceResolver.Resolve(storage.FileServiceCollectors); err != nil {
 		slog.ErrorContext(request.Context(), "Unable to resolve collectors file service", attr.Error(err))
 		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusInternalServerError, api.ErrorResponseDetailsInternalServerError, request), response)
-	} else if data, err := collectorsFileService.ReadFile(request.Context(), filepath.Join(collectorType, fileName)); err != nil {
+	} else if data, err := collectorsFileService.ReadFile(request.Context(), filepath.Join(collectorType, fileName)); errors.Is(err, fs.ErrNotExist) {
+		// The file service is the source of truth: the local manifest may be empty (e.g. bloodhound-slim) while
+		// a configured S3 store or late local mount still serves the file
+		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusNotFound, ErrorResponseCollectorFileNotFound, request), response)
+	} else if err != nil {
 		slog.ErrorContext(request.Context(), "Could not open collector file for download", attr.Error(err))
 		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusInternalServerError, api.ErrorResponseDetailsInternalServerError, request), response)
 	} else {
