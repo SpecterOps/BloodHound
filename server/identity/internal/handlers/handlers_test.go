@@ -1370,8 +1370,17 @@ func TestHandlers_CreateAuthToken(t *testing.T) {
 		}
 	}
 
+	tokensEnabled := func(mock mock) {
+		mock.identity.EXPECT().CheckAPITokensEnabled(testifyMock.Anything).Return(nil)
+	}
+
+	tokensDisabled := func(mock mock) {
+		mock.identity.EXPECT().CheckAPITokensEnabled(testifyMock.Anything).Return(services.ErrAPITokensDisabled)
+	}
+
 	serviceReturnsError := func(serviceErr error) func(mock mock) {
 		return func(mock mock) {
+			tokensEnabled(mock)
 			mock.identity.EXPECT().CreateAuthToken(testifyMock.Anything, testifyMock.Anything, testifyMock.Anything).Return(services.CreatedAuthToken{}, serviceErr)
 		}
 	}
@@ -1381,6 +1390,7 @@ func TestHandlers_CreateAuthToken(t *testing.T) {
 			name:         "Success: legacy created token JSON contract including the key is reproduced - 200",
 			buildRequest: buildRequest(nonAdminUser, "application/json", `{"token_name":"my token"}`),
 			setupMocks: func(mock mock) {
+				tokensEnabled(mock)
 				mock.identity.EXPECT().CreateAuthToken(testifyMock.Anything, nonAdminRequester, services.CreateAuthTokenRequest{Name: "my token"}).Return(createdToken, nil)
 			},
 			expected: expected{
@@ -1411,6 +1421,7 @@ func TestHandlers_CreateAuthToken(t *testing.T) {
 			name:         "Success: admin requester and target user_id are passed to the service - 200",
 			buildRequest: buildRequest(adminUser, "application/json", fmt.Sprintf(`{"token_name":"my token","user_id":%q}`, otherUserID.String())),
 			setupMocks: func(mock mock) {
+				tokensEnabled(mock)
 				mock.identity.EXPECT().CreateAuthToken(
 					testifyMock.Anything,
 					services.AuthTokenRequester{UserID: userID, IsUser: true, CanManageUsers: true},
@@ -1422,25 +1433,37 @@ func TestHandlers_CreateAuthToken(t *testing.T) {
 		{
 			name:         "Error: no user on the auth context - 500",
 			buildRequest: buildRequest(nil, "application/json", `{"token_name":"my token"}`),
-			setupMocks:   func(mock) {},
+			setupMocks:   tokensEnabled,
 			expected:     expected{responseCode: http.StatusInternalServerError, responseHeader: jsonHeader},
 		},
 		{
 			name:         "Error: non-JSON Content-Type - 400",
 			buildRequest: buildRequest(nonAdminUser, "text/plain", `{"token_name":"my token"}`),
-			setupMocks:   func(mock) {},
+			setupMocks:   tokensEnabled,
 			expected:     expected{responseCode: http.StatusBadRequest, responseHeader: jsonHeader, responseBody: assertErrorMessage("error unmarshalling JSON payload")},
 		},
 		{
 			name:         "Error: empty body - 400",
 			buildRequest: buildRequest(nonAdminUser, "application/json", ""),
-			setupMocks:   func(mock) {},
+			setupMocks:   tokensEnabled,
 			expected:     expected{responseCode: http.StatusBadRequest, responseHeader: jsonHeader, responseBody: assertErrorMessage("error unmarshalling JSON payload")},
 		},
 		{
 			name:         "Error: API tokens are disabled - 403",
 			buildRequest: buildRequest(nonAdminUser, "application/json", `{"token_name":"my token"}`),
-			setupMocks:   serviceReturnsError(services.ErrAPITokensDisabled),
+			setupMocks:   tokensDisabled,
+			expected:     expected{responseCode: http.StatusForbidden, responseHeader: jsonHeader, responseBody: assertErrorMessage("API key creation is disabled")},
+		},
+		{
+			name:         "Error: API tokens are disabled wins over a bad body - 403",
+			buildRequest: buildRequest(nonAdminUser, "application/json", ""),
+			setupMocks:   tokensDisabled,
+			expected:     expected{responseCode: http.StatusForbidden, responseHeader: jsonHeader, responseBody: assertErrorMessage("API key creation is disabled")},
+		},
+		{
+			name:         "Error: API tokens are disabled wins over a missing auth user - 403",
+			buildRequest: buildRequest(nil, "application/json", `{"token_name":"my token"}`),
+			setupMocks:   tokensDisabled,
 			expected:     expected{responseCode: http.StatusForbidden, responseHeader: jsonHeader, responseBody: assertErrorMessage("API key creation is disabled")},
 		},
 		{
@@ -1448,18 +1471,6 @@ func TestHandlers_CreateAuthToken(t *testing.T) {
 			buildRequest: buildRequest(nonAdminUser, "application/json", `{"token_name":"my token"}`),
 			setupMocks:   serviceReturnsError(services.ErrAuthTokenTargetRequiresAdmin),
 			expected:     expected{responseCode: http.StatusForbidden, responseHeader: jsonHeader, responseBody: assertErrorMessage("missing permission to create tokens for other users")},
-		},
-		{
-			name:         "Error: user_id is not a UUID - 400",
-			buildRequest: buildRequest(adminUser, "application/json", `{"token_name":"my token","user_id":"not-a-uuid"}`),
-			setupMocks:   serviceReturnsError(fmt.Errorf("%w: bad value", services.ErrInvalidAuthTokenUserID)),
-			expected:     expected{responseCode: http.StatusBadRequest, responseHeader: jsonHeader, responseBody: assertErrorMessage("invalid UUID: bad value")},
-		},
-		{
-			name:         "Error: target user does not exist hides the database error - 400",
-			buildRequest: buildRequest(adminUser, "application/json", `{"token_name":"my token"}`),
-			setupMocks:   serviceReturnsError(fmt.Errorf("%w: ERROR: violates foreign key constraint (SQLSTATE 23503)", services.ErrAuthTokenUserNotFound)),
-			expected:     expected{responseCode: http.StatusBadRequest, responseHeader: jsonHeader, responseBody: assertErrorMessage("user_id does not match an existing user")},
 		},
 		{
 			name:         "Error: key generation fails - 500",

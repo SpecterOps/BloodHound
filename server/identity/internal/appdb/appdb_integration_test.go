@@ -1381,7 +1381,7 @@ func TestStore_CreateAuthToken_Integration(t *testing.T) {
 		assert.Equal(t, inputToken.Key, storedKey)
 	})
 
-	t.Run("unknown owner returns ErrAuthTokenUserNotFound and inserts nothing", func(t *testing.T) {
+	t.Run("unknown owner returns an error and inserts nothing", func(t *testing.T) {
 		var (
 			ctx          = context.Background()
 			store, pool  = setupStoreAndPool(t)
@@ -1391,7 +1391,7 @@ func TestStore_CreateAuthToken_Integration(t *testing.T) {
 		)
 
 		_, err := store.CreateAuthToken(ctx, inputToken)
-		require.ErrorIs(t, err, services.ErrAuthTokenUserNotFound)
+		require.ErrorContains(t, err, "fk_users_auth_tokens")
 
 		assert.Zero(t, countRows(t, ctx, pool, `SELECT count(*) FROM auth_tokens WHERE id = $1`, inputToken.ID.String()))
 	})

@@ -1438,18 +1438,10 @@ func TestStore_CreateAuthToken(t *testing.T) {
 			}},
 		},
 		{
-			name: "Error: unknown owner maps to ErrAuthTokenUserNotFound - 400",
+			name: "Error: unknown owner foreign key violation is wrapped unmapped - 500",
 			setupMocks: func(mock mock) {
 				mock.pool.ExpectQuery(expectedCreateAuthTokenSQL).WithArgs(insertArgs...).
 					WillReturnError(&pgconn.PgError{Code: "23503", ConstraintName: "fk_users_auth_tokens"})
-			},
-			expected: expected{err: services.ErrAuthTokenUserNotFound},
-		},
-		{
-			name: "Error: unknown creator is not mapped - 500",
-			setupMocks: func(mock mock) {
-				mock.pool.ExpectQuery(expectedCreateAuthTokenSQL).WithArgs(insertArgs...).
-					WillReturnError(&pgconn.PgError{Code: "23503", ConstraintName: "fk_auth_tokens_created_by"})
 			},
 			expected: expected{errContains: "inserting auth token"},
 		},

@@ -41,6 +41,7 @@ type Identity interface {
 	ListPermissions(ctx context.Context, queryFilters params.Filters, sortItems params.SortItems) ([]services.Permission, error)
 	ListAuthTokens(ctx context.Context, requester services.AuthTokenRequester, queryFilters params.Filters, sortItems params.SortItems) ([]services.AuthToken, error)
 	ListActiveUsersMinimal(ctx context.Context, queryFilters params.Filters, sortItems params.SortItems) ([]services.UserMinimal, error)
+	CheckAPITokensEnabled(ctx context.Context) error
 	CreateAuthToken(ctx context.Context, requester services.AuthTokenRequester, request services.CreateAuthTokenRequest) (services.CreatedAuthToken, error)
 }
 
@@ -190,6 +191,11 @@ func (s *Handlers) CreateAuthToken(response http.ResponseWriter, request *http.R
 		input        CreateAuthTokenInputView
 	)
 
+	if err := s.identity.CheckAPITokensEnabled(ctx); err != nil {
+		handleIdentityError(request, response, err)
+		return
+	}
+
 	if !isUser {
 		responses.WriteError(ctx, http.StatusInternalServerError, api.ErrorResponseDetailsInternalServerError, response)
 		return
@@ -240,9 +246,6 @@ func handleIdentityError(request *http.Request, response http.ResponseWriter, er
 		responses.WriteError(ctx, http.StatusNotFound, api.ErrorResponseDetailsResourceNotFound, response)
 	} else if errors.Is(err, services.ErrInvalidAuthTokenUserID) {
 		responses.WriteError(ctx, http.StatusBadRequest, err.Error(), response)
-	} else if errors.Is(err, services.ErrAuthTokenUserNotFound) {
-		// The wrapped database error must not reach the client.
-		responses.WriteError(ctx, http.StatusBadRequest, services.ErrAuthTokenUserNotFound.Error(), response)
 	} else if errors.Is(err, services.ErrAuthTokenUserIDRequiresAdmin) || errors.Is(err, services.ErrAuthTokenUserIDOperatorNotAllowed) ||
 		errors.Is(err, services.ErrAPITokensDisabled) || errors.Is(err, services.ErrAuthTokenTargetRequiresAdmin) {
 		responses.WriteError(ctx, http.StatusForbidden, err.Error(), response)

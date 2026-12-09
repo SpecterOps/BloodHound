@@ -22,6 +22,7 @@ import (
 	"database/sql"
 	"errors"
 	"io"
+	"strings"
 	"testing"
 	"testing/iotest"
 	"time"
@@ -675,8 +676,9 @@ func TestService_CreateAuthToken(t *testing.T) {
 	}
 
 	type expected struct {
-		authToken services.CreatedAuthToken
-		err       error
+		authToken   services.CreatedAuthToken
+		err         error
+		errContains string
 	}
 
 	type testData struct {
@@ -696,6 +698,7 @@ func TestService_CreateAuthToken(t *testing.T) {
 		unexpectedErr     = errors.New("connection refused")
 		adminRequester    = services.AuthTokenRequester{UserID: requesterID, IsUser: true, CanManageUsers: true}
 		nonAdminRequester = services.AuthTokenRequester{UserID: requesterID, IsUser: true}
+		hexLetterUserID   = uuid.FromStringOrNil("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")
 		expectedKey       = "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ=="
 		tokensEnabled     = func(mock mock) {
 			mock.tokenConfigReader.EXPECT().GetConfigAPITokens(ctx).Return(appcfg.APITokensParameter{Enabled: true}, nil)
@@ -808,11 +811,25 @@ func TestService_CreateAuthToken(t *testing.T) {
 			expected: expected{err: services.ErrAPITokensDisabled},
 		},
 		{
-			name:       "Error: user_id is not a UUID - 400",
+			name:       "Error: admin sends user_id that is not a UUID - 500",
 			requester:  adminRequester,
 			request:    services.CreateAuthTokenRequest{Name: "my token", UserID: "not-a-uuid"},
 			setupMocks: tokensEnabled,
-			expected:   expected{err: services.ErrInvalidAuthTokenUserID},
+			expected:   expected{errContains: "parsing auth token user_id"},
+		},
+		{
+			name:       "Error: non-admin sends user_id that is not a UUID - 403",
+			requester:  nonAdminRequester,
+			request:    services.CreateAuthTokenRequest{Name: "my token", UserID: "not-a-uuid"},
+			setupMocks: tokensEnabled,
+			expected:   expected{err: services.ErrAuthTokenTargetRequiresAdmin},
+		},
+		{
+			name:       "Error: non-admin sends own user_id in upper case - 403",
+			requester:  services.AuthTokenRequester{UserID: hexLetterUserID, IsUser: true},
+			request:    services.CreateAuthTokenRequest{Name: "my token", UserID: strings.ToUpper(hexLetterUserID.String())},
+			setupMocks: tokensEnabled,
+			expected:   expected{err: services.ErrAuthTokenTargetRequiresAdmin},
 		},
 		{
 			name:       "Error: non-admin creates token for another user - 403",
@@ -828,17 +845,6 @@ func TestService_CreateAuthToken(t *testing.T) {
 			randomSource: iotest.ErrReader(errors.New("entropy unavailable")),
 			setupMocks:   tokensEnabled,
 			expected:     expected{err: services.ErrAuthTokenKeyGeneration},
-		},
-		{
-			name:      "Error: target user does not exist - 400",
-			requester: adminRequester,
-			request:   services.CreateAuthTokenRequest{Name: "my token", UserID: otherUserID.String()},
-			setupMocks: func(mock mock) {
-				tokensEnabled(mock)
-				expirationDisabled(mock)
-				insertFails(mock, services.ErrAuthTokenUserNotFound)
-			},
-			expected: expected{err: services.ErrAuthTokenUserNotFound},
 		},
 		{
 			name:      "Error: database insert fails - 500",
@@ -901,6 +907,8 @@ func TestService_CreateAuthToken(t *testing.T) {
 			result, err := svc.CreateAuthToken(ctx, testCase.requester, testCase.request)
 			if testCase.expected.err != nil {
 				assert.ErrorIs(t, err, testCase.expected.err)
+			} else if testCase.expected.errContains != "" {
+				assert.ErrorContains(t, err, testCase.expected.errContains)
 			} else {
 				require.NoError(t, err)
 				assert.NotEqual(t, uuid.Nil, result.ID)

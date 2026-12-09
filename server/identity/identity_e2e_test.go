@@ -1807,17 +1807,38 @@ func TestIdentity_CreateAuthToken(t *testing.T) {
 			expected: expected{responseCode: http.StatusForbidden, assertBody: bodyContains("missing permission to create tokens for other users")},
 		},
 		{
-			name:     "Error: user_id is not a UUID - 400",
-			owner:    adminUser,
-			body:     `{"token_name":"bad-uuid","user_id":"not-a-uuid"}`,
-			expected: expected{responseCode: http.StatusBadRequest, assertBody: bodyContains("invalid UUID")},
+			name:  "Error: API tokens are disabled wins over a malformed body - 403",
+			owner: ownerUser,
+			body:  `{`,
+			setup: func(t *testing.T) {
+				setIdentityParameter(t, ctx, pool, "auth.api_tokens", `{"enabled": false}`)
+			},
+			expected: expected{responseCode: http.StatusForbidden, assertBody: bodyContains("API key creation is disabled")},
 		},
 		{
-			name:  "Error: user_id does not exist - 400",
+			name:     "Error: non-admin sends user_id that is not a UUID - 403",
+			owner:    ownerUser,
+			body:     `{"token_name":"bad-uuid","user_id":"not-a-uuid"}`,
+			expected: expected{responseCode: http.StatusForbidden, assertBody: bodyContains("missing permission to create tokens for other users")},
+		},
+		{
+			name:     "Error: non-admin sends own user_id in upper case - 403",
+			owner:    ownerUser,
+			body:     fmt.Sprintf(`{"token_name":"upper","user_id":%q}`, strings.ToUpper(ownerID.String())),
+			expected: expected{responseCode: http.StatusForbidden, assertBody: bodyContains("missing permission to create tokens for other users")},
+		},
+		{
+			name:     "Error: admin sends user_id that is not a UUID - 500",
+			owner:    adminUser,
+			body:     `{"token_name":"bad-uuid","user_id":"not-a-uuid"}`,
+			expected: expected{responseCode: http.StatusInternalServerError, assertBody: bodyContains(api.ErrorResponseDetailsInternalServerError)},
+		},
+		{
+			name:  "Error: user_id does not exist - 500",
 			owner: adminUser,
 			body:  fmt.Sprintf(`{"token_name":"nobody","user_id":%q}`, nonexistentUserID.String()),
-			expected: expected{responseCode: http.StatusBadRequest, assertBody: func(t *testing.T, body []byte) {
-				bodyContains("user_id does not match an existing user")(t, body)
+			expected: expected{responseCode: http.StatusInternalServerError, assertBody: func(t *testing.T, body []byte) {
+				bodyContains(api.ErrorResponseDetailsInternalServerError)(t, body)
 				assertAuditStatuses(t, "nobody", []string{"intent", "failure"})
 			}},
 		},

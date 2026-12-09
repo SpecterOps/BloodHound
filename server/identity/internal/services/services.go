@@ -154,7 +154,6 @@ var (
 	ErrAuthTokenUserIDOperatorNotAllowed = errors.New("non-admin users may only apply the eq operator when filtering by user_id")
 	ErrAPITokensDisabled                 = errors.New("API key creation is disabled")
 	ErrAuthTokenTargetRequiresAdmin      = errors.New("missing permission to create tokens for other users")
-	ErrAuthTokenUserNotFound             = errors.New("user_id does not match an existing user")
 	ErrAuthTokenKeyGeneration            = errors.New("failed to generate auth token key")
 )
 
@@ -353,6 +352,19 @@ func scopeAuthTokenFilters(requester AuthTokenRequester, queryFilters params.Fil
 	return scopedFilters, nil
 }
 
+// CheckAPITokensEnabled returns ErrAPITokensDisabled when API token creation is
+// turned off. Handlers call it before reading the request so the disabled
+// response wins over every other error.
+func (s *Service) CheckAPITokensEnabled(ctx context.Context) error {
+	// On a read failure the adapter logs and returns the parameter default, which
+	// is the value legacy behavior falls back to.
+	apiTokensParameter, _ := s.tokenConfigReader.GetConfigAPITokens(ctx)
+	if !apiTokensParameter.Enabled {
+		return ErrAPITokensDisabled
+	}
+	return nil
+}
+
 // CreateAuthToken creates an auth token for the requester, or for another user when
 // the requester can manage users.
 func (s *Service) CreateAuthToken(ctx context.Context, requester AuthTokenRequester, request CreateAuthTokenRequest) (CreatedAuthToken, error) {
@@ -362,22 +374,23 @@ func (s *Service) CreateAuthToken(ctx context.Context, requester AuthTokenReques
 		keyBytes     = make([]byte, authTokenKeyLength)
 	)
 
-	// On a read failure the adapter logs and returns the parameter default, which
-	// is the value legacy behavior falls back to.
-	apiTokensParameter, _ := s.tokenConfigReader.GetConfigAPITokens(ctx)
-	if !apiTokensParameter.Enabled {
-		return CreatedAuthToken{}, ErrAPITokensDisabled
+	if err := s.CheckAPITokensEnabled(ctx); err != nil {
+		return CreatedAuthToken{}, err
 	}
 
 	if targetUserID == "" {
 		targetUserID = requester.UserID.String()
 	}
 
+	// Legacy compares the raw string before parsing, so a non-admin sending an
+	// invalid or differently cased UUID gets 403, and an admin's parse failure is a 500.
+	if targetUserID != requester.UserID.String() && !requester.CanManageUsers {
+		return CreatedAuthToken{}, ErrAuthTokenTargetRequiresAdmin
+	}
+
 	ownerID, err := uuid.FromString(targetUserID)
 	if err != nil {
-		return CreatedAuthToken{}, fmt.Errorf("%w: %w", ErrInvalidAuthTokenUserID, err)
-	} else if ownerID != requester.UserID && !requester.CanManageUsers {
-		return CreatedAuthToken{}, ErrAuthTokenTargetRequiresAdmin
+		return CreatedAuthToken{}, fmt.Errorf("parsing auth token user_id: %w", err)
 	}
 
 	tokenID, err := uuid.NewV4()

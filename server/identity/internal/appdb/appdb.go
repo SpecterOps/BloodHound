@@ -28,7 +28,6 @@ import (
 	"github.com/huandu/go-sqlbuilder"
 	"github.com/jackc/pgx/v5"
 	"github.com/specterops/bloodhound/packages/go/params"
-	"github.com/specterops/bloodhound/packages/go/pgerrors"
 	"github.com/specterops/bloodhound/server/audit"
 	"github.com/specterops/bloodhound/server/identity/internal/services"
 )
@@ -42,8 +41,6 @@ const (
 	tableETAC             = "environment_targeted_access_control"
 	tableAuthSecrets      = "auth_secrets"
 	tableAuthTokens       = "auth_tokens"
-
-	constraintUsersAuthTokens = "fk_users_auth_tokens"
 )
 
 var (
@@ -1134,20 +1131,12 @@ func (s *Store) CreateAuthToken(ctx context.Context, authToken services.CreatedA
 
 	sqlQuery, args := insertBuilder.Build()
 
-	// pgx reports constraint violations when the returned row is read, so both
-	// calls need the foreign key check.
+	// pgx reports constraint violations when the returned row is read, not on Query.
 	if insertedRows, err = s.db.Query(ctx, sqlQuery, args...); err != nil {
-		return services.CreatedAuthToken{}, insertAuthTokenError(err)
+		return services.CreatedAuthToken{}, fmt.Errorf("inserting auth token: %w", err)
 	} else if insertedRow, err = pgx.CollectExactlyOneRow(insertedRows, pgx.RowToStructByName[authTokenRow]); err != nil {
-		return services.CreatedAuthToken{}, insertAuthTokenError(err)
+		return services.CreatedAuthToken{}, fmt.Errorf("inserting auth token: %w", err)
 	}
 
 	return services.CreatedAuthToken{AuthToken: toAuthToken(insertedRow), Key: authToken.Key}, nil
-}
-
-func insertAuthTokenError(err error) error {
-	if pgerrors.IsForeignKeyViolation(err, constraintUsersAuthTokens) {
-		return fmt.Errorf("%w: %w", services.ErrAuthTokenUserNotFound, err)
-	}
-	return fmt.Errorf("inserting auth token: %w", err)
 }
