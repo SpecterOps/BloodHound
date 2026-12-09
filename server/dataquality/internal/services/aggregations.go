@@ -63,6 +63,9 @@ func (s *Service) ListAggregations(ctx context.Context, queryFilters params.Filt
 }
 
 func (s *Service) ListAggregationCounts(ctx context.Context, user users.User, queryFilters params.Filters, sortItems params.SortItems, skip, limit int) ([]AggregationCounts, int, error) {
+	if err := s.validateExtensionFilters(ctx, queryFilters); err != nil {
+		return nil, 0, err
+	}
 	if environmentIDs, err := s.etac.FilterEnvironmentsByAccess(ctx, user, nil); err != nil {
 		return nil, 0, err
 	} else if environmentIDs != nil && (len(environmentIDs) == 0 || len(environmentIDs) == 1 && environmentIDs[0] == "") {

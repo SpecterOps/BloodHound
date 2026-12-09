@@ -178,12 +178,10 @@ func TestE2E_GetDataQualityAggregations(t *testing.T) {
 
 func TestE2E_GetDataQualityAggregationCounts(t *testing.T) {
 	const (
-		path             = "/api/v2/data-quality-stats-aggregations/counts"
-		olderRunID       = "03e1fcd8-274e-4fb5-9dda-d759a012ecd2"
-		visibleRunID     = "fa3c57ae-d0fc-4b0a-b621-c55c92ea01aa"
-		hiddenRunID      = "f2cc5399-d132-437a-a4e5-f49c6172f7f9"
-		extensionID      = 42
-		otherExtensionID = 43
+		path         = "/api/v2/data-quality-stats-aggregations/counts"
+		olderRunID   = "03e1fcd8-274e-4fb5-9dda-d759a012ecd2"
+		visibleRunID = "fa3c57ae-d0fc-4b0a-b621-c55c92ea01aa"
+		hiddenRunID  = "f2cc5399-d132-437a-a4e5-f49c6172f7f9"
 	)
 	type countMetric struct {
 		MetricType  string  `json:"metric_type"`
@@ -218,10 +216,9 @@ func TestE2E_GetDataQualityAggregationCounts(t *testing.T) {
 		visibleCreatedAt = olderCreatedAt.Add(time.Hour)
 		hiddenCreatedAt  = visibleCreatedAt.Add(time.Hour)
 		baseQuery        = fmt.Sprintf("?start=%s&end=%s", olderCreatedAt.Format(time.RFC3339), hiddenCreatedAt.Format(time.RFC3339))
-		visibleExtension = countExtension{ExtensionID: extensionID, Metrics: map[string]countMetric{
-			"nodes": {MetricType: "count", MetricName: "nodes", MetricValue: 7},
-		}}
-		kindID int32
+		kindID           int32
+		extensionID      int32
+		otherExtensionID int32
 	)
 	collectorHealth, err := databaseInstance.GetFlagByKey(ctx, featureflags.FeatureCollectorHealth)
 	require.NoError(t, err)
@@ -233,6 +230,8 @@ func TestE2E_GetDataQualityAggregationCounts(t *testing.T) {
 	require.NoError(t, databaseInstance.SetFlag(ctx, extensionManagement))
 
 	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO kind (name) VALUES ('AggregationCountsEnvironment') RETURNING id`).Scan(&kindID))
+	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO schema_extensions (name, display_name, version, is_builtin, namespace) VALUES ('CountsPrimary', 'Counts Primary', '1.0.0', false, 'CPR') RETURNING id`).Scan(&extensionID))
+	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO schema_extensions (name, display_name, version, is_builtin, namespace) VALUES ('CountsSecondary', 'Counts Secondary', '1.0.0', false, 'CSC') RETURNING id`).Scan(&otherExtensionID))
 	_, err = pool.Exec(ctx, `INSERT INTO data_quality_stats
 		(run_id, schema_extension_id, schema_environment_kind_id, environment_id, metric_type, metric_name, metric_value, created_at) VALUES
 		($1, $4, $6, 'visible', 'count', 'nodes', 2, $7),
@@ -255,6 +254,9 @@ func TestE2E_GetDataQualityAggregationCounts(t *testing.T) {
 	noPermissionToken := servertest.MintJWT(t, ctx, databaseInstance, harness.Auther, model.User{
 		PrincipalName: "aggregation-counts-no-role", EULAAccepted: true,
 	})
+	visibleExtension := countExtension{ExtensionID: extensionID, Metrics: map[string]countMetric{
+		"nodes": {MetricType: "count", MetricName: "nodes", MetricValue: 7},
+	}}
 
 	for _, testCase := range []struct {
 		name        string
@@ -267,6 +269,7 @@ func TestE2E_GetDataQualityAggregationCounts(t *testing.T) {
 	}{
 		{name: "unauthenticated", status: http.StatusUnauthorized},
 		{name: "missing graph read permission", token: noPermissionToken, status: http.StatusForbidden},
+		{name: "extension does not exist", query: "&schema_extension_id=eq:2147483647", token: readerToken, status: http.StatusNotFound},
 		{
 			name: "Collector Health is disabled", token: readerToken, status: http.StatusNotFound,
 			setup: func(t *testing.T) {
