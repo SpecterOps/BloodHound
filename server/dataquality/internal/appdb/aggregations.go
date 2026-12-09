@@ -261,10 +261,10 @@ func (s *Store) ListAggregationCounts(ctx context.Context, environmentIDs []stri
 		pageBuilder  = sqlbuilder.PostgreSQL.NewSelectBuilder().From(CTETableMatchingRuns)
 		countBuilder = sqlbuilder.PostgreSQL.NewSelectBuilder().Select("COUNT(*) AS " + countColumn).From(CTETableMatchingRuns)
 
-		runOrder     = buildAggregationCountsSort(sortItems)
+		runOrder = buildAggregationCountsSort(sortItems)
 
-		results      []services.AggregationCounts
-		count        int
+		results []services.AggregationCounts
+		count   int
 	)
 
 	// Apply the same raw-row scope to run selection and metric totals.
@@ -299,21 +299,20 @@ func (s *Store) ListAggregationCounts(ctx context.Context, environmentIDs []stri
 	}
 
 	// The empty extension grouping produces the run-wide totals alongside the extension totals.
+	// A metric name is expected to have the same type and kind across the rows being summed.
 	statsBuilder.Select(
 		qualify(CTETablePagedRuns, aggregationColumnRunID),
 		qualify(CTETablePagedRuns, aggregationColumnCreatedAt),
 		aggregationColumnSchemaExtensionID,
-		aggregationColumnMetricType,
+		"MIN("+aggregationColumnMetricType+") AS "+aggregationColumnMetricType,
 		aggregationColumnMetricName,
 		"SUM("+aggregationColumnMetricValue+") AS "+aggregationColumnMetricValue,
-		aggregationColumnKindID,
+		"MIN("+aggregationColumnKindID+") AS "+aggregationColumnKindID,
 	).Join(CTETablePagedRuns, qualify(tableDataQualityStats, aggregationColumnRunID)+" = "+qualify(CTETablePagedRuns, aggregationColumnRunID)).
 		GroupBy(
 			qualify(CTETablePagedRuns, aggregationColumnRunID),
 			qualify(CTETablePagedRuns, aggregationColumnCreatedAt),
-			aggregationColumnMetricType,
 			aggregationColumnMetricName,
-			aggregationColumnKindID,
 			"GROUPING SETS (("+aggregationColumnSchemaExtensionID+"), ())",
 		)
 
@@ -322,9 +321,9 @@ func (s *Store) ListAggregationCounts(ctx context.Context, environmentIDs []stri
 	// WITH matching_runs AS (SELECT ... FROM data_quality_stats WHERE ... GROUP BY run_id HAVING ...),
 	//      paged_runs AS (SELECT ... FROM matching_runs ORDER BY ... LIMIT ... OFFSET ...),
 	//      run_count AS (SELECT COUNT(*) AS count FROM matching_runs),
-	//      metric_counts AS (SELECT ..., SUM(metric_value) AS metric_value FROM data_quality_stats
-	//                        JOIN paged_runs ON ... WHERE ...
-	//                        GROUP BY ..., GROUPING SETS ((schema_extension_id), ()))
+	//      metric_counts AS (SELECT ..., MIN(metric_type) AS metric_type, SUM(metric_value) AS metric_value, MIN(kind_id) AS kind_id
+	//                        FROM data_quality_stats JOIN paged_runs ON ... WHERE ...
+	//                        GROUP BY ..., metric_name, GROUPING SETS ((schema_extension_id), ()))
 	// SELECT run_count.count, metric_counts.* FROM run_count LEFT JOIN metric_counts ON TRUE
 	queryBuilder := sqlbuilder.PostgreSQL.NewSelectBuilder().With(sqlbuilder.PostgreSQL.NewCTEBuilder().With(
 		sqlbuilder.CTEQuery(CTETableMatchingRuns).As(runsBuilder),
@@ -336,7 +335,7 @@ func (s *Store) ListAggregationCounts(ctx context.Context, environmentIDs []stri
 	queryBuilder.Select(qualify(CTETableRunCount, countColumn), qualify(CTETableMetricCounts, "*")).From(CTETableRunCount).
 		JoinWithOption(sqlbuilder.LeftJoin, CTETableMetricCounts, "TRUE").
 		OrderBy(runOrder...).
-		OrderBy(aggregationColumnSchemaExtensionID, aggregationColumnMetricName, aggregationColumnMetricType, aggregationColumnKindID)
+		OrderBy(aggregationColumnSchemaExtensionID, aggregationColumnMetricName)
 	query, arguments := queryBuilder.Build()
 	rows, err := s.db.Query(ctx, query, arguments...)
 	if err != nil {

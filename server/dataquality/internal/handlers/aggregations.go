@@ -26,6 +26,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/specterops/bloodhound/cmd/api/src/api"
 	"github.com/specterops/bloodhound/cmd/api/src/auth"
 	"github.com/specterops/bloodhound/cmd/api/src/bhctx"
 	"github.com/specterops/bloodhound/packages/go/params"
@@ -89,7 +90,72 @@ func (s AggregationsView) IsSortable(field string) bool {
 }
 func (s AggregationsView) JSONView() ([]byte, error) { return json.Marshal(s) }
 
-type AggregationCountsView struct{}
+type AggregationCountsView struct {
+	Runs []AggregationCountRunView `json:"runs"`
+}
+
+type AggregationCountRunView struct {
+	RunID      string                                  `json:"run_id"`
+	CreatedAt  time.Time                               `json:"created_at"`
+	Metrics    map[string]AggregationCountMetricView   `json:"metrics"`
+	Extensions map[int32]AggregationCountExtensionView `json:"extensions"`
+}
+
+type AggregationCountExtensionView struct {
+	ExtensionID int32                                 `json:"extension_id"`
+	Metrics     map[string]AggregationCountMetricView `json:"metrics"`
+}
+
+type AggregationCountMetricView struct {
+	MetricType  string  `json:"metric_type"`
+	MetricName  string  `json:"metric_name"`
+	MetricValue float64 `json:"metric_value"`
+	KindID      *int32  `json:"kind_id"`
+}
+
+func buildAggregationCountsView(aggregations []services.AggregationCounts) AggregationCountsView {
+	var (
+		result          = AggregationCountsView{Runs: []AggregationCountRunView{}}
+		runIndexByRunID = make(map[string]int)
+	)
+
+	for _, aggregation := range aggregations {
+		runIndex, exists := runIndexByRunID[aggregation.RunID]
+		if !exists {
+			runIndex = len(result.Runs)
+			runIndexByRunID[aggregation.RunID] = runIndex
+			result.Runs = append(result.Runs, AggregationCountRunView{
+				RunID:      aggregation.RunID,
+				CreatedAt:  aggregation.CreatedAt,
+				Metrics:    make(map[string]AggregationCountMetricView),
+				Extensions: make(map[int32]AggregationCountExtensionView),
+			})
+		}
+
+		run := &result.Runs[runIndex]
+		metrics := run.Metrics // Run-wide rows use this map by default.
+		if aggregation.SchemaExtensionID != nil {
+			extensionID := *aggregation.SchemaExtensionID
+			extension, exists := run.Extensions[extensionID]
+			if !exists {
+				extension = AggregationCountExtensionView{
+					ExtensionID: extensionID,
+					Metrics:     make(map[string]AggregationCountMetricView),
+				}
+				run.Extensions[extensionID] = extension
+			}
+			metrics = extension.Metrics // Redirect the shared write below to this extension's map.
+		}
+
+		metrics[aggregation.MetricName] = AggregationCountMetricView{
+			MetricType:  aggregation.MetricType,
+			MetricName:  aggregation.MetricName,
+			MetricValue: aggregation.MetricValue,
+			KindID:      aggregation.KindID,
+		}
+	}
+	return result
+}
 
 func (s AggregationCountsView) ValidFilters() map[string]params.FilterableField {
 	return map[string]params.FilterableField{
@@ -168,10 +234,10 @@ func (s *Handlers) ListAggregationCounts(response http.ResponseWriter, request *
 		responses.WriteError(ctx, http.StatusBadRequest, fmt.Sprintf(errorInvalidRFC3339, queryParams[params.QueryParameterEnd]), response)
 	} else {
 		bhCtx.Filters[filterCreatedAt] = applyCreatedAtFilter(start, end)
-		if _, _, err := s.service.ListAggregationCounts(ctx, &user, bhCtx.Filters, bhCtx.Sort, bhCtx.Skip, bhCtx.Limit); err != nil {
+		if aggregations, count, err := s.service.ListAggregationCounts(ctx, &user, bhCtx.Filters, bhCtx.Sort, bhCtx.Skip, bhCtx.Limit); err != nil {
 			handleAggregationError(ctx, err, response)
 		} else {
-			responses.WriteError(ctx, http.StatusNotImplemented, http.StatusText(http.StatusNotImplemented), response)
+			api.WriteResponseWrapperWithTimeWindowAndPagination(ctx, buildAggregationCountsView(aggregations), start, end, bhCtx.Limit, bhCtx.Skip, count, http.StatusOK, response)
 		}
 	}
 }

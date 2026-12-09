@@ -117,10 +117,12 @@ func TestStore_ListAggregationCounts_Integration(t *testing.T) {
 	_, err := pool.Exec(ctx, `INSERT INTO data_quality_stats
  (run_id, schema_extension_id, schema_environment_kind_id, environment_id, metric_type, metric_name, metric_value, kind_id, created_at, deleted_at) VALUES
  ('a', 42, $1, 'allowed', 'node', 'users', 1.5, $1, $3, NULL),
- ('a', 42, $2, 'other', 'node', 'users', 2, $1, $4, NULL),
+ ('a', 42, $2, 'other', 'relationship', 'users', 2, NULL, $4, NULL),
  ('a', 43, $1, 'allowed', 'node', 'users', 3, $1, $3, NULL),
  ('a', 42, $1, 'allowed', 'node', 'users', 4, $1, $3, $3),
  ('b', 42, $1, 'allowed', 'node', 'users', 5, $1, $3, NULL),
+ ('b', 42, $1, 'allowed', 'relationship', 'links', 2, NULL, $3, NULL),
+ ('b', 42, $2, 'other', 'relationship', 'links', 3, NULL, $3, NULL),
  ('other', 42, $2, 'other', 'node', 'users', 6, $1, $3, NULL),
  ('older', 42, $1, 'allowed', 'node', 'users', 7, $1, $3 - interval '1 second', NULL),
  ('older', 42, $1, 'allowed', 'node', 'users', 8, $1, $3, NULL),
@@ -145,7 +147,7 @@ func TestStore_ListAggregationCounts_Integration(t *testing.T) {
 		count        int
 	}{
 		{
-			name: "page sums across environment kinds and extensions in the first tied run", end: start, limit: 1, count: 3,
+			name: "page sums across environment kinds and extensions despite metadata differences", end: start, limit: 1, count: 3,
 			metrics: []services.AggregationCounts{metric("a", start, &extensionID, 3.5), metric("a", start, &otherExtensionID, 3), metric("a", start, nil, 6.5)},
 		},
 		{
@@ -154,8 +156,13 @@ func TestStore_ListAggregationCounts_Integration(t *testing.T) {
 		},
 		{name: "an extension ID with no raw rows returns no runs", end: start, extension: "999", limit: 1},
 		{
-			name: "offset moves to the next run", end: start, skip: 1, limit: 1, count: 3,
-			metrics: []services.AggregationCounts{metric("b", start, &extensionID, 5), metric("b", start, nil, 5)},
+			name: "offset moves to the next run and metrics without kinds keep null IDs", end: start, skip: 1, limit: 1, count: 3,
+			metrics: []services.AggregationCounts{
+				{RunID: "b", CreatedAt: start, SchemaExtensionID: &extensionID, MetricType: "relationship", MetricName: "links", MetricValue: 5},
+				metric("b", start, &extensionID, 5),
+				{RunID: "b", CreatedAt: start, MetricType: "relationship", MetricName: "links", MetricValue: 5},
+				metric("b", start, nil, 5),
+			},
 		},
 		{name: "offset past the end keeps the count", end: start, skip: 3, limit: 1, count: 3},
 		{

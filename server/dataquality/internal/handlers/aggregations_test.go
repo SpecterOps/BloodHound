@@ -127,15 +127,32 @@ func TestHandlers_ListAggregationCounts(t *testing.T) {
 	const route = "/api/v2/data-quality-stats-aggregations/counts"
 	var (
 		user           = model.User{PrincipalName: "reader"}
-		explicitWindow = "?schema_extension_id=eq:42&start=2026-01-01T00:00:00Z&end=2026-01-02T00:00:00Z"
+		explicitWindow = "?start=2026-01-01T00:00:00Z&end=2026-01-02T00:00:00Z"
 		sortItems      = params.SortItems{{Field: "created_at", Direction: params.Ascending}}
 		paging         = params.Paging{Skip: 3, Limit: 7}
-		queryFilters   = params.Filters{
-			"schema_extension_id": {{Field: "schema_extension_id", Operator: params.Equals, Value: "42", SetOperator: params.FilterAnd}},
+		timeFilters    = params.Filters{
 			"created_at": {
 				{Field: "created_at", Operator: params.GreaterThanOrEquals, Value: "2026-01-01T00:00:00Z"},
 				{Field: "created_at", Operator: params.LessThanOrEquals, Value: "2026-01-02T00:00:00Z"},
 			},
+		}
+		queryFilters = params.Filters{
+			"schema_extension_id": {{Field: "schema_extension_id", Operator: params.Equals, Value: "42", SetOperator: params.FilterAnd}},
+			"created_at":          timeFilters["created_at"],
+		}
+		firstRunID       = "956c52ee-6676-4515-8b76-0974ed066551"
+		secondRunID      = "ac1a8569-30cb-415b-8912-4555c02a4dbd"
+		firstTimestamp   = time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+		secondTimestamp  = firstTimestamp.Add(time.Hour)
+		extensionID      = int32(42)
+		otherExtensionID = int32(43)
+		kindID           = int32(10)
+		aggregations     = []services.AggregationCounts{
+			{RunID: firstRunID, CreatedAt: firstTimestamp, SchemaExtensionID: &extensionID, MetricType: "node", MetricName: "User", MetricValue: 5, KindID: &kindID},
+			{RunID: firstRunID, CreatedAt: firstTimestamp, SchemaExtensionID: &otherExtensionID, MetricType: "node", MetricName: "User", MetricValue: 9, KindID: &kindID},
+			{RunID: firstRunID, CreatedAt: firstTimestamp, MetricType: "node", MetricName: "User", MetricValue: 14, KindID: &kindID},
+			{RunID: secondRunID, CreatedAt: secondTimestamp, SchemaExtensionID: &extensionID, MetricType: "node", MetricName: "User", MetricValue: 4},
+			{RunID: secondRunID, CreatedAt: secondTimestamp, MetricType: "node", MetricName: "User", MetricValue: 4},
 		}
 		testCases = []struct {
 			name      string
@@ -145,23 +162,54 @@ func TestHandlers_ListAggregationCounts(t *testing.T) {
 			paging    params.Paging
 			setupMock func(*mocks.MockDataQuality, *http.Request)
 			status    int
+			body      string
 		}{
 			{
-				name:   "forwards extension, time window, sort and page",
+				name:   "renders each run and its extension and run-wide metrics",
 				query:  explicitWindow,
 				user:   auth.Context{Owner: user},
 				sort:   sortItems,
 				paging: paging,
-				status: http.StatusNotImplemented,
+				status: http.StatusOK,
 				setupMock: func(service *mocks.MockDataQuality, request *http.Request) {
-					service.EXPECT().ListAggregationCounts(request.Context(), &user, queryFilters, sortItems, paging.Skip, paging.Limit).Return(nil, 0, nil).Once()
+					service.EXPECT().ListAggregationCounts(request.Context(), &user, timeFilters, sortItems, paging.Skip, paging.Limit).Return(aggregations, 5, nil).Once()
 				},
+				body: `{
+					"start": "2026-01-01T00:00:00Z", "end": "2026-01-02T00:00:00Z", "count": 5, "limit": 7, "skip": 3,
+					"data": {"runs": [
+						{
+							"run_id": "956c52ee-6676-4515-8b76-0974ed066551", "created_at": "2026-01-01T00:00:00Z",
+							"metrics": {"User": {"metric_type": "node", "metric_name": "User", "metric_value": 14, "kind_id": 10}},
+							"extensions": {
+								"42": {"extension_id": 42, "metrics": {"User": {"metric_type": "node", "metric_name": "User", "metric_value": 5, "kind_id": 10}}},
+								"43": {"extension_id": 43, "metrics": {"User": {"metric_type": "node", "metric_name": "User", "metric_value": 9, "kind_id": 10}}}
+							}
+						},
+						{
+							"run_id": "ac1a8569-30cb-415b-8912-4555c02a4dbd", "created_at": "2026-01-01T01:00:00Z",
+							"metrics": {"User": {"metric_type": "node", "metric_name": "User", "metric_value": 4, "kind_id": null}},
+							"extensions": {"42": {"extension_id": 42, "metrics": {"User": {"metric_type": "node", "metric_name": "User", "metric_value": 4, "kind_id": null}}}}
+						}
+					]}
+				}`,
+			},
+			{
+				name:   "forwards extension and preserves the total on an empty page",
+				query:  explicitWindow + "&schema_extension_id=eq:42",
+				user:   auth.Context{Owner: user},
+				sort:   sortItems,
+				paging: paging,
+				status: http.StatusOK,
+				setupMock: func(service *mocks.MockDataQuality, request *http.Request) {
+					service.EXPECT().ListAggregationCounts(request.Context(), &user, queryFilters, sortItems, paging.Skip, paging.Limit).Return(nil, 2, nil).Once()
+				},
+				body: `{"start":"2026-01-01T00:00:00Z","end":"2026-01-02T00:00:00Z","count":2,"limit":7,"skip":3,"data":{"runs":[]}}`,
 			},
 			{
 				name:   "defaults to the last 30 days",
 				user:   auth.Context{Owner: user},
 				paging: params.Paging{Limit: 1000},
-				status: http.StatusNotImplemented,
+				status: http.StatusOK,
 				setupMock: func(service *mocks.MockDataQuality, request *http.Request) {
 					before := time.Now()
 					service.EXPECT().ListAggregationCounts(request.Context(), &user, mock.MatchedBy(func(filters params.Filters) bool {
@@ -202,7 +250,10 @@ func TestHandlers_ListAggregationCounts(t *testing.T) {
 			}
 			handler := handlers.NewHandlers(service)
 			middleware.FilterMiddleware(handlers.AggregationCountsView{}, params.QueryParameterStart, params.QueryParameterEnd)(http.HandlerFunc(handler.ListAggregationCounts)).ServeHTTP(recorder, request)
-			assert.Equal(t, testCase.status, recorder.Code)
+			require.Equal(t, testCase.status, recorder.Code)
+			if testCase.body != "" {
+				assert.JSONEq(t, testCase.body, recorder.Body.String())
+			}
 		})
 	}
 }
