@@ -64,20 +64,15 @@ func (m *MockAuthenticator) EXPECT() *MockAuthenticatorMockRecorder {
 }
 
 // CreateSSOSession mocks base method.
-func (m *MockAuthenticator) CreateSSOSession(request *http.Request, response http.ResponseWriter, principalNameOrEmail string, ssoProvider model.SSOProvider, oidcOptions ...api.OIDCSessionOptions) {
+func (m *MockAuthenticator) CreateSSOSession(request *http.Request, response http.ResponseWriter, principalNameOrEmail string, ssoProvider model.SSOProvider) {
 	m.ctrl.T.Helper()
-	varargs := []any{request, response, principalNameOrEmail, ssoProvider}
-	for _, a := range oidcOptions {
-		varargs = append(varargs, a)
-	}
-	m.ctrl.Call(m, "CreateSSOSession", varargs...)
+	m.ctrl.Call(m, "CreateSSOSession", request, response, principalNameOrEmail, ssoProvider)
 }
 
 // CreateSSOSession indicates an expected call of CreateSSOSession.
-func (mr *MockAuthenticatorMockRecorder) CreateSSOSession(request, response, principalNameOrEmail, ssoProvider any, oidcOptions ...any) *gomock.Call {
+func (mr *MockAuthenticatorMockRecorder) CreateSSOSession(request, response, principalNameOrEmail, ssoProvider any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	varargs := append([]any{request, response, principalNameOrEmail, ssoProvider}, oidcOptions...)
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateSSOSession", reflect.TypeOf((*MockAuthenticator)(nil).CreateSSOSession), varargs...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateSSOSession", reflect.TypeOf((*MockAuthenticator)(nil).CreateSSOSession), request, response, principalNameOrEmail, ssoProvider)
 }
 
 // CreateSession mocks base method.
@@ -108,6 +103,18 @@ func (m *MockAuthenticator) LoginWithSecret(ctx context.Context, loginRequest ap
 func (mr *MockAuthenticatorMockRecorder) LoginWithSecret(ctx, loginRequest any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LoginWithSecret", reflect.TypeOf((*MockAuthenticator)(nil).LoginWithSecret), ctx, loginRequest)
+}
+
+// RejectSSOLogin mocks base method.
+func (m *MockAuthenticator) RejectSSOLogin(request *http.Request, response http.ResponseWriter, principalNameOrEmail string, user model.User, ssoProvider model.SSOProvider, reason error) {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "RejectSSOLogin", request, response, principalNameOrEmail, user, ssoProvider, reason)
+}
+
+// RejectSSOLogin indicates an expected call of RejectSSOLogin.
+func (mr *MockAuthenticatorMockRecorder) RejectSSOLogin(request, response, principalNameOrEmail, user, ssoProvider, reason any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RejectSSOLogin", reflect.TypeOf((*MockAuthenticator)(nil).RejectSSOLogin), request, response, principalNameOrEmail, user, ssoProvider, reason)
 }
 
 // ValidateBearerToken mocks base method.

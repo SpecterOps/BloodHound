@@ -573,40 +573,64 @@ func (s *BloodhoundDB) CreateUserSession(ctx context.Context, userSession model.
 	var newUserSession = userSession
 
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if userSession.AuthProviderType == model.SessionAuthProviderOIDC {
-			if err := bindOIDCIdentity(tx, userSession.User); err != nil {
-				return err
-			}
-			if userSession.OIDCProvisionedRole != nil {
-				transactionDB := NewBloodhoundDB(tx, s.pool, s.idResolver, s.config)
-				if err := transactionDB.provisionOIDCRole(ctx, &newUserSession.User, *userSession.OIDCProvisionedRole); err != nil {
-					return fmt.Errorf("provision OIDC role: %w", err)
-				}
-			}
-		}
-
 		if err := CheckError(tx.Exec(`UPDATE users SET last_login = ? WHERE id = ?`, time.Now().UTC(), userSession.UserID)); err != nil {
 			return err
 		}
 
-		if userSession.AuthProviderType == model.SessionAuthProviderOIDC {
-			// The user already exists. Saving the session must not persist associations from the login snapshot.
-			return CheckError(tx.Omit("User").Create(&newUserSession))
-		}
 		return CheckError(tx.Create(&newUserSession))
 	})
 
 	return newUserSession, err
 }
 
-// provisionOIDCRole requires the caller to hold the user row lock acquired by bindOIDCIdentity.
+// BindOIDCIdentity verifies an OIDC callback's issuer and subject against the user while holding the user row lock.
+// A user without a stored identity is bound to the verified pair, and any OIDC sessions issued before binding are
+// retired. When role is not nil, it is applied in the same transaction so that a rejected callback cannot change the user's roles.
+func (s *BloodhoundDB) BindOIDCIdentity(ctx context.Context, userID uuid.UUID, ssoProviderID int32, issuer null.String, subject null.String, role *model.Role) error {
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var current model.User
+
+		if err := CheckError(tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&current, "id = ?", userID)); err != nil {
+			return err
+		}
+
+		if !current.SSOProviderID.Valid || current.SSOProviderID.Int32 != ssoProviderID || !current.OIDCIdentityMatches(issuer, subject) {
+			return ErrOIDCIdentityMismatch
+		} else if current.IsDisabled {
+			return nil
+		}
+
+		if !current.OIDCIdentityIsBound() {
+			if err := CheckError(tx.Exec(`UPDATE users SET oidc_issuer = ?, oidc_subject = ? WHERE id = ?`,
+				issuer, subject, userID)); err != nil {
+				return err
+			}
+
+			// Retire sessions issued before binding so they cannot be used under the newly bound identity.
+			if err := CheckError(tx.Exec(`UPDATE user_sessions SET expires_at = NOW(), updated_at = NOW()
+				WHERE user_id = ? AND auth_provider_type = ? AND expires_at > NOW()`,
+				userID, model.SessionAuthProviderOIDC)); err != nil {
+				return err
+			}
+		}
+
+		if role != nil {
+			transactionDB := NewBloodhoundDB(tx, s.pool, s.idResolver, s.config)
+			if err := transactionDB.provisionOIDCRole(ctx, &current, *role); err != nil {
+				return fmt.Errorf("provision OIDC role: %w", err)
+			}
+		}
+
+		return nil
+	})
+}
+
 func (s *BloodhoundDB) provisionOIDCRole(ctx context.Context, user *model.User, role model.Role) error {
 	var currentRoles model.Roles
+
 	if err := s.db.WithContext(ctx).Model(user).Association("Roles").Find(&currentRoles); err != nil {
 		return err
-	}
-	if currentRoles.Has(role) {
-		user.Roles = currentRoles
+	} else if currentRoles.Has(role) {
 		return nil
 	}
 
@@ -619,7 +643,7 @@ func (s *BloodhoundDB) provisionOIDCRole(ctx context.Context, user *model.User, 
 }
 
 // clearOIDCIdentityOnProviderChange unbinds the stored OIDC identity when a user is moved to a different SSO provider,
-// so the next login through the new provider can bind its own identity. It takes the same row lock as bindOIDCIdentity,
+// so the next login through the new provider can bind its own identity. It takes the same row lock as BindOIDCIdentity,
 // so an in-flight callback for the old provider either binds first and is cleared here, or is rejected afterward.
 func clearOIDCIdentityOnProviderChange(tx *gorm.DB, user model.User) error {
 	var current model.User
@@ -639,38 +663,6 @@ func clearOIDCIdentityOnProviderChange(tx *gorm.DB, user model.User) error {
 	}
 
 	// Sessions issued under the old identity must not survive the unbinding.
-	return CheckError(tx.Exec(`UPDATE user_sessions SET expires_at = NOW(), updated_at = NOW()
-		WHERE user_id = ? AND auth_provider_type = ? AND expires_at > NOW()`,
-		user.ID, model.SessionAuthProviderOIDC))
-}
-
-func bindOIDCIdentity(tx *gorm.DB, user model.User) error {
-	var (
-		current  model.User
-		verified = user.OIDCIdentity()
-	)
-
-	if err := CheckError(tx.Clauses(clause.Locking{Strength: "UPDATE"}).
-		Select("id", "sso_provider_id", "is_disabled", "oidc_issuer", "oidc_subject").
-		First(&current, "id = ?", user.ID)); err != nil {
-		return err
-	}
-
-	stored := current.OIDCIdentity()
-	if current.IsDisabled || !current.SSOProviderID.Valid ||
-		!current.SSOProviderID.Equal(user.SSOProviderID) || !stored.Accepts(verified) {
-		return ErrOIDCIdentityMismatch
-	}
-	if stored.Complete() {
-		return nil
-	}
-
-	if err := CheckError(tx.Exec(`UPDATE users SET oidc_issuer = ?, oidc_subject = ? WHERE id = ?`,
-		verified.Issuer, verified.Subject, user.ID)); err != nil {
-		return err
-	}
-
-	// Retire sessions issued before binding so they cannot become valid again.
 	return CheckError(tx.Exec(`UPDATE user_sessions SET expires_at = NOW(), updated_at = NOW()
 		WHERE user_id = ? AND auth_provider_type = ? AND expires_at > NOW()`,
 		user.ID, model.SessionAuthProviderOIDC))

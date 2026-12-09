@@ -40,7 +40,6 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/config"
 	"github.com/specterops/bloodhound/cmd/api/src/database"
 	"github.com/specterops/bloodhound/cmd/api/src/database/types"
-	"github.com/specterops/bloodhound/cmd/api/src/database/types/null"
 	"github.com/specterops/bloodhound/cmd/api/src/model"
 	"github.com/specterops/bloodhound/cmd/api/src/model/appcfg"
 	"github.com/specterops/bloodhound/packages/go/bhlog/attr"
@@ -143,24 +142,13 @@ func (s authExtensions) jwtKeyFunc(_ *jwt.Token) (any, error) {
 	return s.cfg.Crypto.JWT.SigningKeyBytes()
 }
 
-// OIDCProvisionedRole is a role prepared during JIT provisioning for a specific user.
-type OIDCProvisionedRole struct {
-	UserID uuid.UUID
-	Role   model.Role
-}
-
-// OIDCSessionOptions contains the verified identity and any role to apply during session creation.
-type OIDCSessionOptions struct {
-	Identity        model.OIDCIdentity
-	ProvisionedRole *OIDCProvisionedRole
-}
-
 type Authenticator interface {
 	LoginWithSecret(ctx context.Context, loginRequest LoginRequest) (LoginDetails, error)
 	ValidateSecret(ctx context.Context, secret string, authSecret model.AuthSecret) error
 	ValidateRequestSignature(tokenID uuid.UUID, request *http.Request, serverTime time.Time) (auth.Context, int, error)
 	CreateSession(ctx context.Context, user model.User, authProvider any) (string, error)
-	CreateSSOSession(request *http.Request, response http.ResponseWriter, principalNameOrEmail string, ssoProvider model.SSOProvider, oidcOptions ...OIDCSessionOptions)
+	CreateSSOSession(request *http.Request, response http.ResponseWriter, principalNameOrEmail string, ssoProvider model.SSOProvider)
+	RejectSSOLogin(request *http.Request, response http.ResponseWriter, principalNameOrEmail string, user model.User, ssoProvider model.SSOProvider, reason error)
 	ValidateBearerToken(ctx context.Context, jwtToken string) (auth.Context, error)
 	ValidateSession(ctx context.Context, jwtTokenString string) (auth.Context, error)
 }
@@ -423,19 +411,12 @@ func SetSecureBrowserCookie(request *http.Request, response http.ResponseWriter,
 	})
 }
 
-func (s AuthenticatorBase) CreateSSOSession(request *http.Request, response http.ResponseWriter, principalNameOrEmail string, ssoProvider model.SSOProvider, oidcOptions ...OIDCSessionOptions) {
+// ssoLoginAuditFields returns the audit log fields recorded for an SSO login attempt along with the provider-specific
+// auth provider used to create the session.
+func ssoLoginAuditFields(principalNameOrEmail string, ssoProvider model.SSOProvider) (types.JSONUntypedObject, any) {
 	var (
-		hostURL    = *bhctx.FromRequest(request).Host
-		requestCtx = request.Context()
-		err        error
-
-		authProvider    any
-		user            model.User
-		provisionedRole *model.Role
-
-		commitID        uuid.UUID
-		auditLogFields  = types.JSONUntypedObject{"username": principalNameOrEmail, "sso_provider_id": ssoProvider.ID}
-		auditLogOutcome = model.AuditLogStatusFailure
+		authProvider   any
+		auditLogFields = types.JSONUntypedObject{"username": principalNameOrEmail, "sso_provider_id": ssoProvider.ID}
 	)
 
 	switch ssoProvider.Type {
@@ -452,6 +433,47 @@ func (s AuthenticatorBase) CreateSSOSession(request *http.Request, response http
 			authProvider = *ssoProvider.OIDCProvider
 		}
 	}
+
+	return auditLogFields, authProvider
+}
+
+// RejectSSOLogin records a failed SSO login attempt in the audit log and redirects the user back to the login page. SSO
+// callbacks use it when they reject a login before a session would be created, so the attempt is audited the same way
+// as a rejection inside CreateSSOSession.
+func (s AuthenticatorBase) RejectSSOLogin(request *http.Request, response http.ResponseWriter, principalNameOrEmail string, user model.User, ssoProvider model.SSOProvider, reason error) {
+	var (
+		requestCtx        = request.Context()
+		auditLogFields, _ = ssoLoginAuditFields(principalNameOrEmail, ssoProvider)
+	)
+
+	if commitID, err := uuid.NewV4(); err != nil {
+		slog.WarnContext(requestCtx, "[SSO] Error generating commit ID for login", attr.Error(err))
+	} else {
+		s.auditLogin(requestCtx, commitID, model.AuditLogStatusIntent, model.User{}, auditLogFields)
+		auditLogFields["error"] = reason
+		s.auditLogin(requestCtx, commitID, model.AuditLogStatusFailure, user, auditLogFields)
+	}
+
+	if errors.Is(reason, ErrOIDCIdentityMismatch) || errors.Is(reason, ErrUserNotAuthorizedForProvider) {
+		RedirectToLoginURL(response, request, "Your user is not allowed, please contact your Administrator")
+	} else {
+		slog.WarnContext(requestCtx, "[SSO] Login rejected", attr.Error(reason))
+		RedirectToLoginURL(response, request, "We’re having trouble connecting. Please check your internet and try again.")
+	}
+}
+
+func (s AuthenticatorBase) CreateSSOSession(request *http.Request, response http.ResponseWriter, principalNameOrEmail string, ssoProvider model.SSOProvider) {
+	var (
+		hostURL    = *bhctx.FromRequest(request).Host
+		requestCtx = request.Context()
+		err        error
+
+		user model.User
+
+		commitID                     uuid.UUID
+		auditLogFields, authProvider = ssoLoginAuditFields(principalNameOrEmail, ssoProvider)
+		auditLogOutcome              = model.AuditLogStatusFailure
+	)
 
 	// Generate commit ID for audit logging
 	if commitID, err = uuid.NewV4(); err != nil {
@@ -483,32 +505,11 @@ func (s AuthenticatorBase) CreateSSOSession(request *http.Request, response http
 			return
 		}
 
-		if ssoProvider.Type == model.SessionAuthProviderOIDC {
-			if len(oidcOptions) != 1 || !user.OIDCIdentity().Accepts(oidcOptions[0].Identity) {
-				auditLogFields["error"] = ErrOIDCIdentityMismatch
-				RedirectToLoginURL(response, request, "Your user is not allowed, please contact your Administrator")
-				return
-			}
-			if pendingRole := oidcOptions[0].ProvisionedRole; pendingRole != nil {
-				// The role was prepared against an earlier lookup; refuse to apply it to a different account.
-				if pendingRole.UserID != user.ID {
-					auditLogFields["error"] = ErrOIDCIdentityMismatch
-					RedirectToLoginURL(response, request, "Your user is not allowed, please contact your Administrator")
-					return
-				}
-				provisionedRole = &pendingRole.Role
-			}
-			user.OIDCIssuer = null.StringFrom(oidcOptions[0].Identity.Issuer)
-			user.OIDCSubject = null.StringFrom(oidcOptions[0].Identity.Subject)
-		}
-
-		if sessionJWT, err := s.createSession(requestCtx, user, authProvider, provisionedRole); err != nil {
+		if sessionJWT, err := s.CreateSession(requestCtx, user, authProvider); err != nil {
 			auditLogFields["error"] = err
 			if locationURL := URLJoinPath(hostURL, UserDisabledPath); errors.Is(err, ErrUserDisabled) {
 				response.Header().Add(headers.Location.String(), locationURL.String())
 				response.WriteHeader(http.StatusFound)
-			} else if errors.Is(err, ErrOIDCIdentityMismatch) {
-				RedirectToLoginURL(response, request, "Your user is not allowed, please contact your Administrator")
 			} else {
 				slog.WarnContext(request.Context(), "[SSO] Error creating session", attr.Error(err))
 				RedirectToLoginURL(response, request, "We’re having trouble connecting. Please check your internet and try again.")
@@ -529,10 +530,6 @@ func (s AuthenticatorBase) CreateSSOSession(request *http.Request, response http
 }
 
 func (s AuthenticatorBase) CreateSession(ctx context.Context, user model.User, authProvider any) (string, error) {
-	return s.createSession(ctx, user, authProvider, nil)
-}
-
-func (s AuthenticatorBase) createSession(ctx context.Context, user model.User, authProvider any, provisionedRole *model.Role) (string, error) {
 	if user.IsDisabled {
 		return "", ErrUserDisabled
 	}
@@ -560,15 +557,11 @@ func (s AuthenticatorBase) createSession(ctx context.Context, user model.User, a
 	case model.OIDCProvider:
 		userSession.AuthProviderType = model.SessionAuthProviderOIDC
 		userSession.AuthProviderID = typedAuthProvider.ID
-		userSession.OIDCProvisionedRole = provisionedRole
 	default:
 		return "", ErrInvalidAuthProvider
 	}
 
 	if newSession, err := s.db.CreateUserSession(ctx, userSession); err != nil {
-		if errors.Is(err, ErrOIDCIdentityMismatch) {
-			return "", err
-		}
 		return "", FormatDatabaseError(err)
 	} else if signingKeyBytes, err := s.cfg.Crypto.JWT.SigningKeyBytes(); err != nil {
 		return "", err
@@ -628,8 +621,6 @@ func (s AuthenticatorBase) ValidateSession(ctx context.Context, claimsID string)
 		return auth.Context{}, ErrInvalidAuth
 	} else if session.Expired() {
 		slog.InfoContext(ctx, "Session is expired", slog.String("claims_id", claimsID))
-		return auth.Context{}, ErrInvalidAuth
-	} else if session.AuthProviderType == model.SessionAuthProviderOIDC && !session.User.OIDCIdentity().Complete() {
 		return auth.Context{}, ErrInvalidAuth
 	} else {
 		authContext := auth.Context{

@@ -928,81 +928,27 @@ func TestDatabase_GetUserSSOSession(t *testing.T) {
 
 		// Initialize the OIDCProvider without setting SSOProviderID
 		newOIDCProvider, err := dbInst.CreateOIDCProvider(testCtx, "test", oidcProvider.Issuer, oidcProvider.ClientID, model.SSOProviderConfig{})
-		require.NoError(t, err)
+		require.Nil(t, err)
 
 		user.SSOProviderID = null.Int32From(int32(newOIDCProvider.SSOProviderID))
 		err = dbInst.UpdateUser(testCtx, user)
-		require.NoError(t, err)
+		require.Nil(t, err)
 
-		// Seed a session issued before the account had an OIDC identity.
-		var legacySessionID int64
-		err = dbInst.(*database.BloodhoundDB).Pool().QueryRow(testCtx,
-			`INSERT INTO user_sessions (user_id, auth_provider_type, auth_provider_id, expires_at, created_at, updated_at)
-			VALUES ($1, $2, $3, NOW() + INTERVAL '1 hour', NOW(), NOW()) RETURNING id`,
-			user.ID, model.SessionAuthProviderOIDC, newOIDCProvider.ID).Scan(&legacySessionID)
-		require.NoError(t, err)
-
-		staleUser := user
-		roles, err := dbInst.GetAllRoles(testCtx, "", model.SQLFilter{})
-		require.NoError(t, err)
-		provisionedRole, found := roles.FindByName(auth.RoleReadOnly)
-		require.True(t, found)
-		require.Len(t, staleUser.Roles, 1)
-		require.False(t, staleUser.Roles.Has(provisionedRole))
-
-		user.OIDCIssuer = null.StringFrom(oidcProvider.Issuer)
-		user.OIDCSubject = null.StringFrom("subject")
 		userSession := model.UserSession{
-			AuthProviderID:      newOIDCProvider.ID,
-			AuthProviderType:    model.SessionAuthProviderOIDC,
-			User:                user,
-			UserID:              user.ID,
-			ExpiresAt:           time.Now().UTC().Add(time.Hour),
-			OIDCProvisionedRole: &provisionedRole,
+			AuthProviderID:   newOIDCProvider.ID,
+			AuthProviderType: model.SessionAuthProviderOIDC,
+			User:             user,
+			UserID:           user.ID,
+			ExpiresAt:        time.Now().UTC().Add(time.Hour),
 		}
 
 		newUserSession, err := dbInst.CreateUserSession(testCtx, userSession)
-		require.NoError(t, err)
+		require.Nil(t, err)
 
 		dbSess, err := dbInst.GetUserSession(testCtx, newUserSession.ID)
-		require.NoError(t, err)
+		require.Nil(t, err)
 		require.NotNil(t, dbSess.User.SSOProvider)
 		require.NotNil(t, dbSess.User.SSOProvider.OIDCProvider)
-		require.Equal(t, user.OIDCIdentity(), dbSess.User.OIDCIdentity())
-		require.Equal(t, model.Roles{provisionedRole}.IDs(), dbSess.User.Roles.IDs())
-
-		// A second callback also saw an unbound account before the first session committed.
-		losingSession := userSession
-		losingSession.User = staleUser
-		losingSession.User.OIDCIssuer = null.StringFrom(oidcProvider.Issuer)
-		losingSession.User.OIDCSubject = null.StringFrom("different-subject")
-		losingSession.OIDCProvisionedRole = &staleUser.Roles[0]
-		rejectedSession, err := dbInst.CreateUserSession(testCtx, losingSession)
-		require.ErrorIs(t, err, database.ErrOIDCIdentityMismatch)
-		require.Zero(t, rejectedSession.ID)
-
-		currentUser, err := dbInst.GetUser(testCtx, user.ID)
-		require.NoError(t, err)
-		require.Equal(t, user.OIDCIdentity(), currentUser.OIDCIdentity())
-		require.Equal(t, model.Roles{provisionedRole}.IDs(), currentUser.Roles.IDs())
-
-		activeSessions, err := dbInst.LookupActiveSessionsByUser(testCtx, currentUser)
-		require.NoError(t, err)
-		require.Len(t, activeSessions, 1)
-		require.Equal(t, newUserSession.ID, activeSessions[0].ID)
-
-		legacySession, err := dbInst.GetUserSession(testCtx, legacySessionID)
-		require.NoError(t, err)
-		require.Equal(t, legacySessionID, legacySession.ID)
-		require.True(t, legacySession.Expired())
-
-		require.NoError(t, dbInst.UpdateUser(testCtx, staleUser))
-		_, err = dbInst.CreateUserSession(testCtx, userSession)
-		require.NoError(t, err)
-
-		firstSession, err := dbInst.GetUserSession(testCtx, newUserSession.ID)
-		require.NoError(t, err)
-		require.False(t, firstSession.Expired())
 	})
 }
 
@@ -1038,7 +984,8 @@ func TestDatabase_UpdateUserClearsOIDCIdentityOnProviderChange(t *testing.T) {
 
 		currentUser, err := dbInst.GetUser(testCtx, user.ID)
 		require.NoError(t, err)
-		require.Equal(t, model.OIDCIdentity{Issuer: issuer, Subject: "subject"}, currentUser.OIDCIdentity())
+		require.Equal(t, null.StringFrom(issuer), currentUser.OIDCIssuer)
+		require.Equal(t, null.StringFrom("subject"), currentUser.OIDCSubject)
 
 		session, err := dbInst.GetUserSession(testCtx, sessionID)
 		require.NoError(t, err)
@@ -1051,11 +998,118 @@ func TestDatabase_UpdateUserClearsOIDCIdentityOnProviderChange(t *testing.T) {
 
 		currentUser, err := dbInst.GetUser(testCtx, user.ID)
 		require.NoError(t, err)
-		require.Equal(t, model.OIDCIdentity{}, currentUser.OIDCIdentity())
+		require.False(t, currentUser.OIDCIssuer.Valid)
+		require.False(t, currentUser.OIDCSubject.Valid)
 		require.Equal(t, null.Int32From(int32(providerB.SSOProviderID)), currentUser.SSOProviderID)
 
 		session, err := dbInst.GetUserSession(testCtx, sessionID)
 		require.NoError(t, err)
 		require.True(t, session.Expired())
+	})
+}
+
+func TestDatabase_BindOIDCIdentity(t *testing.T) {
+	var (
+		testCtx      = context.Background()
+		dbInst, user = initAndCreateUser(t)
+		pool         = dbInst.(*database.BloodhoundDB).Pool()
+		issuer       = null.StringFrom("https://localhost/auth")
+		subject      = null.StringFrom("subject")
+	)
+
+	oidcProvider, err := dbInst.CreateOIDCProvider(testCtx, "bind-test", issuer.String, "bloodhound", model.SSOProviderConfig{})
+	require.NoError(t, err)
+	ssoProviderID := int32(oidcProvider.SSOProviderID)
+
+	user.SSOProviderID = null.Int32From(ssoProviderID)
+	require.NoError(t, dbInst.UpdateUser(testCtx, user))
+
+	roles, err := dbInst.GetAllRoles(testCtx, "", model.SQLFilter{})
+	require.NoError(t, err)
+	readOnlyRole, found := roles.FindByName(auth.RoleReadOnly)
+	require.True(t, found)
+	require.False(t, user.Roles.Has(readOnlyRole))
+
+	insertSession := func(t *testing.T) int64 {
+		var sessionID int64
+		require.NoError(t, pool.QueryRow(testCtx,
+			`INSERT INTO user_sessions (user_id, auth_provider_type, auth_provider_id, expires_at, created_at, updated_at)
+			VALUES ($1, $2, $3, NOW() + INTERVAL '1 hour', NOW(), NOW()) RETURNING id`,
+			user.ID, model.SessionAuthProviderOIDC, oidcProvider.ID).Scan(&sessionID))
+		return sessionID
+	}
+
+	// A session issued before the account had an OIDC identity.
+	legacySessionID := insertSession(t)
+
+	t.Run("wrong provider is rejected without binding", func(t *testing.T) {
+		err := dbInst.BindOIDCIdentity(testCtx, user.ID, ssoProviderID+1000, issuer, subject, &readOnlyRole)
+		require.ErrorIs(t, err, database.ErrOIDCIdentityMismatch)
+
+		currentUser, err := dbInst.GetUser(testCtx, user.ID)
+		require.NoError(t, err)
+		require.False(t, currentUser.OIDCIdentityIsBound())
+		require.False(t, currentUser.Roles.Has(readOnlyRole))
+	})
+
+	t.Run("legacy account binds, retires earlier sessions and applies the role", func(t *testing.T) {
+		require.NoError(t, dbInst.BindOIDCIdentity(testCtx, user.ID, ssoProviderID, issuer, subject, &readOnlyRole))
+
+		currentUser, err := dbInst.GetUser(testCtx, user.ID)
+		require.NoError(t, err)
+		require.Equal(t, issuer, currentUser.OIDCIssuer)
+		require.Equal(t, subject, currentUser.OIDCSubject)
+		require.Equal(t, model.Roles{readOnlyRole}.IDs(), currentUser.Roles.IDs())
+
+		legacySession, err := dbInst.GetUserSession(testCtx, legacySessionID)
+		require.NoError(t, err)
+		require.True(t, legacySession.Expired())
+	})
+
+	t.Run("different subject is rejected and roles are unchanged", func(t *testing.T) {
+		err := dbInst.BindOIDCIdentity(testCtx, user.ID, ssoProviderID, issuer, null.StringFrom("different-subject"), &user.Roles[0])
+		require.ErrorIs(t, err, database.ErrOIDCIdentityMismatch)
+
+		currentUser, err := dbInst.GetUser(testCtx, user.ID)
+		require.NoError(t, err)
+		require.Equal(t, subject, currentUser.OIDCSubject)
+		require.Equal(t, model.Roles{readOnlyRole}.IDs(), currentUser.Roles.IDs())
+	})
+
+	t.Run("matching identity keeps existing sessions", func(t *testing.T) {
+		sessionID := insertSession(t)
+		require.NoError(t, dbInst.BindOIDCIdentity(testCtx, user.ID, ssoProviderID, issuer, subject, nil))
+
+		session, err := dbInst.GetUserSession(testCtx, sessionID)
+		require.NoError(t, err)
+		require.False(t, session.Expired())
+	})
+
+	t.Run("different issuer is rejected and roles are unchanged", func(t *testing.T) {
+		err := dbInst.BindOIDCIdentity(testCtx, user.ID, ssoProviderID, null.StringFrom("https://other.example/auth"), subject, &user.Roles[0])
+		require.ErrorIs(t, err, database.ErrOIDCIdentityMismatch)
+
+		currentUser, err := dbInst.GetUser(testCtx, user.ID)
+		require.NoError(t, err)
+		require.Equal(t, issuer, currentUser.OIDCIssuer)
+		require.Equal(t, model.Roles{readOnlyRole}.IDs(), currentUser.Roles.IDs())
+	})
+
+	t.Run("disabled user is left untouched", func(t *testing.T) {
+		// Unbind and disable the account so the call would otherwise bind it and apply the role.
+		_, err := pool.Exec(testCtx, `UPDATE users SET oidc_issuer = NULL, oidc_subject = NULL, is_disabled = true WHERE id = $1`, user.ID)
+		require.NoError(t, err)
+		sessionID := insertSession(t)
+
+		require.NoError(t, dbInst.BindOIDCIdentity(testCtx, user.ID, ssoProviderID, issuer, subject, &user.Roles[0]))
+
+		currentUser, err := dbInst.GetUser(testCtx, user.ID)
+		require.NoError(t, err)
+		require.False(t, currentUser.OIDCIdentityIsBound())
+		require.Equal(t, model.Roles{readOnlyRole}.IDs(), currentUser.Roles.IDs())
+
+		session, err := dbInst.GetUserSession(testCtx, sessionID)
+		require.NoError(t, err)
+		require.False(t, session.Expired())
 	})
 }

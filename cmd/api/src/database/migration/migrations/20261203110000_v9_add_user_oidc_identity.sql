@@ -16,7 +16,14 @@
 -- +goose Up
 ALTER TABLE users
     ADD COLUMN IF NOT EXISTS oidc_issuer TEXT,
-    ADD COLUMN IF NOT EXISTS  oidc_subject TEXT;
+    ADD COLUMN IF NOT EXISTS oidc_subject TEXT;
+
+-- Existing OIDC sessions were issued before any identity was bound to a user, so expire them and require users to log
+-- in again. auth_provider_type 2 is model.SessionAuthProviderOIDC.
+UPDATE user_sessions
+SET expires_at = NOW(), updated_at = NOW()
+WHERE auth_provider_type = 2
+  AND expires_at > NOW();
 
 -- +goose Down
 ALTER TABLE users

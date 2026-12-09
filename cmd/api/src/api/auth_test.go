@@ -53,53 +53,9 @@ import (
 	"go.uber.org/mock/gomock"
 )
 
-func TestValidateSessionOIDCIdentity(t *testing.T) {
+func TestRejectSSOLogin(t *testing.T) {
 	var (
-		issuer  = null.StringFrom("https://idp.example.com")
-		subject = null.StringFrom("subject")
-	)
-
-	for _, test := range []struct {
-		name         string
-		providerType model.SessionAuthProvider
-		user         model.User
-		invalid      bool
-	}{
-		{name: "OIDC without identity", providerType: model.SessionAuthProviderOIDC, invalid: true},
-		{name: "OIDC with issuer only", providerType: model.SessionAuthProviderOIDC, user: model.User{OIDCIssuer: issuer}, invalid: true},
-		{name: "OIDC with subject only", providerType: model.SessionAuthProviderOIDC, user: model.User{OIDCSubject: subject}, invalid: true},
-		{name: "OIDC with complete identity", providerType: model.SessionAuthProviderOIDC, user: model.User{OIDCIssuer: issuer, OIDCSubject: subject}},
-		{name: "SAML without identity", providerType: model.SessionAuthProviderSAML},
-		{name: "password without identity", providerType: model.SessionAuthProviderSecret, user: model.User{AuthSecret: &model.AuthSecret{}}},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			var (
-				ctx           = t.Context()
-				databaseMock  = dbMocks.NewMockDatabase(gomock.NewController(t))
-				authenticator = api.NewAuthenticator(config.Configuration{}, databaseMock, nil)
-				session       = model.UserSession{
-					User:             test.user,
-					AuthProviderType: test.providerType,
-					ExpiresAt:        time.Now().Add(time.Hour),
-				}
-			)
-
-			databaseMock.EXPECT().GetUserSession(ctx, int64(1)).Return(session, nil)
-			_, err := authenticator.ValidateSession(ctx, "1")
-			if test.invalid {
-				require.ErrorIs(t, err, api.ErrInvalidAuth)
-			} else {
-				require.NoError(t, err)
-			}
-		})
-	}
-}
-
-func TestCreateSSOSessionOIDCProvisionedRoleUser(t *testing.T) {
-	var (
-		role        = model.Role{Name: "Viewer", Serial: model.Serial{ID: 1}}
 		email       = "user@example.com"
-		identity    = model.OIDCIdentity{Issuer: "https://idp.example.com", Subject: "subject"}
 		ssoProvider = model.SSOProvider{
 			Serial:       model.Serial{ID: 2},
 			Type:         model.SessionAuthProviderOIDC,
@@ -114,12 +70,12 @@ func TestCreateSSOSessionOIDCProvisionedRoleUser(t *testing.T) {
 	)
 
 	for _, test := range []struct {
-		name           string
-		provisionedFor uuid.UUID
-		rejected       bool
+		name            string
+		reason          error
+		expectedMessage string
 	}{
-		{name: "role prepared for the session user is applied", provisionedFor: user.ID},
-		{name: "role prepared for a different user is rejected", provisionedFor: uuid.Must(uuid.NewV4()), rejected: true},
+		{name: "identity mismatch", reason: api.ErrOIDCIdentityMismatch, expectedMessage: "Your user is not allowed, please contact your Administrator"},
+		{name: "unexpected error", reason: errors.New("database unavailable"), expectedMessage: "We’re having trouble connecting. Please check your internet and try again."},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			var (
@@ -129,31 +85,37 @@ func TestCreateSSOSessionOIDCProvisionedRoleUser(t *testing.T) {
 					bhctx.Set(t.Context(), &bhctx.Context{Host: hostURL}), http.MethodGet, "https://bloodhound.example.com/callback", nil,
 				)
 				response = httptest.NewRecorder()
-				options  = api.OIDCSessionOptions{
-					Identity:        identity,
-					ProvisionedRole: &api.OIDCProvisionedRole{UserID: test.provisionedFor, Role: role},
-				}
+				commitID uuid.UUID
 			)
 
-			databaseMock.EXPECT().CreateAuditLog(gomock.Any(), gomock.Any()).AnyTimes()
-			databaseMock.EXPECT().LookupUser(gomock.Any(), email).Return(user, nil)
-			if !test.rejected {
-				databaseMock.EXPECT().GetConfigurationParameter(gomock.Any(), appcfg.SessionTTLHours).Return(appcfg.Parameter{}, nil).AnyTimes()
-				databaseMock.EXPECT().CreateUserSession(gomock.Any(), gomock.Cond(func(session model.UserSession) bool {
-					return session.User.ID == user.ID && session.OIDCProvisionedRole != nil && session.OIDCProvisionedRole.ID == role.ID
-				})).Return(model.UserSession{}, nil)
-			}
+			gomock.InOrder(
+				databaseMock.EXPECT().CreateAuditLog(gomock.Any(), gomock.Cond(func(auditLog model.AuditLog) bool {
+					commitID = auditLog.CommitID
+					_, hasError := auditLog.Fields["error"]
+					return auditLog.Action == model.AuditLogActionLoginAttempt &&
+						auditLog.Status == model.AuditLogStatusIntent &&
+						auditLog.ActorID == "" &&
+						auditLog.Fields["username"] == email &&
+						auditLog.Fields["sso_provider_id"] == ssoProvider.ID &&
+						auditLog.Fields["auth_type"] == auth.ProviderTypeOIDC &&
+						auditLog.Fields["oidc_provider_id"] == ssoProvider.OIDCProvider.ID &&
+						!hasError
+				})),
+				databaseMock.EXPECT().CreateAuditLog(gomock.Any(), gomock.Cond(func(auditLog model.AuditLog) bool {
+					return auditLog.Action == model.AuditLogActionLoginAttempt &&
+						auditLog.Status == model.AuditLogStatusFailure &&
+						auditLog.CommitID == commitID &&
+						auditLog.ActorID == user.ID.String() &&
+						auditLog.Fields["error"] == test.reason
+				})),
+			)
 
-			authenticator.CreateSSOSession(request, response, email, ssoProvider, options)
+			authenticator.RejectSSOLogin(request, response, email, user, ssoProvider, test.reason)
 
 			require.Equal(t, http.StatusFound, response.Code)
 			location, err := response.Result().Location()
 			require.NoError(t, err)
-			if test.rejected {
-				require.Equal(t, "Your user is not allowed, please contact your Administrator", location.Query().Get("error"))
-			} else {
-				require.Empty(t, location.Query().Get("error"))
-			}
+			require.Equal(t, test.expectedMessage, location.Query().Get("error"))
 		})
 	}
 }

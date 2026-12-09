@@ -1,4 +1,4 @@
-// Copyright 2024 Specter Ops, Inc.
+// Copyright 2026 Specter Ops, Inc.
 //
 // Licensed under the Apache License, Version 2.0
 // you may not use this file except in compliance with the License.
@@ -17,10 +17,9 @@
 package auth
 
 import (
+	"errors"
 	"testing"
 
-	"github.com/gofrs/uuid"
-	"github.com/specterops/bloodhound/cmd/api/src/api"
 	"github.com/specterops/bloodhound/cmd/api/src/database"
 	dbmocks "github.com/specterops/bloodhound/cmd/api/src/database/mocks"
 	"github.com/specterops/bloodhound/cmd/api/src/database/types/null"
@@ -30,7 +29,7 @@ import (
 	"go.uber.org/mock/gomock"
 )
 
-func TestJITOIDCUserIdentity(t *testing.T) {
+func TestJITOIDCUserUpsert(t *testing.T) {
 	var (
 		ctx      = t.Context()
 		role     = model.Role{Name: "Viewer", Serial: model.Serial{ID: 1}}
@@ -45,8 +44,9 @@ func TestJITOIDCUserIdentity(t *testing.T) {
 			},
 		}
 		claims = oidcClaims{
-			Email:    "user@example.com",
-			Identity: model.OIDCIdentity{Issuer: "https://idp.example", Subject: "subject"},
+			Email:   "user@example.com",
+			Issuer:  null.StringFrom("https://idp.example"),
+			Subject: null.StringFrom("subject"),
 		}
 		dogTagsService = dogtags.NewDefaultService()
 	)
@@ -56,53 +56,50 @@ func TestJITOIDCUserIdentity(t *testing.T) {
 		databaseMock.EXPECT().GetAllRoles(ctx, "", model.SQLFilter{}).Return(model.Roles{role}, nil)
 		databaseMock.EXPECT().LookupUser(ctx, claims.Email).Return(model.User{}, database.ErrNotFound)
 		databaseMock.EXPECT().CreateUser(ctx, gomock.Cond(func(user model.User) bool {
-			return user.OIDCIssuer == null.StringFrom(claims.Identity.Issuer) &&
-				user.OIDCSubject == null.StringFrom(claims.Identity.Subject)
+			return user.OIDCIssuer == claims.Issuer && user.OIDCSubject == claims.Subject
 		})).Return(model.User{}, nil)
 
-		provisionedRole, err := prepareOIDCUserProvisioning(ctx, provider, claims, databaseMock, dogTagsService)
+		provisionedRole, err := jitOIDCUserUpsert(ctx, provider, claims, databaseMock, dogTagsService)
 		require.NoError(t, err)
 		require.Nil(t, provisionedRole)
 	})
 
-	t.Run("different subject blocks role update", func(t *testing.T) {
+	t.Run("existing account returns the role to provision without updating the user", func(t *testing.T) {
 		databaseMock := dbmocks.NewMockDatabase(gomock.NewController(t))
 		databaseMock.EXPECT().GetAllRoles(ctx, "", model.SQLFilter{}).Return(model.Roles{role}, nil)
-		databaseMock.EXPECT().LookupUser(ctx, claims.Email).Return(model.User{
-			SSOProviderID: null.Int32From(provider.ID),
-			OIDCIssuer:    null.StringFrom(claims.Identity.Issuer),
-			OIDCSubject:   null.StringFrom("other-subject"),
-		}, nil)
+		databaseMock.EXPECT().LookupUser(ctx, claims.Email).Return(model.User{}, nil)
 
-		provisionedRole, err := prepareOIDCUserProvisioning(ctx, provider, claims, databaseMock, dogTagsService)
-		require.ErrorIs(t, err, api.ErrOIDCIdentityMismatch)
-		require.Nil(t, provisionedRole)
-	})
-
-	t.Run("different issuer blocks role update", func(t *testing.T) {
-		databaseMock := dbmocks.NewMockDatabase(gomock.NewController(t))
-		databaseMock.EXPECT().GetAllRoles(ctx, "", model.SQLFilter{}).Return(model.Roles{role}, nil)
-		databaseMock.EXPECT().LookupUser(ctx, claims.Email).Return(model.User{
-			SSOProviderID: null.Int32From(provider.ID),
-			OIDCIssuer:    null.StringFrom("https://other-idp.example"),
-			OIDCSubject:   null.StringFrom(claims.Identity.Subject),
-		}, nil)
-
-		provisionedRole, err := prepareOIDCUserProvisioning(ctx, provider, claims, databaseMock, dogTagsService)
-		require.ErrorIs(t, err, api.ErrOIDCIdentityMismatch)
-		require.Nil(t, provisionedRole)
-	})
-
-	t.Run("legacy account defers role update to session creation", func(t *testing.T) {
-		databaseMock := dbmocks.NewMockDatabase(gomock.NewController(t))
-		databaseMock.EXPECT().GetAllRoles(ctx, "", model.SQLFilter{}).Return(model.Roles{role}, nil)
-		legacyUser := model.User{
-			SSOProviderID: null.Int32From(provider.ID),
-			Unique:        model.Unique{ID: uuid.Must(uuid.NewV4())},
-		}
-		databaseMock.EXPECT().LookupUser(ctx, claims.Email).Return(legacyUser, nil)
-		provisionedRole, err := prepareOIDCUserProvisioning(ctx, provider, claims, databaseMock, dogTagsService)
+		provisionedRole, err := jitOIDCUserUpsert(ctx, provider, claims, databaseMock, dogTagsService)
 		require.NoError(t, err)
-		require.Equal(t, &api.OIDCProvisionedRole{UserID: legacyUser.ID, Role: role}, provisionedRole)
+		require.Equal(t, &role, provisionedRole)
+	})
+
+	t.Run("lookup failure returns an error and no role", func(t *testing.T) {
+		var (
+			databaseMock = dbmocks.NewMockDatabase(gomock.NewController(t))
+			lookupError  = errors.New("database unavailable")
+		)
+
+		databaseMock.EXPECT().GetAllRoles(ctx, "", model.SQLFilter{}).Return(model.Roles{role}, nil)
+		databaseMock.EXPECT().LookupUser(ctx, claims.Email).Return(model.User{}, lookupError)
+
+		provisionedRole, err := jitOIDCUserUpsert(ctx, provider, claims, databaseMock, dogTagsService)
+		require.ErrorIs(t, err, lookupError)
+		require.Nil(t, provisionedRole)
+	})
+
+	t.Run("existing account without role provisioning returns no role", func(t *testing.T) {
+		var (
+			databaseMock         = dbmocks.NewMockDatabase(gomock.NewController(t))
+			providerWithoutRoles = provider
+		)
+
+		providerWithoutRoles.Config.AutoProvision.RoleProvision = false
+		databaseMock.EXPECT().GetAllRoles(ctx, "", model.SQLFilter{}).Return(model.Roles{role}, nil)
+		databaseMock.EXPECT().LookupUser(ctx, claims.Email).Return(model.User{}, nil)
+
+		provisionedRole, err := jitOIDCUserUpsert(ctx, providerWithoutRoles, claims, databaseMock, dogTagsService)
+		require.NoError(t, err)
+		require.Nil(t, provisionedRole)
 	})
 }

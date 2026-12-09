@@ -349,22 +349,6 @@ func UserAssociations() []string {
 	}
 }
 
-type OIDCIdentity struct {
-	Issuer  string
-	Subject string
-}
-
-func (s OIDCIdentity) Complete() bool {
-	return s.Issuer != "" && s.Subject != ""
-}
-
-// Accepts reports whether the verified identity agrees with every stored value.
-func (s OIDCIdentity) Accepts(identity OIDCIdentity) bool {
-	return identity.Complete() &&
-		(s.Issuer == "" || s.Issuer == identity.Issuer) &&
-		(s.Subject == "" || s.Subject == identity.Subject)
-}
-
 type User struct {
 	SSOProvider                      *SSOProvider                       `json:"-" `
 	SSOProviderID                    null.Int32                         `json:"sso_provider_id,omitempty"`
@@ -392,8 +376,15 @@ type User struct {
 	Unique
 }
 
-func (s User) OIDCIdentity() OIDCIdentity {
-	return OIDCIdentity{Issuer: s.OIDCIssuer.ValueOrZero(), Subject: s.OIDCSubject.ValueOrZero()}
+// OIDCIdentityIsBound reports whether both an OIDC issuer and subject are bound to the user.
+func (s User) OIDCIdentityIsBound() bool {
+	return s.OIDCIssuer.Valid && s.OIDCSubject.Valid
+}
+
+// OIDCIdentityMatches reports whether a verified issuer and subject agree with every value bound to the user.
+// A value that is not bound yet accepts any verified value, which allows legacy accounts to bind on first login.
+func (s User) OIDCIdentityMatches(issuer null.String, subject null.String) bool {
+	return issuer.ValueOrZero() != "" && subject.ValueOrZero() != "" && (!s.OIDCIssuer.Valid || s.OIDCIssuer.Equal(issuer)) && (!s.OIDCSubject.Valid || s.OIDCSubject.Equal(subject))
 }
 
 func (s *User) AuditData() AuditData {
@@ -544,8 +535,6 @@ type UserSession struct {
 	AuthProviderID   int32 // If SSO Session, this will be the child saml or oidc provider id
 	ExpiresAt        time.Time
 	Flags            types.JSONBBoolObject `json:"flags"`
-
-	OIDCProvisionedRole *Role `gorm:"-" json:"-"`
 
 	BigSerial
 }
