@@ -21,27 +21,38 @@ import { useHistoryTableContext } from './HistoryTableContext';
 import { HistoryItem } from './types';
 
 export const NoteCell = ({ row }: { row: { original: HistoryItem } }) => {
-    const { selected, setSelected, clearSelected } = useHistoryTableContext();
-    const { note, id, actor } = row.original;
+    const { notePanelId, selected, setSelected, clearSelected } = useHistoryTableContext();
+    const { note, id, actor, target } = row.original;
 
     const noteIsActive = selected?.id === id;
-    const noteIsActiveToolTip = noteIsActive ? 'Hide note' : 'Show note';
+    const noteAction = noteIsActive ? 'Hide note' : 'Show note';
     const noteSystemToolTip = actor === BloodHoundString ? `No notes for ${BloodHoundString} history` : 'No notes';
-
-    const noteToolTipContent = note ? noteIsActiveToolTip : noteSystemToolTip;
 
     const handleClick = () => (noteIsActive ? clearSelected() : setSelected(row.original));
 
     return (
         <div className='w-full flex justify-center'>
             {!note ? (
-                <Tooltip tooltip={noteToolTipContent}>
-                    <p>-</p>
-                </Tooltip>
+                <>
+                    <Tooltip tooltip={noteSystemToolTip}>
+                        <p aria-hidden='true'>-</p>
+                    </Tooltip>
+                    <span className='sr-only'>{noteSystemToolTip}</span>
+                </>
             ) : (
-                <IconButton aria-label={noteToolTipContent} onClick={handleClick}>
-                    <AppIcon.LinedPaper size={24} className='-mb-[3px]' />
-                </IconButton>
+                <Tooltip tooltip={noteAction} tooltipPosition='bottom'>
+                    <span>
+                        <IconButton
+                            aria-label={`Note for ${target}`}
+                            aria-expanded={noteIsActive}
+                            aria-controls={notePanelId}
+                            aria-describedby={noteIsActive ? notePanelId : undefined}
+                            hideTooltip
+                            onClick={handleClick}>
+                            <AppIcon.LinedPaper size={24} className='-mb-[3px]' />
+                        </IconButton>
+                    </span>
+                </Tooltip>
             )}
         </div>
     );
