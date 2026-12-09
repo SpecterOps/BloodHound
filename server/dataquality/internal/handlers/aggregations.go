@@ -37,7 +37,6 @@ import (
 const (
 	queryParamSchemaEnvironmentKindID = "schema_environment_kind_id"
 	queryParamSchemaExtensionID       = "schema_extension_id"
-	filterCreatedAt                   = "created_at"
 	errorInvalidRFC3339               = "invalid RFC-3339 datetime format: %v"
 )
 
@@ -239,13 +238,6 @@ func (s *Handlers) ListAggregationCounts(response http.ResponseWriter, request *
 		} else {
 			api.WriteResponseWrapperWithTimeWindowAndPagination(ctx, buildAggregationCountsView(aggregations), start, end, bhCtx.Limit, bhCtx.Skip, count, http.StatusOK, response)
 		}
-	}
-}
-
-func applyCreatedAtFilter(start, end time.Time) []params.Filter {
-	return []params.Filter{
-		{Field: filterCreatedAt, Operator: params.GreaterThanOrEquals, Value: start.Format(time.RFC3339Nano)},
-		{Field: filterCreatedAt, Operator: params.LessThanOrEquals, Value: end.Format(time.RFC3339Nano)},
 	}
 }
 

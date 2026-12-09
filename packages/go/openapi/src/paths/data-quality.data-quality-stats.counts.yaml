@@ -28,7 +28,7 @@ get:
     - Enterprise
   parameters:
     - name: environment_id
-      description: Optional. Filters results to a single environment. Defaults to all accessible environments.
+      description: Optional. Filters results to a single environment using the `eq` predicate. Defaults to all accessible environments.
       in: query
       schema:
         type: string
