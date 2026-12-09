@@ -23056,7 +23056,7 @@
           },
           {
             "name": "label",
-            "description": "Filter by an exact, case-sensitive object label name using `eq:<name>` or `neq:<name>`.\nRepeated `eq` values match any included label on either principal. Repeated `neq` values\nexclude findings when either principal has any excluded label. Both groups must match when mixed.\nIncludes Labels and Owned; excludes Privilege Zones. Names, including `null`, are literal strings.\nMembership changes are synchronized to stored principal kind IDs. Deleted nodes retain their\nlast-known membership; label names are resolved from current metadata and deleted labels are omitted.\nPrincipals without a captured snapshot have no known labels: `eq` does not match and `neq` does not exclude them.\n",
+            "description": "Filter by an exact, case-sensitive object label name using `eq:<name>` or `neq:<name>`.\nRepeated `eq` values match any included label on either principal. Repeated `neq` values\nexclude findings when either principal has any excluded label. Both groups must match when mixed.\nIncludes Labels and Owned; excludes Privilege Zones. Names, including `null`, are literal strings.\nMembership reflects the last successful analysis write (or the initial backfill), not the live graph.\nA membership change appears when analysis next writes the finding. Archived findings retain their\ncaptured membership even after a node is deleted. Names are resolved from current metadata, and\ndeleted labels are omitted.\nPrincipals without a captured snapshot have no known labels: `eq` does not match and `neq` does not exclude them.\n",
             "in": "query",
             "style": "form",
             "explode": true,
@@ -23254,7 +23254,7 @@
                               },
                               "source_principal_labels": {
                                 "type": "array",
-                                "description": "Current label names associated with the source principal, derived from its stored kinds. Deleted principals retain last-known membership; deleted labels are omitted. Empty for list findings or unavailable snapshots.",
+                                "description": "Current names for labels in the source principal's last captured membership. Deleted labels are omitted. Empty for list findings or unavailable snapshots.",
                                 "items": {
                                   "type": "string"
                                 }

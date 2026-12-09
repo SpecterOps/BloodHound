@@ -124,8 +124,10 @@ get:
         Repeated `eq` values match any included label on either principal. Repeated `neq` values
         exclude findings when either principal has any excluded label. Both groups must match when mixed.
         Includes Labels and Owned; excludes Privilege Zones. Names, including `null`, are literal strings.
-        Membership changes are synchronized to stored principal kind IDs. Deleted nodes retain their
-        last-known membership; label names are resolved from current metadata and deleted labels are omitted.
+        Membership reflects the last successful analysis write (or the initial backfill), not the live graph.
+        A membership change appears when analysis next writes the finding. Archived findings retain their
+        captured membership even after a node is deleted. Names are resolved from current metadata, and
+        deleted labels are omitted.
         Principals without a captured snapshot have no known labels: `eq` does not match and `neq` does not exclude them.
       in: query
       style: form
@@ -258,7 +260,7 @@ get:
                           description: Timestamp of last update.
                         source_principal_labels:
                           type: array
-                          description: Current label names associated with the source principal, derived from its stored kinds. Deleted principals retain last-known membership; deleted labels are omitted. Empty for list findings or unavailable snapshots.
+                          description: Current names for labels in the source principal's last captured membership. Deleted labels are omitted. Empty for list findings or unavailable snapshots.
                           items:
                             type: string
                         target_principal_labels:
