@@ -137,60 +137,6 @@ func (s AuthToken) StripKey() AuthToken {
 
 type AuthTokens []AuthToken
 
-func (s AuthTokens) IsSortable(column string) bool {
-	switch column {
-	case "name",
-		"last_access",
-		"created_at",
-		"updated_at",
-		"deleted_at",
-		"expires_at":
-		return true
-	default:
-		return false
-	}
-}
-
-func (s AuthTokens) ValidFilters() map[string][]FilterOperator {
-	return map[string][]FilterOperator{
-		"user_id":     {Equals, NotEquals},
-		"name":        {Equals, NotEquals},
-		"key":         {Equals, NotEquals},
-		"hmac_method": {Equals, NotEquals},
-		"id":          {Equals, NotEquals},
-		"created_by":  {Equals, NotEquals},
-		"last_access": {Equals, GreaterThan, GreaterThanOrEquals, LessThan, LessThanOrEquals, NotEquals},
-		"created_at":  {Equals, GreaterThan, GreaterThanOrEquals, LessThan, LessThanOrEquals, NotEquals},
-		"updated_at":  {Equals, GreaterThan, GreaterThanOrEquals, LessThan, LessThanOrEquals, NotEquals},
-		"deleted_at":  {Equals, GreaterThan, GreaterThanOrEquals, LessThan, LessThanOrEquals, NotEquals},
-		"expires_at":  {Equals, GreaterThan, GreaterThanOrEquals, LessThan, LessThanOrEquals, NotEquals},
-	}
-}
-
-func (s AuthTokens) IsString(column string) bool {
-	return column == "name" || column == "key" || column == "hmac_method"
-}
-
-func (s AuthTokens) GetFilterableColumns() []string {
-	columns := make([]string, 0)
-	for column := range s.ValidFilters() {
-		columns = append(columns, column)
-	}
-	return columns
-}
-
-func (s AuthTokens) GetValidFilterPredicatesAsStrings(column string) ([]string, error) {
-	if predicates, validColumn := s.ValidFilters()[column]; !validColumn {
-		return []string{}, fmt.Errorf("the specified column cannot be filtered")
-	} else {
-		stringPredicates := make([]string, 0)
-		for _, predicate := range predicates {
-			stringPredicates = append(stringPredicates, string(predicate))
-		}
-		return stringPredicates, nil
-	}
-}
-
 func (s AuthTokens) IDs() []uuid.UUID {
 	ids := make([]uuid.UUID, len(s))
 
@@ -199,16 +145,6 @@ func (s AuthTokens) IDs() []uuid.UUID {
 	}
 
 	return ids
-}
-
-func (s AuthTokens) StripKeys() AuthTokens {
-	tokens := make(AuthTokens, len(s))
-
-	for idx, token := range s {
-		tokens[idx] = token.StripKey()
-	}
-
-	return tokens
 }
 
 type AuthSecret struct {
@@ -240,6 +176,15 @@ func RoleAssociations() []string {
 		"Permissions",
 	}
 }
+
+const (
+	RoleUploadOnly    = "Upload-Only"
+	RoleReadOnly      = "Read-Only"
+	RoleAuditor       = "Auditor"
+	RoleUser          = "User"
+	RolePowerUser     = "Power User"
+	RoleAdministrator = "Administrator"
+)
 
 type Role struct {
 	Name        string      `json:"name"`
@@ -346,6 +291,21 @@ func (s Roles) Has(other Role) bool {
 	return false
 }
 
+// environmentUnrestrictedRoleNames lists the roles that may never be restricted by environment targeted access control.
+var environmentUnrestrictedRoleNames = []string{RoleAdministrator, RolePowerUser, RoleAuditor}
+
+// HasEnvironmentUnrestrictedRole reports whether any of the roles always grants access to all environments, regardless
+// of the user's all_environments setting or environment targeted access control list.
+func (s Roles) HasEnvironmentUnrestrictedRole() bool {
+	for _, roleName := range environmentUnrestrictedRoleNames {
+		if s.Has(Role{Name: roleName}) {
+			return true
+		}
+	}
+
+	return false
+}
+
 func (s Roles) RemoveByName(name string) Roles {
 	for idx, role := range s {
 		if role.Name == name {
@@ -441,8 +401,11 @@ func (s *User) GetID() uuid.UUID {
 	return s.ID
 }
 
+// HasAllEnvironments reports whether the user has effective access to all environments. Users holding a role that may
+// never be restricted by environment targeted access control are always unrestricted, even if their stored
+// all_environments value is false.
 func (s *User) HasAllEnvironments() bool {
-	return s.AllEnvironments
+	return s.AllEnvironments || s.Roles.HasEnvironmentUnrestrictedRole()
 }
 
 type Users []User

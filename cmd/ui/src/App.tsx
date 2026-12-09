@@ -25,7 +25,6 @@ import {
     NotificationsProvider,
     darkPalette,
     lightPalette,
-    reactRouterFutureFlags,
     setRootClass,
     themeZIndex,
     themedComponents,
@@ -61,7 +60,7 @@ type AppTestWindow = Window & {
 const isPlaywrightRuntime = (window as AppTestWindow).__APP_TEST_RUNTIME__?.runner === 'playwright';
 
 // Create history object for unstable_HistoryRouter
-// Type assertion is needed due to incompatibility between history v5 and react-router-dom v6's internal history types
+// Type assertion is needed because the router uses a different history type.
 // React Router team has explicitly deprecated custom history support and does not intend to support it in future versions.
 // We should migrate from unstable_HistoryRouter to the regular BrowserRouter
 const history = createBrowserHistory() as any;
@@ -162,7 +161,7 @@ const App: React.FC = () => {
         <HelmetProvider>
             <ThemeProvider theme={theme}>
                 <CssBaseline />
-                <BrowserRouter future={reactRouterFutureFlags} basename='/ui' history={history}>
+                <BrowserRouter basename='/ui' history={history}>
                     <AppNameProvider name='BloodHound Community Edition'>
                         <NotificationsProvider>
                             <AnnouncementProvider>

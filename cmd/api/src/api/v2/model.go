@@ -34,10 +34,6 @@ import (
 	"github.com/specterops/dawgs/graph"
 )
 
-type ListTokensResponse struct {
-	Tokens model.AuthTokens `json:"tokens"`
-}
-
 type SAMLSignOnEndpoint struct {
 	Name          string    `json:"name"`
 	InitiationURL serde.URL `json:"initiation_url"`
@@ -63,11 +59,6 @@ type UpdateUserRequest struct {
 
 	AllEnvironments                  null.Bool              `json:"all_environments"`
 	EnvironmentTargetedAccessControl *UpdateUserETACRequest `json:"environment_targeted_access_control,omitempty"`
-}
-
-type CreateUserRequest struct {
-	UpdateUserRequest
-	SetUserSecretRequest
 }
 
 type DeleteSAMLProviderResponse struct {

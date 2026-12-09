@@ -20,6 +20,7 @@ package pgerrors
 
 import (
 	"errors"
+	"regexp"
 	"slices"
 
 	"github.com/jackc/pgerrcode"
@@ -38,6 +39,24 @@ func IsUniqueViolation(err error, constraintNames ...string) bool {
 // constraint name must match one of them.
 func IsForeignKeyViolation(err error, constraintNames ...string) bool {
 	return isViolation(err, pgerrcode.ForeignKeyViolation, constraintNames)
+}
+
+// GetViolatingForeignKeyValue returns the value of the given foreign key that was in violation.
+// Returns nil if the value could not be found.
+func GetViolatingForeignKeyValue(err error, keyName string) *string {
+	var fkDetailRegex = regexp.MustCompile(`^Key \(` + regexp.QuoteMeta(keyName) + `\)=\(([^)]+)\)`)
+
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) || pgErr == nil || pgErr.Code != pgerrcode.ForeignKeyViolation {
+		return nil
+	}
+
+	matches := fkDetailRegex.FindStringSubmatch(pgErr.Detail)
+	if len(matches) != 2 {
+		return nil
+	}
+
+	return &matches[1]
 }
 
 // IsNotNullViolation reports whether err is a PostgreSQL not_null_violation.

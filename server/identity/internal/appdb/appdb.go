@@ -26,6 +26,7 @@ import (
 	"github.com/huandu/go-sqlbuilder"
 	"github.com/jackc/pgx/v5"
 	"github.com/specterops/bloodhound/packages/go/params"
+	"github.com/specterops/bloodhound/server/audit"
 	"github.com/specterops/bloodhound/server/identity/internal/services"
 )
 
@@ -37,12 +38,25 @@ const (
 	tableUsersRoles       = "users_roles"
 	tableETAC             = "environment_targeted_access_control"
 	tableAuthSecrets      = "auth_secrets"
+	tableAuthTokens       = "auth_tokens"
 )
 
 var (
 	validPermissionColumns = []string{"id", "authority", "name", "created_at", "updated_at"}
 	validRoleColumns       = []string{"id", "name", "description", "created_at", "updated_at"}
 )
+
+var validAuthTokenColumns = []string{
+	"user_id",
+	"name",
+	"hmac_method",
+	"last_access",
+	"id",
+	"created_at",
+	"updated_at",
+	"expires_at",
+	"created_by",
+}
 
 var validUserMinimalColumns = []string{"id", "email_address", "first_name", "last_name"}
 
@@ -86,11 +100,18 @@ type role struct {
 }
 
 type Store struct {
-	db pgxQuerier
+	db          pgxQuerier
+	auditor     *audit.AuditLogAdapter
+	auditStdout bool
 }
 
 func NewStore(db pgxQuerier) *Store {
 	return &Store{db: db}
+}
+
+func (s *Store) ConfigureAudit(auditor *audit.AuditLogAdapter, stdout bool) {
+	s.auditor = auditor
+	s.auditStdout = stdout
 }
 
 func toPermission(row permission) services.Permission {
@@ -453,10 +474,7 @@ func buildRoleOrderBy(sortItems params.SortItems) ([]string, error) {
 	return orderBy, nil
 }
 
-// ListRoles retrieves all roles matching the supplied filters, ordered by the
-// supplied sort items, and preloads each role's permissions. It mirrors the
-// legacy GetAllRoles behavior, which returns every matching role without
-// pagination.
+// ListRoles returns all matching roles with their permissions, without pagination.
 func (s *Store) ListRoles(ctx context.Context, queryFilters params.Filters, sortItems params.SortItems) ([]services.Role, error) {
 	var (
 		roleSB            = sqlbuilder.PostgreSQL.NewSelectBuilder()
@@ -806,9 +824,6 @@ func (s *Store) getEnvironmentAccessControlForUsers(ctx context.Context, userIDs
 	return etacByUser, nil
 }
 
-// getAuthSecretsForUsers retrieves the auth secret for every supplied user id in
-// a single query and groups them by user id. SSO users without a secret are
-// absent from the returned map, mirroring the legacy nil AuthSecret.
 func (s *Store) getAuthSecretsForUsers(ctx context.Context, userIDs []string) (map[uuid.UUID]*services.AuthSecret, error) {
 	var (
 		sb             = sqlbuilder.PostgreSQL.NewSelectBuilder()
@@ -841,11 +856,7 @@ func (s *Store) getAuthSecretsForUsers(ctx context.Context, userIDs []string) (m
 	return secretByUser, nil
 }
 
-// ListUsers retrieves all users matching the supplied filters, ordered by the
-// supplied sort items, excluding support accounts, and preloads each user's
-// roles (with permissions), environment-targeted access control entries and auth
-// secret. It mirrors the legacy GetAllUsers behavior, which returns every
-// matching user without pagination.
+// ListUsers returns all matching non-support users and their associations, without pagination.
 func (s *Store) ListUsers(ctx context.Context, queryFilters params.Filters, sortItems params.SortItems) ([]services.User, error) {
 	var (
 		userSB       = sqlbuilder.PostgreSQL.NewSelectBuilder()
@@ -911,6 +922,136 @@ func (s *Store) ListUsers(ctx context.Context, queryFilters params.Filters, sort
 	result = make([]services.User, 0, len(listedUsers))
 	for _, listedUser := range listedUsers {
 		result = append(result, toUser(listedUser, rolesByUser[listedUser.ID], etacByUser[listedUser.ID], secretByUser[listedUser.ID]))
+	}
+
+	return result, nil
+}
+
+type authTokenRow struct {
+	UserID     uuid.NullUUID  `db:"user_id"`
+	Name       sql.NullString `db:"name"`
+	HmacMethod sql.NullString `db:"hmac_method"`
+	LastAccess sql.NullTime   `db:"last_access"`
+	ID         uuid.UUID      `db:"id"`
+	CreatedAt  sql.NullTime   `db:"created_at"`
+	UpdatedAt  sql.NullTime   `db:"updated_at"`
+	ExpiresAt  sql.NullTime   `db:"expires_at"`
+	CreatedBy  uuid.NullUUID  `db:"created_by"`
+}
+
+var authTokenColumns = map[string]string{
+	"user_id":     "user_id",
+	"name":        "name",
+	"hmac_method": "hmac_method",
+	"last_access": "last_access",
+	"id":          "id",
+	"created_at":  "created_at",
+	"updated_at":  "updated_at",
+	"expires_at":  "expires_at",
+	"created_by":  "created_by",
+}
+
+func toAuthToken(row authTokenRow) services.AuthToken {
+	return services.AuthToken{
+		UserID:     row.UserID,
+		Name:       row.Name,
+		HmacMethod: row.HmacMethod.String,
+		LastAccess: row.LastAccess.Time,
+		ID:         row.ID,
+		CreatedAt:  row.CreatedAt.Time,
+		UpdatedAt:  row.UpdatedAt.Time,
+		ExpiresAt:  row.ExpiresAt,
+		CreatedBy:  row.CreatedBy,
+	}
+}
+
+func applyAuthTokenFilters(sb *sqlbuilder.SelectBuilder, queryFilters params.Filters) error {
+	for field, fieldFilters := range queryFilters {
+		column, isKnown := authTokenColumns[field]
+		if !isKnown {
+			return fmt.Errorf("auth token filter references unknown field %q", field)
+		}
+
+		setOperator := params.FilterAnd
+		if len(fieldFilters) > 0 {
+			setOperator = fieldFilters[0].SetOperator
+		}
+
+		expressions := make([]string, 0, len(fieldFilters))
+		for _, filter := range fieldFilters {
+			expression, ok := buildFilterComparison(sb, column, filter)
+			if !ok {
+				return fmt.Errorf("auth token filter uses unsupported operator %q", filter.Operator)
+			}
+			expressions = append(expressions, expression)
+		}
+
+		if setOperator == params.FilterOr {
+			sb.Where(sb.Or(expressions...))
+		} else {
+			sb.Where(sb.And(expressions...))
+		}
+	}
+
+	return nil
+}
+
+func buildAuthTokenOrderBy(sortItems params.SortItems) ([]string, error) {
+	orderBy := make([]string, 0, len(sortItems))
+	for _, sortItem := range sortItems {
+		column, isKnown := authTokenColumns[sortItem.Field]
+		if !isKnown {
+			return nil, fmt.Errorf("auth token sort references unknown field %q", sortItem.Field)
+		}
+
+		if sortItem.Direction == params.Descending {
+			orderBy = append(orderBy, column+" DESC")
+		} else {
+			orderBy = append(orderBy, column+" ASC")
+		}
+	}
+
+	return orderBy, nil
+}
+
+func (s *Store) ListAuthTokens(ctx context.Context, queryFilters params.Filters, sortItems params.SortItems) ([]services.AuthToken, error) {
+	var (
+		authTokenSB      = sqlbuilder.PostgreSQL.NewSelectBuilder()
+		authTokenRows    pgx.Rows
+		listedAuthTokens []authTokenRow
+		result           []services.AuthToken
+		orderBy          []string
+		err              error
+	)
+
+	authTokenSB.Select(validAuthTokenColumns...).From(tableAuthTokens)
+
+	if err = applyAuthTokenFilters(authTokenSB, queryFilters); err != nil {
+		return nil, err
+	}
+
+	orderBy, err = buildAuthTokenOrderBy(sortItems)
+	if err != nil {
+		return nil, err
+	}
+	if len(orderBy) > 0 {
+		authTokenSB.OrderBy(orderBy...)
+	}
+
+	authTokenQuery, authTokenArgs := authTokenSB.Build()
+
+	authTokenRows, err = s.db.Query(ctx, authTokenQuery, authTokenArgs...)
+	if err != nil {
+		return nil, err
+	}
+	listedAuthTokens, err = pgx.CollectRows(authTokenRows, pgx.RowToStructByName[authTokenRow])
+	if err != nil {
+		return nil, fmt.Errorf("collecting auth tokens: %w", err)
+	}
+
+	result = make([]services.AuthToken, 0, len(listedAuthTokens))
+	for _, row := range listedAuthTokens {
+		result = append(result, toAuthToken(row))
 	}
 
 	return result, nil

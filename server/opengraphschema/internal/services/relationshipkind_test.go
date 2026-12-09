@@ -26,7 +26,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// TestService_GetRelationshipKind verifies enrichment and error propagation for relationship kinds.
 func TestService_GetRelationshipKind(t *testing.T) {
+	t.Parallel()
 	var (
 		ctx                = context.Background()
 		relationshipKindID = int32(42)
@@ -37,7 +39,7 @@ func TestService_GetRelationshipKind(t *testing.T) {
 			Namespace:   "TST",
 			Version:     "1.0.0",
 		}
-		baseRelationshipKind = services.RelationshipKind{ID: relationshipKindID, Name: "MemberOf", Extension: extension}
+		baseRelationshipKind = services.RelationshipKind{ID: relationshipKindID, Name: "MemberOf", SchemaExtensionID: extension.ID}
 		infos                = []services.KindInfo{{InfoKey: "panel1", Title: "Alpha", Position: 0, RelationshipKindID: &relationshipKindID, Name: "MemberOf"}}
 		unexpectedErr        = errors.New("connection refused")
 	)
@@ -55,7 +57,7 @@ func TestService_GetRelationshipKind(t *testing.T) {
 				databaseMock.EXPECT().GetKindInfos(ctx, baseRelationshipKind.Name).Return(infos, nil)
 				databaseMock.EXPECT().GetExtension(ctx, extension.ID).Return(extension, nil)
 			},
-			wantResult: services.RelationshipKind{ID: relationshipKindID, Name: "MemberOf", Info: infos, Extension: extension},
+			wantResult: services.RelationshipKind{ID: relationshipKindID, Name: "MemberOf", SchemaExtensionID: extension.ID, Info: infos, Extension: extension},
 		},
 		{
 			name: "wraps extension fetch errors",
@@ -68,13 +70,14 @@ func TestService_GetRelationshipKind(t *testing.T) {
 			wantErr:    unexpectedErr,
 		},
 		{
-			name: "returns an empty extension when extension is not found",
+			name: "returns an error when the owning extension is not found",
 			setupMock: func(databaseMock *mocks.MockDatabase) {
 				databaseMock.EXPECT().GetRelationshipKind(ctx, relationshipKindID).Return(baseRelationshipKind, nil)
 				databaseMock.EXPECT().GetKindInfos(ctx, baseRelationshipKind.Name).Return(infos, nil)
 				databaseMock.EXPECT().GetExtension(ctx, extension.ID).Return(services.Extension{}, services.ErrExtensionNotFound)
 			},
-			wantResult: services.RelationshipKind{ID: relationshipKindID, Name: "MemberOf", Info: infos},
+			wantResult: services.RelationshipKind{},
+			wantErr:    services.ErrExtensionNotFound,
 		},
 		{
 			name: "propagates relationship kind not found",
@@ -97,6 +100,7 @@ func TestService_GetRelationshipKind(t *testing.T) {
 
 	for _, testCase := range tests {
 		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
 			databaseMock := mocks.NewMockDatabase(t)
 			testCase.setupMock(databaseMock)
 			service := services.NewService(databaseMock)

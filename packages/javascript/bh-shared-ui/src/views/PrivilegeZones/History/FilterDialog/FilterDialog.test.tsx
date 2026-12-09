@@ -51,6 +51,7 @@ describe('Privilege Zones History Filter Dialog', () => {
     const setup = async (props?: Partial<React.ComponentProps<typeof FilterDialog>>) => {
         return await act(() => {
             const contextValue = {
+                notePanelId: 'history-note',
                 selected: null,
                 clearSelected: () => {},
                 setSelected: () => {},

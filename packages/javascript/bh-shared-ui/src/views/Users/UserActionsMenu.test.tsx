@@ -75,6 +75,7 @@ describe('User Actions Menu', () => {
     const setup = (
         {
             userId = '',
+            username = 'test_user',
             onOpen = noop,
             showPasswordOptions = false,
             showAuthMgmtButtons = false,
@@ -96,6 +97,7 @@ describe('User Actions Menu', () => {
         const screen = render(
             <UserActionsMenu
                 userId={userId}
+                username={username}
                 onOpen={onOpen}
                 showPasswordOptions={showPasswordOptions}
                 showAuthMgmtButtons={showAuthMgmtButtons}
@@ -119,7 +121,7 @@ describe('User Actions Menu', () => {
     describe('Api Keys', () => {
         it('should display generate/revoke api tokens button', async () => {
             const { user } = setup();
-            const button = screen.getByRole('button', { name: /show user actions/i });
+            const button = screen.getByRole('button', { name: 'Show options for test_user' });
 
             await user.click(button);
             await screen.findByRole('menuitem', { name: /generate \/ revoke api tokens/i });
@@ -132,7 +134,7 @@ describe('User Actions Menu', () => {
                 })
             );
             const { user } = setup();
-            const button = screen.getByRole('button', { name: /show user actions/i });
+            const button = screen.getByRole('button', { name: 'Show options for test_user' });
             await user.click(button);
 
             await waitFor(() =>
@@ -152,7 +154,7 @@ describe('User Actions Menu', () => {
             );
 
             setup();
-            const button = screen.getByRole('button', { name: /show user actions/i });
+            const button = screen.getByRole('button', { name: 'Show options for test_user' });
 
             await waitFor(() => expect(button).not.toBeDisabled());
         });
@@ -165,7 +167,7 @@ describe('User Actions Menu', () => {
             );
 
             setup();
-            const button = screen.getByRole('button', { name: /show user actions/i });
+            const button = screen.getByRole('button', { name: 'Show options for test_user' });
 
             await waitFor(() => expect(button).toBeDisabled());
         });

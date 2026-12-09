@@ -591,7 +591,7 @@
                   "issuer": {
                     "type": "string",
                     "format": "url",
-                    "description": "URL of the OIDC issuer"
+                    "description": "URL of the OIDC issuer. The URL must use HTTPS."
                   },
                   "client_id": {
                     "type": "string",
@@ -814,7 +814,7 @@
                   "issuer": {
                     "type": "string",
                     "format": "url",
-                    "description": "URL of the OIDC issuer"
+                    "description": "URL of the OIDC issuer. The URL must use HTTPS."
                   },
                   "client_id": {
                     "type": "string",
@@ -1347,7 +1347,7 @@
           },
           {
             "name": "sort_by",
-            "description": "Sortable columns are `user_id`, `client_id`, `name`, `last_access`, `created_at`, `updated_at`, `deleted_at`.\n",
+            "description": "Sortable columns are `name`, `last_access`, `created_at`, `updated_at`, `expires_at`.\n",
             "in": "query",
             "schema": {
               "$ref": "#/components/schemas/api.params.query.sort-by"
@@ -1361,10 +1361,17 @@
             }
           },
           {
-            "name": "key",
+            "name": "created_by",
             "in": "query",
             "schema": {
-              "$ref": "#/components/schemas/api.params.predicate.filter.string"
+              "$ref": "#/components/schemas/api.params.predicate.filter.uuid-nullable-required"
+            }
+          },
+          {
+            "name": "expires_at",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.time-nullable-required"
             }
           },
           {
@@ -1393,9 +1400,6 @@
           },
           {
             "$ref": "#/components/parameters/query.updated-at"
-          },
-          {
-            "$ref": "#/components/parameters/query.deleted-at"
           }
         ],
         "responses": {
@@ -7822,6 +7826,533 @@
         }
       }
     },
+    "/api/v2/graph-retention-policies": {
+      "get": {
+        "operationId": "GetRetentionPolicies",
+        "summary": "Get configured graph retention policies",
+        "description": "Requires admin permissions. Includes the base policy and persisted extension overrides only; no filtering is supported.",
+        "tags": [
+          "Graph Retention Policies",
+          "Enterprise"
+        ],
+        "responses": {
+          "200": {
+            "description": "The base policy and all configured extension overrides.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/model.graph-retention-policies.response"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/bad-request"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not-found"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      },
+      "put": {
+        "operationId": "UpdateRetentionPolicies",
+        "summary": "Create or replace included graph retention policies",
+        "description": "Requires admin permissions. Each included policy is a full replacement requiring enabled and ttl; extension policies also require extension_id. Omitted policies remain unchanged. All replacements and the successful-change audit are committed atomically; errors never partially apply the request. Empty updates, duplicate extension IDs, missing required fields, invalid IDs, unknown extensions, unknown fields, and invalid TTLs return 400. This endpoint cannot reset or delete policies; extension reset belongs to the dedicated extension DELETE endpoint. HasSession settings are separate and are not accepted or returned.",
+        "tags": [
+          "Graph Retention Policies",
+          "Enterprise"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/model.graph-retention-policies.payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The base policy and all configured extension overrides.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/model.graph-retention-policies.response"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/bad-request"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not-found"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      }
+    },
+    "/api/v2/graph-retention-policies/base/policy": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/header.prefer"
+        }
+      ],
+      "get": {
+        "operationId": "GetBaseRetentionPolicy",
+        "description": "Requires admin permissions.",
+        "summary": "Get Base Retention Policy",
+        "tags": [
+          "Graph Retention Policies",
+          "Enterprise"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/model.graph-retention-policy"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/bad-request"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not-found"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      },
+      "put": {
+        "operationId": "UpdateBaseRetentionPolicy",
+        "summary": "Update Base Retention Policy",
+        "description": "Requires admin permissions. Creates the base policy if it is missing; otherwise updates it, and returns the saved policy with 200 OK.",
+        "tags": [
+          "Graph Retention Policies",
+          "Enterprise"
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "TTL must be an ISO 8601 duration between 4 and 30 days inclusive (P4D to P30D).",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "data"
+                ],
+                "properties": {
+                  "data": {
+                    "$ref": "#/components/schemas/model.graph-retention-policy"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved base retention policy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/model.graph-retention-policy"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/bad-request"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not-found"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "PatchBaseRetentionPolicy",
+        "summary": "Enable/Disable Base Retention Policy",
+        "description": "Requires admin permissions. Disabling the base retention policy stops graph data pruning and causes more-specific retention policies to be ignored. The TTL remains unchanged. Returns 404 if the base policy does not exist.\n",
+        "tags": [
+          "Graph Retention Policies",
+          "Enterprise"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "data"
+                ],
+                "properties": {
+                  "data": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "enabled"
+                    ],
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated base retention policy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/model.graph-retention-policy"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/bad-request"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not-found"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      }
+    },
+    "/api/v2/graph-retention-policies/extensions/{extension_id}/policy": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/header.prefer"
+        },
+        {
+          "name": "extension_id",
+          "description": "Required positive identifier of the extension whose policy is being interacted with.",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          }
+        }
+      ],
+      "get": {
+        "operationId": "GetExtensionRetentionPolicy",
+        "summary": "Get Extension Retention Policy",
+        "description": "Requires admin permissions.",
+        "tags": [
+          "Graph Retention Policies",
+          "Enterprise"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/model.graph-extension-retention-policy"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/bad-request"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not-found"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      },
+      "put": {
+        "operationId": "UpdateExtensionRetentionPolicy",
+        "summary": "Update Extension Retention Policy",
+        "description": "Requires admin permissions. Creates or updates the given extension policy and returns the saved policy with 200 OK.",
+        "tags": [
+          "Graph Retention Policies",
+          "Enterprise"
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "TTL must be an ISO 8601 duration between 4 and 30 days inclusive (P4D to P30D).",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "data"
+                ],
+                "properties": {
+                  "data": {
+                    "$ref": "#/components/schemas/model.graph-retention-policy"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved extension retention policy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/model.graph-retention-policy"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/bad-request"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not-found"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "PatchExtensionRetentionPolicy",
+        "summary": "Enable/Disable Extension Retention Policy",
+        "description": "Requires admin permissions. Changes only the enabled state of an existing extension retention policy, its TTL remains unchanged. Returns 404 if the extension is unknown or its policy does not exist.",
+        "tags": [
+          "Graph Retention Policies",
+          "Enterprise"
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Both data and data.enabled are required, enabled must be a boolean.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "data"
+                ],
+                "properties": {
+                  "data": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "enabled"
+                    ],
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              },
+              "example": {
+                "data": {
+                  "enabled": false
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated extension policy, including the required extension_id, enabled, and the unchanged ttl field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/model.graph-extension-retention-policy"
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "extension_id"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/bad-request"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not-found"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "DeleteExtensionRetentionPolicy",
+        "summary": "Delete Extension Retention Policy",
+        "description": "Requires admin permissions.",
+        "tags": [
+          "Graph Retention Policies",
+          "Enterprise"
+        ],
+        "responses": {
+          "204": {
+            "description": "Extension retention policy deleted."
+          },
+          "400": {
+            "$ref": "#/components/responses/bad-request"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not-found"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      }
+    },
     "/api/v2/extensions": {
       "put": {
         "description": "**Experimental** - Upserts the OpenGraph extension.\n\nThe request body may be a JSON extension payload or a ZIP bundle. A ZIP bundle must contain `schema.json`, without embedded optional components, and may contain `pz_rules.json` and `saved_queries.json`. Recognized components may be at the ZIP root or one folder deep. For ZIP bundles, findings require `pz_rules.json` with at least one rule. Duplicate components and unexpected files are rejected.\n\nThe root `__MACOSX` entry and everything under `__MACOSX/`, along with hidden files at the ZIP root, are ignored. Top-level directory entries are ignored; deeper directory entries and files more than one folder deep are rejected. All other files remain subject to normal component validation.\n\nEach recognized ZIP component is limited to 10 MiB after decompression; an oversized component is rejected as a bad request.\n",
@@ -7931,9 +8462,21 @@
                         }
                       }
                     ],
+                    "pz_rules": [
+                      {
+                        "key": "OGE_environment-nodes",
+                        "name": "Environment Nodes",
+                        "seeds": [
+                          {
+                            "type": 2,
+                            "value": "MATCH (n:OGE_Environment_Kind) RETURN n"
+                          }
+                        ]
+                      }
+                    ],
                     "queries": [
                       {
-                        "query_key": "all-node-kind-1",
+                        "query_key": "OGE_all-node-kind-1",
                         "name": "All Node Kind 1",
                         "query": "MATCH (n:OGE_Node_Kind_1) RETURN n",
                         "description": "Lists all OGE_Node_Kind_1 nodes.",
@@ -10452,7 +10995,8 @@
       "get": {
         "operationId": "GetComputerEntitySqlAdmins",
         "summary": "Get computer entity SQL admins",
-        "description": "Get a list, graph, or count of the principals that have SQL admin rights on this computer.",
+        "deprecated": true,
+        "description": "The SQLAdmin relationship has been retired. Returns an empty list or graph.",
         "tags": [
           "Computers",
           "Community",
@@ -13901,7 +14445,8 @@
       "get": {
         "operationId": "GetUserEntitySqlAdminRights",
         "summary": "Get User entity SQL admin rights",
-        "description": "Get a list, graph, or count of the systems this user has SQL admin rights to.",
+        "deprecated": true,
+        "description": "The SQLAdmin relationship has been retired. Returns an empty list or graph.",
         "tags": [
           "AD Users",
           "Community",
@@ -14843,7 +15388,7 @@
       "get": {
         "operationId": "GetDataQualityStats",
         "summary": "Get environment-specific data quality stats",
-        "description": "Time series list of data quality stats for a given environment",
+        "description": "Time series list of data quality stats, optionally scoped to an environment",
         "tags": [
           "Data Quality",
           "Community",
@@ -14852,8 +15397,7 @@
         "parameters": [
           {
             "name": "environment_id",
-            "description": "Required. Filters results to the given environment.",
-            "required": true,
+            "description": "Optional. Filters results to the given environment.",
             "in": "query",
             "schema": {
               "type": "string"
@@ -14861,7 +15405,7 @@
           },
           {
             "name": "sort_by",
-            "description": "Sortable columns are created_at, updated_at.",
+            "description": "Sortable columns are created_at, updated_at, metric_value.",
             "in": "query",
             "schema": {
               "$ref": "#/components/schemas/api.params.query.sort-by"
@@ -14951,7 +15495,7 @@
       "get": {
         "operationId": "GetDataQualityAggregations",
         "summary": "Get data quality aggregations by environment kind",
-        "description": "Returns data quality metric counts aggregated per environment kind, optionally scoped to an OpenGraph schema extension, combined across environment instances for each collection run. Results can be filtered, sorted, and paginated.\n",
+        "description": "Returns data quality metric counts aggregated per environment kind, optionally scoped to an OpenGraph schema extension or environment, combined across environment instances for each collection run. Results can be filtered, sorted, and paginated.\n",
         "tags": [
           "Data Quality",
           "Community",
@@ -14959,10 +15503,17 @@
         ],
         "parameters": [
           {
-            "name": "schema_environment_kind_id",
-            "description": "Required. Scopes the aggregation to a single environment kind id.\n",
+            "name": "environment_id",
+            "description": "Optional. Scopes the aggregation to a single environment.",
             "in": "query",
-            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "schema_environment_kind_id",
+            "description": "Optional. Scopes the aggregation to a single environment kind id.\n",
+            "in": "query",
             "schema": {
               "type": "integer",
               "format": "int32"
@@ -14979,7 +15530,7 @@
           },
           {
             "name": "sort_by",
-            "description": "Sortable columns are created_at, updated_at.\n",
+            "description": "Sortable columns are created_at, updated_at, metric_value.\n",
             "in": "query",
             "schema": {
               "$ref": "#/components/schemas/api.params.query.sort-by"
@@ -15641,6 +16192,9 @@
         ],
         "parameters": [
           {
+            "$ref": "#/components/parameters/query.jobs.hydrate-last-job"
+          },
+          {
             "$ref": "#/components/parameters/query.created-at"
           },
           {
@@ -15763,7 +16317,26 @@
                         "data": {
                           "type": "array",
                           "items": {
-                            "$ref": "#/components/schemas/model.client-display"
+                            "allOf": [
+                              {
+                                "$ref": "#/components/schemas/model.client-display"
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "last_job": {
+                                    "type": "object",
+                                    "nullable": true,
+                                    "description": "The most recent job record for this client. Omitted when hydrateLastJob is false or not supplied. When true, null if no job record exists.\n",
+                                    "allOf": [
+                                      {
+                                        "$ref": "#/components/schemas/model.client-scheduled-job-display"
+                                      }
+                                    ]
+                                  }
+                                }
+                              }
+                            ]
                           }
                         }
                       }
@@ -18263,6 +18836,9 @@
         ],
         "parameters": [
           {
+            "$ref": "#/components/parameters/query.jobs.hydrate-last-job"
+          },
+          {
             "$ref": "#/components/parameters/query.skip"
           },
           {
@@ -18329,7 +18905,26 @@
                             "profiles": {
                               "type": "array",
                               "items": {
-                                "$ref": "#/components/schemas/model.collector-job-profile"
+                                "allOf": [
+                                  {
+                                    "$ref": "#/components/schemas/model.collector-job-profile"
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "last_job": {
+                                        "type": "object",
+                                        "nullable": true,
+                                        "description": "The most recent job record for this collector job profile. Omitted when hydrateLastJob is false or not supplied. When true, null if no job record exists.\n",
+                                        "allOf": [
+                                          {
+                                            "$ref": "#/components/schemas/model.collector-job-history"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  }
+                                ]
                               }
                             }
                           }
@@ -19435,6 +20030,95 @@
           },
           "404": {
             "$ref": "#/components/responses/not-found"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "UpdateCollectorJobSecret",
+        "summary": "Update a collector job secret",
+        "description": "Updates collector job secret mutable fields: name, external_key_id, and value.\nIn-flight jobs retain their snapshotted key reference.\n",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "external_key_id": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string",
+                    "writeOnly": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Collector Jobs (Experimental)",
+          "Enterprise"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "secret"
+                      ],
+                      "properties": {
+                        "secret": {
+                          "$ref": "#/components/schemas/model.collector-job-secret"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/bad-request"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not-found"
+          },
+          "409": {
+            "description": "**Conflict**\nThe supplied `name` collides with an existing collector job secret\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api.error-wrapper"
+                }
+              }
+            }
           },
           "429": {
             "$ref": "#/components/responses/too-many-requests"
@@ -22772,7 +23456,7 @@
       "get": {
         "operationId": "ListDomainAttackPathsDetails",
         "summary": "List domain attack paths details",
-        "description": "Lists detailed data about attack paths for a domain.\n\n__Note:__ `ImpactCount`, `ImpactPercentage`, `ExposureCount`, `ExposurePercentage` and `Severity` will have a value other than zero when butterfly analysis is enabled.\n",
+        "description": "Lists detailed data about attack paths for a domain.\n\nThis is the legacy endpoint. The recommended replacement is `GET /api/v2/domains/{domain_id}/finding-details`. The same finding may have a different `id` on the replacement endpoint. After switching, use IDs returned by the replacement endpoint when filtering by `id`.\n\n`ImpactCount` and `ImpactPercentage` report impact for list and relationship findings. `ExposureCount` and `ExposurePercentage` apply only to relationship findings.\nA metric of zero can mean either that its measured value is zero or that the metric is unavailable. The response does not distinguish between these cases.\nIn JSON, `Severity` is a string. When it is calculated from a percentage of zero, it is `low`. If severity is not assigned, the field is an empty string.\n",
         "tags": [
           "Attack Paths",
           "Enterprise"
@@ -22914,89 +23598,27 @@
                   "format": "binary"
                 },
                 "examples": {
-                  "Butterfly Relationship Finding": {
+                  "Relationship finding with nonzero metrics": {
                     "value": "id,finding_type,exposure_count,exposure_percentage,impact_count,impact_percentage,domain_sid,from_principal_name,from_principal,from_principal_kind,to_principal_name,to_principal,to_principal_kind,combo_graph_relation_id,domain,accepted,accepted_until,principals_hash,created_at,updated_at,is_inherited\n1,Tier Zero Generic Write,500,0.6711,1000,0.9961,5,S-1-5-21-123-123-123,RPATTON@TITANCORP.LOCAL,S-1-5-21-123-123-123,User,RPATTON DELEGATION TEST@TITANCORP.LOCAL,S-1-5-21-124-124-124,User,2,TITANCORP,true,0001-01-01T00:00:00Z,1lQiVG3hOuM=,2022-08-17T23:44:24Z,2024-12-18T15:01:00.176572729Z,Yes\n"
                   },
-                  "Metatree Relationship Finding": {
+                  "Relationship finding with zero metrics": {
                     "value": "id,finding_type,exposure_count,exposure_percentage,impact_count,impact_percentage,domain_sid,from_principal_name,from_principal,from_principal_kind,to_principal_name,to_principal,to_principal_kind,combo_graph_relation_id,domain,accepted,accepted_until,principals_hash,created_at,updated_at,is_inherited\n1,Tier Zero Generic Write,0,0,0,0,5,S-1-5-21-123-123-123,RPATTON@TITANCORP.LOCAL,S-1-5-21-123-123-123,User,RPATTON DELEGATION TEST@TITANCORP.LOCAL,S-1-5-21-124-124-124,User,0,TITANCORP,true,0001-01-01T00:00:00Z,1lQiVG3hOuM=,2022-08-17T23:44:24Z,2024-12-18T15:01:00.176572729Z,Yes\n"
                   },
-                  "Butterfly List Finding": {
+                  "List finding with nonzero metrics": {
                     "value": "id,finding_type,impact_count,impact_percentage,domain,domain_sid,principal_name,principal_kind,principal,accepted,accepted_until,created_at,updated_at\n1,Kerberoasting,800,0.9961,TITANCORP,S-1-5-21-123-123-123,RPATTON@TITANCORP.LOCAL,User,S-1-5-21-124-124-124,true,0001-01-01T00:00:00Z,2022-08-17T23:44:24Z,2024-12-18T15:01:00.176572729Z\n"
                   },
-                  "Metatree List Finding": {
+                  "List finding with zero metrics": {
                     "value": "id,finding_type,impact_count,impact_percentage,domain,domain_sid,principal_name,principal_kind,principal,accepted,accepted_until,created_at,updated_at\n1,Kerberoasting,0,0,TITANCORP,S-1-5-21-123-123-123,RPATTON@TITANCORP.LOCAL,User,S-1-5-21-124-124-124,true,0001-01-01T00:00:00Z,2022-08-17T23:44:24Z,2024-12-18T15:01:00.176572729Z\n"
                   }
                 }
               },
               "application/json": {
                 "schema": {
-                  "anyOf": [
-                    {
-                      "allOf": [
-                        {
-                          "$ref": "#/components/schemas/api.response.pagination"
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "data": {
-                              "type": "array",
-                              "items": {
-                                "allOf": [
-                                  {
-                                    "$ref": "#/components/schemas/model.relationship-finding"
-                                  },
-                                  {
-                                    "type": "object",
-                                    "properties": {
-                                      "Accepted": {
-                                        "type": "boolean"
-                                      }
-                                    }
-                                  }
-                                ]
-                              }
-                            }
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "allOf": [
-                        {
-                          "$ref": "#/components/schemas/api.response.pagination"
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "data": {
-                              "type": "array",
-                              "items": {
-                                "allOf": [
-                                  {
-                                    "$ref": "#/components/schemas/model.list-finding"
-                                  },
-                                  {
-                                    "type": "object",
-                                    "properties": {
-                                      "Accepted": {
-                                        "type": "boolean"
-                                      }
-                                    }
-                                  }
-                                ]
-                              }
-                            }
-                          }
-                        }
-                      ]
-                    }
-                  ]
+                  "$ref": "#/components/schemas/response.domain-finding-details"
                 },
                 "examples": {
-                  "Butterfly Relationship Finding": {
-                    "summary": "Butterfly Relationship Finding",
-                    "description": "When the butterfly analysis feature flag is on, impact count/percentage and exposure count/percentage will have a value other than zero.",
+                  "Relationship finding with nonzero metrics": {
+                    "summary": "Relationship finding with nonzero metrics",
                     "value": {
                       "count": 0,
                       "skip": 0,
@@ -23047,9 +23669,8 @@
                       ]
                     }
                   },
-                  "Metatree Relationship Finding": {
-                    "summary": "Metatree Relationship Finding",
-                    "description": "When the butterfly analysis feature flag is off and metatree is running, impact count/percentage and exposure count/percentage will have a value of zero.",
+                  "Relationship finding with zero metrics": {
+                    "summary": "Relationship finding with zero metrics",
                     "value": {
                       "count": 0,
                       "skip": 0,
@@ -23100,9 +23721,8 @@
                       ]
                     }
                   },
-                  "Butterfly List Finding": {
-                    "summary": "Butterfly List Finding",
-                    "description": "When the butterfly analysis feature flag is on, impact count/percentage and exposure count/percentage will have a value other than zero.",
+                  "List finding with nonzero metrics": {
+                    "summary": "List finding with nonzero metrics",
                     "value": {
                       "count": 0,
                       "skip": 0,
@@ -23134,9 +23754,8 @@
                       ]
                     }
                   },
-                  "Metatree List Finding": {
-                    "summary": "Metatree List Finding",
-                    "description": "When the butterfly analysis feature flag is off and metatree is running, impact count/percentage and exposure count/percentage will have a value of zero.",
+                  "List finding with zero metrics": {
+                    "summary": "List finding with zero metrics",
                     "value": {
                       "count": 0,
                       "skip": 0,
@@ -23162,12 +23781,231 @@
                           "AcceptedUntil": "2024-08-28T21:42:18.844Z",
                           "ImpactPercentage": 0,
                           "ImpactCount": 0,
-                          "Severity": "",
+                          "Severity": "low",
                           "Accepted": true
                         }
                       ]
                     }
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/bad-request"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not-found"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      }
+    },
+    "/api/v2/domains/{domain_id}/finding-details": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/header.prefer"
+        },
+        {
+          "name": "domain_id",
+          "description": "Domain, Tenant, or Environment ID",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "$ref": "#/components/parameters/query.asset-group-tag-id"
+        }
+      ],
+      "get": {
+        "operationId": "ListDomainFindingDetails",
+        "summary": "List finding details for a domain",
+        "description": "Lists detailed attack path data for a domain. This endpoint is the recommended replacement for `GET /api/v2/domains/{domain_id}/details` and returns the same JSON and CSV formats.\n\nThe same finding may have a different `id` than it had on the legacy endpoint. Use IDs returned by this endpoint when filtering by `id`. Before sending these IDs to the acceptance endpoint, confirm that it expects the same IDs.\n\nSend the `Accept: text/csv` request header for a CSV attachment; otherwise the response is paginated JSON.\n\n`ImpactCount` and `ImpactPercentage` report impact for list and relationship findings. `ExposureCount` and `ExposurePercentage` apply only to relationship findings.\nA metric of zero can mean either that its measured value is zero or that the metric is unavailable. The response does not distinguish between these cases.\nIn JSON, `Severity` is a string. When it is calculated from a percentage of zero, it is `low`. If severity is not assigned, the field is an empty string.\n",
+        "tags": [
+          "Attack Paths",
+          "Enterprise"
+        ],
+        "parameters": [
+          {
+            "name": "finding",
+            "in": "query",
+            "required": true,
+            "description": "Finding type name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort_by",
+            "description": "Shared sortable columns are `Finding`, `accepted_until`, `id`, `created_at`, `updated_at`, `impact_count`, and `impact_percentage`.\nList findings also support `Principal`; relationship findings also support `from_principal`, `to_principal`, `principals_hash`, `exposure_count`, and `exposure_percentage`.\n",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.query.sort-by"
+            }
+          },
+          {
+            "name": "FromPrincipal",
+            "deprecated": true,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.string"
+            }
+          },
+          {
+            "name": "ToPrincipal",
+            "deprecated": true,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.string"
+            }
+          },
+          {
+            "name": "from_principal",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.string"
+            }
+          },
+          {
+            "name": "to_principal",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.string"
+            }
+          },
+          {
+            "name": "principals_hash",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.string"
+            }
+          },
+          {
+            "name": "Accepted",
+            "deprecated": true,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.string"
+            }
+          },
+          {
+            "name": "AcceptedUntil",
+            "deprecated": true,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.time"
+            }
+          },
+          {
+            "name": "accepted_until",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.time"
+            }
+          },
+          {
+            "name": "Principal",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.integer"
+            }
+          },
+          {
+            "name": "Finding",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.string"
+            }
+          },
+          {
+            "name": "PrincipalsHash",
+            "deprecated": true,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.string"
+            }
+          },
+          {
+            "name": "impact_count",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.integer"
+            }
+          },
+          {
+            "name": "exposure_count",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.integer"
+            }
+          },
+          {
+            "name": "impact_percentage",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.number"
+            }
+          },
+          {
+            "name": "exposure_percentage",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.number"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/query.created-at"
+          },
+          {
+            "$ref": "#/components/parameters/query.updated-at"
+          },
+          {
+            "$ref": "#/components/parameters/query.skip"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of results to return. Use -1 for all remaining results.",
+            "schema": {
+              "type": "integer",
+              "minimum": -1,
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/response.domain-finding-details"
                 }
               }
             }
@@ -25616,6 +26454,16 @@
           "type": "integer"
         }
       },
+      "query.jobs.hydrate-last-job": {
+        "name": "hydrate_last_job",
+        "in": "query",
+        "required": false,
+        "description": "When true, includes a last_job field containing the most recent job record for each returned client or collector job profile. When false or not supplied, last_job is omitted entirely.",
+        "schema": {
+          "type": "boolean",
+          "default": false
+        }
+      },
       "query.clients.hydrate-domains": {
         "name": "hydrate_domains",
         "description": "When a value of `true` is passed, any Domains associated with scheduled and finished jobs for each client will have expanded properties including `name` and `type`. When a value of `false` is passed, these same Domains will only return as a list of `objectid`s.",
@@ -26709,6 +27557,16 @@
         "type": "string",
         "pattern": "^((eq|neq):)?[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
         "description": "Filter results by column string-formatted uuid value. Valid filter predicates are `eq`, `neq`.\n"
+      },
+      "api.params.predicate.filter.uuid-nullable-required": {
+        "type": "string",
+        "pattern": "^((eq|neq):[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}|(eq|neq):null)$",
+        "description": "Filter results by a UUID value using a required predicate.\nValid filter predicates are `eq` and `neq`.\nUse `eq:null` or `neq:null` to compare against null.\nExample: `eq:12345678-1234-1234-1234-123456789abc`\n"
+      },
+      "api.params.predicate.filter.time-nullable-required": {
+        "type": "string",
+        "pattern": "^((eq|neq|gt|gte|lt|lte):[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?([Zz]|[+-][0-9]{2}:[0-9]{2})|(eq|neq):null)$",
+        "description": "Filter by timestamp using a required predicate.\nValid timestamp predicates are `eq`, `neq`, `gt`, `gte`, `lt`, and `lte`.\nUse `eq:null` or `neq:null` to compare against null.\n"
       },
       "api.requests.user.update": {
         "type": "object",
@@ -28424,6 +29282,118 @@
           }
         }
       },
+      "model.graph-retention-policy": {
+        "type": "object",
+        "description": "The core data to describe a retention policy",
+        "unevaluatedProperties": false,
+        "required": [
+          "enabled",
+          "ttl"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "ttl": {
+            "type": "string",
+            "description": "Retention duration expressed as an ISO 8601 duration string, between 4 and 30 days inclusive (P4D to P30D).",
+            "example": "P14D"
+          }
+        }
+      },
+      "model.graph-extension-retention-policy": {
+        "type": "object",
+        "description": "The data to describe an extension retention policy",
+        "unevaluatedProperties": false,
+        "required": [
+          "enabled",
+          "ttl",
+          "extension_id"
+        ],
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/model.graph-retention-policy"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "extension_id": {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 1
+              }
+            }
+          }
+        ]
+      },
+      "model.graph-retention-policies.response": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "base_policy",
+              "extension_policies"
+            ],
+            "properties": {
+              "base_policy": {
+                "$ref": "#/components/schemas/model.graph-retention-policy"
+              },
+              "extension_policies": {
+                "type": "array",
+                "description": "Only configured overrides, ordered by ascending extension_id. Includes disabled overrides. An extension absent from this list inherits the base policy.",
+                "items": {
+                  "$ref": "#/components/schemas/model.graph-extension-retention-policy"
+                }
+              }
+            }
+          }
+        }
+      },
+      "model.graph-retention-policies.payload": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "unevaluatedProperties": false,
+            "description": "At least one policy is required. base_policy and extension_policies are optional. Omitted or null optional fields are ignored. An empty extension_policies list is allowed with a base policy; by itself it is rejected. Neither omission nor an empty list deletes or resets policies.",
+            "anyOf": [
+              {
+                "required": [
+                  "base_policy"
+                ],
+                "properties": {
+                  "base_policy": {
+                    "$ref": "#/components/schemas/model.graph-retention-policy"
+                  }
+                }
+              },
+              {
+                "required": [
+                  "extension_policies"
+                ],
+                "properties": {
+                  "extension_policies": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/model.graph-extension-retention-policy"
+                    },
+                    "minItems": 1,
+                    "nullable": false
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
       "api.response.graph-extensions-info": {
         "type": "object",
         "properties": {
@@ -28442,7 +29412,9 @@
                     "name",
                     "version",
                     "is_builtin",
-                    "namespace"
+                    "namespace",
+                    "created_at",
+                    "updated_at"
                   ],
                   "properties": {
                     "id": {
@@ -28460,6 +29432,16 @@
                     },
                     "namespace": {
                       "type": "string"
+                    },
+                    "created_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "readOnly": true
+                    },
+                    "updated_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "readOnly": true
                     }
                   }
                 }
@@ -28478,7 +29460,9 @@
                 "name": "Active Directory",
                 "version": "v1.0.0",
                 "is_builtin": true,
-                "namespace": "AD"
+                "namespace": "AD",
+                "created_at": "2026-01-01T00:00:00Z",
+                "updated_at": "2026-01-01T00:00:00Z"
               }
             ]
           }
@@ -28658,7 +29642,8 @@
               "properties": {
                 "key": {
                   "type": "string",
-                  "description": "A stable identifier for reconciling rules between extension upserts."
+                  "description": "A stable identifier for reconciling rules between extension upserts.\nIt must start with the extension namespace followed by an underscore\nand a suffix that contains at least one non-whitespace character.\n",
+                  "example": "OGE_environment-nodes"
                 },
                 "name": {
                   "type": "string"
@@ -28715,8 +29700,8 @@
               "properties": {
                 "query_key": {
                   "type": "string",
-                  "description": "A stable identifier for reconciling the saved query.",
-                  "example": "critical-assets"
+                  "description": "A stable identifier for reconciling the saved query.\nIt must start with the extension namespace followed by an underscore\nand a suffix that contains at least one non-whitespace character.\n",
+                  "example": "OGE_all-node-kind-1"
                 },
                 "name": {
                   "type": "string",
@@ -29356,20 +30341,19 @@
               },
               "metric_type": {
                 "type": "string",
-                "enum": [
-                  "node",
-                  "relationship"
-                ]
+                "description": "Metric category. Built-in categories include node and relationship.\nExtension-defined categories use <namespace>_<metric-type>.\nAdditional categories may be introduced by installed extensions.\n",
+                "example": "AD_session_completeness"
               },
               "metric_name": {
-                "type": "string"
+                "type": "string",
+                "description": "Graph kind name or extension-defined metric component name."
               },
               "metric_value": {
                 "type": "number",
                 "format": "double"
               },
               "kind_id": {
-                "description": "The kind ID for the counted node kind. Present when `metric_type` is `node`; otherwise null.",
+                "description": "The graph kind ID when the metric name resolves to a known kind; otherwise null.",
                 "type": "integer",
                 "format": "int32",
                 "nullable": true
@@ -29406,20 +30390,19 @@
               },
               "metric_type": {
                 "type": "string",
-                "enum": [
-                  "node",
-                  "relationship"
-                ]
+                "description": "Metric category. Built-in categories include node and relationship.\nExtension-defined categories use <namespace>_<metric-type>.\nAdditional categories may be introduced by installed extensions.\n",
+                "example": "AD_session_completeness"
               },
               "metric_name": {
-                "type": "string"
+                "type": "string",
+                "description": "Graph kind name or extension-defined metric component name."
               },
               "metric_value": {
                 "type": "number",
                 "format": "double"
               },
               "kind_id": {
-                "description": "The kind ID for the counted node kind. Present when `metric_type` is `node`; otherwise null.",
+                "description": "The graph kind ID when the metric name resolves to a known kind; otherwise null.",
                 "type": "integer",
                 "format": "int32",
                 "nullable": true
@@ -30027,86 +31010,6 @@
           }
         ]
       },
-      "model.collector-job-schedule": {
-        "description": "Recurring schedule that materializes jobs for its linked profiles.",
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/model.collector-job-schedule-minimal"
-          },
-          {
-            "type": "object",
-            "required": [
-              "disabled_at",
-              "disabled_by",
-              "profiles",
-              "created_at",
-              "updated_at"
-            ],
-            "properties": {
-              "disabled_at": {
-                "$ref": "#/components/schemas/null.time.response"
-              },
-              "disabled_by": {
-                "$ref": "#/components/schemas/null.string.response"
-              },
-              "profiles": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/model.collector-job-profile-minimal"
-                }
-              },
-              "created_at": {
-                "type": "string",
-                "format": "date-time"
-              },
-              "updated_at": {
-                "type": "string",
-                "format": "date-time"
-              }
-            }
-          }
-        ]
-      },
-      "model.collector-job-secret": {
-        "type": "object",
-        "description": "Reference to collector credentials held externally, secret values are never stored.",
-        "required": [
-          "id",
-          "type",
-          "key_id",
-          "external_key_id",
-          "name",
-          "created_at"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "auth_key"
-            ]
-          },
-          "key_id": {
-            "type": "string",
-            "description": "Identifier redeemed by the collector against external secret manager."
-          },
-          "external_key_id": {
-            "type": "string",
-            "description": "Operator-facing identifier for the referenced key."
-          },
-          "name": {
-            "type": "string",
-            "description": "Human-readable name for the secret reference."
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      },
       "model.collector-job-history": {
         "type": "object",
         "description": "Immutable terminal record for a collector job queue entry.",
@@ -30198,6 +31101,86 @@
           },
           "failure_reason": {
             "$ref": "#/components/schemas/null.string.response"
+          }
+        }
+      },
+      "model.collector-job-schedule": {
+        "description": "Recurring schedule that materializes jobs for its linked profiles.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/model.collector-job-schedule-minimal"
+          },
+          {
+            "type": "object",
+            "required": [
+              "disabled_at",
+              "disabled_by",
+              "profiles",
+              "created_at",
+              "updated_at"
+            ],
+            "properties": {
+              "disabled_at": {
+                "$ref": "#/components/schemas/null.time.response"
+              },
+              "disabled_by": {
+                "$ref": "#/components/schemas/null.string.response"
+              },
+              "profiles": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/model.collector-job-profile-minimal"
+                }
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        ]
+      },
+      "model.collector-job-secret": {
+        "type": "object",
+        "description": "Reference to collector credentials held externally, secret values are never stored.",
+        "required": [
+          "id",
+          "type",
+          "key_id",
+          "external_key_id",
+          "name",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "auth_key"
+            ]
+          },
+          "key_id": {
+            "type": "string",
+            "description": "Identifier redeemed by the collector against external secret manager."
+          },
+          "external_key_id": {
+            "type": "string",
+            "description": "Operator-facing identifier for the referenced key."
+          },
+          "name": {
+            "type": "string",
+            "description": "Human-readable name for the secret reference."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -30887,6 +31870,75 @@
           }
         ]
       },
+      "response.domain-finding-details": {
+        "anyOf": [
+          {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/api.response.pagination"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "type": "array",
+                    "items": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/model.relationship-finding"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "Accepted": {
+                              "type": "boolean"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/api.response.pagination"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "type": "array",
+                    "items": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/model.list-finding"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "Accepted": {
+                              "type": "boolean"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "api.params.predicate.filter.number": {
+        "type": "string",
+        "pattern": "^((eq|neq|gt|gte|lt|lte):)?-?[0-9]+(\\.[0-9]+)?$",
+        "description": "Filter results by column numeric float (decimal) value. Valid filter predicates are `eq`, `neq`, `gt`, `gte`, `lt`, `lte`.\n"
+      },
       "model.risk-counts": {
         "allOf": [
           {
@@ -30974,11 +32026,6 @@
           "attack-paths",
           "archived-findings"
         ]
-      },
-      "api.params.predicate.filter.number": {
-        "type": "string",
-        "pattern": "^((eq|neq|gt|gte|lt|lte):)?-?[0-9]+(\\.[0-9]+)?$",
-        "description": "Filter results by column numeric float (decimal) value. Valid filter predicates are `eq`, `neq`, `gt`, `gte`, `lt`, `lte`.\n"
       },
       "model.alert-webhook": {
         "type": "object",
@@ -31614,7 +32661,9 @@
         "Risk Posture",
         "Asset Scores",
         "Meta Entities",
-        "Alerts"
+        "Alerts",
+        "Graph Retention Policies",
+        "Marketplace"
       ]
     }
   ]

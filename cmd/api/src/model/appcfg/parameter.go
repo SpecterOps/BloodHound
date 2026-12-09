@@ -45,6 +45,7 @@ const (
 	ReconciliationKey        ParameterKey = "analysis.reconciliation"
 	ScheduledAnalysis        ParameterKey = "analysis.scheduled"
 	ClientMetricsKey         ParameterKey = "pipeline.client_metrics"
+	IngestRuntimeKey         ParameterKey = "pipeline.ingest_runtime"
 	APITokenExpiration       ParameterKey = "auth.api_token_expiration"
 
 	// The below keys are not intended to be user updatable
@@ -142,6 +143,8 @@ func (s *Parameter) Validate() utils.Errors {
 		v = &SupportAccountProvisioningParameters{}
 	case ClientMetricsKey:
 		v = &ClientMetricsParameter{}
+	case IngestRuntimeKey:
+		v = &IngestRuntimeParameter{}
 	case APITokenExpiration:
 		v = &APITokenExpirationParameter{}
 	case GraphStorageOptimizationKey:
@@ -159,6 +162,10 @@ func (s *Parameter) Validate() utils.Errors {
 		return utils.Errors{err}
 	} else if errs := validation.Validate(v); errs != nil {
 		return errs
+	} else if parameterValidator, ok := v.(interface{ Validate() error }); ok {
+		if err := parameterValidator.Validate(); err != nil {
+			return utils.Errors{err}
+		}
 	}
 
 	return nil
@@ -291,25 +298,18 @@ func GetCitrixRDPSupport(ctx context.Context, service ParameterService) bool {
 // PruneTTL
 
 type PruneTTLParameters struct {
-	BaseTTL           time.Duration `json:"base_ttl,omitempty" validate:"duration,min=P4D,max=P30D"`
 	HasSessionEdgeTTL time.Duration `json:"has_session_edge_ttl,omitempty" validate:"duration,min=P2D,max=P7D"`
 }
 
 // Because PruneTTLs are stored as ISO strings, but we want to use them as durations, we override UnmarshalJSON to handle the conversion
 func (s *PruneTTLParameters) UnmarshalJSON(data []byte) error {
 	pTTL := struct {
-		BaseTTL           string `json:"base_ttl,omitempty"`
 		HasSessionEdgeTTL string `json:"has_session_edge_ttl,omitempty"`
 	}{}
 
 	if err := json.Unmarshal(data, &pTTL); err != nil {
 		return fmt.Errorf("error unmarshaling data for PruneTTLParameters: %w", err)
 	} else {
-		if duration, err := iso8601.FromString(pTTL.BaseTTL); err != nil {
-			return errors.New("missing or invalid base_ttl")
-		} else {
-			s.BaseTTL = duration.ToDuration()
-		}
 		if duration, err := iso8601.FromString(pTTL.HasSessionEdgeTTL); err != nil {
 			return errors.New("missing or invalid has_session_edge_ttl")
 		} else {
@@ -322,7 +322,6 @@ func (s *PruneTTLParameters) UnmarshalJSON(data []byte) error {
 
 func GetPruneTTLParameters(ctx context.Context, service ParameterService) PruneTTLParameters {
 	result := PruneTTLParameters{
-		BaseTTL:           DefaultPruneBaseTTL,
 		HasSessionEdgeTTL: DefaultPruneHasSessionEdgeTTL,
 	}
 
@@ -615,6 +614,26 @@ func GetSupportAccountProvisioningParameters(ctx context.Context, service Parame
 	}
 
 	return result
+}
+
+// IngestRuntimeParameter controls BHE ingest sessions, not storage byte budgets.
+type IngestRuntimeParameter struct {
+	DownloadWorkers     int `json:"download_workers" validate:"integer,min=1,max=16"`
+	DownloadWindow      int `json:"download_window" validate:"integer,min=1,max=64"`
+	ArchiveReadyEntries int `json:"archive_ready_entries" validate:"integer,min=1,max=16"`
+	CleanupWorkers      int `json:"cleanup_workers" validate:"integer,min=1,max=16"`
+	CleanupQueueSize    int `json:"cleanup_queue_size" validate:"integer,min=1,max=4096"`
+}
+
+// Validate checks the complete value, including the relationship between fields.
+func (s IngestRuntimeParameter) Validate() error {
+	if errs := validation.Validate(s); errs != nil {
+		return errs
+	}
+	if s.DownloadWindow < s.DownloadWorkers {
+		return fmt.Errorf("download_window must be at least download_workers")
+	}
+	return nil
 }
 
 type ClientMetricsParameter struct {

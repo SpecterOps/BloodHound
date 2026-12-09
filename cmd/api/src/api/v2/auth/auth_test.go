@@ -29,7 +29,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
 	"reflect"
 	"strings"
 	"testing"
@@ -54,10 +53,7 @@ import (
 	mocks_graph "github.com/specterops/bloodhound/cmd/api/src/queries/mocks"
 	"github.com/specterops/bloodhound/cmd/api/src/services/dogtags"
 	"github.com/specterops/bloodhound/cmd/api/src/test/must"
-	"github.com/specterops/bloodhound/cmd/api/src/utils"
 	"github.com/specterops/bloodhound/cmd/api/src/utils/test"
-	"github.com/specterops/bloodhound/cmd/api/src/utils/validation"
-	"github.com/specterops/bloodhound/packages/go/bhlog"
 	"github.com/specterops/bloodhound/packages/go/graphschema/common"
 	"github.com/specterops/bloodhound/packages/go/headers"
 	"github.com/specterops/bloodhound/packages/go/mediatypes"
@@ -431,610 +427,21 @@ func TestExpireUserAuthSecret_Success(t *testing.T) {
 	}
 }
 
-func TestCreateUser_Failure(t *testing.T) {
-	mockCtrl := gomock.NewController(t)
-	defer mockCtrl.Finish()
-
-	endpoint := "/api/v2/auth/users"
-	badRole := []int32{3}
-
-	badUser := model.User{
-		Roles:           model.Roles{},
-		PrincipalName:   "Bad User",
-		FirstName:       null.StringFrom("bad"),
-		LastName:        null.StringFrom("bad"),
-		EmailAddress:    null.StringFrom("bad"),
-		EULAAccepted:    true,
-		AllEnvironments: true,
-	}
-
-	resources, mockDB, _ := apitest.NewAuthManagementResource(mockCtrl)
-	mockDB.EXPECT().GetConfigurationParameter(gomock.Any(), appcfg.PasswordExpirationWindow).Return(appcfg.Parameter{
-		Key: appcfg.PasswordExpirationWindow,
-		Value: must.NewJSONBObject(appcfg.PasswordExpiration{
-			Duration: appcfg.DefaultPasswordExpirationWindow,
-		}),
-	}, nil).AnyTimes()
-	mockDB.EXPECT().GetRoles(gomock.Any(), badRole).Return(model.Roles{}, fmt.Errorf("db error"))
-	mockDB.EXPECT().GetRoles(gomock.Any(), gomock.Not(badRole)).Return(model.Roles{}, nil).AnyTimes()
-	mockDB.EXPECT().AppendAuditLog(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
-	mockDB.EXPECT().CreateUser(gomock.Any(), badUser).Return(model.User{}, fmt.Errorf("db error"))
-
-	type Input struct {
-		Body v2.CreateUserRequest
-	}
-
-	cases := []struct {
-		Input    Input
-		Expected api.ErrorWrapper
-	}{
-		{
-			Input{v2.CreateUserRequest{
-				UpdateUserRequest: v2.UpdateUserRequest{
-					Roles: []int32{2, 3},
-				},
-			}},
-			api.ErrorWrapper{
-				HTTPStatus: http.StatusBadRequest,
-				Errors:     []api.ErrorDetails{{Message: auth.ErrResponseDetailsNumRoles}},
-			},
-		},
-		{
-			Input{v2.CreateUserRequest{
-				UpdateUserRequest: v2.UpdateUserRequest{
-					Roles: badRole,
-				},
-			}},
-			api.ErrorWrapper{
-				HTTPStatus: http.StatusInternalServerError,
-				Errors:     []api.ErrorDetails{{Message: api.ErrorResponseDetailsInternalServerError}},
-			},
-		},
-		{
-			Input{v2.CreateUserRequest{
-				UpdateUserRequest: v2.UpdateUserRequest{
-					Roles:        []int32{},
-					Principal:    badUser.PrincipalName,
-					FirstName:    badUser.FirstName.String,
-					LastName:     badUser.LastName.String,
-					EmailAddress: badUser.EmailAddress.ValueOrZero(),
-				},
-			}},
-			api.ErrorWrapper{
-				HTTPStatus: http.StatusInternalServerError,
-				Errors:     []api.ErrorDetails{{Message: api.ErrorResponseDetailsInternalServerError}},
-			},
-		},
-		{
-			Input{v2.CreateUserRequest{
-				UpdateUserRequest: v2.UpdateUserRequest{
-					Principal: "good user",
-				},
-				SetUserSecretRequest: v2.SetUserSecretRequest{
-					Secret:             "badPASS12345",
-					NeedsPasswordReset: false,
-				},
-			}},
-			api.ErrorWrapper{
-				HTTPStatus: http.StatusBadRequest,
-				Errors:     []api.ErrorDetails{{Message: fmt.Sprintf("Secret: "+validation.ErrorPasswordSpecial, 1)}},
-			},
-		},
-	}
-
-	for _, tc := range cases {
-		ctx := context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{})
-		if payload, err := json.Marshal(tc.Input.Body); err != nil {
-			t.Fatal(err)
-		} else if req, err := http.NewRequestWithContext(ctx, "POST", endpoint, bytes.NewReader(payload)); err != nil {
-			t.Fatal(err)
-		} else {
-			req.Header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
-			router := mux.NewRouter()
-			router.HandleFunc(endpoint, resources.CreateUser).Methods("POST")
-
-			rr := httptest.NewRecorder()
-			router.ServeHTTP(rr, req)
-
-			if status := rr.Code; status != tc.Expected.HTTPStatus {
-				t.Errorf("handler returned wrong status code: got %v want %v", status, tc.Expected.HTTPStatus)
-			}
-
-			require.Equal(t, len(tc.Expected.Errors), 1)
-			if rr.Body.Bytes() != nil {
-				var body any
-				if err := json.Unmarshal(rr.Body.Bytes(), &body); err != nil {
-					t.Fatal("failed to unmarshal response body")
-				}
-
-				if !reflect.DeepEqual(body.(map[string]any)["errors"].([]any)[0].(map[string]any)["message"], tc.Expected.Errors[0].Message) {
-					t.Errorf("For input: %v, got %v, want %v", tc.Input, body, tc.Expected.Errors[0].Message)
-				}
-			} else if tc.Expected.Errors[0].Message != "" {
-				t.Errorf("For input: %v, got %v, want %v", tc.Input, rr.Body, tc.Expected.Errors[0].Message)
-			}
-		}
-	}
-}
-
-func TestCreateUser_FailureDuplicateEmail(t *testing.T) {
-	mockCtrl := gomock.NewController(t)
-	defer mockCtrl.Finish()
-
-	endpoint := "/api/v2/auth/users"
-
-	resources, mockDB, _ := apitest.NewAuthManagementResource(mockCtrl)
-	mockDB.EXPECT().GetRoles(gomock.Any(), gomock.Any()).Return(model.Roles{}, nil)
-	mockDB.EXPECT().GetConfigurationParameter(gomock.Any(), appcfg.PasswordExpirationWindow).Return(appcfg.Parameter{
-		Key: appcfg.PasswordExpirationWindow,
-		Value: must.NewJSONBObject(appcfg.PasswordExpiration{
-			Duration: appcfg.DefaultPasswordExpirationWindow,
-		}),
-	}, nil)
-	mockDB.EXPECT().CreateUser(gomock.Any(), gomock.Any()).Return(model.User{}, database.ErrDuplicateEmail)
-
-	ctx := context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{})
-	input := v2.CreateUserRequest{
-		UpdateUserRequest: v2.UpdateUserRequest{
-			Principal: "good user",
-		},
-		SetUserSecretRequest: v2.SetUserSecretRequest{
-			Secret:             "abcDEF123456$$",
-			NeedsPasswordReset: true,
-		},
-	}
-
-	if payload, err := json.Marshal(input); err != nil {
-		t.Fatal(err)
-	} else if req, err := http.NewRequestWithContext(ctx, "POST", endpoint, bytes.NewReader(payload)); err != nil {
-		t.Fatal(err)
-	} else {
-		req.Header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
-		router := mux.NewRouter()
-		router.HandleFunc(endpoint, resources.CreateUser).Methods("POST")
-
-		rr := httptest.NewRecorder()
-		router.ServeHTTP(rr, req)
-
-		require.Equal(t, rr.Code, http.StatusConflict)
-		require.Contains(t, rr.Body.String(), "email must be unique")
-	}
-}
-
-func TestCreateUser_Success(t *testing.T) {
-	mockCtrl := gomock.NewController(t)
-	defer mockCtrl.Finish()
-
-	endpoint := "/api/v2/auth/users"
-	goodUser := model.User{PrincipalName: "good user"}
-
-	resources, mockDB, _ := apitest.NewAuthManagementResource(mockCtrl)
-	mockDB.EXPECT().GetConfigurationParameter(gomock.Any(), appcfg.PasswordExpirationWindow).Return(appcfg.Parameter{
-		Key: appcfg.PasswordExpirationWindow,
-		Value: must.NewJSONBObject(appcfg.PasswordExpiration{
-			Duration: appcfg.DefaultPasswordExpirationWindow,
-		}),
-	}, nil)
-	mockDB.EXPECT().GetRoles(gomock.Any(), gomock.Any()).Return(model.Roles{}, nil)
-	mockDB.EXPECT().CreateUser(gomock.Any(), gomock.Any()).Return(goodUser, nil).AnyTimes()
-
-	ctx := context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{})
-	input := v2.CreateUserRequest{
-		UpdateUserRequest: v2.UpdateUserRequest{
-			Principal: "good user",
-		},
-		SetUserSecretRequest: v2.SetUserSecretRequest{
-			Secret:             "abcDEF123456$$",
-			NeedsPasswordReset: true,
-		},
-	}
-
-	if payload, err := json.Marshal(input); err != nil {
-		t.Fatal(err)
-	} else if req, err := http.NewRequestWithContext(ctx, "POST", endpoint, bytes.NewReader(payload)); err != nil {
-		t.Fatal(err)
-	} else {
-		req.Header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
-		router := mux.NewRouter()
-		router.HandleFunc(endpoint, resources.CreateUser).Methods("POST")
-
-		rr := httptest.NewRecorder()
-		router.ServeHTTP(rr, req)
-
-		require.Equal(t, rr.Code, http.StatusOK)
-		require.Contains(t, rr.Body.String(), "good user")
-	}
-}
-
-func TestCreateUser_ETAC(t *testing.T) {
-	endpoint := "/api/v2/auth/users"
-
-	tests := []struct {
-		name           string
-		goodUser       model.User
-		createReq      v2.CreateUserRequest
-		expectMocks    func(mockDB *mocks.MockDatabase, goodUser model.User, mockGraphDB *mocks_graph.MockGraph)
-		expectedStatus int
-		returnedRoles  model.Roles
-		assertBody     func(t *testing.T, body string)
-	}{
-		{
-			name: "Success setting all_environments on user",
-			goodUser: model.User{
-				PrincipalName:   "good user",
-				AllEnvironments: true,
-			},
-			createReq: v2.CreateUserRequest{
-				UpdateUserRequest: v2.UpdateUserRequest{
-					Principal:                        "good user",
-					AllEnvironments:                  null.BoolFrom(true),
-					EnvironmentTargetedAccessControl: &v2.UpdateUserETACRequest{},
-				},
-				SetUserSecretRequest: v2.SetUserSecretRequest{
-					Secret:             "abcDEF123456$$",
-					NeedsPasswordReset: true,
-				},
-			},
-			expectMocks: func(mockDB *mocks.MockDatabase, goodUser model.User, mockGraphDB *mocks_graph.MockGraph) {
-				mockDB.EXPECT().CreateUser(gomock.Any(), gomock.Any()).Return(goodUser, nil).AnyTimes()
-			},
-			expectedStatus: http.StatusOK,
-			assertBody: func(t *testing.T, body string) {
-				assert.Contains(t, body, `"all_environments":true`)
-				assert.Contains(t, body, `"environment_targeted_access_control":null`)
-			},
-		},
-		{
-			name: "Success creating an etac list on new user",
-			goodUser: model.User{
-				PrincipalName: "good user",
-				EnvironmentTargetedAccessControl: []model.EnvironmentTargetedAccessControl{
-					{EnvironmentID: "12345"},
-					{EnvironmentID: "54321"},
-				},
-			},
-			createReq: v2.CreateUserRequest{
-				UpdateUserRequest: v2.UpdateUserRequest{
-					Principal: "good user",
-					EnvironmentTargetedAccessControl: &v2.UpdateUserETACRequest{
-						Environments: []v2.UpdateEnvironmentRequest{
-							{
-								EnvironmentID: "12345",
-							},
-							{
-								EnvironmentID: "54321",
-							},
-						},
-					},
-				},
-				SetUserSecretRequest: v2.SetUserSecretRequest{
-					Secret:             "abcDEF123456$$",
-					NeedsPasswordReset: true,
-				},
-			},
-			expectMocks: func(mockDB *mocks.MockDatabase, goodUser model.User, mockGraphDB *mocks_graph.MockGraph) {
-				mockGraphDB.EXPECT().GetFilteredAndSortedNodes(gomock.Any(), gomock.Any()).Return([]*graph.Node{
-					{Properties: graph.AsProperties(map[string]any{common.ObjectID.String(): "12345"})},
-					{Properties: graph.AsProperties(map[string]any{common.ObjectID.String(): "54321"})},
-				}, nil)
-				mockDB.EXPECT().CreateUser(gomock.Any(), gomock.Any()).Return(goodUser, nil).AnyTimes()
-			},
-			expectedStatus: http.StatusOK,
-			assertBody: func(t *testing.T, body string) {
-				assert.Contains(t, body, `"environment_id":"12345"`)
-				assert.Contains(t, body, `"environment_id":"54321"`)
-				assert.Contains(t, body, `"all_environments":false`)
-			},
-		},
-		{
-			name: "Success when ETAC enabled and list omitted defaults to all environments",
-			goodUser: model.User{
-				PrincipalName:   "good user",
-				AllEnvironments: true,
-			},
-			createReq: v2.CreateUserRequest{
-				UpdateUserRequest: v2.UpdateUserRequest{
-					Principal: "good user",
-				},
-				SetUserSecretRequest: v2.SetUserSecretRequest{
-					Secret:             "abcDEF123456$$",
-					NeedsPasswordReset: true,
-				},
-			},
-			expectMocks: func(mockDB *mocks.MockDatabase, goodUser model.User, mockGraphDB *mocks_graph.MockGraph) {
-				mockDB.EXPECT().CreateUser(gomock.Any(), gomock.Any()).Return(goodUser, nil).AnyTimes()
-			},
-			expectedStatus: http.StatusOK,
-			assertBody: func(t *testing.T, body string) {
-				assert.Contains(t, body, `"all_environments":true`)
-			},
-		},
-		{
-			name: "Error setting etac for ineligible role",
-			goodUser: model.User{
-				PrincipalName: "good user",
-			},
-			createReq: v2.CreateUserRequest{
-				UpdateUserRequest: v2.UpdateUserRequest{
-					Principal: "good user",
-					EnvironmentTargetedAccessControl: &v2.UpdateUserETACRequest{
-						Environments: []v2.UpdateEnvironmentRequest{
-							{
-								EnvironmentID: "12345",
-							},
-							{
-								EnvironmentID: "54321",
-							},
-						},
-					},
-					Roles: []int32{1},
-				},
-				SetUserSecretRequest: v2.SetUserSecretRequest{
-					Secret:             "abcDEF123456$$",
-					NeedsPasswordReset: true,
-				},
-			},
-			returnedRoles: []model.Role{
-				{
-					Name: authz.RoleAdministrator,
-				},
-			},
-			expectMocks: func(mockDB *mocks.MockDatabase, goodUser model.User, mockGraphDB *mocks_graph.MockGraph) {
-			},
-			expectedStatus: http.StatusBadRequest,
-			assertBody: func(t *testing.T, body string) {
-				assert.Contains(t, body, api.ErrorResponseETACInvalidRoles)
-			},
-		},
-		{
-			name: "Error setting both environment list and all environments to true",
-			goodUser: model.User{
-				PrincipalName: "good user",
-				EnvironmentTargetedAccessControl: []model.EnvironmentTargetedAccessControl{
-					{EnvironmentID: "12345"},
-					{EnvironmentID: "54321"},
-				},
-			},
-			createReq: v2.CreateUserRequest{
-				UpdateUserRequest: v2.UpdateUserRequest{
-					Principal: "good user",
-					EnvironmentTargetedAccessControl: &v2.UpdateUserETACRequest{
-						Environments: []v2.UpdateEnvironmentRequest{
-							{
-								EnvironmentID: "12345",
-							},
-							{
-								EnvironmentID: "54321",
-							},
-						},
-					},
-					AllEnvironments: null.BoolFrom(true),
-				},
-				SetUserSecretRequest: v2.SetUserSecretRequest{
-					Secret:             "abcDEF123456$$",
-					NeedsPasswordReset: true,
-				},
-			},
-			expectMocks: func(mockDB *mocks.MockDatabase, goodUser model.User, mockGraphDB *mocks_graph.MockGraph) {
-			},
-			expectedStatus: http.StatusBadRequest,
-			assertBody: func(t *testing.T, body string) {
-				assert.Contains(t, body, api.ErrorResponseETACBadRequest)
-			},
-		},
-		{
-			name: "Error setting etac list on user when environment does not exist",
-			goodUser: model.User{
-				PrincipalName: "good user",
-				EnvironmentTargetedAccessControl: []model.EnvironmentTargetedAccessControl{
-					{EnvironmentID: "12345"},
-					{EnvironmentID: "54321"},
-				},
-			},
-			createReq: v2.CreateUserRequest{
-				UpdateUserRequest: v2.UpdateUserRequest{
-					Principal: "good user",
-					EnvironmentTargetedAccessControl: &v2.UpdateUserETACRequest{
-						Environments: []v2.UpdateEnvironmentRequest{
-							{
-								EnvironmentID: "12345",
-							},
-							{
-								EnvironmentID: "54321",
-							},
-						},
-					},
-				},
-				SetUserSecretRequest: v2.SetUserSecretRequest{
-					Secret:             "abcDEF123456$$",
-					NeedsPasswordReset: true,
-				},
-			},
-			expectMocks: func(mockDB *mocks.MockDatabase, goodUser model.User, mockGraphDB *mocks_graph.MockGraph) {
-				mockGraphDB.EXPECT().GetFilteredAndSortedNodes(gomock.Any(), gomock.Any()).Return([]*graph.Node{
-					{Properties: graph.AsProperties(map[string]any{common.ObjectID.String(): "12345"})},
-				}, nil)
-			},
-			expectedStatus: http.StatusBadRequest,
-			assertBody: func(t *testing.T, body string) {
-				assert.Contains(t, body, "environment not found: 54321")
-			},
-		},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			mockCtrl := gomock.NewController(t)
-			defer mockCtrl.Finish()
-
-			resources, mockDB, mockGraphDB := apitest.NewAuthManagementResource(mockCtrl)
-
-			// common mocks
-			mockDB.EXPECT().GetConfigurationParameter(gomock.Any(), appcfg.PasswordExpirationWindow).Return(appcfg.Parameter{
-				Key: appcfg.PasswordExpirationWindow,
-				Value: must.NewJSONBObject(appcfg.PasswordExpiration{
-					Duration: appcfg.DefaultPasswordExpirationWindow,
-				}),
-			}, nil)
-			mockDB.EXPECT().GetRoles(gomock.Any(), gomock.Any()).Return(tc.returnedRoles, nil)
-
-			// case-specific mocks
-			tc.expectMocks(mockDB, tc.goodUser, mockGraphDB)
-
-			resources.DogTags = dogtags.NewTestService(dogtags.TestOverrides{
-				Bools: map[dogtags.BoolDogTag]bool{
-					dogtags.ETAC_ENABLED: true,
-				},
-			})
-
-			// request/response
-			ctx := context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{})
-			payload, err := json.Marshal(tc.createReq)
-			require.NoError(t, err)
-
-			req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(payload))
-			require.NoError(t, err)
-			req.Header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
-
-			router := mux.NewRouter()
-			router.HandleFunc(endpoint, resources.CreateUser).Methods(http.MethodPost)
-
-			rr := httptest.NewRecorder()
-			router.ServeHTTP(rr, req)
-
-			require.Equal(t, tc.expectedStatus, rr.Code)
-			tc.assertBody(t, rr.Body.String())
-		})
-	}
-}
-
-func TestCreateUser_ResetPassword(t *testing.T) {
-	goodUser := model.User{
-		PrincipalName: "good user",
-		AuthSecret:    &model.AuthSecret{ExpiresAt: time.Time{}},
-	}
-	goodUserMap, err := utils.MarshalToMap(goodUser)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	endpoint := "/api/v2/auth/users"
-
-	mockCtrl := gomock.NewController(t)
-	defer mockCtrl.Finish()
-
-	resources, mockDB, _ := apitest.NewAuthManagementResource(mockCtrl)
-	mockDB.EXPECT().GetConfigurationParameter(gomock.Any(), appcfg.PasswordExpirationWindow).Return(appcfg.Parameter{
-		Key: appcfg.PasswordExpirationWindow,
-		Value: must.NewJSONBObject(appcfg.PasswordExpiration{
-			Duration: appcfg.DefaultPasswordExpirationWindow,
-		}),
-	}, nil)
-	mockDB.EXPECT().GetRoles(gomock.Any(), gomock.Any()).Return(model.Roles{}, nil)
-	mockDB.EXPECT().CreateUser(gomock.Any(), gomock.Any()).Return(goodUser, nil)
-
-	input := struct {
-		Body v2.CreateUserRequest
-	}{
-		v2.CreateUserRequest{
-			UpdateUserRequest: v2.UpdateUserRequest{
-				Principal: "good user",
-			},
-			SetUserSecretRequest: v2.SetUserSecretRequest{
-				Secret:             "abcDEF123456$$",
-				NeedsPasswordReset: true,
-			},
-		},
-	}
-
-	expected := struct {
-		Code int
-		Body any
-	}{
-		http.StatusOK,
-		goodUserMap,
-	}
-
-	bhlog.ConfigureDefaultText(os.Stdout)
-
-	ctx := context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{})
-	payload, err := json.Marshal(input.Body)
-	require.Nil(t, err)
-
-	req, err := http.NewRequestWithContext(ctx, "POST", endpoint, bytes.NewReader(payload))
-	require.Nil(t, err)
-
-	req.Header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
-	router := mux.NewRouter()
-	router.HandleFunc(endpoint, resources.CreateUser).Methods("POST")
-
-	rr := httptest.NewRecorder()
-	router.ServeHTTP(rr, req)
-	require.Equal(t, expected.Code, rr.Code)
-
-	responseStructure := api.ResponseWrapper{}
-	err = json.Unmarshal(rr.Body.Bytes(), &responseStructure)
-	require.Nil(t, err)
-
-	expiresAt := responseStructure.Data.(map[string]any)["AuthSecret"].(map[string]any)["expires_at"]
-	require.Equal(t, time.Time{}.Format(time.RFC3339), expiresAt)
-}
-
 func TestManagementResource_UpdateUser_IDMalformed(t *testing.T) {
 	mockCtrl := gomock.NewController(t)
 	defer mockCtrl.Finish()
 
-	endpoint := "/api/v2/auth/users"
-
 	goodUserID, err := uuid.NewV4()
 	require.Nil(t, err)
 
-	goodUser := model.User{
-		PrincipalName: "good user",
-		Unique: model.Unique{
-			ID: goodUserID,
-		},
-	}
-
-	resources, mockDB, _ := apitest.NewAuthManagementResource(mockCtrl)
-	mockDB.EXPECT().GetConfigurationParameter(gomock.Any(), appcfg.PasswordExpirationWindow).Return(appcfg.Parameter{
-		Key: appcfg.PasswordExpirationWindow,
-		Value: must.NewJSONBObject(appcfg.PasswordExpiration{
-			Duration: appcfg.DefaultPasswordExpirationWindow,
-		}),
-	}, nil)
-	mockDB.EXPECT().GetRoles(gomock.Any(), gomock.Any()).Return(model.Roles{}, nil)
-	mockDB.EXPECT().CreateUser(gomock.Any(), gomock.Any()).Return(goodUser, nil).AnyTimes()
+	resources, _, _ := apitest.NewAuthManagementResource(mockCtrl)
 
 	ctx := context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{})
-	input := v2.CreateUserRequest{
-		UpdateUserRequest: v2.UpdateUserRequest{
-			Principal: "good user",
-		},
-		SetUserSecretRequest: v2.SetUserSecretRequest{
-			Secret:             "abcDEF123456$$",
-			NeedsPasswordReset: true,
-		},
-	}
-
-	payload, err := json.Marshal(input)
-	require.Nil(t, err)
-	req, err := http.NewRequestWithContext(ctx, "POST", endpoint, bytes.NewReader(payload))
-	require.Nil(t, err)
-	req.Header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
-	router := mux.NewRouter()
-	router.HandleFunc(endpoint, resources.CreateUser).Methods("POST")
-	rr := httptest.NewRecorder()
-	router.ServeHTTP(rr, req)
-	require.Equal(t, rr.Code, http.StatusOK)
-
-	payload, err = json.Marshal(v2.UpdateUserRequest{})
+	payload, err := json.Marshal(v2.UpdateUserRequest{})
 	require.Nil(t, err)
 
-	endpoint = fmt.Sprintf("/api/v2/bloodhound-users/%v", goodUserID)
-	req, err = http.NewRequestWithContext(ctx, "PATCH", endpoint, bytes.NewReader(payload))
+	endpoint := fmt.Sprintf("/api/v2/bloodhound-users/%v", goodUserID)
+	req, err := http.NewRequestWithContext(ctx, "PATCH", endpoint, bytes.NewReader(payload))
 	require.Nil(t, err)
 
 	req.Header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
@@ -1049,56 +456,18 @@ func TestManagementResource_UpdateUser_GetUserError(t *testing.T) {
 	mockCtrl := gomock.NewController(t)
 	defer mockCtrl.Finish()
 
-	endpoint := "/api/v2/auth/users"
-
 	goodUserID, err := uuid.NewV4()
 	require.Nil(t, err)
 
-	goodUser := model.User{
-		PrincipalName: "good user",
-		Unique: model.Unique{
-			ID: goodUserID,
-		},
-	}
-
 	resources, mockDB, _ := apitest.NewAuthManagementResource(mockCtrl)
-	mockDB.EXPECT().GetConfigurationParameter(gomock.Any(), appcfg.PasswordExpirationWindow).Return(appcfg.Parameter{
-		Key: appcfg.PasswordExpirationWindow,
-		Value: must.NewJSONBObject(appcfg.PasswordExpiration{
-			Duration: appcfg.DefaultPasswordExpirationWindow,
-		}),
-	}, nil)
-	mockDB.EXPECT().GetRoles(gomock.Any(), gomock.Any()).Return(model.Roles{}, nil)
-	mockDB.EXPECT().CreateUser(gomock.Any(), gomock.Any()).Return(goodUser, nil).AnyTimes()
 	mockDB.EXPECT().GetUser(gomock.Any(), gomock.Any()).Return(model.User{}, fmt.Errorf("foo"))
 
 	ctx := context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{})
-	input := v2.CreateUserRequest{
-		UpdateUserRequest: v2.UpdateUserRequest{
-			Principal: "good user",
-		},
-		SetUserSecretRequest: v2.SetUserSecretRequest{
-			Secret:             "abcDEF123456$$",
-			NeedsPasswordReset: true,
-		},
-	}
-
-	payload, err := json.Marshal(input)
-	require.Nil(t, err)
-	req, err := http.NewRequestWithContext(ctx, "POST", endpoint, bytes.NewReader(payload))
-	require.Nil(t, err)
-	req.Header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
-	router := mux.NewRouter()
-	router.HandleFunc(endpoint, resources.CreateUser).Methods("POST")
-	rr := httptest.NewRecorder()
-	router.ServeHTTP(rr, req)
-	require.Equal(t, rr.Code, http.StatusOK)
-
-	payload, err = json.Marshal(v2.UpdateUserRequest{})
+	payload, err := json.Marshal(v2.UpdateUserRequest{})
 	require.Nil(t, err)
 
-	endpoint = fmt.Sprintf("/api/v2/bloodhound-users/%v", goodUserID)
-	req, err = http.NewRequestWithContext(ctx, "PATCH", endpoint, bytes.NewReader(payload))
+	endpoint := fmt.Sprintf("/api/v2/bloodhound-users/%v", goodUserID)
+	req, err := http.NewRequestWithContext(ctx, "PATCH", endpoint, bytes.NewReader(payload))
 	require.Nil(t, err)
 
 	req = mux.SetURLVars(req, map[string]string{api.URIPathVariableUserID: goodUserID.String()})
@@ -1113,8 +482,6 @@ func TestManagementResource_UpdateUser_GetRolesError(t *testing.T) {
 	mockCtrl := gomock.NewController(t)
 	defer mockCtrl.Finish()
 
-	endpoint := "/api/v2/auth/users"
-
 	goodUserID, err := uuid.NewV4()
 	require.Nil(t, err)
 
@@ -1126,44 +493,15 @@ func TestManagementResource_UpdateUser_GetRolesError(t *testing.T) {
 	}
 
 	resources, mockDB, _ := apitest.NewAuthManagementResource(mockCtrl)
-	mockDB.EXPECT().GetConfigurationParameter(gomock.Any(), appcfg.PasswordExpirationWindow).Return(appcfg.Parameter{
-		Key: appcfg.PasswordExpirationWindow,
-		Value: must.NewJSONBObject(appcfg.PasswordExpiration{
-			Duration: appcfg.DefaultPasswordExpirationWindow,
-		}),
-	}, nil)
-	mockDB.EXPECT().GetRoles(gomock.Any(), gomock.Any()).Return(model.Roles{}, nil)
-	mockDB.EXPECT().CreateUser(gomock.Any(), gomock.Any()).Return(goodUser, nil).AnyTimes()
 	mockDB.EXPECT().GetUser(gomock.Any(), gomock.Any()).Return(goodUser, nil)
 	mockDB.EXPECT().GetRoles(gomock.Any(), gomock.Any()).Return(model.Roles{}, fmt.Errorf("foo"))
 
 	ctx := context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{})
-	input := v2.CreateUserRequest{
-		UpdateUserRequest: v2.UpdateUserRequest{
-			Principal: "good user",
-		},
-		SetUserSecretRequest: v2.SetUserSecretRequest{
-			Secret:             "abcDEF123456$$",
-			NeedsPasswordReset: true,
-		},
-	}
-
-	payload, err := json.Marshal(input)
-	require.Nil(t, err)
-	req, err := http.NewRequestWithContext(ctx, "POST", endpoint, bytes.NewReader(payload))
-	require.Nil(t, err)
-	req.Header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
-	router := mux.NewRouter()
-	router.HandleFunc(endpoint, resources.CreateUser).Methods("POST")
-	rr := httptest.NewRecorder()
-	router.ServeHTTP(rr, req)
-	require.Equal(t, rr.Code, http.StatusOK)
-
-	payload, err = json.Marshal(v2.UpdateUserRequest{})
+	payload, err := json.Marshal(v2.UpdateUserRequest{})
 	require.Nil(t, err)
 
-	endpoint = fmt.Sprintf("/api/v2/bloodhound-users/%v", goodUserID)
-	req, err = http.NewRequestWithContext(ctx, "PATCH", endpoint, bytes.NewReader(payload))
+	endpoint := fmt.Sprintf("/api/v2/bloodhound-users/%v", goodUserID)
+	req, err := http.NewRequestWithContext(ctx, "PATCH", endpoint, bytes.NewReader(payload))
 	require.Nil(t, err)
 
 	req = mux.SetURLVars(req, map[string]string{api.URIPathVariableUserID: goodUserID.String()})
@@ -1209,7 +547,6 @@ func TestManagementResource_UpdateUser_SelfDisable(t *testing.T) {
 	defer mockCtrl.Finish()
 
 	var (
-		endpoint = "/api/v2/auth/users"
 		// logged in user has ID 00000000-0000-0000-0000-000000000000
 		// leaving ID blank here will make goodUser have the same ID, so this should fail
 		goodUser             = model.User{PrincipalName: "good user"}
@@ -1217,14 +554,6 @@ func TestManagementResource_UpdateUser_SelfDisable(t *testing.T) {
 		resources, mockDB, _ = apitest.NewAuthManagementResource(mockCtrl)
 	)
 
-	mockDB.EXPECT().GetConfigurationParameter(gomock.Any(), appcfg.PasswordExpirationWindow).Return(appcfg.Parameter{
-		Key: appcfg.PasswordExpirationWindow,
-		Value: must.NewJSONBObject(appcfg.PasswordExpiration{
-			Duration: appcfg.DefaultPasswordExpirationWindow,
-		}),
-	}, nil)
-	mockDB.EXPECT().GetRoles(gomock.Any(), gomock.Any()).Return(model.Roles{}, nil)
-	mockDB.EXPECT().CreateUser(gomock.Any(), gomock.Any()).Return(goodUser, nil).AnyTimes()
 	mockDB.EXPECT().GetUser(gomock.Any(), gomock.Any()).Return(goodUser, nil)
 	mockDB.EXPECT().GetRoles(gomock.Any(), gomock.Any()).Return(model.Roles{model.Role{
 		Name:        "admin",
@@ -1238,37 +567,16 @@ func TestManagementResource_UpdateUser_SelfDisable(t *testing.T) {
 	}}, nil)
 
 	ctx := context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{})
-	input := v2.CreateUserRequest{
-		UpdateUserRequest: v2.UpdateUserRequest{
-			Principal: "good user",
-		},
-		SetUserSecretRequest: v2.SetUserSecretRequest{
-			Secret:             "abcDEF123456$$",
-			NeedsPasswordReset: true,
-		},
-	}
-
-	payload, err := json.Marshal(input)
-	require.Nil(t, err)
-	req, err := http.NewRequestWithContext(ctx, "POST", endpoint, bytes.NewReader(payload))
-	require.Nil(t, err)
-	req.Header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
-	router := mux.NewRouter()
-	router.HandleFunc(endpoint, resources.CreateUser).Methods("POST")
-	rr := httptest.NewRecorder()
-	router.ServeHTTP(rr, req)
-	require.Equal(t, rr.Code, http.StatusOK)
-
 	userID, err := uuid.NewV4()
 	require.Nil(t, err)
 
-	payload, err = json.Marshal(v2.UpdateUserRequest{
+	payload, err := json.Marshal(v2.UpdateUserRequest{
 		IsDisabled: &isDisabled,
 	})
 	require.Nil(t, err)
 
-	endpoint = fmt.Sprintf("/api/v2/bloodhound-users/%v", userID)
-	req, err = http.NewRequestWithContext(ctx, "PATCH", endpoint, bytes.NewReader(payload))
+	endpoint := fmt.Sprintf("/api/v2/bloodhound-users/%v", userID)
+	req, err := http.NewRequestWithContext(ctx, "PATCH", endpoint, bytes.NewReader(payload))
 	require.Nil(t, err)
 
 	req = mux.SetURLVars(req, map[string]string{api.URIPathVariableUserID: userID.String()})
@@ -1344,8 +652,6 @@ func TestManagementResource_UpdateUser_LookupActiveSessionsError(t *testing.T) {
 	mockCtrl := gomock.NewController(t)
 	defer mockCtrl.Finish()
 
-	endpoint := "/api/v2/auth/users"
-
 	goodUserID, err := uuid.NewV4()
 	require.Nil(t, err)
 
@@ -1359,14 +665,6 @@ func TestManagementResource_UpdateUser_LookupActiveSessionsError(t *testing.T) {
 	isDisabled := true
 
 	resources, mockDB, _ := apitest.NewAuthManagementResource(mockCtrl)
-	mockDB.EXPECT().GetConfigurationParameter(gomock.Any(), appcfg.PasswordExpirationWindow).Return(appcfg.Parameter{
-		Key: appcfg.PasswordExpirationWindow,
-		Value: must.NewJSONBObject(appcfg.PasswordExpiration{
-			Duration: appcfg.DefaultPasswordExpirationWindow,
-		}),
-	}, nil)
-	mockDB.EXPECT().GetRoles(gomock.Any(), gomock.Any()).Return(model.Roles{}, nil)
-	mockDB.EXPECT().CreateUser(gomock.Any(), gomock.Any()).Return(goodUser, nil).AnyTimes()
 	mockDB.EXPECT().GetUser(gomock.Any(), gomock.Any()).Return(goodUser, nil)
 	mockDB.EXPECT().GetRoles(gomock.Any(), gomock.Any()).Return(model.Roles{model.Role{
 		Name:        "admin",
@@ -1381,37 +679,16 @@ func TestManagementResource_UpdateUser_LookupActiveSessionsError(t *testing.T) {
 	mockDB.EXPECT().LookupActiveSessionsByUser(gomock.Any(), gomock.Any()).Return([]model.UserSession{}, fmt.Errorf("foo"))
 
 	ctx := context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{})
-	input := v2.CreateUserRequest{
-		UpdateUserRequest: v2.UpdateUserRequest{
-			Principal: "good user",
-		},
-		SetUserSecretRequest: v2.SetUserSecretRequest{
-			Secret:             "abcDEF123456$$",
-			NeedsPasswordReset: true,
-		},
-	}
-
-	payload, err := json.Marshal(input)
-	require.Nil(t, err)
-	req, err := http.NewRequestWithContext(ctx, "POST", endpoint, bytes.NewReader(payload))
-	require.Nil(t, err)
-	req.Header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
-	router := mux.NewRouter()
-	router.HandleFunc(endpoint, resources.CreateUser).Methods("POST")
-	rr := httptest.NewRecorder()
-	router.ServeHTTP(rr, req)
-	require.Equal(t, rr.Code, http.StatusOK)
-
 	userID, err := uuid.NewV4()
 	require.Nil(t, err)
 
-	payload, err = json.Marshal(v2.UpdateUserRequest{
+	payload, err := json.Marshal(v2.UpdateUserRequest{
 		IsDisabled: &isDisabled,
 	})
 	require.Nil(t, err)
 
-	endpoint = fmt.Sprintf("/api/v2/bloodhound-users/%v", userID)
-	req, err = http.NewRequestWithContext(ctx, "PATCH", endpoint, bytes.NewReader(payload))
+	endpoint := fmt.Sprintf("/api/v2/bloodhound-users/%v", userID)
+	req, err := http.NewRequestWithContext(ctx, "PATCH", endpoint, bytes.NewReader(payload))
 	require.Nil(t, err)
 
 	req = mux.SetURLVars(req, map[string]string{api.URIPathVariableUserID: userID.String()})
@@ -1427,8 +704,6 @@ func TestManagementResource_UpdateUser_DBError(t *testing.T) {
 	mockCtrl := gomock.NewController(t)
 	defer mockCtrl.Finish()
 
-	endpoint := "/api/v2/auth/users"
-
 	goodUserID, err := uuid.NewV4()
 	require.Nil(t, err)
 
@@ -1440,14 +715,6 @@ func TestManagementResource_UpdateUser_DBError(t *testing.T) {
 	}
 
 	resources, mockDB, _ := apitest.NewAuthManagementResource(mockCtrl)
-	mockDB.EXPECT().GetConfigurationParameter(gomock.Any(), appcfg.PasswordExpirationWindow).Return(appcfg.Parameter{
-		Key: appcfg.PasswordExpirationWindow,
-		Value: must.NewJSONBObject(appcfg.PasswordExpiration{
-			Duration: appcfg.DefaultPasswordExpirationWindow,
-		}),
-	}, nil)
-	mockDB.EXPECT().GetRoles(gomock.Any(), gomock.Any()).Return(model.Roles{}, nil)
-	mockDB.EXPECT().CreateUser(gomock.Any(), gomock.Any()).Return(goodUser, nil).AnyTimes()
 	mockDB.EXPECT().GetUser(gomock.Any(), gomock.Any()).Return(goodUser, nil)
 	mockDB.EXPECT().GetRoles(gomock.Any(), gomock.Any()).Return(model.Roles{model.Role{
 		Name:        "admin",
@@ -1462,39 +729,14 @@ func TestManagementResource_UpdateUser_DBError(t *testing.T) {
 	mockDB.EXPECT().UpdateUser(gomock.Any(), gomock.Any()).Return(fmt.Errorf("foo"))
 
 	ctx := context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{})
-	input := v2.CreateUserRequest{
-		UpdateUserRequest: v2.UpdateUserRequest{
-			Principal: "good user",
-		},
-		SetUserSecretRequest: v2.SetUserSecretRequest{
-			Secret:             "abcDEF123456$$",
-			NeedsPasswordReset: true,
-		},
-	}
-
-	payload, err := json.Marshal(input)
-	require.Nil(t, err)
-
-	req, err := http.NewRequestWithContext(ctx, "POST", endpoint, bytes.NewReader(payload))
-	require.Nil(t, err)
-
-	req.Header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
-	router := mux.NewRouter()
-	router.HandleFunc(endpoint, resources.CreateUser).Methods("POST")
-	rr := httptest.NewRecorder()
-	router.ServeHTTP(rr, req)
-
-	require.Equal(t, rr.Code, http.StatusOK)
-	require.Contains(t, rr.Body.String(), "good user")
-
 	userID, err := uuid.NewV4()
 	require.Nil(t, err)
 
-	payload, err = json.Marshal(v2.UpdateUserRequest{})
+	payload, err := json.Marshal(v2.UpdateUserRequest{})
 	require.Nil(t, err)
 
-	endpoint = fmt.Sprintf("/api/v2/bloodhound-users/%v", userID)
-	req, err = http.NewRequestWithContext(ctx, "PATCH", endpoint, bytes.NewReader(payload))
+	endpoint := fmt.Sprintf("/api/v2/bloodhound-users/%v", userID)
+	req, err := http.NewRequestWithContext(ctx, "PATCH", endpoint, bytes.NewReader(payload))
 	require.Nil(t, err)
 
 	req = mux.SetURLVars(req, map[string]string{api.URIPathVariableUserID: userID.String()})
@@ -1618,103 +860,6 @@ func TestManagementResource_GetUser(t *testing.T) {
 
 			router := mux.NewRouter()
 			router.HandleFunc(fmt.Sprintf("/api/v2/bloodhound-users/{%s}", api.URIPathVariableUserID), resources.GetUser).Methods(request.Method)
-			router.ServeHTTP(response, request)
-
-			status, header, body := test.ProcessResponse(t, response)
-
-			assert.Equal(t, testCase.expected.responseCode, status)
-			assert.Equal(t, testCase.expected.responseHeader, header)
-			assert.JSONEq(t, testCase.expected.responseBody, body)
-		})
-	}
-}
-
-func TestManagementResource_GetSelf(t *testing.T) {
-	type expected struct {
-		responseBody   string
-		responseCode   int
-		responseHeader http.Header
-	}
-	type testData struct {
-		name         string
-		buildRequest func() *http.Request
-		expected     expected
-	}
-	tt := []testData{
-		{
-			name: "Success: Get authenticated user - OK",
-			buildRequest: func() *http.Request {
-				request := &http.Request{
-					URL: &url.URL{
-						Path: "/api/v2/self",
-					},
-					Method: http.MethodGet,
-				}
-
-				userID := uuid.FromStringOrNil("id")
-				user := model.User{
-					FirstName:     null.StringFrom("John"),
-					LastName:      null.StringFrom("Doe"),
-					EmailAddress:  null.StringFrom("john.doe@example.com"),
-					PrincipalName: "john.doe",
-					Roles: model.Roles{
-						{
-							Name:        "Big Boy",
-							Description: "The big boy.",
-							Permissions: model.Permissions{},
-						},
-					},
-					Unique: model.Unique{
-						ID: userID,
-					},
-				}
-
-				userContext := context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{})
-				bhCtx := bhctx.Get(userContext)
-				bhCtx.AuthCtx.Owner = user
-
-				return request.WithContext(userContext)
-			},
-			expected: expected{
-				responseCode:   http.StatusOK,
-				responseHeader: http.Header{"Content-Type": []string{"application/json"}},
-				responseBody:   `{"data":{"AuthSecret":null, "all_environments":false, "created_at":"0001-01-01T00:00:00Z", "deleted_at":{"Time":"0001-01-01T00:00:00Z", "Valid":false}, "email_address":"john.doe@example.com", "environment_targeted_access_control":null, "eula_accepted":false, "first_name":"John", "id":"00000000-0000-0000-0000-000000000000", "is_disabled":false, "last_login":"0001-01-01T00:00:00Z", "last_name":"Doe", "principal_name":"john.doe", "roles":[{"created_at":"0001-01-01T00:00:00Z", "deleted_at":{"Time":"0001-01-01T00:00:00Z", "Valid":false}, "description":"The big boy.", "id":0, "name":"Big Boy", "permissions":[], "updated_at":"0001-01-01T00:00:00Z"}], "sso_provider_id":null, "updated_at":"0001-01-01T00:00:00Z"}}`,
-			},
-		},
-		{
-			name: "Success: Get empty authenticated user - OK",
-			buildRequest: func() *http.Request {
-				request := &http.Request{
-					URL: &url.URL{
-						Path: "/api/v2/self",
-					},
-					Method: http.MethodGet,
-				}
-
-				userContext := context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{})
-				bhCtx := bhctx.Get(userContext)
-				bhCtx.AuthCtx.Owner = model.User{}
-
-				return request.WithContext(userContext)
-			},
-			expected: expected{
-				responseCode:   http.StatusOK,
-				responseHeader: http.Header{"Content-Type": []string{"application/json"}},
-				responseBody:   `{"data":{"AuthSecret":null, "all_environments":false, "created_at":"0001-01-01T00:00:00Z", "deleted_at":{"Time":"0001-01-01T00:00:00Z", "Valid":false}, "email_address":null, "environment_targeted_access_control":null, "eula_accepted":false, "first_name":null, "id":"00000000-0000-0000-0000-000000000000", "is_disabled":false, "last_login":"0001-01-01T00:00:00Z", "last_name":null, "principal_name":"", "roles":null, "sso_provider_id":null, "updated_at":"0001-01-01T00:00:00Z"}}`,
-			},
-		},
-	}
-
-	for _, testCase := range tt {
-		t.Run(testCase.name, func(t *testing.T) {
-			request := testCase.buildRequest()
-
-			response := httptest.NewRecorder()
-
-			resources := auth.NewManagementResource(config.Configuration{}, &database.BloodhoundDB{}, authz.NewAuthorizer(&database.BloodhoundDB{}), api.NewAuthenticator(config.Configuration{}, &database.BloodhoundDB{}, nil), nil, nil, nil)
-
-			router := mux.NewRouter()
-			router.HandleFunc(request.URL.Path, resources.GetSelf).Methods(request.Method)
 			router.ServeHTTP(response, request)
 
 			status, header, body := test.ProcessResponse(t, response)
@@ -1969,8 +1114,6 @@ func TestManagementResource_UpdateUser_Success(t *testing.T) {
 	mockCtrl := gomock.NewController(t)
 	defer mockCtrl.Finish()
 
-	endpoint := "/api/v2/auth/users"
-
 	goodUserID, err := uuid.NewV4()
 	require.Nil(t, err)
 
@@ -1984,14 +1127,6 @@ func TestManagementResource_UpdateUser_Success(t *testing.T) {
 	isDisabled := true
 
 	resources, mockDB, _ := apitest.NewAuthManagementResource(mockCtrl)
-	mockDB.EXPECT().GetConfigurationParameter(gomock.Any(), appcfg.PasswordExpirationWindow).Return(appcfg.Parameter{
-		Key: appcfg.PasswordExpirationWindow,
-		Value: must.NewJSONBObject(appcfg.PasswordExpiration{
-			Duration: appcfg.DefaultPasswordExpirationWindow,
-		}),
-	}, nil)
-	mockDB.EXPECT().GetRoles(gomock.Any(), gomock.Any()).Return(model.Roles{}, nil)
-	mockDB.EXPECT().CreateUser(gomock.Any(), gomock.Any()).Return(goodUser, nil).AnyTimes()
 	mockDB.EXPECT().GetUser(gomock.Any(), gomock.Any()).Return(goodUser, nil)
 	mockDB.EXPECT().GetRoles(gomock.Any(), gomock.Any()).Return(model.Roles{model.Role{
 		Name:        "admin",
@@ -2007,42 +1142,17 @@ func TestManagementResource_UpdateUser_Success(t *testing.T) {
 	mockDB.EXPECT().UpdateUser(gomock.Any(), gomock.Any()).Return(nil)
 
 	ctx := context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{})
-	input := v2.CreateUserRequest{
-		UpdateUserRequest: v2.UpdateUserRequest{
-			Principal: "good user",
-		},
-		SetUserSecretRequest: v2.SetUserSecretRequest{
-			Secret:             "abcDEF123456$$",
-			NeedsPasswordReset: true,
-		},
-	}
-
-	payload, err := json.Marshal(input)
-	require.Nil(t, err)
-
-	req, err := http.NewRequestWithContext(ctx, "POST", endpoint, bytes.NewReader(payload))
-	require.Nil(t, err)
-
-	req.Header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
-	router := mux.NewRouter()
-	router.HandleFunc(endpoint, resources.CreateUser).Methods("POST")
-	rr := httptest.NewRecorder()
-	router.ServeHTTP(rr, req)
-
-	require.Equal(t, rr.Code, http.StatusOK)
-	require.Contains(t, rr.Body.String(), "good user")
-
 	userID, err := uuid.NewV4()
 	require.Nil(t, err)
 	updateUserRequest := v2.UpdateUserRequest{
 		IsDisabled: &isDisabled,
 	}
 
-	payload, err = json.Marshal(updateUserRequest)
+	payload, err := json.Marshal(updateUserRequest)
 	require.Nil(t, err)
 
-	endpoint = fmt.Sprintf("/api/v2/bloodhound-users/%v", userID)
-	req, err = http.NewRequestWithContext(ctx, "PATCH", endpoint, bytes.NewReader(payload))
+	endpoint := fmt.Sprintf("/api/v2/bloodhound-users/%v", userID)
+	req, err := http.NewRequestWithContext(ctx, "PATCH", endpoint, bytes.NewReader(payload))
 	require.Nil(t, err)
 
 	req = mux.SetURLVars(req, map[string]string{api.URIPathVariableUserID: userID.String()})
@@ -2054,7 +1164,6 @@ func TestManagementResource_UpdateUser_Success(t *testing.T) {
 }
 
 func TestManagementResource_UpdateUser_ETAC(t *testing.T) {
-	endpoint := "/api/v2/auth/users"
 
 	type testCase struct {
 		name           string
@@ -2222,14 +1331,6 @@ func TestManagementResource_UpdateUser_ETAC(t *testing.T) {
 			resources, mockDB, mockGraphDB := apitest.NewAuthManagementResource(mockCtrl)
 
 			// common mocks
-			mockDB.EXPECT().GetConfigurationParameter(gomock.Any(), appcfg.PasswordExpirationWindow).Return(appcfg.Parameter{
-				Key: appcfg.PasswordExpirationWindow,
-				Value: must.NewJSONBObject(appcfg.PasswordExpiration{
-					Duration: appcfg.DefaultPasswordExpirationWindow,
-				}),
-			}, nil)
-			mockDB.EXPECT().GetRoles(gomock.Any(), gomock.Any()).Return(model.Roles{}, nil)
-			mockDB.EXPECT().CreateUser(gomock.Any(), gomock.Any()).Return(goodUser, nil).AnyTimes()
 			mockDB.EXPECT().GetUser(gomock.Any(), gomock.Any()).Return(goodUser, nil)
 			mockDB.EXPECT().GetRoles(gomock.Any(), gomock.Any()).Return(tc.returnedRoles, nil)
 			mockDB.EXPECT().LookupActiveSessionsByUser(gomock.Any(), gomock.Any()).Return([]model.UserSession{}, nil)
@@ -2245,30 +1346,11 @@ func TestManagementResource_UpdateUser_ETAC(t *testing.T) {
 				},
 			})
 
-			// create user first
-			createInput := v2.CreateUserRequest{
-				UpdateUserRequest: v2.UpdateUserRequest{Principal: "good user"},
-				SetUserSecretRequest: v2.SetUserSecretRequest{
-					Secret:             "abcDEF123456$$",
-					NeedsPasswordReset: true,
-				},
-			}
-			payload, err := json.Marshal(createInput)
-			require.Nil(t, err)
-			req, err := http.NewRequestWithContext(ctx, "POST", endpoint, bytes.NewReader(payload))
-			require.Nil(t, err)
-			req.Header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
-			router := mux.NewRouter()
-			router.HandleFunc(endpoint, resources.CreateUser).Methods("POST")
-			rr := httptest.NewRecorder()
-			router.ServeHTTP(rr, req)
-			require.Equal(t, rr.Code, http.StatusOK)
-
 			// update user
 			updatePayload, err := json.Marshal(tc.updateRequest)
 			require.Nil(t, err)
 			updateEndpoint := fmt.Sprintf("/api/v2/bloodhound-users/%v", goodUserID)
-			req, err = http.NewRequestWithContext(ctx, http.MethodPatch, updateEndpoint, bytes.NewReader(updatePayload))
+			req, err := http.NewRequestWithContext(ctx, http.MethodPatch, updateEndpoint, bytes.NewReader(updatePayload))
 			require.Nil(t, err)
 			req = mux.SetURLVars(req, map[string]string{api.URIPathVariableUserID: goodUserID.String()})
 			req.Header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
@@ -2278,674 +1360,6 @@ func TestManagementResource_UpdateUser_ETAC(t *testing.T) {
 
 			require.Equal(t, tc.expectedStatus, response.Code)
 			tc.assertBody(t, response.Body.String())
-		})
-	}
-}
-
-func TestManagementResource_ListAuthTokens_SortingError(t *testing.T) {
-	mockCtrl := gomock.NewController(t)
-	defer mockCtrl.Finish()
-
-	user := model.User{
-		FirstName:     null.String{NullString: sql.NullString{String: "John", Valid: true}},
-		LastName:      null.String{NullString: sql.NullString{String: "Doe", Valid: true}},
-		EmailAddress:  null.String{NullString: sql.NullString{String: "johndoe@gmail.com", Valid: true}},
-		PrincipalName: "John",
-		AuthTokens:    model.AuthTokens{},
-	}
-
-	authToken1 := model.AuthToken{
-		UserID: uuid.NullUUID{
-			UUID:  user.ID,
-			Valid: true,
-		},
-		Name:       null.String{NullString: sql.NullString{String: "auth_token_1", Valid: true}},
-		Key:        "abcd",
-		HmacMethod: "method",
-		LastAccess: time.Now().Add(100 * time.Second),
-		Unique: model.Unique{
-			Basic: model.Basic{
-				CreatedAt: time.Now(),
-			},
-		},
-	}
-
-	authToken2 := model.AuthToken{
-		UserID: uuid.NullUUID{
-			UUID:  user.ID,
-			Valid: true,
-		},
-		Name:       null.String{NullString: sql.NullString{String: "auth_token_2", Valid: true}},
-		Key:        "abcde",
-		HmacMethod: "method",
-		LastAccess: time.Now().Add(150 * time.Second),
-		Unique: model.Unique{
-			Basic: model.Basic{
-				CreatedAt: time.Now(),
-				DeletedAt: sql.NullTime{
-					Time:  time.Now().Add(200 * time.Second),
-					Valid: true,
-				},
-			},
-		},
-	}
-
-	user.AuthTokens = model.AuthTokens{authToken1, authToken2}
-
-	c := context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{})
-	bhCtx := bhctx.Get(c)
-	bhCtx.AuthCtx.Owner = user
-	_, isUser := authz.GetUserFromAuthCtx(bhCtx.AuthCtx)
-	require.True(t, isUser)
-
-	resources, _, _ := apitest.NewAuthManagementResource(mockCtrl)
-
-	endpoint := "/api/v2/auth/tokens"
-	if req, err := http.NewRequestWithContext(c, "GET", endpoint, nil); err != nil {
-		t.Fatal(err)
-	} else {
-		q := url.Values{}
-		q.Add("sort_by", "invalidColumn")
-
-		req.Header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
-		req.URL.RawQuery = q.Encode()
-
-		router := mux.NewRouter()
-		router.HandleFunc(endpoint, resources.ListAuthTokens).Methods("GET")
-
-		response := httptest.NewRecorder()
-		router.ServeHTTP(response, req)
-		require.Equal(t, http.StatusBadRequest, response.Code)
-		require.Contains(t, response.Body.String(), api.ErrorResponseDetailsNotSortable)
-	}
-}
-
-func TestManagementResource_ListAuthTokens_InvalidColumn(t *testing.T) {
-	mockCtrl := gomock.NewController(t)
-	defer mockCtrl.Finish()
-
-	endpoint := "/api/v2/auth/tokens"
-	resources, _, _ := apitest.NewAuthManagementResource(mockCtrl)
-
-	ctx := context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{})
-	if req, err := http.NewRequestWithContext(ctx, "GET", endpoint, nil); err != nil {
-		t.Fatal(err)
-	} else {
-		q := url.Values{}
-		q.Add("foo", "gt:0")
-
-		req.Header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
-		req.URL.RawQuery = q.Encode()
-
-		router := mux.NewRouter()
-		router.HandleFunc(endpoint, resources.ListAuthTokens).Methods("GET")
-
-		response := httptest.NewRecorder()
-		router.ServeHTTP(response, req)
-		require.Equal(t, http.StatusBadRequest, response.Code)
-		require.Contains(t, response.Body.String(), "column cannot be filtered")
-	}
-}
-
-func TestManagementResource_ListAuthTokens_InvalidFilterPredicate(t *testing.T) {
-	mockCtrl := gomock.NewController(t)
-	defer mockCtrl.Finish()
-
-	endpoint := "/api/v2/auth/tokens"
-	resources, _, _ := apitest.NewAuthManagementResource(mockCtrl)
-
-	ctx := context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{})
-	if req, err := http.NewRequestWithContext(ctx, "GET", endpoint, nil); err != nil {
-		t.Fatal(err)
-	} else {
-		q := url.Values{}
-		q.Add("first_name", "invalidPredicate:foo")
-
-		req.Header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
-		req.URL.RawQuery = q.Encode()
-
-		router := mux.NewRouter()
-		router.HandleFunc(endpoint, resources.ListAuthTokens).Methods("GET")
-
-		response := httptest.NewRecorder()
-		router.ServeHTTP(response, req)
-		require.Equal(t, http.StatusBadRequest, response.Code)
-		require.Contains(t, response.Body.String(), api.ErrorResponseDetailsBadQueryParameterFilters)
-	}
-}
-
-func TestManagementResource_ListAuthTokens_PredicateMismatchWithColumn(t *testing.T) {
-	mockCtrl := gomock.NewController(t)
-	defer mockCtrl.Finish()
-
-	endpoint := "/api/v2/auth/tokens"
-	resources, _, _ := apitest.NewAuthManagementResource(mockCtrl)
-
-	ctx := context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{})
-	if req, err := http.NewRequestWithContext(ctx, "GET", endpoint, nil); err != nil {
-		t.Fatal(err)
-	} else {
-		q := url.Values{}
-		q.Add("name", "gt:0")
-
-		req.Header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
-		req.URL.RawQuery = q.Encode()
-
-		router := mux.NewRouter()
-		router.HandleFunc(endpoint, resources.ListAuthTokens).Methods("GET")
-
-		response := httptest.NewRecorder()
-		router.ServeHTTP(response, req)
-		require.Equal(t, http.StatusBadRequest, response.Code)
-		require.Contains(t, response.Body.String(), api.ErrorResponseDetailsFilterPredicateNotSupported)
-	}
-}
-
-func TestManagementResource_ListAuthTokens_DBError(t *testing.T) {
-	mockCtrl := gomock.NewController(t)
-	defer mockCtrl.Finish()
-
-	user := model.User{
-		FirstName:     null.String{NullString: sql.NullString{String: "John", Valid: true}},
-		LastName:      null.String{NullString: sql.NullString{String: "Doe", Valid: true}},
-		EmailAddress:  null.String{NullString: sql.NullString{String: "johndoe@gmail.com", Valid: true}},
-		PrincipalName: "John",
-		AuthTokens:    model.AuthTokens{},
-	}
-
-	user.AuthTokens = model.AuthTokens{}
-
-	c := context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{})
-	bhCtx := bhctx.Get(c)
-	bhCtx.AuthCtx.Owner = user
-	_, isUser := authz.GetUserFromAuthCtx(bhCtx.AuthCtx)
-	require.True(t, isUser)
-
-	resources, mockDB, _ := apitest.NewAuthManagementResource(mockCtrl)
-	mockDB.EXPECT().GetAllAuthTokens(gomock.Any(), "name, last_access desc", model.SQLFilter{SQLString: "user_id = E'" + user.ID.String() + "'"}).Return(model.AuthTokens{}, fmt.Errorf("foo"))
-
-	endpoint := "/api/v2/auth/tokens"
-	if req, err := http.NewRequestWithContext(c, "GET", endpoint, nil); err != nil {
-		t.Fatal(err)
-	} else {
-		q := url.Values{}
-		q.Add("sort_by", "name")
-		q.Add("sort_by", "-last_access")
-
-		req.Header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
-		req.URL.RawQuery = q.Encode()
-
-		router := mux.NewRouter()
-		router.HandleFunc(endpoint, resources.ListAuthTokens).Methods("GET")
-
-		response := httptest.NewRecorder()
-		router.ServeHTTP(response, req)
-		require.Equal(t, http.StatusInternalServerError, response.Code)
-		require.Contains(t, response.Body.String(), api.ErrorResponseDetailsInternalServerError)
-	}
-}
-
-func TestManagementResource_ListAuthTokens_Admin(t *testing.T) {
-	mockCtrl := gomock.NewController(t)
-	defer mockCtrl.Finish()
-
-	user := model.User{
-		FirstName:     null.String{NullString: sql.NullString{String: "John", Valid: true}},
-		LastName:      null.String{NullString: sql.NullString{String: "Doe", Valid: true}},
-		EmailAddress:  null.String{NullString: sql.NullString{String: "johndoe@gmail.com", Valid: true}},
-		PrincipalName: "John",
-		AuthTokens:    model.AuthTokens{},
-	}
-
-	otherUser := model.User{
-		FirstName:     null.String{NullString: sql.NullString{String: "Other", Valid: true}},
-		LastName:      null.String{NullString: sql.NullString{String: "User", Valid: true}},
-		EmailAddress:  null.String{NullString: sql.NullString{String: "otheruser@gmail.com", Valid: true}},
-		PrincipalName: "OtherUser",
-		AuthTokens:    model.AuthTokens{},
-	}
-
-	authToken1 := model.AuthToken{
-		UserID: uuid.NullUUID{
-			UUID:  user.ID,
-			Valid: true,
-		},
-		Name:       null.String{NullString: sql.NullString{String: "auth_token_1", Valid: true}},
-		Key:        "abcd",
-		HmacMethod: "method",
-		LastAccess: time.Now().Add(100 * time.Second),
-		Unique: model.Unique{
-			Basic: model.Basic{
-				CreatedAt: time.Now(),
-			},
-		},
-	}
-
-	authToken2 := model.AuthToken{
-		UserID: uuid.NullUUID{
-			UUID:  user.ID,
-			Valid: true,
-		},
-		Name:       null.String{NullString: sql.NullString{String: "auth_token_2", Valid: true}},
-		Key:        "abcde",
-		HmacMethod: "method",
-		LastAccess: time.Now().Add(150 * time.Second),
-		Unique: model.Unique{
-			Basic: model.Basic{
-				CreatedAt: time.Now(),
-				DeletedAt: sql.NullTime{
-					Time:  time.Now().Add(200 * time.Second),
-					Valid: true,
-				},
-			},
-		},
-	}
-
-	otherUserToken := model.AuthToken{
-		UserID: uuid.NullUUID{
-			UUID:  otherUser.ID,
-			Valid: true,
-		},
-		Name:       null.String{NullString: sql.NullString{String: "other_user_token_1", Valid: true}},
-		Key:        "abcdef",
-		HmacMethod: "method",
-		LastAccess: time.Now().Add(150 * time.Second),
-		Unique: model.Unique{
-			Basic: model.Basic{
-				CreatedAt: time.Now(),
-				DeletedAt: sql.NullTime{
-					Time:  time.Now().Add(200 * time.Second),
-					Valid: true,
-				},
-			},
-		},
-	}
-
-	user.AuthTokens = model.AuthTokens{authToken1, authToken2}
-	otherUser.AuthTokens = model.AuthTokens{otherUserToken}
-	allAuthTokens := model.AuthTokens{authToken1, authToken2, otherUserToken}
-
-	c := context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{})
-	bhCtx := bhctx.Get(c)
-	bhCtx.AuthCtx.Owner = user
-	bhCtx.AuthCtx.PermissionOverrides = authz.PermissionOverrides{
-		Enabled: true,
-		Permissions: model.Permissions{
-			authz.Permissions().AuthManageUsers,
-		},
-	}
-	_, isUser := authz.GetUserFromAuthCtx(bhCtx.AuthCtx)
-	require.True(t, isUser)
-
-	resources, mockDB, _ := apitest.NewAuthManagementResource(mockCtrl)
-	mockDB.EXPECT().GetAllAuthTokens(gomock.Any(), "name, last_access desc", model.SQLFilter{}).Return(allAuthTokens, nil)
-
-	config, err := config.NewDefaultConfiguration()
-	require.Nilf(t, err, "Failed to create default configuration: %v", err)
-	config.Crypto.Argon2.NumIterations = 1
-	config.Crypto.Argon2.NumThreads = 1
-
-	endpoint := "/api/v2/auth/tokens"
-	if req, err := http.NewRequestWithContext(c, "GET", endpoint, nil); err != nil {
-		t.Fatal(err)
-	} else {
-		q := url.Values{}
-		q.Add("sort_by", "name")
-		q.Add("sort_by", "-last_access")
-
-		req.Header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
-		req.URL.RawQuery = q.Encode()
-
-		router := mux.NewRouter()
-		router.HandleFunc(endpoint, resources.ListAuthTokens).Methods("GET")
-
-		response := httptest.NewRecorder()
-		router.ServeHTTP(response, req)
-		require.Equal(t, http.StatusOK, response.Code)
-
-		respTokens := map[string]any{}
-		err := json.Unmarshal(response.Body.Bytes(), &respTokens)
-		require.Nil(t, err)
-
-		require.Equal(t, authToken1.Name.String, respTokens["data"].(map[string]any)["tokens"].([]any)[0].(map[string]any)["name"])
-		require.Equal(t, authToken2.Name.String, respTokens["data"].(map[string]any)["tokens"].([]any)[1].(map[string]any)["name"])
-		require.Equal(t, otherUserToken.Name.String, respTokens["data"].(map[string]any)["tokens"].([]any)[2].(map[string]any)["name"])
-	}
-}
-
-func TestManagementResource_ListAuthTokens_NonAdmin(t *testing.T) {
-	mockCtrl := gomock.NewController(t)
-	defer mockCtrl.Finish()
-
-	user := model.User{
-		FirstName:     null.String{NullString: sql.NullString{String: "John", Valid: true}},
-		LastName:      null.String{NullString: sql.NullString{String: "Doe", Valid: true}},
-		EmailAddress:  null.String{NullString: sql.NullString{String: "johndoe@gmail.com", Valid: true}},
-		PrincipalName: "John",
-		AuthTokens:    model.AuthTokens{},
-	}
-
-	otherUser := model.User{
-		FirstName:     null.String{NullString: sql.NullString{String: "Other", Valid: true}},
-		LastName:      null.String{NullString: sql.NullString{String: "User", Valid: true}},
-		EmailAddress:  null.String{NullString: sql.NullString{String: "otheruser@gmail.com", Valid: true}},
-		PrincipalName: "OtherUser",
-		AuthTokens:    model.AuthTokens{},
-	}
-
-	authToken1 := model.AuthToken{
-		UserID: uuid.NullUUID{
-			UUID:  user.ID,
-			Valid: true,
-		},
-		Name:       null.String{NullString: sql.NullString{String: "auth_token_1", Valid: true}},
-		Key:        "abcd",
-		HmacMethod: "method",
-		LastAccess: time.Now().Add(100 * time.Second),
-		Unique: model.Unique{
-			Basic: model.Basic{
-				CreatedAt: time.Now(),
-			},
-		},
-	}
-
-	authToken2 := model.AuthToken{
-		UserID: uuid.NullUUID{
-			UUID:  user.ID,
-			Valid: true,
-		},
-		Name:       null.String{NullString: sql.NullString{String: "auth_token_2", Valid: true}},
-		Key:        "abcde",
-		HmacMethod: "method",
-		LastAccess: time.Now().Add(150 * time.Second),
-		Unique: model.Unique{
-			Basic: model.Basic{
-				CreatedAt: time.Now(),
-				DeletedAt: sql.NullTime{
-					Time:  time.Now().Add(200 * time.Second),
-					Valid: true,
-				},
-			},
-		},
-	}
-
-	otherUserToken := model.AuthToken{
-		UserID: uuid.NullUUID{
-			UUID:  otherUser.ID,
-			Valid: true,
-		},
-		Name:       null.String{NullString: sql.NullString{String: "other_user_token_1", Valid: true}},
-		Key:        "abcdef",
-		HmacMethod: "method",
-		LastAccess: time.Now().Add(150 * time.Second),
-		Unique: model.Unique{
-			Basic: model.Basic{
-				CreatedAt: time.Now(),
-				DeletedAt: sql.NullTime{
-					Time:  time.Now().Add(200 * time.Second),
-					Valid: true,
-				},
-			},
-		},
-	}
-
-	user.AuthTokens = model.AuthTokens{authToken1, authToken2}
-	otherUser.AuthTokens = model.AuthTokens{otherUserToken}
-
-	c := context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{})
-	bhCtx := bhctx.Get(c)
-	bhCtx.AuthCtx.Owner = user
-	_, isUser := authz.GetUserFromAuthCtx(bhCtx.AuthCtx)
-	require.True(t, isUser)
-
-	resources, mockDB, _ := apitest.NewAuthManagementResource(mockCtrl)
-	mockDB.EXPECT().GetAllAuthTokens(gomock.Any(), "name, last_access desc", model.SQLFilter{SQLString: "user_id = E'" + user.ID.String() + "'"}).Return(user.AuthTokens, nil)
-
-	config, err := config.NewDefaultConfiguration()
-	require.Nilf(t, err, "Failed to create default configuration: %v", err)
-	config.Crypto.Argon2.NumIterations = 1
-	config.Crypto.Argon2.NumThreads = 1
-
-	endpoint := "/api/v2/auth/tokens"
-	if req, err := http.NewRequestWithContext(c, "GET", endpoint, nil); err != nil {
-		t.Fatal(err)
-	} else {
-		q := url.Values{}
-		q.Add("sort_by", "name")
-		q.Add("sort_by", "-last_access")
-
-		req.Header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
-		req.URL.RawQuery = q.Encode()
-
-		router := mux.NewRouter()
-		router.HandleFunc(endpoint, resources.ListAuthTokens).Methods("GET")
-
-		response := httptest.NewRecorder()
-		router.ServeHTTP(response, req)
-		require.Equal(t, http.StatusOK, response.Code)
-
-		respTokens := map[string]any{}
-		err := json.Unmarshal(response.Body.Bytes(), &respTokens)
-		require.Nil(t, err)
-
-		require.Equal(t, len(respTokens["data"].(map[string]any)["tokens"].([]any)), 2)
-		require.Equal(t, authToken1.Name.String, respTokens["data"].(map[string]any)["tokens"].([]any)[0].(map[string]any)["name"])
-		require.Equal(t, authToken2.Name.String, respTokens["data"].(map[string]any)["tokens"].([]any)[1].(map[string]any)["name"])
-	}
-}
-
-func TestManagementResource_ListAuthTokens_Filtered(t *testing.T) {
-	mockCtrl := gomock.NewController(t)
-	defer mockCtrl.Finish()
-
-	endpoint := "/api/v2/auth/tokens"
-
-	user := model.User{
-		FirstName:     null.String{NullString: sql.NullString{String: "John", Valid: true}},
-		LastName:      null.String{NullString: sql.NullString{String: "Doe", Valid: true}},
-		EmailAddress:  null.String{NullString: sql.NullString{String: "johndoe@gmail.com", Valid: true}},
-		PrincipalName: "John",
-		AuthTokens:    model.AuthTokens{},
-	}
-
-	authToken1 := model.AuthToken{
-		UserID: uuid.NullUUID{
-			UUID:  user.ID,
-			Valid: true,
-		},
-		Name:       null.String{NullString: sql.NullString{String: "a", Valid: true}},
-		Key:        "abcd",
-		HmacMethod: "method",
-		LastAccess: time.Now().Add(100 * time.Second),
-		Unique: model.Unique{
-			Basic: model.Basic{
-				CreatedAt: time.Now(),
-			},
-		},
-	}
-
-	user.AuthTokens = model.AuthTokens{authToken1}
-
-	c := context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{})
-	bhCtx := bhctx.Get(c)
-	bhCtx.AuthCtx.Owner = user
-	_, isUser := authz.GetUserFromAuthCtx(bhCtx.AuthCtx)
-	require.True(t, isUser)
-
-	resources, mockDB, _ := apitest.NewAuthManagementResource(mockCtrl)
-	// The filters are stored in a map before parsing, which means we don't know what order the resulted SQLFilter will be in.
-	// Mock out both possibilities to catch both cases.
-	mockDB.EXPECT().GetAllAuthTokens(gomock.Any(), "", model.SQLFilter{SQLString: "name = E'a' and user_id = E'" + user.ID.String() + "'"}).AnyTimes().Return(model.AuthTokens{authToken1}, nil)
-	mockDB.EXPECT().GetAllAuthTokens(gomock.Any(), "", model.SQLFilter{SQLString: "user_id = E'" + user.ID.String() + "' and name = E'a'"}).AnyTimes().Return(model.AuthTokens{authToken1}, nil)
-
-	config, err := config.NewDefaultConfiguration()
-	require.Nilf(t, err, "Failed to create default configuration: %v", err)
-	config.Crypto.Argon2.NumIterations = 1
-	config.Crypto.Argon2.NumThreads = 1
-
-	if req, err := http.NewRequestWithContext(c, "GET", endpoint, nil); err != nil {
-		t.Fatal(err)
-	} else {
-		q := url.Values{}
-		q.Add("name", "eq:a")
-
-		req.Header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
-		req.URL.RawQuery = q.Encode()
-
-		router := mux.NewRouter()
-		router.HandleFunc(endpoint, resources.ListAuthTokens).Methods("GET")
-
-		response := httptest.NewRecorder()
-		router.ServeHTTP(response, req)
-		require.Equal(t, http.StatusOK, response.Code)
-
-		respPermissions := map[string]any{}
-		err := json.Unmarshal(response.Body.Bytes(), &respPermissions)
-		require.Nil(t, err)
-		require.Equal(t, authToken1.Name.String, respPermissions["data"].(map[string]any)["tokens"].([]any)[0].(map[string]any)["name"])
-	}
-}
-
-func TestManagementResource_ListAuthTokens_UserIDFilter(t *testing.T) {
-	var (
-		nonAdminUser = model.User{
-			PrincipalName: "User1",
-			Unique:        model.Unique{ID: must.NewUUIDv4()},
-		}
-		otherUser = model.User{
-			PrincipalName: "User2",
-			Unique:        model.Unique{ID: must.NewUUIDv4()},
-		}
-		adminUser = model.User{
-			PrincipalName: "User3",
-			Unique:        model.Unique{ID: must.NewUUIDv4()},
-		}
-		endpoint = "/api/v2/auth/tokens"
-	)
-
-	testCases := []struct {
-		name           string
-		userIDParam    string
-		isUserAdmin    bool
-		mockSetup      func(t *testing.T, mockDB *mocks.MockDatabase)
-		expectedStatus int
-	}{
-		{
-			name:           "Failure: non-admin eq filtering by foreign user_id returns 403",
-			userIDParam:    "eq:" + otherUser.ID.String(),
-			isUserAdmin:    false,
-			mockSetup:      func(t *testing.T, mockDatabase *mocks.MockDatabase) {},
-			expectedStatus: http.StatusForbidden,
-		},
-		{
-			name:           "Failure: non-admin neq filtering by foreign user_id returns 403",
-			userIDParam:    "neq:" + otherUser.ID.String(),
-			isUserAdmin:    false,
-			mockSetup:      func(t *testing.T, mockDatabase *mocks.MockDatabase) {},
-			expectedStatus: http.StatusForbidden,
-		},
-		{
-			name:           "Failure: non-admin neq filtering by own user_id returns 403",
-			userIDParam:    "neq:" + nonAdminUser.ID.String(),
-			isUserAdmin:    false,
-			mockSetup:      func(t *testing.T, mockDatabase *mocks.MockDatabase) {},
-			expectedStatus: http.StatusForbidden,
-		},
-		{
-			name:        "Success: non-admin eq filtering by own user_id is normalized to derive user_id from context",
-			userIDParam: "eq:" + nonAdminUser.ID.String(),
-			isUserAdmin: false,
-			mockSetup: func(t *testing.T, mockDatabase *mocks.MockDatabase) {
-				mockDatabase.EXPECT().GetAllAuthTokens(
-					gomock.Any(),
-					"",
-					model.SQLFilter{SQLString: "user_id = E'" + nonAdminUser.ID.String() + "'"},
-				).Return(model.AuthTokens{}, nil)
-			},
-			expectedStatus: http.StatusOK,
-		},
-		{
-			name:           "Failure: non-admin filtering by invalid UUID returns 400",
-			userIDParam:    "eq:bad-uuid",
-			isUserAdmin:    false,
-			mockSetup:      func(t *testing.T, mockDatabase *mocks.MockDatabase) {},
-			expectedStatus: http.StatusBadRequest,
-		},
-		{
-			name:        "Success: non-admin filtering by uppercase UUID is normalized",
-			userIDParam: "eq:" + strings.ToUpper(nonAdminUser.ID.String()),
-			isUserAdmin: false,
-			mockSetup: func(t *testing.T, mockDatabase *mocks.MockDatabase) {
-				mockDatabase.EXPECT().GetAllAuthTokens(
-					gomock.Any(),
-					"",
-					model.SQLFilter{SQLString: "user_id = E'" + nonAdminUser.ID.String() + "'"},
-				).Return(model.AuthTokens{}, nil)
-			},
-			expectedStatus: http.StatusOK,
-		},
-		{
-			name:           "Failure: admin filtering by invalid UUID returns 400",
-			userIDParam:    "eq:bad-uuid",
-			isUserAdmin:    true,
-			mockSetup:      func(t *testing.T, mockDatabase *mocks.MockDatabase) {},
-			expectedStatus: http.StatusBadRequest,
-		},
-		{
-			name:        "Success: admin eq filtering by foreign user_id succeeds",
-			userIDParam: "eq:" + nonAdminUser.ID.String(),
-			isUserAdmin: true,
-			mockSetup: func(t *testing.T, mockDatabase *mocks.MockDatabase) {
-				mockDatabase.EXPECT().GetAllAuthTokens(
-					gomock.Any(),
-					"",
-					model.SQLFilter{SQLString: "user_id = E'" + nonAdminUser.ID.String() + "'"},
-				).Return(model.AuthTokens{}, nil)
-			},
-			expectedStatus: http.StatusOK,
-		},
-	}
-
-	for _, tt := range testCases {
-		t.Run(tt.name, func(t *testing.T) {
-			var (
-				mockCtrl             = gomock.NewController(t)
-				resources, mockDB, _ = apitest.NewAuthManagementResource(mockCtrl)
-			)
-			defer mockCtrl.Finish()
-
-			tt.mockSetup(t, mockDB)
-
-			requestContext := context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{})
-			bhCtx := bhctx.Get(requestContext)
-			bhCtx.AuthCtx.Owner = nonAdminUser
-			if tt.isUserAdmin {
-				bhCtx.AuthCtx.Owner = adminUser
-				bhCtx.AuthCtx.PermissionOverrides = authz.PermissionOverrides{
-					Enabled: true,
-					Permissions: model.Permissions{
-						authz.Permissions().AuthManageUsers,
-					},
-				}
-			}
-			_, isUser := authz.GetUserFromAuthCtx(bhCtx.AuthCtx)
-			require.True(t, isUser)
-
-			req, err := http.NewRequestWithContext(requestContext, http.MethodGet, endpoint, nil)
-			require.NoError(t, err)
-
-			queryParams := url.Values{}
-			queryParams.Add("user_id", tt.userIDParam)
-			req.Header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
-			req.URL.RawQuery = queryParams.Encode()
-
-			router := mux.NewRouter()
-			router.HandleFunc(endpoint, resources.ListAuthTokens).Methods(http.MethodGet)
-
-			responseRecorder := httptest.NewRecorder()
-			router.ServeHTTP(responseRecorder, req)
-
-			require.Equal(t, tt.expectedStatus, responseRecorder.Code)
 		})
 	}
 }

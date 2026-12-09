@@ -165,21 +165,21 @@ describe('CreateUserDialog', () => {
         const { screen, openDialog } = await createDialogInitSetup();
         await openDialog();
 
-        expect(await screen.findByText('Email Address')).toBeInTheDocument();
+        expect(await screen.findByRole('textbox', { name: 'Email Address' })).toBeRequired();
 
-        expect(screen.getByLabelText('Principal Name')).toBeInTheDocument();
+        expect(screen.getByRole('textbox', { name: 'Principal Name' })).toBeRequired();
 
-        expect(screen.getByLabelText('First Name')).toBeInTheDocument();
+        expect(screen.getByRole('textbox', { name: 'First Name' })).toBeRequired();
 
-        expect(screen.getByLabelText('Last Name')).toBeInTheDocument();
+        expect(screen.getByRole('textbox', { name: 'Last Name' })).toBeRequired();
 
-        expect(screen.getByLabelText('Authentication Method')).toBeInTheDocument();
+        expect(screen.getByRole('combobox', { name: 'Authentication Method' })).toBeRequired();
 
-        expect(screen.getByLabelText('Initial Password')).toBeInTheDocument();
+        expect(screen.getByLabelText(/^Initial Password/)).toBeRequired();
 
         expect(screen.getByLabelText('Force Password Reset?')).toBeInTheDocument();
 
-        expect(screen.getByLabelText('Role')).toBeInTheDocument();
+        expect(screen.getByRole('combobox', { name: 'Role' })).toBeRequired();
 
         expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
 
@@ -228,15 +228,15 @@ describe('CreateUserDialog', () => {
 
         const saveButton = await screen.findByRole('button', { name: 'Save' });
 
-        await user.type(screen.getByLabelText('Email Address'), testUser.emailAddress);
+        await user.type(screen.getByRole('textbox', { name: 'Email Address' }), testUser.emailAddress);
 
-        await user.type(screen.getByLabelText('Principal Name'), testUser.principalName);
+        await user.type(screen.getByRole('textbox', { name: 'Principal Name' }), testUser.principalName);
 
-        await user.type(screen.getByLabelText('First Name'), testUser.firstName);
+        await user.type(screen.getByRole('textbox', { name: 'First Name' }), testUser.firstName);
 
-        await user.type(screen.getByLabelText('Last Name'), testUser.lastName);
+        await user.type(screen.getByRole('textbox', { name: 'Last Name' }), testUser.lastName);
 
-        await user.type(screen.getByLabelText('Initial Password'), testUser.password);
+        await user.type(screen.getByLabelText(/^Initial Password/), testUser.password);
 
         await user.click(saveButton);
 
@@ -247,7 +247,7 @@ describe('CreateUserDialog', () => {
         const { screen, openDialog, user } = await createDialogInitSetup();
         await openDialog();
 
-        await user.click(await screen.findByLabelText('Role'));
+        await user.click(await screen.findByRole('combobox', { name: 'Role' }));
 
         for (const role of testRoles) {
             expect(await screen.findByRole('option', { name: role.name })).toBeInTheDocument();
@@ -258,17 +258,17 @@ describe('CreateUserDialog', () => {
         const { screen, openDialog, user } = await createDialogInitSetup();
         await openDialog();
 
-        await user.click(await screen.findByLabelText('Authentication Method'));
+        await user.click(await screen.findByRole('combobox', { name: 'Authentication Method' }));
 
         await user.click(await screen.findByRole('option', { name: 'Single Sign-On (SSO)' }));
 
-        expect(screen.queryByLabelText('Initial Password')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText(/^Initial Password/)).not.toBeInTheDocument();
 
         expect(screen.queryByLabelText('Force Password Reset?')).not.toBeInTheDocument();
 
-        expect(screen.getByLabelText('SSO Provider')).toBeInTheDocument();
+        expect(screen.getByRole('combobox', { name: 'SSO Provider' })).toBeInTheDocument();
 
-        await user.click(screen.getByLabelText('SSO Provider'));
+        await user.click(screen.getByRole('combobox', { name: 'SSO Provider' }));
 
         for (const SSOProvider of testSSOProviders) {
             expect(await screen.findByRole('option', { name: SSOProvider.name })).toBeInTheDocument();
@@ -299,20 +299,20 @@ describe('CreateUserDialog', () => {
 
         const saveButton = await screen.findByRole('button', { name: 'Save' });
 
-        await user.type(screen.getByLabelText('Email Address'), testUser.emailAddress);
-        await user.type(screen.getByLabelText('Principal Name'), testUser.principalName);
-        await user.type(screen.getByLabelText('First Name'), testUser.firstName);
-        await user.type(screen.getByLabelText('Last Name'), testUser.lastName);
+        await user.type(screen.getByRole('textbox', { name: 'Email Address' }), testUser.emailAddress);
+        await user.type(screen.getByRole('textbox', { name: 'Principal Name' }), testUser.principalName);
+        await user.type(screen.getByRole('textbox', { name: 'First Name' }), testUser.firstName);
+        await user.type(screen.getByRole('textbox', { name: 'Last Name' }), testUser.lastName);
 
-        await user.click(await screen.findByLabelText('Authentication Method'));
+        await user.click(await screen.findByRole('combobox', { name: 'Authentication Method' }));
         await user.click(await screen.findByRole('option', { name: 'Single Sign-On (SSO)' }));
 
-        await user.click(screen.getByLabelText('SSO Provider'));
+        await user.click(screen.getByRole('combobox', { name: 'SSO Provider' }));
         await user.click(await screen.findByRole('option', { name: testSSOProviders[0].name }));
 
-        await user.click(await screen.findByLabelText('Authentication Method'));
+        await user.click(await screen.findByRole('combobox', { name: 'Authentication Method' }));
         await user.click(await screen.findByRole('option', { name: 'Username / Password' }));
-        await user.type(screen.getByLabelText('Initial Password'), testUser.password);
+        await user.type(screen.getByLabelText(/^Initial Password/), testUser.password);
 
         await user.click(saveButton);
 
