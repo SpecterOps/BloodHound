@@ -69,7 +69,7 @@ export const createGlyphMapFromTags = (
         : undefined;
 
     tags?.forEach((tag) => {
-        if (tag.glyph === null || (tag === nhiTag && tag.glyph === '')) return;
+        if (tag.glyph === null) return;
         if (!qualifier(tag.glyph)) return;
 
         const tagKind = `${TagLabelPrefix}${tag.name.split(' ').join('_')}`;
