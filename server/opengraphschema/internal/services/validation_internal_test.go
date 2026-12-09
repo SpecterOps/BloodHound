@@ -486,59 +486,47 @@ func TestSavedQueriesInput_Validate(t *testing.T) {
 func TestPZRulesInputValidate(t *testing.T) {
 	t.Parallel()
 
-	var validRule = PZRuleInput{
-		ExtensionRuleId: "TEST_rule",
-		Name:            "Rule",
-		Seeds:           []SelectorSeedInput{{Type: SelectorTypeCypher, Value: "MATCH (n) RETURN n"}},
-	}
-
 	var tests = []struct {
-		name    string
-		rules   PZRulesInput
-		wantErr string
+		name      string
+		configure func(PZRulesInput)
+		wantErr   string
 	}{
 		{
-			name:  "success_-_one_cypher_seed",
-			rules: PZRulesInput{validRule},
+			name: "success_-_one_cypher_seed",
 		},
 		{
-			name:    "error_-_wrong_namespace_prefix",
-			rules:   PZRulesInput{{ExtensionRuleId: "OTHER_rule", Name: validRule.Name, Seeds: validRule.Seeds}},
+			name: "error_-_wrong_namespace_prefix",
+			configure: func(rules PZRulesInput) {
+				rules[0].ExtensionRuleId = "OTHER_rule"
+			},
 			wantErr: "privilege zone rule key OTHER_rule is missing extension namespace prefix",
 		},
 		{
-			name:    "error_-_blank_key_suffix",
-			rules:   PZRulesInput{{ExtensionRuleId: "TEST_ ", Name: validRule.Name, Seeds: validRule.Seeds}},
+			name: "error_-_blank_key_suffix",
+			configure: func(rules PZRulesInput) {
+				rules[0].ExtensionRuleId = "TEST_ "
+			},
 			wantErr: "privilege zone rule key cannot be empty after namespace",
 		},
 		{
 			name: "error_-_multiple_seeds",
-			rules: PZRulesInput{{
-				ExtensionRuleId: "TEST_rule",
-				Name:            "Rule",
-				Seeds: []SelectorSeedInput{
-					{Type: SelectorTypeCypher, Value: "MATCH (n) RETURN n"},
-					{Type: SelectorTypeCypher, Value: "MATCH (n:Two) RETURN n"},
-				},
-			}},
+			configure: func(rules PZRulesInput) {
+				rules[0].Seeds = append(rules[0].Seeds, rules[0].Seeds[0])
+			},
 			wantErr: "requires exactly one seed",
 		},
 		{
 			name: "error_-_object_id_seed",
-			rules: PZRulesInput{{
-				ExtensionRuleId: "TEST_rule",
-				Name:            "Rule",
-				Seeds:           []SelectorSeedInput{{Type: SelectorTypeObjectId, Value: "0123456"}},
-			}},
+			configure: func(rules PZRulesInput) {
+				rules[0].Seeds[0].Type = SelectorTypeObjectId
+			},
 			wantErr: "must be of cypher type",
 		},
 		{
 			name: "error_-_invalid_cypher_seed",
-			rules: PZRulesInput{{
-				ExtensionRuleId: "TEST_rule",
-				Name:            "Rule",
-				Seeds:           []SelectorSeedInput{{Type: SelectorTypeCypher, Value: "MATCH (n RETURN n"}},
-			}},
+			configure: func(rules PZRulesInput) {
+				rules[0].Seeds[0].Value = "MATCH (n RETURN n"
+			},
 			wantErr: "contains invalid Cypher seed",
 		},
 	}
@@ -547,7 +535,16 @@ func TestPZRulesInputValidate(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			err := testCase.rules.Validate("TEST")
+			var rules = PZRulesInput{{
+				ExtensionRuleId: "TEST_rule",
+				Name:            "Rule",
+				Seeds:           []SelectorSeedInput{{Type: SelectorTypeCypher, Value: "MATCH (n) RETURN n"}},
+			}}
+			if testCase.configure != nil {
+				testCase.configure(rules)
+			}
+
+			var err = rules.Validate("TEST")
 			if testCase.wantErr != "" {
 				require.ErrorContains(t, err, testCase.wantErr)
 				return
