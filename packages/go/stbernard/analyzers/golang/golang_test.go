@@ -17,8 +17,14 @@
 package golang
 
 import (
+	"os"
+	"path/filepath"
 	"reflect"
+	"runtime"
 	"testing"
+
+	"github.com/specterops/bloodhound/packages/go/stbernard/environment"
+	"github.com/stretchr/testify/require"
 )
 
 func TestGolangCILintArgs(t *testing.T) {
@@ -61,6 +67,71 @@ func TestGolangCILintArgs(t *testing.T) {
 			if !reflect.DeepEqual(actual, testCase.expected) {
 				t.Errorf("golangCILintArgs() = %q, want %q", actual, testCase.expected)
 			}
+		})
+	}
+}
+
+func TestRunExitHandling(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the go tool fixture is a POSIX shell script")
+	}
+
+	directory := t.TempDir()
+	script := `#!/bin/sh
+set -eu
+printf '%s' "$LINT_OUTPUT"
+printf '%s' "$LINT_STDERR" >&2
+exit "$LINT_EXIT_CODE"
+`
+	require.NoError(t, os.WriteFile(filepath.Join(directory, "go"), []byte(script), 0o700))
+	t.Setenv("PATH", directory+string(os.PathListSeparator)+os.Getenv("PATH"))
+
+	testCases := []struct {
+		name      string
+		exitCode  string
+		output    string
+		stderr    string
+		wantError string
+	}{
+		{
+			name:      "build failure before the report",
+			exitCode:  "1",
+			stderr:    "main.go:4:1: undefined: missingSymbol\n",
+			wantError: "undefined: missingSymbol",
+		},
+		{
+			name:      "fatal linter error",
+			exitCode:  "3",
+			output:    "[]",
+			stderr:    "could not load linter configuration\n",
+			wantError: "could not load linter configuration",
+		},
+		{
+			name:     "lint findings",
+			exitCode: "1",
+			output:   `[{"description":"example finding","severity":"major","location":{"path":"main.go","lines":{"begin":4}}}]`,
+			stderr:   "linter warning\n",
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			env := environment.Environment{
+				"LINT_EXIT_CODE": testCase.exitCode,
+				"LINT_OUTPUT":    testCase.output,
+				"LINT_STDERR":    testCase.stderr,
+			}
+			results, err := Run(directory, directory, env, false)
+			if testCase.wantError != "" {
+				require.ErrorContains(t, err, testCase.wantError)
+				require.Nil(t, results)
+				return
+			}
+
+			require.NoError(t, err)
+			entries := results["major"]["main.go"]
+			require.Len(t, entries, 1)
+			require.Equal(t, "example finding", entries[0].Description)
 		})
 	}
 }

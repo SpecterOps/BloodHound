@@ -20,7 +20,6 @@ import (
 	"fmt"
 	"os"
 	"runtime"
-	"runtime/debug"
 
 	"github.com/golangci/golangci-lint/v2/pkg/commands"
 	"github.com/golangci/golangci-lint/v2/pkg/exitcodes"
@@ -28,16 +27,8 @@ import (
 )
 
 func main() {
-	info := commands.BuildInfo{GoVersion: runtime.Version(), Version: "unknown"}
-	if buildInfo, isAvailable := debug.ReadBuildInfo(); isAvailable {
-		for _, dependency := range buildInfo.Deps {
-			if dependency.Path == "github.com/golangci/golangci-lint/v2" {
-				info.Version = dependency.Version
-				break
-			}
-		}
-	}
-
+	// The development version makes GolangCI-Lint key saved results by the executable hash.
+	info := commands.BuildInfo{GoVersion: runtime.Version(), Version: "(devel)"}
 	if err := commands.Execute(info); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(exitcodes.Failure)

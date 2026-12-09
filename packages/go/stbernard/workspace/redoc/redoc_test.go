@@ -75,15 +75,24 @@ func TestGenerateOpenAPIDocReusesOnlyUnchangedLocalBundle(t *testing.T) {
 	require.NoError(t, redoc.GenerateOpenAPIDoc(root, []string{bhce}, env))
 	assertCalls(5)
 
+	aliasedReference := `x-ref-key: &refKey '$ref'
+schema:
+  *refKey : ../external.yaml
+`
+	require.NoError(t, os.WriteFile(inputPath, []byte(aliasedReference), 0o600))
+	require.NoError(t, redoc.GenerateOpenAPIDoc(bhce, nil, env))
+	require.NoError(t, redoc.GenerateOpenAPIDoc(root, []string{bhce}, env))
+	assertCalls(7)
+
 	require.NoError(t, os.WriteFile(inputPath, []byte("$ref: ./schema.yaml\n"), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(openAPIDir, "redocly.yaml"), []byte("extends: recommended\n"), 0o600))
 	require.NoError(t, redoc.GenerateOpenAPIDoc(bhce, nil, env))
 	require.NoError(t, redoc.GenerateOpenAPIDoc(root, []string{bhce}, env))
-	assertCalls(7)
+	assertCalls(9)
 
 	delete(env, "SB_OPENAPI_BUNDLE_STAMP")
 	require.NoError(t, os.Remove(filepath.Join(openAPIDir, "redocly.yaml")))
 	require.NoError(t, redoc.GenerateOpenAPIDoc(bhce, nil, env))
 	require.NoError(t, redoc.GenerateOpenAPIDoc(bhce, nil, env))
-	assertCalls(9)
+	assertCalls(11)
 }

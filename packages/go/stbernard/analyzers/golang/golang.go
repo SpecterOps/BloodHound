@@ -22,6 +22,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"strings"
 
 	"github.com/specterops/bloodhound/packages/go/stbernard/analyzers/codeclimate"
 	"github.com/specterops/bloodhound/packages/go/stbernard/cmdrunner"
@@ -43,21 +44,23 @@ func Run(cwd string, modPath string, env environment.Environment, fix bool) (cod
 		SuppressErrors: true,
 	}
 
-	result, err := cmdrunner.Run(context.TODO(), executionPlan)
-	if err != nil {
-		if !errors.Is(err, cmdrunner.ErrCmdExecutionFailed) {
-			return nil, fmt.Errorf("golangci-lint execution: %w", err)
+	result, runError := cmdrunner.Run(context.TODO(), executionPlan)
+	if runError != nil {
+		if stderr := strings.TrimSpace(result.ErrorOutput.String()); stderr != "" {
+			runError = fmt.Errorf("%w: %s", runError, stderr)
 		}
 
-		// exit code 1 is for major or higher analyzer output, higher exit codes indicate something wrong with golangci-lint
-		// or its environment, so make sure to fail out
-		if result.ReturnCode > 1 {
-			return nil, fmt.Errorf("golangci-lint execution: exit code %d", result.ReturnCode)
+		// Exit code 1 with a valid report represents lint findings.
+		if !errors.Is(runError, cmdrunner.ErrCmdExecutionFailed) || result.ReturnCode != 1 {
+			return nil, fmt.Errorf("golangci-lint execution: %w", runError)
 		}
 	}
 
-	if err := json.NewDecoder(result.StandardOutput).Decode(&lintEntries); err != nil {
-		return nil, fmt.Errorf("golangci-lint decoding output: %w", err)
+	if decodeError := json.NewDecoder(result.StandardOutput).Decode(&lintEntries); decodeError != nil {
+		if runError != nil {
+			return nil, fmt.Errorf("golangci-lint execution: %w", runError)
+		}
+		return nil, fmt.Errorf("golangci-lint decoding output: %w", decodeError)
 	}
 
 	return codeclimate.NewSeverityMap(lintEntries), nil

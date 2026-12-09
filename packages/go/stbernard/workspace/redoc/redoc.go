@@ -143,6 +143,10 @@ func hasLocalReferences(node *yaml.Node, sourceDir, fileDir string) bool {
 	if node.Kind == yaml.MappingNode {
 		for i := 0; i < len(node.Content); i += 2 {
 			key, value := node.Content[i], node.Content[i+1]
+			if key.Kind != yaml.ScalarNode {
+				// Redocly can resolve an alias key to $ref.
+				return false
+			}
 			switch key.Value {
 			case "$ref", "$dynamicRef", "$recursiveRef", "externalValue":
 				if !isLocalReference(value, sourceDir, fileDir) {
