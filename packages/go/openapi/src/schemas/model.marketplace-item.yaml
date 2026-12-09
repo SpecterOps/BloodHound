@@ -26,6 +26,7 @@ required:
   - capability 
   - author 
   - type
+  - updated_at
 properties:
   manifest_version:
     type: integer
@@ -131,13 +132,13 @@ properties:
     format: uri
     pattern: "^https://"
     readOnly: true
-    description: Signed URL for the light-background S3 logo
+    description: Signed URL for the S3 logo drawn for a white background (`<extension_name>-on-white.png`). Omitted when the logo does not exist.
   dark_mode_logo:
     type: string
     format: uri
     pattern: "^https://"
     readOnly: true
-    description: Signed URL for the dark-background S3 logo
+    description: Signed URL for the S3 logo drawn for a black background (`<extension_name>-on-black.png`). Omitted when the logo does not exist.
   installation_status: 
     type: string
     enum: [
@@ -152,6 +153,11 @@ properties:
     nullable: true
     readOnly: true
     description: Installed schema version, or null when the extension is not installed. Omitted for instruction-only and Community listings.
+  updated_at:
+    type: string
+    format: date-time
+    readOnly: true
+    description: When this listing was last updated in the Marketplace catalog.
 anyOf:
   # this rule enforces that installation is NOT required if the lifecycle is `coming-soon`
   - required:
