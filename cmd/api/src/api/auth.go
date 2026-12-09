@@ -52,6 +52,7 @@ var (
 	ErrNoUserSecret                 = errors.New("user does not have a secret auth provider registered")
 	ErrUserDisabled                 = errors.New("user disabled")
 	ErrUserNotAuthorizedForProvider = errors.New("user not authorized for this provider")
+	ErrOIDCIdentityMismatch         = database.ErrOIDCIdentityMismatch
 	ErrInvalidAuthProvider          = errors.New("invalid auth provider")
 	ErrApiKeysDisabled              = errors.New("use of API keys has been disabled")
 	ErrApiKeyExpired                = errors.New("API key has expired")
@@ -147,6 +148,7 @@ type Authenticator interface {
 	ValidateRequestSignature(tokenID uuid.UUID, request *http.Request, serverTime time.Time) (auth.Context, int, error)
 	CreateSession(ctx context.Context, user model.User, authProvider any) (string, error)
 	CreateSSOSession(request *http.Request, response http.ResponseWriter, principalNameOrEmail string, ssoProvider model.SSOProvider)
+	RejectSSOLogin(request *http.Request, response http.ResponseWriter, principalNameOrEmail string, user model.User, ssoProvider model.SSOProvider, reason error)
 	ValidateBearerToken(ctx context.Context, jwtToken string) (auth.Context, error)
 	ValidateSession(ctx context.Context, jwtTokenString string) (auth.Context, error)
 }
@@ -409,18 +411,12 @@ func SetSecureBrowserCookie(request *http.Request, response http.ResponseWriter,
 	})
 }
 
-func (s AuthenticatorBase) CreateSSOSession(request *http.Request, response http.ResponseWriter, principalNameOrEmail string, ssoProvider model.SSOProvider) {
+// ssoLoginAuditFields returns the audit log fields recorded for an SSO login attempt along with the provider-specific
+// auth provider used to create the session.
+func ssoLoginAuditFields(principalNameOrEmail string, ssoProvider model.SSOProvider) (types.JSONUntypedObject, any) {
 	var (
-		hostURL    = *bhctx.FromRequest(request).Host
-		requestCtx = request.Context()
-		err        error
-
-		authProvider any
-		user         model.User
-
-		commitID        uuid.UUID
-		auditLogFields  = types.JSONUntypedObject{"username": principalNameOrEmail, "sso_provider_id": ssoProvider.ID}
-		auditLogOutcome = model.AuditLogStatusFailure
+		authProvider   any
+		auditLogFields = types.JSONUntypedObject{"username": principalNameOrEmail, "sso_provider_id": ssoProvider.ID}
 	)
 
 	switch ssoProvider.Type {
@@ -437,6 +433,47 @@ func (s AuthenticatorBase) CreateSSOSession(request *http.Request, response http
 			authProvider = *ssoProvider.OIDCProvider
 		}
 	}
+
+	return auditLogFields, authProvider
+}
+
+// RejectSSOLogin records a failed SSO login attempt in the audit log and redirects the user back to the login page. SSO
+// callbacks use it when they reject a login before a session would be created, so the attempt is audited the same way
+// as a rejection inside CreateSSOSession.
+func (s AuthenticatorBase) RejectSSOLogin(request *http.Request, response http.ResponseWriter, principalNameOrEmail string, user model.User, ssoProvider model.SSOProvider, reason error) {
+	var (
+		requestCtx        = request.Context()
+		auditLogFields, _ = ssoLoginAuditFields(principalNameOrEmail, ssoProvider)
+	)
+
+	if commitID, err := uuid.NewV4(); err != nil {
+		slog.WarnContext(requestCtx, "[SSO] Error generating commit ID for login", attr.Error(err))
+	} else {
+		s.auditLogin(requestCtx, commitID, model.AuditLogStatusIntent, model.User{}, auditLogFields)
+		auditLogFields["error"] = reason
+		s.auditLogin(requestCtx, commitID, model.AuditLogStatusFailure, user, auditLogFields)
+	}
+
+	if errors.Is(reason, ErrOIDCIdentityMismatch) || errors.Is(reason, ErrUserNotAuthorizedForProvider) {
+		RedirectToLoginURL(response, request, "Your user is not allowed, please contact your Administrator")
+	} else {
+		slog.WarnContext(requestCtx, "[SSO] Login rejected", attr.Error(reason))
+		RedirectToLoginURL(response, request, "We’re having trouble connecting. Please check your internet and try again.")
+	}
+}
+
+func (s AuthenticatorBase) CreateSSOSession(request *http.Request, response http.ResponseWriter, principalNameOrEmail string, ssoProvider model.SSOProvider) {
+	var (
+		hostURL    = *bhctx.FromRequest(request).Host
+		requestCtx = request.Context()
+		err        error
+
+		user model.User
+
+		commitID                     uuid.UUID
+		auditLogFields, authProvider = ssoLoginAuditFields(principalNameOrEmail, ssoProvider)
+		auditLogOutcome              = model.AuditLogStatusFailure
+	)
 
 	// Generate commit ID for audit logging
 	if commitID, err = uuid.NewV4(); err != nil {

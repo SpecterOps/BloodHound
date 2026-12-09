@@ -69,6 +69,8 @@ type oidcClaims struct {
 	LastName  string
 	FirstName string
 	Email     string
+	Issuer    null.String
+	Subject   null.String
 
 	Roles []string
 }
@@ -319,10 +321,25 @@ func (s ManagementResource) OIDCCallbackHandler(response http.ResponseWriter, re
 		slog.ErrorContext(request.Context(), "[OIDC] Exchange failed", attr.Error(err))
 		api.RedirectToLoginURL(response, request, fmt.Sprintf("Exchange failed: %s", err.Error()))
 	} else {
+		var provisionedRole *model.Role
+
 		if ssoProvider.Config.AutoProvision.Enabled {
-			if err := jitOIDCUserUpsert(request.Context(), ssoProvider, claims, s.db, s.DogTags); err != nil {
-				// It is safe to let this request drop into the CreateSSOSession function below to ensure proper audit logging
+			if role, err := jitOIDCUserUpsert(request.Context(), ssoProvider, claims, s.db, s.DogTags); err != nil {
+				// It is safe to let this request continue so that CreateSSOSession or RejectSSOLogin can audit log the attempt
 				slog.ErrorContext(request.Context(), "[OIDC] Error during JIT User Creation", attr.Error(err))
+			} else {
+				provisionedRole = role
+			}
+		}
+
+		// Lookup failures and users that belong to a different provider are rejected and audit logged by CreateSSOSession
+		if user, err := s.db.LookupUser(request.Context(), claims.Email); err == nil && user.SSOProviderID.Valid && user.SSOProviderID.Int32 == ssoProvider.ID {
+			if !user.OIDCIdentityMatches(claims.Issuer, claims.Subject) {
+				s.authenticator.RejectSSOLogin(request, response, claims.Email, user, ssoProvider, api.ErrOIDCIdentityMismatch)
+				return
+			} else if err := s.db.BindOIDCIdentity(request.Context(), user.ID, ssoProvider.ID, claims.Issuer, claims.Subject, provisionedRole); err != nil {
+				s.authenticator.RejectSSOLogin(request, response, claims.Email, user, ssoProvider, err)
+				return
 			}
 		}
 
@@ -432,29 +449,31 @@ func getOIDCClaims(reqCtx context.Context, provider *oidc.Provider, ssoProvider 
 	} else if err != nil {
 		return claims, fmt.Errorf("parse claims: %v", err)
 	} else {
+		if idToken.Issuer == "" || idToken.Subject == "" {
+			return claims, errors.New("id token is missing an issuer or subject")
+		}
+		claims.Issuer = null.StringFrom(idToken.Issuer)
+		claims.Subject = null.StringFrom(idToken.Subject)
 		return claims, nil
 	}
 }
 
-func jitOIDCUserUpsert(ctx context.Context, ssoProvider model.SSOProvider, claims oidcClaims, u jitUserUpserter, dogTagsService dogtags.Service) error {
+func jitOIDCUserUpsert(ctx context.Context, ssoProvider model.SSOProvider, claims oidcClaims, u jitUserUpserter, dogTagsService dogtags.Service) (*model.Role, error) {
 	if roles, err := SanitizeAndGetRoles(ctx, ssoProvider.Config.AutoProvision, claims.Roles, u); err != nil {
-		return fmt.Errorf("sanitize roles: %v", err)
+		return nil, fmt.Errorf("sanitize roles: %w", err)
 	} else if len(roles) != 1 {
-		return fmt.Errorf("invalid roles")
-	} else if user, err := u.LookupUser(ctx, claims.Email); err != nil {
+		return nil, fmt.Errorf("invalid roles")
+	} else if _, err := u.LookupUser(ctx, claims.Email); err != nil {
 		if errors.Is(err, database.ErrNotFound) {
-			return jitOIDCUserCreate(ctx, ssoProvider, claims, u, roles, dogTagsService)
+			return nil, jitOIDCUserCreate(ctx, ssoProvider, claims, u, roles, dogTagsService)
 		}
-		return fmt.Errorf("user lookup: %v", err)
-	} else if ssoProvider.Config.AutoProvision.RoleProvision && !user.Roles.Has(roles[0]) {
+		return nil, fmt.Errorf("user lookup: %w", err)
+	} else if ssoProvider.Config.AutoProvision.RoleProvision {
 		//  roles should only ever have 1 role
-		user.Roles = roles
-		if err := u.UpdateUser(ctx, user); err != nil {
-			return fmt.Errorf("update user: %v", err)
-		}
+		return &roles[0], nil
 	}
 
-	return nil
+	return nil, nil
 }
 
 func jitOIDCUserCreate(ctx context.Context, ssoProvider model.SSOProvider, claims oidcClaims, u jitUserUpserter, roles model.Roles, dogTagsService dogtags.Service) error {
@@ -463,6 +482,8 @@ func jitOIDCUserCreate(ctx context.Context, ssoProvider model.SSOProvider, claim
 		PrincipalName: claims.Email,
 		Roles:         roles,
 		SSOProviderID: null.Int32From(ssoProvider.ID),
+		OIDCIssuer:    claims.Issuer,
+		OIDCSubject:   claims.Subject,
 		EULAAccepted:  true, // EULA Acceptance does not pertain to Bloodhound Community Edition; this flag is used for Bloodhound Enterprise users
 		FirstName:     null.StringFrom(claims.FirstName),
 		LastName:      null.StringFrom(claims.LastName),

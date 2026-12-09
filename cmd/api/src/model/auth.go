@@ -352,6 +352,8 @@ func UserAssociations() []string {
 type User struct {
 	SSOProvider                      *SSOProvider                       `json:"-" `
 	SSOProviderID                    null.Int32                         `json:"sso_provider_id,omitempty"`
+	OIDCIssuer                       null.String                        `json:"-" gorm:"column:oidc_issuer;<-:create"`
+	OIDCSubject                      null.String                        `json:"-" gorm:"column:oidc_subject;<-:create"`
 	AuthSecret                       *AuthSecret                        `gorm:"constraint:OnDelete:CASCADE;"`
 	AuthTokens                       AuthTokens                         `json:"-" gorm:"constraint:OnDelete:CASCADE;"`
 	Roles                            Roles                              `json:"roles" gorm:"many2many:users_roles"`
@@ -372,6 +374,17 @@ type User struct {
 	EULAAccepted bool `json:"eula_accepted"`
 
 	Unique
+}
+
+// OIDCIdentityIsBound reports whether both an OIDC issuer and subject are bound to the user.
+func (s User) OIDCIdentityIsBound() bool {
+	return s.OIDCIssuer.Valid && s.OIDCSubject.Valid
+}
+
+// OIDCIdentityMatches reports whether a verified issuer and subject agree with every value bound to the user.
+// A value that is not bound yet accepts any verified value, which allows legacy accounts to bind on first login.
+func (s User) OIDCIdentityMatches(issuer null.String, subject null.String) bool {
+	return issuer.ValueOrZero() != "" && subject.ValueOrZero() != "" && (!s.OIDCIssuer.Valid || s.OIDCIssuer.Equal(issuer)) && (!s.OIDCSubject.Valid || s.OIDCSubject.Equal(subject))
 }
 
 func (s *User) AuditData() AuditData {
