@@ -107,7 +107,7 @@ properties:
           artifact_key: 
             type: string
             description: "Exact artifact path inside the bucket."
-            example: "marketplace/extension-bundles/Okta/Okta-v0.0.0.zip"
+            example: "extension-bundles/Okta/Okta-v0.0.0.zip"
       
       - type: object
         required: 
