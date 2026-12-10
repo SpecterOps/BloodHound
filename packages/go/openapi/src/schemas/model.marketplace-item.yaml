@@ -132,13 +132,13 @@ properties:
     format: uri
     pattern: "^https://"
     readOnly: true
-    description: Signed URL for the S3 logo drawn for light backgrounds (`<extension_name>-on-light.png`). Omitted when the logo does not exist.
+    description: Signed URL for the S3 logo drawn for light backgrounds (`<extension_name>-on-light.png`). The URL expires after 15 minutes and is not checked against S3, so clients should handle a failed image load. Omitted for community extensions and when no Marketplace bucket is configured.
   dark_mode_logo:
     type: string
     format: uri
     pattern: "^https://"
     readOnly: true
-    description: Signed URL for the S3 logo drawn for dark backgrounds (`<extension_name>-on-dark.png`). Omitted when the logo does not exist.
+    description: Signed URL for the S3 logo drawn for dark backgrounds (`<extension_name>-on-dark.png`). The URL expires after 15 minutes and is not checked against S3, so clients should handle a failed image load. Omitted for community extensions and when no Marketplace bucket is configured.
   installation_status: 
     type: string
     enum: [
