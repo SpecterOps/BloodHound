@@ -14,28 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { getDistanceBetween, getEdgeDataFromKey, getNodeOffset } from 'src/ducks/graph/utils';
-
-describe('getEdgeDataFromKey', () => {
-    it('should return null if the edge key does not have enough information', () => {
-        console.warn = vi.fn();
-        expect(getEdgeDataFromKey('')).toBeNull();
-        expect(getEdgeDataFromKey('invalid')).toBeNull();
-        expect(getEdgeDataFromKey('still_invalid')).toBeNull();
-    });
-
-    it('should return the edge parts from the key', () => {
-        expect(getEdgeDataFromKey('a_memberOf_b')).toEqual({ source: 'a', target: 'b', label: 'memberOf' });
-    });
-
-    it('should appropriately handle edges that contain underscores', () => {
-        expect(getEdgeDataFromKey('a_AZMGGroup_ReadWrite_All_b')).toEqual({
-            source: 'a',
-            target: 'b',
-            label: 'AZMGGroup_ReadWrite_All',
-        });
-    });
-});
+import { getDistanceBetween, getNodeOffset } from 'src/ducks/graph/utils';
 
 describe('getDistanceBetween', () => {
     it('returns the distance between two coordinates', () => {

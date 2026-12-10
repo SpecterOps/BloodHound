@@ -55,11 +55,9 @@ export const GraphEdgeEvents: FC<GraphEdgeEventProps> = ({ onClickEdge, onRightC
     const handleEdgeEvents = useCallback(
         (event: any) => {
             const isContextClick = event.type === 'contextmenu';
-            const context =
-                (event.type === 'click' ||
-                    event.type === 'mousemove' ||
-                    (isContextClick && sigma.getSettings().renderEdgeLabels)) &&
-                edgeLabelsCanvas.getContext('2d');
+            const isLabelEvent = event.type === 'click' || event.type === 'mousemove' || isContextClick;
+            // Hidden labels (toggled off, or suppressed while dragging a node) must not catch pointer events.
+            const context = isLabelEvent && sigma.getSettings().renderEdgeLabels && edgeLabelsCanvas.getContext('2d');
             if (context) {
                 const bounds = edgeLabelsCanvas.getBoundingClientRect();
                 const viewportX = event.clientX - bounds.left;

@@ -20,6 +20,11 @@ import type { Coordinates, EdgeDisplayData } from 'sigma/types';
 import { getControlPointsFromGroupSize } from 'src/rendering/programs/edge.self';
 import { bezier } from 'src/rendering/utils/bezier';
 
+// Number of straight segments used to approximate a curve when measuring distance to it.
+const CURVE_HIT_SEGMENTS = 24;
+// Smallest pick distance in viewport pixels, so thin edges stay clickable.
+const MIN_EDGE_HIT_RADIUS_PX = 4;
+
 const distanceToSegmentSquared = (point: Coordinates, start: Coordinates, end: Coordinates) => {
     const dx = end.x - start.x;
     const dy = end.y - start.y;
@@ -32,11 +37,10 @@ const distanceToSegmentSquared = (point: Coordinates, start: Coordinates, end: C
 };
 
 const distanceToCurveSquared = (point: Coordinates, evaluate: (t: number) => Coordinates) => {
-    const segments = 24;
     let distance = Infinity;
     let start = evaluate(0);
-    for (let index = 1; index <= segments; index++) {
-        const end = evaluate(index / segments);
+    for (let index = 1; index <= CURVE_HIT_SEGMENTS; index++) {
+        const end = evaluate(index / CURVE_HIT_SEGMENTS);
         distance = Math.min(distance, distanceToSegmentSquared(point, start, end));
         start = end;
     }
@@ -85,7 +89,7 @@ export const findEdgeAtPosition = (
             distance = distanceToSegmentSquared(point, start, end);
         }
 
-        const hitRadius = Math.max(4, sigma.scaleSize(edge.size));
+        const hitRadius = Math.max(MIN_EDGE_HIT_RADIUS_PX, sigma.scaleSize(edge.size));
         if (distance <= hitRadius ** 2 && (!closest || distance <= closest.distance)) {
             closest = { id, kind: attributes.kind, distance };
         }

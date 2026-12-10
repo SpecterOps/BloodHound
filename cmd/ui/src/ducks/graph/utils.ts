@@ -57,28 +57,6 @@ export const getNodeOffset = (node: Attributes, position: Coordinates): Coordina
     y: position.y - node.y,
 });
 
-export const getEdgeDataFromKey = (edgeKey: string): null | { source: string; target: string; label: string } => {
-    const keyChunks = edgeKey.split('_');
-    const source = keyChunks.shift();
-    const target = keyChunks.pop();
-    const label = keyChunks.join('_');
-
-    if (!source) {
-        console.warn('Invalid edge key. No source found');
-        return null;
-    }
-    if (!target) {
-        console.warn('Invalid edge key. No target found');
-        return null;
-    }
-    if (!label) {
-        console.warn('Invalid edge key. Unable to evaluate label');
-        return null;
-    }
-
-    return { source: source, target: target, label: label };
-};
-
 export const getEdgeSourceAndTargetDisplayData = (
     source: string,
     target: string,
