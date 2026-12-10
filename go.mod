@@ -43,7 +43,6 @@ require (
 	github.com/gobeam/stringy v0.0.7
 	github.com/gofrs/uuid v4.4.0+incompatible
 	github.com/golang-jwt/jwt/v4 v4.5.2
-	github.com/golangci/golangci-lint/v2 v2.14.0
 	github.com/golangci/plugin-module-register v0.1.2
 	github.com/google/go-github/v67 v67.0.0
 	github.com/gorilla/handlers v1.5.2
@@ -210,6 +209,7 @@ require (
 	github.com/golangci/dupl v0.0.0-20260401084720-c99c5cf5c202 // indirect
 	github.com/golangci/go-printf-func-name v0.1.1 // indirect
 	github.com/golangci/gofmt v0.0.0-20260820135601-e84e05053792 // indirect
+	github.com/golangci/golangci-lint/v2 v2.14.0 // indirect
 	github.com/golangci/golines v0.15.0 // indirect
 	github.com/golangci/misspell v0.8.0 // indirect
 	github.com/golangci/revgrep v0.8.0 // indirect
@@ -398,7 +398,6 @@ tool (
 	github.com/golangci/golangci-lint/v2/cmd/golangci-lint
 	github.com/pressly/goose/v3/cmd/goose
 	github.com/specterops/bloodhound/packages/go/stbernard
-	github.com/specterops/bloodhound/packages/go/stbernard/analyzers/golang/_tools/bloodhound-golangci-lint
 	github.com/vektra/mockery/v3
 	golang.org/x/tools/cmd/goimports
 	golang.org/x/vuln/cmd/govulncheck

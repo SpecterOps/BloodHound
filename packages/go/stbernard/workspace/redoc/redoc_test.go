@@ -47,8 +47,8 @@ func TestGenerateOpenAPIDocReusesOnlyUnchangedLocalBundle(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(root, "npx"), []byte("#!/bin/sh\nset -eu\nprintf x >> \"$BUNDLE_CALLS\"\nprintf '{}' > \"$5\"\n"), 0o700))
 	t.Setenv("PATH", root+string(os.PathListSeparator)+os.Getenv("PATH"))
 	env := environment.Environment{
-		"SB_OPENAPI_BUNDLE_STAMP": filepath.Join(root, "stamp"),
-		"BUNDLE_CALLS":            callsPath,
+		environment.OpenAPIBundleStampVarName: filepath.Join(root, "stamp"),
+		"BUNDLE_CALLS":                        callsPath,
 	}
 
 	assertCalls := func(count int) {
@@ -90,7 +90,7 @@ schema:
 	require.NoError(t, redoc.GenerateOpenAPIDoc(root, []string{bhce}, env))
 	assertCalls(9)
 
-	delete(env, "SB_OPENAPI_BUNDLE_STAMP")
+	delete(env, environment.OpenAPIBundleStampVarName)
 	require.NoError(t, os.Remove(filepath.Join(openAPIDir, "redocly.yaml")))
 	require.NoError(t, redoc.GenerateOpenAPIDoc(bhce, nil, env))
 	require.NoError(t, redoc.GenerateOpenAPIDoc(bhce, nil, env))

@@ -34,8 +34,6 @@ import (
 
 const redoclyCLI = "@redocly/cli@1.18.1"
 
-var errUntrackedBundleInput = errors.New("OpenAPI bundle input is outside the source tree")
-
 func GenerateOpenAPIDoc(projectPath string, submodules []string, env environment.Environment) error {
 
 	// Either we are in the `bhce` submodule or we must find it
@@ -51,15 +49,17 @@ func GenerateOpenAPIDoc(projectPath string, submodules []string, env environment
 		openAPIDir       = filepath.Join(basePath, "packages", "go", "openapi")
 		inputPath        = filepath.Join(openAPIDir, "src", "openapi.yaml")
 		outputPath       = filepath.Join(openAPIDir, "doc", "openapi.json")
-		stampPath        = env["SB_OPENAPI_BUNDLE_STAMP"]
+		stampPath        = env[environment.OpenAPIBundleStampVarName]
 		inputFingerprint string
 	)
 
 	if stampPath != "" {
 		inputFingerprint = bundleInputFingerprint(openAPIDir)
-		if stamp, err := os.ReadFile(stampPath); err == nil && len(stamp) > 0 && string(stamp) == bundleStamp(inputFingerprint, outputPath) {
-			slog.Info("Reusing OpenAPI bundle from this run", slog.String("path", outputPath))
-			return nil
+		if stamp, err := os.ReadFile(stampPath); err == nil && len(stamp) > 0 && inputFingerprint != "" {
+			if string(stamp) == bundleStamp(inputFingerprint, outputPath) {
+				slog.Info("Reusing OpenAPI bundle from this run", slog.String("path", outputPath))
+				return nil
+			}
 		}
 	}
 
@@ -85,11 +85,11 @@ func GenerateOpenAPIDoc(projectPath string, submodules []string, env environment
 }
 
 func bundleStamp(inputFingerprint string, outputPath string) string {
-	if inputFingerprint == "" {
-		return ""
-	}
 	output, err := os.ReadFile(outputPath)
 	if err != nil {
+		if !errors.Is(err, fs.ErrNotExist) {
+			slog.Warn("Could not read OpenAPI output for bundle reuse", slog.String("path", outputPath), slog.Any("error", err))
+		}
 		return ""
 	}
 	return fmt.Sprintf("%s %x", inputFingerprint, sha256.Sum256(output))
@@ -108,32 +108,36 @@ func bundleInputFingerprint(openAPIDir string) string {
 	fmt.Fprintf(hash, "%q %q\n", redoclyCLI, sourceDir)
 	err := filepath.WalkDir(sourceDir, func(path string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
-			return walkErr
+			return fmt.Errorf("could not access %s: %w", path, walkErr)
 		}
 		if entry.IsDir() {
 			return nil
 		}
 		if !entry.Type().IsRegular() {
-			return errUntrackedBundleInput
+			// A reference may follow a symlink to a file outside the source tree.
+			return fmt.Errorf("cannot track non-regular OpenAPI bundle input %s", path)
 		}
+		extension := filepath.Ext(path)
+		isStructuredDocument := extension == ".yaml" || extension == ".yml" || extension == ".json"
+		// References can also include assets such as Markdown descriptions.
 		contents, err := os.ReadFile(path)
 		if err != nil {
-			return err
+			return fmt.Errorf("reading OpenAPI bundle input %s: %w", path, err)
 		}
-		switch filepath.Ext(path) {
-		case ".yaml", ".yml", ".json":
+		if isStructuredDocument {
 			var document yaml.Node
 			if err := yaml.Unmarshal(contents, &document); err != nil {
-				return err
+				return fmt.Errorf("parsing OpenAPI bundle input %s: %w", path, err)
 			}
 			if !hasLocalReferences(&document, sourceDir, filepath.Dir(path)) {
-				return errUntrackedBundleInput
+				return fmt.Errorf("cannot verify local references in %s", path)
 			}
 		}
 		fmt.Fprintf(hash, "%q %x\n", path, sha256.Sum256(contents))
 		return nil
 	})
 	if err != nil {
+		slog.Debug("Could not fingerprint OpenAPI bundle inputs", slog.Any("error", err))
 		return ""
 	}
 	return fmt.Sprintf("%x", hash.Sum(nil))

@@ -29,6 +29,7 @@ const (
 	VersionVarName            = "SB_VERSION"
 	PostgresConnectionVarName = "SB_PG_CONNECTION"
 	YarnCmdVarName            = "SB_YARN_CMD"
+	OpenAPIBundleStampVarName = "SB_OPENAPI_BUNDLE_STAMP"
 )
 
 // Environment is a string map representation of env vars

@@ -88,8 +88,8 @@ func packageHasGenerationDirectives(packagePath string) (bool, error) {
 	return hasGolangCodeGenDirectives, nil
 }
 
-// parallelGenerateModulePackages starts Go generation workers up to the runtime's concurrency limit.
-func parallelGenerateModulePackages(jobC <-chan GoPackage, waitGroup *sync.WaitGroup, env environment.Environment, addErr func(err error)) {
+// startGenerationWorkers launches Go generation workers up to the runtime's concurrency limit.
+func startGenerationWorkers(jobC <-chan GoPackage, waitGroup *sync.WaitGroup, env environment.Environment, addErr func(err error)) {
 	for range runtime.GOMAXPROCS(0) {
 		waitGroup.Go(func() {
 			for nextPackage := range jobC {
@@ -133,7 +133,7 @@ func WorkspaceGenerate(modPath string, env environment.Environment) error {
 		waitGroup = &sync.WaitGroup{}
 	)
 
-	parallelGenerateModulePackages(jobC, waitGroup, env, addErr)
+	startGenerationWorkers(jobC, waitGroup, env, addErr)
 	for _, modulePackage := range modulePackages {
 		jobC <- modulePackage
 	}
