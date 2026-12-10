@@ -88,7 +88,10 @@ func bundleStamp(inputFingerprint string, outputPath string) string {
 	output, err := os.ReadFile(outputPath)
 	if err != nil {
 		if !errors.Is(err, fs.ErrNotExist) {
-			slog.Warn("Could not read OpenAPI output for bundle reuse", slog.String("path", outputPath), slog.Any("error", err))
+			slog.Warn("Could not read OpenAPI output for bundle reuse",
+				slog.String("path", outputPath),
+				slog.Any("error", err),
+			)
 		}
 		return ""
 	}
