@@ -54,13 +54,13 @@ type OpenGraphSchemaRequestAdapter interface {
 // adapter backed by the pgx pool, wiring the store and service together so
 // callers obtain the service without reaching into the persistence layer.
 func NewOpenGraphSchemaRequestAdapter(pool *pgxpool.Pool) OpenGraphSchemaRequestAdapter {
-	return services.NewService(appdb.NewStore(pool), savedqueries.NewExtensionSavedQueriesAdapter(pool))
+	return services.NewService(appdb.NewStore(pool), savedqueries.NewExtensionSavedQueriesAdapterFactory())
 }
 
 func Register(routerInst *router.Router, pool *pgxpool.Pool, featureFlagsService services.FeatureFlag) {
 	var (
 		store      = appdb.NewStore(pool)
-		service    = services.NewService(store, savedqueries.NewExtensionSavedQueriesAdapter(pool))
+		service    = services.NewService(store, savedqueries.NewExtensionSavedQueriesAdapterFactory())
 		handlerSet = handlers.NewHandlersContainer(service)
 	)
 	routes.Register(routerInst, handlerSet, featureFlagsService)

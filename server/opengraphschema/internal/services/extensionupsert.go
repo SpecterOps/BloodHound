@@ -1,3 +1,18 @@
+// Copyright 2026 Specter Ops, Inc.
+//
+// Licensed under the Apache License, Version 2.0
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// SPDX-License-Identifier: Apache-2.0
 package services
 
 import (
@@ -73,7 +88,7 @@ func (s *Service) UpsertExtension(ctx context.Context, graphExtensionInput Graph
 
 // upsertExtension performs the extension upsert steps. Called on a transaction-scoped Service, its
 // s.db and s.savedQueries calls all join that transaction without being given it.
-func (s *Service) upsertExtension(ctx context.Context, graphExtensionInput GraphExtensionInput) (GraphExtensionUpsertResult, error) {
+func (s *TransactionService) upsertExtension(ctx context.Context, graphExtensionInput GraphExtensionInput) (GraphExtensionUpsertResult, error) {
 	var (
 		result GraphExtensionUpsertResult
 		err    error
@@ -91,7 +106,7 @@ func (s *Service) upsertExtension(ctx context.Context, graphExtensionInput Graph
 // findOrCreateExtension updates the extension named in extensionInput in place, preserving its ID,
 // or creates it when none exists. It reports whether the extension already existed and refuses to
 // modify built-in extensions.
-func (s *Service) findOrCreateExtension(ctx context.Context, extensionInput ExtensionInput) (Extension, bool, error) {
+func (s *TransactionService) findOrCreateExtension(ctx context.Context, extensionInput ExtensionInput) (Extension, bool, error) {
 	var nameFilter = params.Filters{"name": []params.Filter{{Operator: params.Equals, Value: extensionInput.Name, SetOperator: params.FilterAnd, IsStringData: true}}}
 
 	existingExtensions, _, err := s.db.ListExtensions(ctx, nameFilter, params.SortItems{}, 0, 1)

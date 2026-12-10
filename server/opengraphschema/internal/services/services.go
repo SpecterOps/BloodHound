@@ -44,10 +44,11 @@ type Database interface {
 	NewTransactionStore(transaction pgtransaction.Transaction) Database
 }
 
-// SavedQueries is the saved queries slice capability the extension upsert needs. Like Database, it
-// can be rebound to a transaction so a transaction-scoped Service reconciles inside it.
-type SavedQueries interface {
+type SavedQueriesFactory interface {
 	NewTransactionAdapter(transaction pgtransaction.Transaction) savedqueries.ExtensionSavedQueriesAdapter
+}
+
+type SavedQueries interface {
 	ReconcileExtensionSavedQueries(ctx context.Context, extensionID int32, savedQueriesInput savedqueries.SavedQueriesInput) (reconcile.Result[savedqueries.SavedQuery], error)
 }
 
@@ -57,22 +58,27 @@ type FeatureFlag interface {
 
 // Service implements the OpenGraph schema use cases on top of a Database implementation.
 type Service struct {
-	db           Database
-	savedQueries SavedQueries
+	db                  Database
+	savedQueriesFactory SavedQueriesFactory
 }
 
 // NewService constructs a Service backed by the supplied Database implementation and the saved
 // queries adapter the extension upsert reconciles through.
-func NewService(databaseInterface Database, savedQueries SavedQueries) *Service {
-	return &Service{db: databaseInterface, savedQueries: savedQueries}
+func NewService(databaseInterface Database, savedQueriesFactory SavedQueriesFactory) *Service {
+	return &Service{db: databaseInterface, savedQueriesFactory: savedQueriesFactory}
+}
+
+type TransactionService struct {
+	db           Database
+	savedQueries SavedQueries
 }
 
 // newTransactionService builds a Service whose store and cross-slice adapters are new instances
 // bound to transaction. Methods called on it use s.db and s.savedQueries as usual and never see
 // the transaction; this is the only place it is bound.
-func (s *Service) newTransactionService(transaction pgtransaction.Transaction) *Service {
-	return &Service{
+func (s *Service) newTransactionService(transaction pgtransaction.Transaction) *TransactionService {
+	return &TransactionService{
 		db:           s.db.NewTransactionStore(transaction),
-		savedQueries: s.savedQueries.NewTransactionAdapter(transaction),
+		savedQueries: s.savedQueriesFactory.NewTransactionAdapter(transaction),
 	}
 }
