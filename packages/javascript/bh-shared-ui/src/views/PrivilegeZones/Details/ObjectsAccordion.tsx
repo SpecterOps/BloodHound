@@ -20,7 +20,6 @@ import { Accordion, AccordionContent, AccordionItem, IconButton, Skeleton, TextB
 import { AssetGroupTagMemberListItem } from 'js-client-library';
 import { useState } from 'react';
 import { SortableHeader } from '../../../components/ColumnHeaders';
-import { optionStyles } from '../../../components/DropdownSelector/constants';
 import { InfiniteQueryFixedList, InfiniteQueryFixedListProps } from '../../../components/InfiniteQueryFixedList';
 import NodeIcon from '../../../components/NodeIcon';
 import { useRuleMembersInfiniteQuery, useTagMembersInfiniteQuery } from '../../../hooks/useAssetGroupTags';
@@ -28,7 +27,7 @@ import { useEnvironmentIdList } from '../../../hooks/useEnvironmentIdList';
 import { ENVIRONMENT_AGGREGATION_SUPPORTED_ROUTES } from '../../../routes';
 import { SortOrder } from '../../../types';
 import { cn } from '../../../utils';
-import { disabledStylesOverride } from './constants';
+import { accordionOptionStyles, disabledStylesOverride } from './constants';
 import { SelectedHighlight } from './SelectedHighlight';
 
 export interface ObjectsAccordionProps {
@@ -135,7 +134,7 @@ const ObjectAccordionItem: React.FC<ObjectAccordionItemProps> = ({
                     style={style}>
                     <SelectedHighlight itemId={item.id} type='member' />
                     <TextButton
-                        className={cn(optionStyles, 'block text-left h-10 px-1 truncate')}
+                        className={accordionOptionStyles}
                         onClick={() => {
                             onObjectClick(item);
                         }}>

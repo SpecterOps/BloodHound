@@ -37,7 +37,7 @@ const CreateUserDialog: React.FC<{
     onSave: (user: CreateUserRequest) => Promise<any>;
     showEnvironmentAccessControls: boolean;
 }> = ({ error, isLoading, onSave, showEnvironmentAccessControls }) => {
-    const dialogContentRef = useRef<HTMLDivElement>(null);
+    const titleRef = useRef<HTMLHeadingElement>(null);
 
     const handleOnSave = (user: CreateUserRequest) => {
         onSave(user)
@@ -61,14 +61,17 @@ const CreateUserDialog: React.FC<{
                 <DialogOverlay>
                     <DialogContent
                         maxWidth={showEnvironmentAccessControls ? 'lg' : 'sm'}
-                        ref={dialogContentRef}
-                        className='!bg-transparent shadow-none max-h-screen'
+                        className='!bg-transparent shadow-none max-h-screen focus-visible:!outline-none'
                         onOpenAutoFocus={(event) => {
+                            if (!titleRef.current) return;
+
                             event.preventDefault();
-                            dialogContentRef.current?.focus();
+                            titleRef.current.focus({ preventScroll: true });
                         }}>
                         <VisuallyHidden asChild>
-                            <DialogTitle>Create User</DialogTitle>
+                            <DialogTitle ref={titleRef} tabIndex={-1} className='focus:outline-none'>
+                                Create User
+                            </DialogTitle>
                         </VisuallyHidden>
                         <VisuallyHidden asChild>
                             <DialogDescription>Create User</DialogDescription>
