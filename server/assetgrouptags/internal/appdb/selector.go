@@ -262,17 +262,7 @@ func (s *Store) UpdateOpengraphSelectorWithSeedsAndHistory(
 	input services.AssetGroupTagSelector,
 ) (services.AssetGroupTagSelector, error) {
 	var (
-		selector = services.AssetGroupTagSelector{
-			Name:         input.Name,
-			Description:  input.Description,
-			AutoCertify:  input.AutoCertify,
-			IsDefault:    input.IsDefault,
-			AllowDisable: input.AllowDisable,
-			RuleKey:      null.StringFrom(strings.TrimSpace(input.RuleKey.String)),
-			DisabledAt:   input.DisabledAt,
-			DisabledBy:   input.DisabledBy,
-			Seeds:        input.Seeds,
-		}
+		selector           services.AssetGroupTagSelector
 		updateBuilder      = sqlbuilder.PostgreSQL.NewUpdateBuilder()
 		sqlQuery           string
 		queryArgs          []any
@@ -293,16 +283,16 @@ func (s *Store) UpdateOpengraphSelectorWithSeedsAndHistory(
 	updateBuilder.Set(
 		updateBuilder.Assign("updated_at", sqlbuilder.Raw("NOW()")),
 		updateBuilder.Assign("updated_by", services.OpengraphActor.ActorID),
-		updateBuilder.Assign("name", selector.Name),
-		updateBuilder.Assign("description", selector.Description),
-		updateBuilder.Assign("disabled_at", selector.DisabledAt),
-		updateBuilder.Assign("disabled_by", selector.DisabledBy),
-		updateBuilder.Assign("auto_certify", selector.AutoCertify),
-		updateBuilder.Assign("is_default", selector.IsDefault),
-		updateBuilder.Assign("allow_disable", selector.AllowDisable),
+		updateBuilder.Assign("name", input.Name),
+		updateBuilder.Assign("description", input.Description),
+		updateBuilder.Assign("disabled_at", input.DisabledAt),
+		updateBuilder.Assign("disabled_by", input.DisabledBy),
+		updateBuilder.Assign("auto_certify", input.AutoCertify),
+		updateBuilder.Assign("is_default", input.IsDefault),
+		updateBuilder.Assign("allow_disable", input.AllowDisable),
 	)
 	updateBuilder.Where(
-		updateBuilder.Equal("rule_key", selector.RuleKey),
+		updateBuilder.Equal("rule_key", input.RuleKey),
 		updateBuilder.Equal("extension_id", extensionID),
 	)
 	updateBuilder.Returning(selectorColumns...)
