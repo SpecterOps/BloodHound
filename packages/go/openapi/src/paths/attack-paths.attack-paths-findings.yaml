@@ -118,6 +118,26 @@ get:
       schema:
         type: string
         pattern: "^(eq|neq):[^:]+$"
+    - name: label
+      description: |
+        Filter by an exact, case-sensitive object label name using `eq:<name>` or `neq:<name>`.
+        Repeated `eq` values match any included label on either principal. Repeated `neq` values
+        exclude findings when either principal has any excluded label. Both groups must match when mixed.
+        Includes Labels and Owned; excludes Privilege Zones. Names, including `null`, are literal strings.
+        Membership reflects the last successful analysis write (or the initial backfill), not the live graph.
+        A membership change appears when analysis next writes the finding. Archived findings retain their
+        captured membership even after a node is deleted. Names are resolved from current metadata, and
+        deleted labels are omitted.
+        Principals without a captured snapshot have no known labels: `eq` does not match and `neq` does not exclude them.
+      in: query
+      style: form
+      explode: true
+      schema:
+        type: array
+        items:
+          type: string
+          pattern: '^(eq|neq):.+$'
+      example: ['eq:testing2', 'neq:Owned']
     - name: status
       description: Filter by finding status.
       in: query
@@ -238,6 +258,16 @@ get:
                           type: string
                           format: date-time
                           description: Timestamp of last update.
+                        source_principal_labels:
+                          type: array
+                          description: Current names for labels in the source principal's last captured membership. Deleted labels are omitted. Empty for list findings or unavailable snapshots.
+                          items:
+                            type: string
+                        target_principal_labels:
+                          type: array
+                          description: Current label names associated with the target principal, derived from its stored kinds. Deleted principals retain last-known membership; deleted labels are omitted. Empty when no labels are known.
+                          items:
+                            type: string
                         archived_at:
                           type: string
                           format: date-time
@@ -271,6 +301,8 @@ get:
                     id: 101
                     first_seen: "2026-04-11T00:30:18.491666Z"
                     last_seen: "2026-04-14T16:57:35.675609Z"
+                    source_principal_labels: []
+                    target_principal_labels: []
                   - severity: "high"
                     finding: "Kerberoasting"
                     title: "Kerberoastable User Accounts"
@@ -292,6 +324,8 @@ get:
                     id: 102
                     first_seen: "2026-04-11T00:30:18.491666Z"
                     last_seen: "2026-04-14T16:57:35.675609Z"
+                    source_principal_labels: []
+                    target_principal_labels: []
                   - severity: "moderate"
                     finding: "T0WriteOwner"
                     title: "WriteOwner Privileges on Tier Zero Objects"
@@ -313,6 +347,8 @@ get:
                     id: 103
                     first_seen: "2026-03-01T08:00:00.000000Z"
                     last_seen: "2026-04-20T12:00:00.000000Z"
+                    source_principal_labels: []
+                    target_principal_labels: []
                     archived_at: "2026-04-20T12:00:00.000000Z"
     400:
       $ref: "./../responses/bad-request.yaml"
