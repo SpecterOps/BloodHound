@@ -26518,7 +26518,7 @@
       "get": {
         "operationId": "listMarketplaceItems",
         "summary": "List Marketplace items.",
-        "description": "List available marketplace items. The maximum `limit` is 100. BHE Only.",
+        "description": "List available marketplace items. The maximum `limit` is 100. A filter can be repeated; repeated `eq` values on one field match items with any of them (for example `platform=eq:Okta&platform=eq:AWS`), while repeated `neq` values exclude every value. Filters on different fields must all match. BHE Only.",
         "tags": [
           "Marketplace",
           "Enterprise"
