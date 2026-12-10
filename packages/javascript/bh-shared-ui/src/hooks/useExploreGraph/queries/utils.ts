@@ -57,6 +57,11 @@ export const createPathFilterString = (types: string[]) => {
     return `in:${types.join(',')}`;
 };
 
+// Creates an exclusive filter string formatted for the API from a list of edge types
+export const createExcludedPathFilterString = (types: string[]) => {
+    return `nin:${types.join(',')}`;
+};
+
 // Converts between two different respresentations of graph data returned by our API for endpoints that feed the explore page
 export const transformFlatGraphResponse = (graph: FlatGraphResponse): GraphData => {
     const result: GraphData = {

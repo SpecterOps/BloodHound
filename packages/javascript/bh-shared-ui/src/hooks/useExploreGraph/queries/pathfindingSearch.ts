@@ -19,6 +19,7 @@ import { apiClient } from '../../../utils';
 import { ExploreQueryParams } from '../../useExploreParams';
 import {
     areFiltersEmpty,
+    createExcludedPathFilterString,
     createPathFilterString,
     ExploreGraphQuery,
     ExploreGraphQueryError,
@@ -55,7 +56,7 @@ export const pathfindingSearchGraphQuery = (paramOptions: Partial<ExploreQueryPa
     if (pathFilters?.length) {
         filter = createPathFilterString(pathFilters);
     } else if (excludedPathFilters?.length) {
-        filter = `nin:${excludedPathFilters.join(',')}`;
+        filter = createExcludedPathFilterString(excludedPathFilters);
     }
 
     // Build ordered list of waypoints

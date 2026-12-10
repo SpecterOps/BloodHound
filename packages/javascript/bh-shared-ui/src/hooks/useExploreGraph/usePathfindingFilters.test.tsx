@@ -107,4 +107,92 @@ describe('usePathfindingFilters', () => {
 
         expect(new URLSearchParams(window.location.search).getAll('pathFilters')).toEqual(defaultTypes);
     });
+
+    describe('applying the dialog over right-click exclusions', () => {
+        const SECOND_FILTER = INITIAL_FILTERS[1];
+        const UNLISTED_TYPE = 'UnlistedRelationshipKind';
+        const routeExcluding = (...types: string[]) =>
+            `?${types.map((type) => `excludedPathFilters=${type}`).join('&')}`;
+        const getExcludedTypes = () => new URLSearchParams(window.location.search).getAll('excludedPathFilters');
+
+        it('lists only the exclusions the dialog has no checkbox for', async () => {
+            const hook = renderHook(() => usePathfindingFilters(), {
+                route: routeExcluding(TEST_FILTER.edgeType, UNLISTED_TYPE),
+            });
+
+            await act(() => hook.result.current.initialize());
+
+            expect(hook.result.current.unlistedExclusions).toEqual([{ edgeType: UNLISTED_TYPE, included: false }]);
+        });
+
+        it('does not apply edits that end where the dialog started', async () => {
+            const route = routeExcluding(TEST_FILTER.edgeType, UNLISTED_TYPE);
+            const hook = renderHook(() => usePathfindingFilters(), { route });
+            await act(() => hook.result.current.initialize());
+            const opened = hook.result.current.selectedFilters;
+
+            await act(() =>
+                hook.result.current.handleUpdateFilters(
+                    opened.filter((filter) => filter.edgeType !== SECOND_FILTER.edgeType)
+                )
+            );
+            await act(() => hook.result.current.handleUpdateUnlistedExclusion(UNLISTED_TYPE, true));
+            await act(() => hook.result.current.handleUpdateFilters(opened));
+            await act(() => hook.result.current.handleUpdateUnlistedExclusion(UNLISTED_TYPE, false));
+            await act(() => hook.result.current.handleApplyFilters());
+
+            expect(window.location.search).toBe(route);
+        });
+
+        it('keeps exclusions the dialog does not list when other edge types change', async () => {
+            const hook = renderHook(() => usePathfindingFilters(), {
+                route: routeExcluding(TEST_FILTER.edgeType, UNLISTED_TYPE),
+            });
+            await act(() => hook.result.current.initialize());
+
+            await act(() =>
+                hook.result.current.handleUpdateFilters(
+                    hook.result.current.selectedFilters.filter((filter) => filter.edgeType !== SECOND_FILTER.edgeType)
+                )
+            );
+            await act(() => hook.result.current.handleApplyFilters());
+
+            expect(getExcludedTypes().sort()).toEqual(
+                [TEST_FILTER.edgeType, SECOND_FILTER.edgeType, UNLISTED_TYPE].sort()
+            );
+            expect(new URLSearchParams(window.location.search).has('pathFilters')).toBe(false);
+        });
+
+        it('includes an unlisted edge type again when its notice checkbox is checked', async () => {
+            const hook = renderHook(() => usePathfindingFilters(), {
+                route: routeExcluding(TEST_FILTER.edgeType, UNLISTED_TYPE),
+            });
+            await act(() => hook.result.current.initialize());
+
+            await act(() => hook.result.current.handleUpdateUnlistedExclusion(UNLISTED_TYPE, true));
+            await act(() => hook.result.current.handleApplyFilters());
+
+            expect(getExcludedTypes()).toEqual([TEST_FILTER.edgeType]);
+        });
+
+        it('returns to the default search when the only exclusion is unlisted and is included again', async () => {
+            const hook = renderHook(() => usePathfindingFilters(), { route: routeExcluding(UNLISTED_TYPE) });
+            await act(() => hook.result.current.initialize());
+
+            await act(() => hook.result.current.handleUpdateUnlistedExclusion(UNLISTED_TYPE, true));
+            await act(() => hook.result.current.handleApplyFilters());
+
+            expect(window.location.search).toBe('');
+        });
+
+        it('returns to the default search when every listed edge type is checked again', async () => {
+            const hook = renderHook(() => usePathfindingFilters(), { route: routeExcluding(TEST_FILTER.edgeType) });
+            await act(() => hook.result.current.initialize());
+
+            await act(() => hook.result.current.handleUpdateFilters(ENTERPRISE_INITIAL_FILTERS));
+            await act(() => hook.result.current.handleApplyFilters());
+
+            expect(window.location.search).toBe('');
+        });
+    });
 });

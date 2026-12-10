@@ -22,8 +22,18 @@ import { ExploreQueryParams, useExploreParams } from '../useExploreParams';
 import { EMPTY_FILTER_VALUE } from './queries';
 import { extractEdgeTypes, getInitialPathFilters, mapParamsToFilters } from './utils';
 
+type OpenedDialogState = {
+    checkedTypes: string[];
+    unlistedExclusions: string[];
+};
+
+export type UnlistedExclusion = { edgeType: string; included: boolean };
+
 export const usePathfindingFilters = () => {
     const [selectedFilters, updateSelectedFilters] = useState<EdgeCheckboxType[]>([]);
+    // Right-click exclusions the dialog has no checkbox for, minus any the user chose to include again.
+    const [keptUnlistedExclusions, setKeptUnlistedExclusions] = useState<string[]>([]);
+    const [openedState, setOpenedState] = useState<OpenedDialogState | null>(null);
     const { pathFilters, excludedPathFilters, setExploreParams } = useExploreParams();
     const { edgeCategories, isLoading } = useEdgeCategories();
 
@@ -32,14 +42,27 @@ export const usePathfindingFilters = () => {
     const excludedTypes = excludedPathFilters ?? [];
     // The URL uses a sentinel to distinguish an empty allowlist from the defaults.
     const includedTypes = pathFilters?.length ? (pathFilters[0] === EMPTY_FILTER_VALUE ? [] : pathFilters) : null;
+    const isExclusionFilter = !includedTypes && excludedTypes.length > 0;
     const getAppliedFilters = () =>
         mapParamsToFilters(includedTypes ?? types.filter((type) => !excludedTypes.includes(type)), filters);
 
     // Instead of tracking this in an effect, we want to create a callback to let the consumer decide when to sync down
     // query params. This is useful for our filter form where we only want to sync once when the user opens it
-    const initialize = () => updateSelectedFilters(getAppliedFilters());
+    const initialize = () => {
+        const appliedFilters = getAppliedFilters();
+        const unlistedExclusions = isExclusionFilter ? excludedTypes.filter((type) => !types.includes(type)) : [];
+        updateSelectedFilters(appliedFilters);
+        setKeptUnlistedExclusions(unlistedExclusions);
+        setOpenedState({ checkedTypes: extractEdgeTypes(appliedFilters), unlistedExclusions });
+    };
 
     const handleUpdateFilters = (checked: EdgeCheckboxType[]) => updateSelectedFilters(checked);
+
+    const handleUpdateUnlistedExclusion = (edgeType: string, included: boolean) =>
+        setKeptUnlistedExclusions((kept) => {
+            const others = kept.filter((type) => type !== edgeType);
+            return included ? others : [...others, edgeType];
+        });
 
     const getAllowlistParams = (edgeTypes: string[]): Partial<ExploreQueryParams> => ({
         pathFilters: edgeTypes.length ? edgeTypes : [EMPTY_FILTER_VALUE],
@@ -48,17 +71,27 @@ export const usePathfindingFilters = () => {
     const applyAllowlist = (edgeTypes: string[]) => setExploreParams(getAllowlistParams(edgeTypes));
 
     const handleApplyFilters = () => {
-        const selectedEdgeTypes = extractEdgeTypes(selectedFilters);
+        const checkedTypes = extractEdgeTypes(selectedFilters);
+        // Edits that end where the dialog started are not applied.
         if (
-            (includedTypes || excludedTypes.length) &&
-            areArraysSimilar(selectedEdgeTypes, extractEdgeTypes(getAppliedFilters()))
+            openedState &&
+            areArraysSimilar(checkedTypes, openedState.checkedTypes) &&
+            areArraysSimilar(keptUnlistedExclusions, openedState.unlistedExclusions)
         ) {
             return;
         }
-        if (selectedEdgeTypes.length && areArraysSimilar(types, selectedEdgeTypes)) {
+
+        if (!checkedTypes.length) {
+            applyAllowlist([]);
+        } else if (isExclusionFilter) {
+            // Opened on right-click exclusions: stay "defaults minus exclusions" so edge types the dialog
+            // doesn't list keep their default behavior instead of dropping out of the search.
+            const exclusions = [...types.filter((type) => !checkedTypes.includes(type)), ...keptUnlistedExclusions];
+            setExploreParams({ pathFilters: null, excludedPathFilters: exclusions.length ? exclusions : null });
+        } else if (areArraysSimilar(types, checkedTypes)) {
             setExploreParams({ pathFilters: null, excludedPathFilters: null });
         } else {
-            applyAllowlist(selectedEdgeTypes);
+            applyAllowlist(checkedTypes);
         }
     };
 
@@ -82,6 +115,10 @@ export const usePathfindingFilters = () => {
         handleUpdateFilters,
         canExcludeEdgeType,
         excludeEdgeType,
+        unlistedExclusions: (openedState?.unlistedExclusions ?? []).map(
+            (edgeType): UnlistedExclusion => ({ edgeType, included: !keptUnlistedExclusions.includes(edgeType) })
+        ),
+        handleUpdateUnlistedExclusion,
         isLoading,
     };
 };

@@ -19,7 +19,7 @@ import { rest } from 'msw';
 import { setupServer } from 'msw/node';
 import { useState } from 'react';
 import { INITIAL_FILTERS } from '../../../../hooks/useExploreGraph/queries';
-import { act, render, screen } from '../../../../test-utils';
+import { act, render, screen, within } from '../../../../test-utils';
 import EdgeFilteringDialog from './EdgeFilteringDialog';
 import { BUILTIN_EDGE_CATEGORIES, EdgeCheckboxType } from './edgeCategories';
 
@@ -280,5 +280,46 @@ describe('Pathfinding', () => {
         // Azure's "Cross Platform" (second one) should still be checked
         expect(crossPlatformCheckboxes[1]).toBeChecked();
         expect(crossPlatformCheckboxes[1]).toHaveAttribute('data-state', 'checked');
+    });
+});
+
+describe('right-click exclusions the dialog does not list', () => {
+    const renderDialog = (unlistedExclusions: { edgeType: string; included: boolean }[]) => {
+        const handleUpdateUnlistedExclusion = vi.fn();
+        render(
+            <EdgeFilteringDialog
+                isOpen
+                selectedFilters={INITIAL_FILTERS}
+                handleCancel={vi.fn()}
+                handleApply={vi.fn()}
+                handleUpdate={vi.fn()}
+                unlistedExclusions={unlistedExclusions}
+                handleUpdateUnlistedExclusion={handleUpdateUnlistedExclusion}
+                searchClearDelay={0}
+            />
+        );
+        return handleUpdateUnlistedExclusion;
+    };
+
+    it('does not show the notice when there are none', async () => {
+        renderDialog([]);
+
+        expect(await screen.findByRole('dialog', { name: /Path Edge Filtering/i })).toBeInTheDocument();
+        expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    });
+
+    it('lists them unchecked with a checkbox to include each one again', async () => {
+        const handleUpdateUnlistedExclusion = renderDialog([{ edgeType: 'MemberOfZone', included: false }]);
+        const user = userEvent.setup();
+
+        const notice = await screen.findByRole('note');
+        expect(notice).toHaveTextContent('Also filtered out from the graph');
+        expect(notice).toHaveTextContent('Check an edge type to include it in your search again.');
+
+        const checkbox = within(notice).getByRole('checkbox', { name: 'MemberOfZone' });
+        expect(checkbox).not.toBeChecked();
+        await user.click(checkbox);
+
+        expect(handleUpdateUnlistedExclusion).toHaveBeenCalledWith('MemberOfZone', true);
     });
 });

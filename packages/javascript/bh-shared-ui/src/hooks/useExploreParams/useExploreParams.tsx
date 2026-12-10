@@ -36,7 +36,7 @@ export type ExploreQueryParams = {
     relationshipQueryType: EntityRelationshipQueryTypes | null;
     relationshipQueryItemId: string | null;
     pathFilters: EdgeCheckboxType['edgeType'][] | null;
-    excludedPathFilters: string[] | null;
+    excludedPathFilters: EdgeCheckboxType['edgeType'][] | null;
 };
 
 export const acceptedExploreSearchTabs = {

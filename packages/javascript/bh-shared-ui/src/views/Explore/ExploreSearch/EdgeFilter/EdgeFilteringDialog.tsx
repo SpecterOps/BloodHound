@@ -17,6 +17,7 @@
 import { faAnglesDown, faAnglesUp, faChevronDown, faChevronUp } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
+    Alert,
     Button,
     CheckboxWithLabel,
     Dialog,
@@ -28,6 +29,7 @@ import {
 } from 'doodle-ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SearchInput } from '../../../../components/SearchInput';
+import type { UnlistedExclusion } from '../../../../hooks/useExploreGraph/usePathfindingFilters';
 import { BUILTIN_EDGE_CATEGORIES, Category, EdgeCheckboxType, Subcategory } from './edgeCategories';
 import { useEdgeCategories } from './useEdgeCategories';
 
@@ -37,6 +39,9 @@ interface EdgeFilteringDialogProps {
     handleApply: () => void;
     handleUpdate: (checked: EdgeCheckboxType[]) => void;
     handleCancel: () => void;
+    /** Edge types filtered out by right-click that have no checkbox in the category list. */
+    unlistedExclusions?: UnlistedExclusion[];
+    handleUpdateUnlistedExclusion?: (edgeType: string, included: boolean) => void;
     /** Delay in ms before clearing the search after apply/cancel. Set to 0 in tests. Defaults to 250. */
     searchClearDelay?: number;
 }
@@ -47,6 +52,8 @@ const EdgeFilteringDialog = ({
     handleApply,
     handleUpdate,
     handleCancel,
+    unlistedExclusions = [],
+    handleUpdateUnlistedExclusion = () => {},
     searchClearDelay = 250,
 }: EdgeFilteringDialogProps) => {
     const title = 'Path Edge Filtering';
@@ -100,6 +107,13 @@ const EdgeFilteringDialog = ({
                     </div>
                 </div>
 
+                {unlistedExclusions.length > 0 && (
+                    <UnlistedExclusionsNotice
+                        unlistedExclusions={unlistedExclusions}
+                        handleUpdate={handleUpdateUnlistedExclusion}
+                    />
+                )}
+
                 <div className='flex gap-2 mt-2'>
                     <SearchInput
                         id='edge-filter-search'
@@ -141,6 +155,39 @@ const EdgeFilteringDialog = ({
         </Dialog>
     );
 };
+
+const UnlistedExclusionsNotice = ({
+    unlistedExclusions,
+    handleUpdate,
+}: {
+    unlistedExclusions: UnlistedExclusion[];
+    handleUpdate: (edgeType: string, included: boolean) => void;
+}) => (
+    // A note, not an alert: it describes the current filter rather than reporting an event.
+    <Alert variant='info' role='note' title='Also filtered out from the graph' className='mt-2'>
+        <p>
+            You filtered out these edge types by right-clicking an edge in the graph. They aren't in the list below.
+            Check an edge type to include it in your search again.
+        </p>
+        <ul className='flex flex-wrap mt-1'>
+            {unlistedExclusions.map(({ edgeType, included }) => (
+                <li key={edgeType} className='w-1/2 min-w-0 pr-4'>
+                    <div className='flex items-start gap-2 m-1'>
+                        <CheckboxWithLabel
+                            label={edgeType}
+                            labelClassName='break-words min-w-0 w-full cursor-pointer hover:underline'
+                            id={`unlisted-exclusion-${edgeType}`}
+                            aria-label={edgeType}
+                            name={edgeType}
+                            checked={included}
+                            onCheckedChange={(value) => handleUpdate(edgeType, value === true)}
+                        />
+                    </div>
+                </li>
+            ))}
+        </ul>
+    </Alert>
+);
 
 interface CategoryListProps {
     selectedFilters: Array<EdgeCheckboxType>;

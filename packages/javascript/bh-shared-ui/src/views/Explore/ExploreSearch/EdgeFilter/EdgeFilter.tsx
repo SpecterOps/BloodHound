@@ -18,20 +18,30 @@ import { faFilter } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { IconButton } from 'doodle-ui';
 import { useState } from 'react';
-import EdgeFilteringDialog from './EdgeFilteringDialog';
+import type { UnlistedExclusion } from '../../../../hooks/useExploreGraph/usePathfindingFilters';
 import { EdgeCheckboxType } from './edgeCategories';
+import EdgeFilteringDialog from './EdgeFilteringDialog';
 
 export type PathfindingFilterState = {
     selectedFilters: EdgeCheckboxType[];
     initialize: () => void;
     handleApplyFilters: () => void;
     handleUpdateFilters: (checked: EdgeCheckboxType[]) => void;
+    unlistedExclusions: UnlistedExclusion[];
+    handleUpdateUnlistedExclusion: (edgeType: string, included: boolean) => void;
 };
 
 export const EdgeFilter = ({ pathfindingFilterState }: { pathfindingFilterState: PathfindingFilterState }) => {
     const [isOpenDialog, setIsOpenDialog] = useState(false);
 
-    const { selectedFilters, handleApplyFilters, handleUpdateFilters, initialize } = pathfindingFilterState;
+    const {
+        selectedFilters,
+        handleApplyFilters,
+        handleUpdateFilters,
+        initialize,
+        unlistedExclusions,
+        handleUpdateUnlistedExclusion,
+    } = pathfindingFilterState;
 
     return (
         <>
@@ -55,6 +65,8 @@ export const EdgeFilter = ({ pathfindingFilterState }: { pathfindingFilterState:
                     handleApplyFilters();
                 }}
                 handleUpdate={handleUpdateFilters}
+                unlistedExclusions={unlistedExclusions}
+                handleUpdateUnlistedExclusion={handleUpdateUnlistedExclusion}
                 handleCancel={() => {
                     setIsOpenDialog(false);
                     initialize();
