@@ -236,17 +236,11 @@ type ExperimentsBucket struct {
 	Prefix string `json:"prefix"`
 }
 
-type MarketplaceBucket struct {
-	Name   string `json:"name"`
-	Region string `json:"region"`
-	Prefix string `json:"prefix"`
-}
-
 type StorageConfiguration struct {
 	InstanceBucket    BucketConfiguration                 `json:"instance_bucket"`
 	FileServices      map[string]FileServiceConfiguration `json:"file_services"`
 	ExperimentsBucket ExperimentsBucket                   `json:"experiments_bucket"`
-	MarketplaceBucket MarketplaceBucket                   `json:"marketplace_bucket"`
+	MarketplaceBucket BucketConfiguration                 `json:"marketplace_bucket"`
 }
 
 type SecretStoreConfiguration struct {
