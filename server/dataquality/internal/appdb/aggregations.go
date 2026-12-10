@@ -232,7 +232,7 @@ func toAggregationCounts(row dataQualityCountsRow) services.AggregationCounts {
 func (s *Store) ListAggregationCounts(ctx context.Context, environmentIDs []string, queryFilters params.Filters, sortItems params.SortItems, skip, limit int) ([]services.AggregationCounts, int, error) {
 	var results []services.AggregationCounts
 
-	if records, count, err := s.listDataQualityCounts(ctx, environmentIDs, queryFilters, sortItems, skip, limit, []string{dataQualityStatsColumnSchemaExtensionID}); err != nil || len(records) == 0 {
+	if records, count, err := s.listDataQualityCounts(ctx, environmentIDs, queryFilters, sortItems, skip, limit, dataQualityStatsColumnSchemaExtensionID); err != nil || len(records) == 0 {
 		return nil, count, err
 	} else {
 		for _, record := range records {

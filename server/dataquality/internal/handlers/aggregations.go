@@ -96,20 +96,13 @@ type AggregationCountsView struct {
 type AggregationCountRunView struct {
 	RunID      string                                  `json:"run_id"`
 	CreatedAt  time.Time                               `json:"created_at"`
-	Metrics    map[string]AggregationCountMetricView   `json:"metrics"`
+	Metrics    map[string]DataQualityCountMetricView   `json:"metrics"`
 	Extensions map[int32]AggregationCountExtensionView `json:"extensions"`
 }
 
 type AggregationCountExtensionView struct {
 	ExtensionID int32                                 `json:"extension_id"`
-	Metrics     map[string]AggregationCountMetricView `json:"metrics"`
-}
-
-type AggregationCountMetricView struct {
-	MetricType  string  `json:"metric_type"`
-	MetricName  string  `json:"metric_name"`
-	MetricValue float64 `json:"metric_value"`
-	KindID      *int32  `json:"kind_id"`
+	Metrics     map[string]DataQualityCountMetricView `json:"metrics"`
 }
 
 func buildAggregationCountsView(aggregations []services.AggregationCounts) AggregationCountsView {
@@ -126,7 +119,7 @@ func buildAggregationCountsView(aggregations []services.AggregationCounts) Aggre
 			result.Runs = append(result.Runs, AggregationCountRunView{
 				RunID:      aggregation.RunID,
 				CreatedAt:  aggregation.CreatedAt,
-				Metrics:    make(map[string]AggregationCountMetricView),
+				Metrics:    make(map[string]DataQualityCountMetricView),
 				Extensions: make(map[int32]AggregationCountExtensionView),
 			})
 		}
@@ -139,14 +132,14 @@ func buildAggregationCountsView(aggregations []services.AggregationCounts) Aggre
 			if !exists {
 				extension = AggregationCountExtensionView{
 					ExtensionID: extensionID,
-					Metrics:     make(map[string]AggregationCountMetricView),
+					Metrics:     make(map[string]DataQualityCountMetricView),
 				}
 				run.Extensions[extensionID] = extension
 			}
 			metrics = extension.Metrics // Redirect the shared write below to this extension's map.
 		}
 
-		metrics[aggregation.MetricName] = AggregationCountMetricView{
+		metrics[aggregation.MetricName] = DataQualityCountMetricView{
 			MetricType:  aggregation.MetricType,
 			MetricName:  aggregation.MetricName,
 			MetricValue: aggregation.MetricValue,

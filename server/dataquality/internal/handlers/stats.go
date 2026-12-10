@@ -17,17 +17,43 @@
 package handlers
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/specterops/bloodhound/cmd/api/src/api"
 	"github.com/specterops/bloodhound/cmd/api/src/auth"
 	"github.com/specterops/bloodhound/cmd/api/src/bhctx"
 	"github.com/specterops/bloodhound/packages/go/params"
 	"github.com/specterops/bloodhound/packages/go/responses"
+	"github.com/specterops/bloodhound/server/dataquality/internal/services"
 )
 
-type DataQualityStatsCountsView struct{}
+type DataQualityStatsCountsView struct {
+	Runs []DataQualityStatsCountRunView `json:"runs"`
+}
+
+type DataQualityStatsCountRunView struct {
+	RunID        string                                          `json:"run_id"`
+	CreatedAt    time.Time                                       `json:"created_at"`
+	Metrics      map[string]DataQualityCountMetricView           `json:"metrics"`
+	Environments map[string]DataQualityStatsCountEnvironmentView `json:"environments"`
+}
+
+type DataQualityStatsCountEnvironmentView struct {
+	EnvironmentID     string                                `json:"environment_id"`
+	ExtensionID       int32                                 `json:"extension_id"`
+	EnvironmentKindID int32                                 `json:"environment_kind_id"`
+	Metrics           map[string]DataQualityCountMetricView `json:"metrics"`
+}
+
+type DataQualityCountMetricView struct {
+	MetricType  string  `json:"metric_type"`
+	MetricName  string  `json:"metric_name"`
+	MetricValue float64 `json:"metric_value"`
+	KindID      *int32  `json:"kind_id"`
+}
 
 func (s DataQualityStatsCountsView) ValidFilters() map[string]params.FilterableField {
 	return map[string]params.FilterableField{
@@ -55,10 +81,64 @@ func (s *Handlers) ListDataQualityStatsCounts(response http.ResponseWriter, requ
 		responses.WriteError(ctx, http.StatusBadRequest, fmt.Sprintf(errorInvalidRFC3339, queryParams[params.QueryParameterEnd]), response)
 	} else {
 		bhCtx.Filters[filterCreatedAt] = applyCreatedAtFilter(start, end)
-		if _, _, err := s.service.ListDataQualityStatsCounts(ctx, &user, bhCtx.Filters, bhCtx.Sort, bhCtx.Skip, bhCtx.Limit); err != nil {
+		if stats, count, err := s.service.ListDataQualityStatsCounts(ctx, &user, bhCtx.Filters, bhCtx.Sort, bhCtx.Skip, bhCtx.Limit); errors.Is(err, services.ErrInvalidQuery) {
+			responses.WriteError(ctx, http.StatusBadRequest, "invalid data quality stats counts query", response)
+		} else if err != nil {
 			responses.WriteInternalServerError(ctx, err, response)
 		} else {
-			responses.WriteError(ctx, http.StatusNotImplemented, http.StatusText(http.StatusNotImplemented), response)
+			api.WriteResponseWrapperWithTimeWindowAndPagination(ctx, buildDataQualityStatsCountsView(stats), start, end, bhCtx.Limit, bhCtx.Skip, count, http.StatusOK, response)
 		}
 	}
+}
+
+func buildDataQualityStatsCountsView(stats []services.DataQualityStatsCounts) DataQualityStatsCountsView {
+	var (
+		result          = DataQualityStatsCountsView{Runs: []DataQualityStatsCountRunView{}}
+		runIndexByRunID = make(map[string]int)
+	)
+
+	for _, stat := range stats {
+		runIndex, exists := runIndexByRunID[stat.RunID]
+		if !exists {
+			runIndex = len(result.Runs)
+			runIndexByRunID[stat.RunID] = runIndex
+			result.Runs = append(result.Runs, DataQualityStatsCountRunView{
+				RunID:        stat.RunID,
+				CreatedAt:    stat.CreatedAt,
+				Metrics:      make(map[string]DataQualityCountMetricView),
+				Environments: make(map[string]DataQualityStatsCountEnvironmentView),
+			})
+		}
+
+		run := &result.Runs[runIndex]
+		metrics := run.Metrics // Run-wide rows use this map by default.
+		if stat.EnvironmentID != nil {
+			environmentID := *stat.EnvironmentID
+			environment, exists := run.Environments[environmentID]
+			if !exists {
+				environment = DataQualityStatsCountEnvironmentView{
+					EnvironmentID:     environmentID,
+					ExtensionID:       *stat.SchemaExtensionID,
+					EnvironmentKindID: *stat.SchemaEnvironmentKindID,
+					Metrics:           make(map[string]DataQualityCountMetricView),
+				}
+				run.Environments[environmentID] = environment
+			}
+			metrics = environment.Metrics // Redirect the shared write below to this environment's map.
+		}
+
+		// SQL keeps distinct extension and kind pairs. The response keeps the first pair and totals by environment ID.
+		if metric, exists := metrics[stat.MetricName]; exists {
+			metric.MetricValue += stat.MetricValue
+			metrics[stat.MetricName] = metric
+		} else {
+			metrics[stat.MetricName] = DataQualityCountMetricView{
+				MetricType:  stat.MetricType,
+				MetricName:  stat.MetricName,
+				MetricValue: stat.MetricValue,
+				KindID:      stat.KindID,
+			}
+		}
+	}
+	return result
 }

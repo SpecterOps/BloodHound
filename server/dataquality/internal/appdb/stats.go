@@ -74,7 +74,9 @@ func toDataQualityStatsCounts(row dataQualityCountsRow) services.DataQualityStat
 func (s *Store) ListDataQualityStatsCounts(ctx context.Context, environmentIDs []string, queryFilters params.Filters, sortItems params.SortItems, skip, limit int) ([]services.DataQualityStatsCounts, int, error) {
 	var results []services.DataQualityStatsCounts
 
-	if records, count, err := s.listDataQualityCounts(ctx, environmentIDs, queryFilters, sortItems, skip, limit, []string{dataQualityStatsColumnEnvironmentID, dataQualityStatsColumnSchemaExtensionID, dataQualityStatsColumnSchemaEnvironmentKindID}); err != nil || len(records) == 0 {
+	if records, count, err := s.listDataQualityCounts(ctx, environmentIDs, queryFilters, sortItems, skip, limit,
+		dataQualityStatsColumnEnvironmentID, dataQualityStatsColumnSchemaExtensionID, dataQualityStatsColumnSchemaEnvironmentKindID,
+	); err != nil || len(records) == 0 {
 		return nil, count, err
 	} else {
 		for _, record := range records {
@@ -84,7 +86,7 @@ func (s *Store) ListDataQualityStatsCounts(ctx context.Context, environmentIDs [
 	}
 }
 
-func (s *Store) listDataQualityCounts(ctx context.Context, environmentIDs []string, queryFilters params.Filters, sortItems params.SortItems, skip, limit int, scopeColumns []string) ([]dataQualityCountsRow, int, error) {
+func (s *Store) listDataQualityCounts(ctx context.Context, environmentIDs []string, queryFilters params.Filters, sortItems params.SortItems, skip, limit int, scopeColumns ...string) ([]dataQualityCountsRow, int, error) {
 	const (
 		CTETableMatchingRuns = "matching_runs"
 		CTETablePagedRuns    = "paged_runs"
