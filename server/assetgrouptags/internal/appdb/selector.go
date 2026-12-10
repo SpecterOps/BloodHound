@@ -347,3 +347,45 @@ func (s *Store) UpdateOpengraphSelectorWithSeedsAndHistory(
 
 	return selector, nil
 }
+
+// DeleteSelectorWithSeedsAndHistory removes a selector and its dependent rows.
+func (s *Store) DeleteSelectorWithSeedsAndHistory(
+	ctx context.Context,
+	actor services.Actor,
+	selector services.AssetGroupTagSelector,
+) error {
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("beginning selector deletion transaction: %w", err)
+	}
+	defer func() {
+		_ = tx.Rollback(ctx)
+	}()
+
+	deleteBuilder := sqlbuilder.PostgreSQL.NewDeleteBuilder()
+	deleteBuilder.DeleteFrom(tableAssetGroupTagSelectors)
+	deleteBuilder.Where(deleteBuilder.Equal("id", selector.ID))
+
+	sqlQuery, queryArgs := deleteBuilder.Build()
+
+	// TODO: Add audit logging.
+	if _, err := tx.Exec(ctx, sqlQuery, queryArgs...); err != nil {
+		return fmt.Errorf("deleting asset group tag selector: %w", err)
+	} else if err := NewStore(tx).CreateAssetGroupHistoryRecord(
+		ctx,
+		actor,
+		selector.Name,
+		services.AssetGroupHistoryActionDeleteSelector,
+		selector.AssetGroupTagId,
+		null.String{},
+		null.String{},
+	); err != nil {
+		return err
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("committing asset group tag selector deletion: %w", err)
+	}
+
+	return nil
+}

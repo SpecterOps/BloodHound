@@ -29,7 +29,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestStore_GetAssetGroupTagSelectorsByExtensionId(t *testing.T) {
+func TestStore_GetSelectorsByExtensionId(t *testing.T) {
 	t.Parallel()
 
 	createdAt := time.Date(2026, time.December, 9, 12, 0, 0, 0, time.UTC)
@@ -156,7 +156,7 @@ func expectInsertSelectorHistory(pool pgxmock.PgxPoolIface, queryErr error) {
 	}
 }
 
-func TestStore_CreateAssetGroupTagSelectorWithSeedsAndHistory(t *testing.T) {
+func TestStore_CreateSelectorWithSeedsAndHistory(t *testing.T) {
 	t.Parallel()
 
 	var (
@@ -329,7 +329,7 @@ func expectOpenGraphSelectorHistory(pool pgxmock.PgxPoolIface, queryErr error) {
 	}
 }
 
-func TestStore_UpdateOpenGraphAssetGroupTagSelector(t *testing.T) {
+func TestStore_UpdateOpenGraphSelectorWithSeedsAndHistory(t *testing.T) {
 	t.Parallel()
 
 	var (
@@ -455,6 +455,84 @@ func TestStore_UpdateOpenGraphAssetGroupTagSelector(t *testing.T) {
 		pool.ExpectRollback()
 
 		_, err := store.UpdateOpengraphSelectorWithSeedsAndHistory(ctx, 73, input)
+
+		assert.ErrorIs(t, err, databaseErr)
+	})
+}
+
+func TestStore_DeleteSelectorWithSeedsAndHistory(t *testing.T) {
+	t.Parallel()
+
+	var (
+		ctx         = context.Background()
+		actor       = services.Actor{ActorID: "actor-id", Email: "actor@example.com"}
+		selector    = services.AssetGroupTagSelector{ID: 15, AssetGroupTagId: 8, Name: "selector"}
+		databaseErr = errors.New("db unavailable")
+	)
+
+	t.Run("success", func(t *testing.T) {
+		t.Parallel()
+		store, pool := newTestStore(t)
+
+		pool.ExpectBegin()
+		pool.ExpectExec(`DELETE FROM asset_group_tag_selectors WHERE id = \$1`).
+			WithArgs(selector.ID).
+			WillReturnResult(pgxmock.NewResult("DELETE", 1))
+		pool.ExpectExec(`INSERT INTO asset_group_history \(actor, email, target, action, asset_group_tag_id, environment_id, note, created_at\) VALUES \(\$1, \$2, \$3, \$4, \$5, \$6, \$7, NOW\(\)\)`).
+			WithArgs(
+				actor.ActorID,
+				actor.Email,
+				selector.Name,
+				services.AssetGroupHistoryActionDeleteSelector,
+				selector.AssetGroupTagId,
+				pgxmock.AnyArg(),
+				pgxmock.AnyArg(),
+			).
+			WillReturnResult(pgxmock.NewResult("INSERT", 1))
+		pool.ExpectCommit()
+
+		err := store.DeleteSelectorWithSeedsAndHistory(ctx, actor, selector)
+
+		require.NoError(t, err)
+	})
+
+	t.Run("delete error", func(t *testing.T) {
+		t.Parallel()
+		store, pool := newTestStore(t)
+
+		pool.ExpectBegin()
+		pool.ExpectExec(`DELETE FROM asset_group_tag_selectors WHERE id = \$1`).
+			WithArgs(selector.ID).
+			WillReturnError(databaseErr)
+		pool.ExpectRollback()
+
+		err := store.DeleteSelectorWithSeedsAndHistory(ctx, actor, selector)
+
+		assert.ErrorIs(t, err, databaseErr)
+	})
+
+	t.Run("history error rolls back deletion", func(t *testing.T) {
+		t.Parallel()
+		store, pool := newTestStore(t)
+
+		pool.ExpectBegin()
+		pool.ExpectExec(`DELETE FROM asset_group_tag_selectors WHERE id = \$1`).
+			WithArgs(selector.ID).
+			WillReturnResult(pgxmock.NewResult("DELETE", 1))
+		pool.ExpectExec(`INSERT INTO asset_group_history \(actor, email, target, action, asset_group_tag_id, environment_id, note, created_at\) VALUES \(\$1, \$2, \$3, \$4, \$5, \$6, \$7, NOW\(\)\)`).
+			WithArgs(
+				actor.ActorID,
+				actor.Email,
+				selector.Name,
+				services.AssetGroupHistoryActionDeleteSelector,
+				selector.AssetGroupTagId,
+				pgxmock.AnyArg(),
+				pgxmock.AnyArg(),
+			).
+			WillReturnError(databaseErr)
+		pool.ExpectRollback()
+
+		err := store.DeleteSelectorWithSeedsAndHistory(ctx, actor, selector)
 
 		assert.ErrorIs(t, err, databaseErr)
 	})
