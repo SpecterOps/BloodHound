@@ -34,8 +34,7 @@ const tableAssetGroupHistory = "asset_group_history"
 // CreateAssetGroupHistoryRecord inserts an asset group history record.
 func (s *Store) CreateAssetGroupHistoryRecord(
 	ctx context.Context,
-	actorID string,
-	emailAddress string,
+	actor services.Actor,
 	target string,
 	action services.AssetGroupHistoryAction,
 	assetGroupTagID int,
@@ -55,8 +54,8 @@ func (s *Store) CreateAssetGroupHistoryRecord(
 		"created_at",
 	)
 	insertBuilder.Values(
-		actorID,
-		emailAddress,
+		actor.ActorID,
+		actor.Email,
 		target,
 		action,
 		assetGroupTagID,

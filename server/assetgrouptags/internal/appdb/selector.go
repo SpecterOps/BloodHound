@@ -22,6 +22,7 @@ package appdb
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -163,8 +164,7 @@ func (s *Store) GetAssetGroupTagSelectorsByExtensionId(ctx context.Context, exte
 // CreateAssetGroupTagSelectorWithSeedsAndHistory inserts a selector, its seeds, and its creation history record.
 func (s *Store) CreateAssetGroupTagSelectorWithSeedsAndHistory(
 	ctx context.Context,
-	actorID string,
-	emailAddress string,
+	actor services.Actor,
 	selector services.AssetGroupTagSelector,
 ) (services.AssetGroupTagSelector, error) {
 	var (
@@ -207,9 +207,9 @@ func (s *Store) CreateAssetGroupTagSelectorWithSeedsAndHistory(
 		selector.ExtensionId,
 		selector.RuleKey,
 		sqlbuilder.Raw("NOW()"),
-		actorID,
+		actor.ActorID,
 		sqlbuilder.Raw("NOW()"),
-		actorID,
+		actor.ActorID,
 		selector.DisabledAt,
 		selector.DisabledBy,
 		selector.Name,
@@ -237,8 +237,7 @@ func (s *Store) CreateAssetGroupTagSelectorWithSeedsAndHistory(
 		return services.AssetGroupTagSelector{}, err
 	} else if err = txStore.CreateAssetGroupHistoryRecord(
 		ctx,
-		actorID,
-		emailAddress,
+		actor,
 		selector.Name,
 		services.AssetGroupHistoryActionCreateSelector,
 		selector.AssetGroupTagId,
@@ -250,6 +249,100 @@ func (s *Store) CreateAssetGroupTagSelectorWithSeedsAndHistory(
 
 	if err = tx.Commit(ctx); err != nil {
 		return services.AssetGroupTagSelector{}, fmt.Errorf("committing asset group tag selector creation: %w", err)
+	}
+
+	return selector, nil
+}
+
+// UpdateOpenGraphAssetGroupTagSelectorWithSeedsAndHistory updates an extension-owned selector,
+// optionally replaces its seeds, and writes to history.
+func (s *Store) UpdateOpenGraphAssetGroupTagSelectorWithSeedsAndHistory(
+	ctx context.Context,
+	extensionID int32,
+	input services.AssetGroupTagSelector,
+) (services.AssetGroupTagSelector, error) {
+	var (
+		selector = services.AssetGroupTagSelector{
+			Name:         input.Name,
+			Description:  input.Description,
+			AutoCertify:  input.AutoCertify,
+			IsDefault:    input.IsDefault,
+			AllowDisable: input.AllowDisable,
+			RuleKey:      null.StringFrom(strings.TrimSpace(input.RuleKey.String)),
+			DisabledAt:   input.DisabledAt,
+			DisabledBy:   input.DisabledBy,
+			Seeds:        input.Seeds,
+		}
+		updateBuilder = sqlbuilder.PostgreSQL.NewUpdateBuilder()
+		sqlQuery      string
+		queryArgs     []any
+		rows          pgx.Rows
+		selectorRow   assetGroupTagSelectorRow
+		err           error
+	)
+
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return services.AssetGroupTagSelector{}, fmt.Errorf("beginning transaction: %w", err)
+	}
+	defer func() {
+		_ = tx.Rollback(ctx)
+	}()
+
+	updateBuilder.Update(tableAssetGroupTagSelectors)
+	updateBuilder.Set(
+		updateBuilder.Assign("updated_at", sqlbuilder.Raw("NOW()")),
+		updateBuilder.Assign("updated_by", services.OpengraphActor.ActorID),
+		updateBuilder.Assign("name", selector.Name),
+		updateBuilder.Assign("description", selector.Description),
+		updateBuilder.Assign("disabled_at", selector.DisabledAt),
+		updateBuilder.Assign("disabled_by", selector.DisabledBy),
+		updateBuilder.Assign("auto_certify", selector.AutoCertify),
+		updateBuilder.Assign("is_default", selector.IsDefault),
+		updateBuilder.Assign("allow_disable", selector.AllowDisable),
+	)
+	updateBuilder.Where(
+		updateBuilder.Equal("rule_key", selector.RuleKey),
+		updateBuilder.Equal("extension_id", extensionID),
+	)
+	updateBuilder.Returning(assetGroupTagSelectorColumns...)
+
+	sqlQuery, queryArgs = updateBuilder.Build()
+
+	// TODO: audit logs
+	if rows, err = tx.Query(ctx, sqlQuery, queryArgs...); err != nil {
+		return services.AssetGroupTagSelector{}, fmt.Errorf("updating OpenGraph asset group tag selector: %w", checkAssetGroupTagSelectorMutationError(err))
+	} else if selectorRow, err = pgx.CollectOneRow(rows, pgx.RowToStructByName[assetGroupTagSelectorRow]); errors.Is(err, pgx.ErrNoRows) {
+		return services.AssetGroupTagSelector{}, services.ErrAssetGroupTagSelectorNotFound
+	} else if err != nil {
+		return services.AssetGroupTagSelector{}, fmt.Errorf("reading updated OpenGraph asset group tag selector: %w", checkAssetGroupTagSelectorMutationError(err))
+	}
+
+	txStore := NewStore(tx)
+	selector = toAssetGroupTagSelector(selectorRow)
+
+	if input.Seeds != nil {
+		if err = txStore.deleteSelectorSeeds(ctx, selector.ID); err != nil {
+			return services.AssetGroupTagSelector{}, err
+		} else if selector.Seeds, err = txStore.insertSelectorSeeds(ctx, selector.ID, input.Seeds); err != nil {
+			return services.AssetGroupTagSelector{}, err
+		}
+	}
+
+	if err = txStore.CreateAssetGroupHistoryRecord(
+		ctx,
+		services.OpengraphActor,
+		selector.Name,
+		services.AssetGroupHistoryActionUpdateSelector,
+		selector.AssetGroupTagId,
+		null.String{},
+		null.String{},
+	); err != nil {
+		return services.AssetGroupTagSelector{}, err
+	}
+
+	if err = tx.Commit(ctx); err != nil {
+		return services.AssetGroupTagSelector{}, fmt.Errorf("committing OpenGraph asset group tag selector update: %w", err)
 	}
 
 	return selector, nil

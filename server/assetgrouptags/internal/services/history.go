@@ -35,7 +35,16 @@ const (
 	AssetGroupHistoryActionCertifyNodeRevoked AssetGroupHistoryAction = "CertifyNodeRevoked"
 )
 
+type Actor struct {
+	ActorID string
+	Email   string
+}
+
 const (
 	AssetGroupActorBloodHound                   = "BloodHound"
 	AssetGroupActorOpenGraphExtensionManagement = "OpenGraph Extension Management"
 )
+
+var OpengraphActor = Actor{
+	ActorID: AssetGroupActorOpenGraphExtensionManagement,
+}

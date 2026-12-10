@@ -26,6 +26,7 @@ import (
 var (
 	ErrDuplicateAssetGroupTagSelectorName    = errors.New("duplicate asset group tag selector name")
 	ErrDuplicateAssetGroupTagSelectorRuleKey = errors.New("duplicate asset group tag selector rule key")
+	ErrAssetGroupTagSelectorNotFound         = errors.New("asset group tag selector not found")
 )
 
 type SelectorAutoCertifyMethod int

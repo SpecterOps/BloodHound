@@ -47,3 +47,17 @@ func (s *Store) insertSelectorSeeds(ctx context.Context, selectorID int, seeds [
 
 	return seeds, nil
 }
+
+func (s *Store) deleteSelectorSeeds(ctx context.Context, selectorID int) error {
+	deleteBuilder := sqlbuilder.PostgreSQL.NewDeleteBuilder()
+	deleteBuilder.DeleteFrom(tableAssetGroupTagSelectorSeeds)
+	deleteBuilder.Where(deleteBuilder.Equal("selector_id", selectorID))
+
+	sqlQuery, queryArgs := deleteBuilder.Build()
+
+	if _, err := s.db.Exec(ctx, sqlQuery, queryArgs...); err != nil {
+		return fmt.Errorf("deleting asset group tag selector seeds: %w", err)
+	}
+
+	return nil
+}

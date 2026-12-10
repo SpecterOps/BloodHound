@@ -163,6 +163,7 @@ func TestStore_CreateAssetGroupTagSelectorWithSeedsAndHistory(t *testing.T) {
 		ctx          = context.Background()
 		createdAt    = time.Date(2026, time.December, 10, 12, 0, 0, 0, time.UTC)
 		databaseErr  = errors.New("db unavailable")
+		actor        = services.Actor{ActorID: "actor-id", Email: "actor@example.com"}
 		selectorData = services.AssetGroupTagSelector{
 			AssetGroupTagId: 8,
 			Name:            "selector",
@@ -186,7 +187,7 @@ func TestStore_CreateAssetGroupTagSelectorWithSeedsAndHistory(t *testing.T) {
 		expectInsertSelectorHistory(pool, nil)
 		pool.ExpectCommit()
 
-		selector, err := store.CreateAssetGroupTagSelectorWithSeedsAndHistory(ctx, "actor-id", "actor@example.com", selectorData)
+		selector, err := store.CreateAssetGroupTagSelectorWithSeedsAndHistory(ctx, actor, selectorData)
 
 		require.NoError(t, err)
 		assert.Equal(t, services.AssetGroupTagSelector{
@@ -212,7 +213,7 @@ func TestStore_CreateAssetGroupTagSelectorWithSeedsAndHistory(t *testing.T) {
 		store, pool := newTestStore(t)
 		pool.ExpectBegin().WillReturnError(databaseErr)
 
-		_, err := store.CreateAssetGroupTagSelectorWithSeedsAndHistory(ctx, "actor-id", "actor@example.com", selectorData)
+		_, err := store.CreateAssetGroupTagSelectorWithSeedsAndHistory(ctx, actor, selectorData)
 
 		assert.ErrorIs(t, err, databaseErr)
 	})
@@ -230,7 +231,7 @@ func TestStore_CreateAssetGroupTagSelectorWithSeedsAndHistory(t *testing.T) {
 			WillReturnError(databaseErr)
 		pool.ExpectRollback()
 
-		_, err := store.CreateAssetGroupTagSelectorWithSeedsAndHistory(ctx, "actor-id", "actor@example.com", selectorData)
+		_, err := store.CreateAssetGroupTagSelectorWithSeedsAndHistory(ctx, actor, selectorData)
 
 		assert.ErrorIs(t, err, databaseErr)
 	})
@@ -243,7 +244,7 @@ func TestStore_CreateAssetGroupTagSelectorWithSeedsAndHistory(t *testing.T) {
 		expectInsertSelectorSeed(pool, databaseErr)
 		pool.ExpectRollback()
 
-		_, err := store.CreateAssetGroupTagSelectorWithSeedsAndHistory(ctx, "actor-id", "actor@example.com", selectorData)
+		_, err := store.CreateAssetGroupTagSelectorWithSeedsAndHistory(ctx, actor, selectorData)
 
 		assert.ErrorIs(t, err, databaseErr)
 	})
@@ -257,7 +258,7 @@ func TestStore_CreateAssetGroupTagSelectorWithSeedsAndHistory(t *testing.T) {
 		expectInsertSelectorHistory(pool, databaseErr)
 		pool.ExpectRollback()
 
-		_, err := store.CreateAssetGroupTagSelectorWithSeedsAndHistory(ctx, "actor-id", "actor@example.com", selectorData)
+		_, err := store.CreateAssetGroupTagSelectorWithSeedsAndHistory(ctx, actor, selectorData)
 
 		assert.ErrorIs(t, err, databaseErr)
 	})
@@ -272,7 +273,188 @@ func TestStore_CreateAssetGroupTagSelectorWithSeedsAndHistory(t *testing.T) {
 		pool.ExpectCommit().WillReturnError(databaseErr)
 		pool.ExpectRollback()
 
-		_, err := store.CreateAssetGroupTagSelectorWithSeedsAndHistory(ctx, "actor-id", "actor@example.com", selectorData)
+		_, err := store.CreateAssetGroupTagSelectorWithSeedsAndHistory(ctx, actor, selectorData)
+
+		assert.ErrorIs(t, err, databaseErr)
+	})
+}
+
+const updateOpenGraphAssetGroupTagSelectorQuery = `UPDATE asset_group_tag_selectors SET updated_at = NOW\(\), updated_by = \$1, name = \$2, description = \$3, disabled_at = \$4, disabled_by = \$5, auto_certify = \$6, is_default = \$7, allow_disable = \$8 WHERE rule_key = \$9 AND extension_id = \$10 RETURNING id, asset_group_tag_id, created_at, created_by, updated_at, updated_by, disabled_at, disabled_by, name, description, is_default, allow_disable, auto_certify, rule_key, extension_id`
+
+func expectOpenGraphAssetGroupTagSelectorUpdate(pool pgxmock.PgxPoolIface, createdAt, updatedAt time.Time) {
+	pool.ExpectQuery(updateOpenGraphAssetGroupTagSelectorQuery).
+		WithArgs(
+			pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(),
+			pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(),
+			pgxmock.AnyArg(), pgxmock.AnyArg(),
+		).
+		WillReturnRows(pool.NewRows([]string{
+			"id", "asset_group_tag_id", "created_at", "created_by", "updated_at", "updated_by",
+			"disabled_at", "disabled_by", "name", "description", "is_default", "allow_disable",
+			"auto_certify", "rule_key", "extension_id",
+		}).AddRow(
+			15, 8, createdAt, "creator", updatedAt, services.OpengraphActor.ActorID,
+			nil, nil, "updated selector", "updated description", true, false,
+			2, "rule.key", int32(73),
+		))
+}
+
+func expectDeleteSelectorSeeds(pool pgxmock.PgxPoolIface, queryErr error) {
+	expectation := pool.ExpectExec(`DELETE FROM asset_group_tag_selector_seeds WHERE selector_id = \$1`).
+		WithArgs(15)
+
+	if queryErr != nil {
+		expectation.WillReturnError(queryErr)
+	} else {
+		expectation.WillReturnResult(pgxmock.NewResult("DELETE", 1))
+	}
+}
+
+func expectOpenGraphSelectorHistory(pool pgxmock.PgxPoolIface, queryErr error) {
+	expectation := pool.ExpectExec(`INSERT INTO asset_group_history \(actor, email, target, action, asset_group_tag_id, environment_id, note, created_at\) VALUES \(\$1, \$2, \$3, \$4, \$5, \$6, \$7, NOW\(\)\)`).
+		WithArgs(
+			services.OpengraphActor.ActorID,
+			"",
+			"updated selector",
+			services.AssetGroupHistoryActionUpdateSelector,
+			8,
+			pgxmock.AnyArg(),
+			pgxmock.AnyArg(),
+		)
+
+	if queryErr != nil {
+		expectation.WillReturnError(queryErr)
+	} else {
+		expectation.WillReturnResult(pgxmock.NewResult("INSERT", 1))
+	}
+}
+
+func TestStore_UpdateOpenGraphAssetGroupTagSelector(t *testing.T) {
+	t.Parallel()
+
+	var (
+		ctx         = context.Background()
+		createdAt   = time.Date(2026, time.December, 10, 12, 0, 0, 0, time.UTC)
+		updatedAt   = createdAt.Add(time.Hour)
+		databaseErr = errors.New("db unavailable")
+		input       = services.AssetGroupTagSelector{
+			Name:         "updated selector",
+			Description:  "updated description",
+			AutoCertify:  services.SelectorAutoCertifyMethodSeedsOnly,
+			IsDefault:    true,
+			AllowDisable: false,
+			RuleKey:      null.StringFrom(" rule.key "),
+			Seeds: []services.SelectorSeed{{
+				Type:  services.SelectorTypeObjectId,
+				Value: "new-seed",
+			}},
+		}
+	)
+
+	t.Run("success replaces seeds and records OpenGraph actor", func(t *testing.T) {
+		t.Parallel()
+		store, pool := newTestStore(t)
+
+		pool.ExpectBegin()
+		expectOpenGraphAssetGroupTagSelectorUpdate(pool, createdAt, updatedAt)
+		expectDeleteSelectorSeeds(pool, nil)
+		pool.ExpectExec(`INSERT INTO asset_group_tag_selector_seeds \(selector_id, type, value\) VALUES \(\$1, \$2, \$3\)`).
+			WithArgs(15, services.SelectorTypeObjectId, "new-seed").
+			WillReturnResult(pgxmock.NewResult("INSERT", 1))
+		expectOpenGraphSelectorHistory(pool, nil)
+		pool.ExpectCommit()
+
+		selector, err := store.UpdateOpenGraphAssetGroupTagSelectorWithSeedsAndHistory(ctx, 73, input)
+
+		require.NoError(t, err)
+		assert.Equal(t, services.AssetGroupTagSelector{
+			ID:              15,
+			AssetGroupTagId: 8,
+			CreatedAt:       createdAt,
+			CreatedBy:       "creator",
+			UpdatedAt:       updatedAt,
+			UpdatedBy:       services.OpengraphActor.ActorID,
+			Name:            "updated selector",
+			Description:     "updated description",
+			AutoCertify:     services.SelectorAutoCertifyMethodSeedsOnly,
+			IsDefault:       true,
+			RuleKey:         null.StringFrom("rule.key"),
+			ExtensionId:     null.Int32From(73),
+			Seeds: []services.SelectorSeed{{
+				Type:  services.SelectorTypeObjectId,
+				Value: "new-seed",
+			}},
+		}, selector)
+	})
+
+	t.Run("nil seeds leave existing seeds untouched", func(t *testing.T) {
+		t.Parallel()
+		store, pool := newTestStore(t)
+
+		pool.ExpectBegin()
+		expectOpenGraphAssetGroupTagSelectorUpdate(pool, createdAt, updatedAt)
+		expectOpenGraphSelectorHistory(pool, nil)
+		pool.ExpectCommit()
+
+		inputWithoutSeeds := input
+		inputWithoutSeeds.Seeds = nil
+		selector, err := store.UpdateOpenGraphAssetGroupTagSelectorWithSeedsAndHistory(ctx, 73, inputWithoutSeeds)
+
+		require.NoError(t, err)
+		assert.Nil(t, selector.Seeds)
+	})
+
+	t.Run("missing selector rolls back", func(t *testing.T) {
+		t.Parallel()
+		store, pool := newTestStore(t)
+
+		pool.ExpectBegin()
+		pool.ExpectQuery(updateOpenGraphAssetGroupTagSelectorQuery).
+			WithArgs(
+				pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(),
+				pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(),
+				pgxmock.AnyArg(), pgxmock.AnyArg(),
+			).
+			WillReturnRows(pool.NewRows([]string{
+				"id", "asset_group_tag_id", "created_at", "created_by", "updated_at", "updated_by",
+				"disabled_at", "disabled_by", "name", "description", "is_default", "allow_disable",
+				"auto_certify", "rule_key", "extension_id",
+			}))
+		pool.ExpectRollback()
+
+		_, err := store.UpdateOpenGraphAssetGroupTagSelectorWithSeedsAndHistory(ctx, 73, input)
+
+		assert.ErrorIs(t, err, services.ErrAssetGroupTagSelectorNotFound)
+	})
+
+	t.Run("seed deletion failure rolls back", func(t *testing.T) {
+		t.Parallel()
+		store, pool := newTestStore(t)
+
+		pool.ExpectBegin()
+		expectOpenGraphAssetGroupTagSelectorUpdate(pool, createdAt, updatedAt)
+		expectDeleteSelectorSeeds(pool, databaseErr)
+		pool.ExpectRollback()
+
+		_, err := store.UpdateOpenGraphAssetGroupTagSelectorWithSeedsAndHistory(ctx, 73, input)
+
+		assert.ErrorIs(t, err, databaseErr)
+	})
+
+	t.Run("history failure rolls back", func(t *testing.T) {
+		t.Parallel()
+		store, pool := newTestStore(t)
+
+		pool.ExpectBegin()
+		expectOpenGraphAssetGroupTagSelectorUpdate(pool, createdAt, updatedAt)
+		expectDeleteSelectorSeeds(pool, nil)
+		pool.ExpectExec(`INSERT INTO asset_group_tag_selector_seeds \(selector_id, type, value\) VALUES \(\$1, \$2, \$3\)`).
+			WithArgs(15, services.SelectorTypeObjectId, "new-seed").
+			WillReturnResult(pgxmock.NewResult("INSERT", 1))
+		expectOpenGraphSelectorHistory(pool, databaseErr)
+		pool.ExpectRollback()
+
+		_, err := store.UpdateOpenGraphAssetGroupTagSelectorWithSeedsAndHistory(ctx, 73, input)
 
 		assert.ErrorIs(t, err, databaseErr)
 	})
