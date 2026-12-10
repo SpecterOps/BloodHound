@@ -16,25 +16,22 @@
 
 import { MenuItem, MenuSub, MenuSubContent, MenuSubTrigger } from 'doodle-ui';
 
-import { isNodeResponse, useExploreSelectedItem } from '../../../hooks';
+import { NodeDetails } from 'js-client-library';
+import { useExploreSelectedItem } from '../../../hooks';
 import { usePrimaryKind } from '../../../hooks/usePrimaryKind';
 import { useNotifications } from '../../../providers';
 import { escapeCypherString } from '../../../utils/cypher';
-import { REL_ID_PREFIX } from '../../../utils/parseItemId';
 
-const RELATIONSHIP_KEY_PATTERN = new RegExp(`^${REL_ID_PREFIX}(\\d+)$`);
-
-const CopyMenuItem = ({ edgeKey, edgeKind }: { edgeKey?: string; edgeKind?: string }) => {
+const CopyMenuItem = () => {
     const { addNotification } = useNotifications();
     const { selectedItemQuery } = useExploreSelectedItem();
-    const nodeInfo = isNodeResponse(selectedItemQuery.data) ? selectedItemQuery.data : undefined;
-    const relationshipId = edgeKey?.match(RELATIONSHIP_KEY_PATTERN)?.[1];
+    const nodeInfo = selectedItemQuery.data as NodeDetails | undefined;
 
     const primaryKind = usePrimaryKind(nodeInfo?.kinds || []);
 
     const handleCopyName = () => {
-        if (edgeKind || nodeInfo) {
-            navigator.clipboard.writeText(edgeKind || nodeInfo?.properties.name || nodeInfo?.properties.objectid || '');
+        if (nodeInfo) {
+            navigator.clipboard.writeText(nodeInfo.properties.name || nodeInfo.properties.objectid || '');
             addNotification(`Name copied to clipboard`, 'copyToClipboard');
         }
     };
@@ -46,16 +43,11 @@ const CopyMenuItem = ({ edgeKey, edgeKind }: { edgeKey?: string; edgeKind?: stri
         }
     };
 
-    const copyCypher = (cypher: string) => {
-        navigator.clipboard.writeText(cypher);
-        addNotification(`Cypher copied to clipboard`, 'copyToClipboard');
-    };
-
-    const handleCopyNodeCypher = () => {
+    const handleCopyCypher = () => {
         if (nodeInfo) {
-            copyCypher(
-                `MATCH (n:${primaryKind}) WHERE n.objectid = ${escapeCypherString(nodeInfo.properties.objectid || '')} RETURN n`
-            );
+            const cypher = `MATCH (n:${primaryKind}) WHERE n.objectid = ${escapeCypherString(nodeInfo.properties.objectid || '')} RETURN n`;
+            navigator.clipboard.writeText(cypher);
+            addNotification(`Cypher copied to clipboard`, 'copyToClipboard');
         }
     };
 
@@ -66,30 +58,8 @@ const CopyMenuItem = ({ edgeKey, edgeKind }: { edgeKey?: string; edgeKind?: stri
                 className='max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto'
                 aria-label='Copy options'>
                 <MenuItem onSelect={handleCopyName}>Name</MenuItem>
-                {edgeKind ? (
-                    <>
-                        <MenuItem
-                            disabled={relationshipId === undefined}
-                            onSelect={() =>
-                                copyCypher(`MATCH p = ()-[r]->() WHERE id(r) = ${relationshipId} RETURN p`)
-                            }>
-                            Cypher for this edge
-                        </MenuItem>
-                        <MenuItem
-                            onSelect={() =>
-                                copyCypher(
-                                    `MATCH p = ()-[r]->() WHERE type(r) = ${escapeCypherString(edgeKind)} RETURN p LIMIT 100`
-                                )
-                            }>
-                            Cypher for this edge type
-                        </MenuItem>
-                    </>
-                ) : (
-                    <>
-                        <MenuItem onSelect={handleCopyObjectId}>Object ID</MenuItem>
-                        <MenuItem onSelect={handleCopyNodeCypher}>Cypher</MenuItem>
-                    </>
-                )}
+                <MenuItem onSelect={handleCopyObjectId}>Object ID</MenuItem>
+                <MenuItem onSelect={handleCopyCypher}>Cypher</MenuItem>
             </MenuSubContent>
         </MenuSub>
     );

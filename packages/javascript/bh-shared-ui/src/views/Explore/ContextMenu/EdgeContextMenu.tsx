@@ -17,7 +17,7 @@
 import { MenuItem } from 'doodle-ui';
 import { useEffect, useRef } from 'react';
 import { useExploreParams, usePathfindingFilters } from '../../../hooks';
-import CopyMenuItem from './CopyMenuItem';
+import EdgeCopyMenuItem from './EdgeCopyMenuItem';
 import GraphContextMenu, { type EdgeContextMenuTarget } from './GraphContextMenu';
 
 const FilterEdgeMenuItem = ({ edgeKey, edgeKind }: { edgeKey: string; edgeKind: string }) => {
@@ -52,7 +52,7 @@ export const EdgeContextMenu = ({ target, onClose }: { target: EdgeContextMenuTa
                     {searchType === 'pathfinding' && (
                         <FilterEdgeMenuItem edgeKey={shownTarget.edgeKey} edgeKind={shownTarget.edgeKind} />
                     )}
-                    <CopyMenuItem edgeKey={shownTarget.edgeKey} edgeKind={shownTarget.edgeKind} />
+                    <EdgeCopyMenuItem edgeKey={shownTarget.edgeKey} edgeKind={shownTarget.edgeKind} />
                 </>
             )}
         </GraphContextMenu>

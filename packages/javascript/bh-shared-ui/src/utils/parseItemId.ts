@@ -68,3 +68,9 @@ export const createEdgeItemId = (sourceObjectId: string, edgeType: string, targe
 export const createRelItemId = (sourceGraphId: string, edgeType: string, targetGraphId: string): string => {
     return REL_ID_PREFIX + [sourceGraphId, edgeType, targetGraphId].join(REL_ID_SEPARATOR);
 };
+
+// Explore graph edges are keyed `rel_<relationshipId>`. Returns undefined for any other key format.
+export const getRelationshipId = (itemKey: string): number | undefined => {
+    const match = itemKey.match(new RegExp(`^${REL_ID_PREFIX}(\\d+)$`));
+    return match ? Number(match[1]) : undefined;
+};
