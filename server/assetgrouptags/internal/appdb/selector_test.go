@@ -51,7 +51,7 @@ func TestStore_GetAssetGroupTagSelectorsByExtensionId(t *testing.T) {
 				2, "rule-key", int32(73),
 			))
 
-		selectors, err := store.GetAssetGroupTagSelectorsByExtensionId(context.Background(), 73)
+		selectors, err := store.GetSelectorsByExtensionId(context.Background(), 73)
 
 		require.NoError(t, err)
 		require.Len(t, selectors, 1)
@@ -83,7 +83,7 @@ func TestStore_GetAssetGroupTagSelectorsByExtensionId(t *testing.T) {
 				"auto_certify", "rule_key", "extension_id",
 			}))
 
-		selectors, err := store.GetAssetGroupTagSelectorsByExtensionId(context.Background(), 73)
+		selectors, err := store.GetSelectorsByExtensionId(context.Background(), 73)
 
 		require.NoError(t, err)
 		assert.NotNil(t, selectors)
@@ -99,7 +99,7 @@ func TestStore_GetAssetGroupTagSelectorsByExtensionId(t *testing.T) {
 			WithArgs(int32(73)).
 			WillReturnError(queryErr)
 
-		selectors, err := store.GetAssetGroupTagSelectorsByExtensionId(context.Background(), 73)
+		selectors, err := store.GetSelectorsByExtensionId(context.Background(), 73)
 
 		assert.Nil(t, selectors)
 		assert.ErrorIs(t, err, queryErr)
@@ -187,7 +187,7 @@ func TestStore_CreateAssetGroupTagSelectorWithSeedsAndHistory(t *testing.T) {
 		expectInsertSelectorHistory(pool, nil)
 		pool.ExpectCommit()
 
-		selector, err := store.CreateAssetGroupTagSelectorWithSeedsAndHistory(ctx, actor, selectorData)
+		selector, err := store.CreateSelectorWithSeedsAndHistory(ctx, actor, selectorData)
 
 		require.NoError(t, err)
 		assert.Equal(t, services.AssetGroupTagSelector{
@@ -213,7 +213,7 @@ func TestStore_CreateAssetGroupTagSelectorWithSeedsAndHistory(t *testing.T) {
 		store, pool := newTestStore(t)
 		pool.ExpectBegin().WillReturnError(databaseErr)
 
-		_, err := store.CreateAssetGroupTagSelectorWithSeedsAndHistory(ctx, actor, selectorData)
+		_, err := store.CreateSelectorWithSeedsAndHistory(ctx, actor, selectorData)
 
 		assert.ErrorIs(t, err, databaseErr)
 	})
@@ -231,7 +231,7 @@ func TestStore_CreateAssetGroupTagSelectorWithSeedsAndHistory(t *testing.T) {
 			WillReturnError(databaseErr)
 		pool.ExpectRollback()
 
-		_, err := store.CreateAssetGroupTagSelectorWithSeedsAndHistory(ctx, actor, selectorData)
+		_, err := store.CreateSelectorWithSeedsAndHistory(ctx, actor, selectorData)
 
 		assert.ErrorIs(t, err, databaseErr)
 	})
@@ -244,7 +244,7 @@ func TestStore_CreateAssetGroupTagSelectorWithSeedsAndHistory(t *testing.T) {
 		expectInsertSelectorSeed(pool, databaseErr)
 		pool.ExpectRollback()
 
-		_, err := store.CreateAssetGroupTagSelectorWithSeedsAndHistory(ctx, actor, selectorData)
+		_, err := store.CreateSelectorWithSeedsAndHistory(ctx, actor, selectorData)
 
 		assert.ErrorIs(t, err, databaseErr)
 	})
@@ -258,7 +258,7 @@ func TestStore_CreateAssetGroupTagSelectorWithSeedsAndHistory(t *testing.T) {
 		expectInsertSelectorHistory(pool, databaseErr)
 		pool.ExpectRollback()
 
-		_, err := store.CreateAssetGroupTagSelectorWithSeedsAndHistory(ctx, actor, selectorData)
+		_, err := store.CreateSelectorWithSeedsAndHistory(ctx, actor, selectorData)
 
 		assert.ErrorIs(t, err, databaseErr)
 	})
@@ -273,7 +273,7 @@ func TestStore_CreateAssetGroupTagSelectorWithSeedsAndHistory(t *testing.T) {
 		pool.ExpectCommit().WillReturnError(databaseErr)
 		pool.ExpectRollback()
 
-		_, err := store.CreateAssetGroupTagSelectorWithSeedsAndHistory(ctx, actor, selectorData)
+		_, err := store.CreateSelectorWithSeedsAndHistory(ctx, actor, selectorData)
 
 		assert.ErrorIs(t, err, databaseErr)
 	})
@@ -364,7 +364,7 @@ func TestStore_UpdateOpenGraphAssetGroupTagSelector(t *testing.T) {
 		expectOpenGraphSelectorHistory(pool, nil)
 		pool.ExpectCommit()
 
-		selector, err := store.UpdateOpenGraphAssetGroupTagSelectorWithSeedsAndHistory(ctx, 73, input)
+		selector, err := store.UpdateOpengraphSelectorWithSeedsAndHistory(ctx, 73, input)
 
 		require.NoError(t, err)
 		assert.Equal(t, services.AssetGroupTagSelector{
@@ -398,7 +398,7 @@ func TestStore_UpdateOpenGraphAssetGroupTagSelector(t *testing.T) {
 
 		inputWithoutSeeds := input
 		inputWithoutSeeds.Seeds = nil
-		selector, err := store.UpdateOpenGraphAssetGroupTagSelectorWithSeedsAndHistory(ctx, 73, inputWithoutSeeds)
+		selector, err := store.UpdateOpengraphSelectorWithSeedsAndHistory(ctx, 73, inputWithoutSeeds)
 
 		require.NoError(t, err)
 		assert.Nil(t, selector.Seeds)
@@ -422,7 +422,7 @@ func TestStore_UpdateOpenGraphAssetGroupTagSelector(t *testing.T) {
 			}))
 		pool.ExpectRollback()
 
-		_, err := store.UpdateOpenGraphAssetGroupTagSelectorWithSeedsAndHistory(ctx, 73, input)
+		_, err := store.UpdateOpengraphSelectorWithSeedsAndHistory(ctx, 73, input)
 
 		assert.ErrorIs(t, err, services.ErrAssetGroupTagSelectorNotFound)
 	})
@@ -436,7 +436,7 @@ func TestStore_UpdateOpenGraphAssetGroupTagSelector(t *testing.T) {
 		expectDeleteSelectorSeeds(pool, databaseErr)
 		pool.ExpectRollback()
 
-		_, err := store.UpdateOpenGraphAssetGroupTagSelectorWithSeedsAndHistory(ctx, 73, input)
+		_, err := store.UpdateOpengraphSelectorWithSeedsAndHistory(ctx, 73, input)
 
 		assert.ErrorIs(t, err, databaseErr)
 	})
@@ -454,7 +454,7 @@ func TestStore_UpdateOpenGraphAssetGroupTagSelector(t *testing.T) {
 		expectOpenGraphSelectorHistory(pool, databaseErr)
 		pool.ExpectRollback()
 
-		_, err := store.UpdateOpenGraphAssetGroupTagSelectorWithSeedsAndHistory(ctx, 73, input)
+		_, err := store.UpdateOpengraphSelectorWithSeedsAndHistory(ctx, 73, input)
 
 		assert.ErrorIs(t, err, databaseErr)
 	})

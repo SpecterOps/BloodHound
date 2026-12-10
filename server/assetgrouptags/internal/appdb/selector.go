@@ -37,11 +37,11 @@ import (
 const tableAssetGroupTagSelectors = "asset_group_tag_selectors"
 
 const (
-	assetGroupTagSelectorUniqueNameConstraint    = "asset_group_tag_selectors_unique_name_asset_group_tag"
-	assetGroupTagSelectorUniqueRuleKeyConstraint = "idx_asset_group_tag_selectors_rule_key"
+	selectorUniqueNameConstraint    = "asset_group_tag_selectors_unique_name_asset_group_tag"
+	selectorUniqueRuleKeyConstraint = "idx_asset_group_tag_selectors_rule_key"
 )
 
-var assetGroupTagSelectorColumns = []string{
+var selectorColumns = []string{
 	"id",
 	"asset_group_tag_id",
 	"created_at",
@@ -59,28 +59,28 @@ var assetGroupTagSelectorColumns = []string{
 	"extension_id",
 }
 
-func checkAssetGroupTagSelectorMutationError(err error) error {
+func checkSelectorMutationError(err error) error {
 	if err == nil {
 		return nil
 	}
 
-	if pgerrors.IsUniqueViolation(err, assetGroupTagSelectorUniqueNameConstraint) {
+	if pgerrors.IsUniqueViolation(err, selectorUniqueNameConstraint) {
 		return fmt.Errorf("%w: %w", services.ErrDuplicateAssetGroupTagSelectorName, err)
 	}
-	if pgerrors.IsUniqueViolation(err, assetGroupTagSelectorUniqueRuleKeyConstraint) {
+	if pgerrors.IsUniqueViolation(err, selectorUniqueRuleKeyConstraint) {
 		return fmt.Errorf("%w: %w", services.ErrDuplicateAssetGroupTagSelectorRuleKey, err)
 	}
 
-	if strings.Contains(err.Error(), `duplicate key value violates unique constraint "`+assetGroupTagSelectorUniqueNameConstraint+`"`) {
+	if strings.Contains(err.Error(), `duplicate key value violates unique constraint "`+selectorUniqueNameConstraint+`"`) {
 		return fmt.Errorf("%w: %w", services.ErrDuplicateAssetGroupTagSelectorName, err)
-	} else if strings.Contains(err.Error(), `duplicate key value violates unique constraint "`+assetGroupTagSelectorUniqueRuleKeyConstraint+`"`) {
+	} else if strings.Contains(err.Error(), `duplicate key value violates unique constraint "`+selectorUniqueRuleKeyConstraint+`"`) {
 		return fmt.Errorf("%w: %w", services.ErrDuplicateAssetGroupTagSelectorRuleKey, err)
 	}
 
 	return err
 }
 
-type assetGroupTagSelectorRow struct {
+type selectorRow struct {
 	ID              int                                `db:"id"`
 	AssetGroupTagId int                                `db:"asset_group_tag_id"`
 	CreatedAt       time.Time                          `db:"created_at"`
@@ -98,7 +98,7 @@ type assetGroupTagSelectorRow struct {
 	ExtensionId     null.Int32                         `db:"extension_id"`
 }
 
-func toAssetGroupTagSelector(row assetGroupTagSelectorRow) services.AssetGroupTagSelector {
+func toAssetGroupTagSelector(row selectorRow) services.AssetGroupTagSelector {
 	return services.AssetGroupTagSelector{
 		ID:              row.ID,
 		AssetGroupTagId: row.AssetGroupTagId,
@@ -118,17 +118,17 @@ func toAssetGroupTagSelector(row assetGroupTagSelectorRow) services.AssetGroupTa
 	}
 }
 
-func (s *Store) getAssetGroupTagSelectors(ctx context.Context, whereClause *sqlbuilder.WhereClause) ([]services.AssetGroupTagSelector, error) {
+func (s *Store) getSelectors(ctx context.Context, whereClause *sqlbuilder.WhereClause) ([]services.AssetGroupTagSelector, error) {
 	var (
 		selectBuilder = sqlbuilder.PostgreSQL.NewSelectBuilder()
 		sqlQuery      string
 		queryArgs     []any
 		rows          pgx.Rows
-		selectorRows  []assetGroupTagSelectorRow
+		selectorRows  []selectorRow
 		err           error
 	)
 
-	selectBuilder.Select(assetGroupTagSelectorColumns...)
+	selectBuilder.Select(selectorColumns...)
 	selectBuilder.From(tableAssetGroupTagSelectors)
 	selectBuilder.AddWhereClause(whereClause)
 	selectBuilder.OrderBy("name ASC", "asset_group_tag_id ASC", "id ASC")
@@ -137,7 +137,7 @@ func (s *Store) getAssetGroupTagSelectors(ctx context.Context, whereClause *sqlb
 
 	if rows, err = s.db.Query(ctx, sqlQuery, queryArgs...); err != nil {
 		return nil, fmt.Errorf("querying asset group tag selectors: %w", err)
-	} else if selectorRows, err = pgx.CollectRows(rows, pgx.RowToStructByName[assetGroupTagSelectorRow]); err != nil {
+	} else if selectorRows, err = pgx.CollectRows(rows, pgx.RowToStructByName[selectorRow]); err != nil {
 		return nil, fmt.Errorf("reading asset group tag selectors: %w", err)
 	}
 
@@ -149,8 +149,8 @@ func (s *Store) getAssetGroupTagSelectors(ctx context.Context, whereClause *sqlb
 	return selectors, nil
 }
 
-// GetAssetGroupTagSelectorsByExtensionId returns the selectors associated with an extension.
-func (s *Store) GetAssetGroupTagSelectorsByExtensionId(ctx context.Context, extensionId int32) ([]services.AssetGroupTagSelector, error) {
+// GetSelectorsByExtensionId returns the selectors associated with an extension.
+func (s *Store) GetSelectorsByExtensionId(ctx context.Context, extensionId int32) ([]services.AssetGroupTagSelector, error) {
 	var (
 		condition   = sqlbuilder.NewCond()
 		whereClause = sqlbuilder.NewWhereClause()
@@ -158,23 +158,23 @@ func (s *Store) GetAssetGroupTagSelectorsByExtensionId(ctx context.Context, exte
 
 	whereClause.AddWhereExpr(condition.Args, condition.Equal("extension_id", extensionId))
 
-	return s.getAssetGroupTagSelectors(ctx, whereClause)
+	return s.getSelectors(ctx, whereClause)
 }
 
-// CreateAssetGroupTagSelectorWithSeedsAndHistory inserts a selector, its seeds, and its creation history record.
-func (s *Store) CreateAssetGroupTagSelectorWithSeedsAndHistory(
+// CreateSelectorWithSeedsAndHistory inserts a selector, its seeds, and its creation history record.
+func (s *Store) CreateSelectorWithSeedsAndHistory(
 	ctx context.Context,
 	actor services.Actor,
 	selector services.AssetGroupTagSelector,
 ) (services.AssetGroupTagSelector, error) {
 	var (
-		insertBuilder = sqlbuilder.PostgreSQL.NewInsertBuilder()
-		sqlQuery      string
-		queryArgs     []any
-		rows          pgx.Rows
-		selectorRow   assetGroupTagSelectorRow
-		seeds         = selector.Seeds
-		err           error
+		insertBuilder      = sqlbuilder.PostgreSQL.NewInsertBuilder()
+		sqlQuery           string
+		queryArgs          []any
+		rows               pgx.Rows
+		createdSelectorRow selectorRow
+		seeds              = selector.Seeds
+		err                error
 	)
 
 	tx, err := s.db.Begin(ctx)
@@ -218,20 +218,20 @@ func (s *Store) CreateAssetGroupTagSelectorWithSeedsAndHistory(
 		selector.AllowDisable,
 		selector.AutoCertify,
 	)
-	insertBuilder.Returning(assetGroupTagSelectorColumns...)
+	insertBuilder.Returning(selectorColumns...)
 
 	sqlQuery, queryArgs = insertBuilder.Build()
 
 	// TODO: audit logs
 	if rows, err = tx.Query(ctx, sqlQuery, queryArgs...); err != nil {
-		return services.AssetGroupTagSelector{}, fmt.Errorf("creating asset group tag selector: %w", checkAssetGroupTagSelectorMutationError(err))
-	} else if selectorRow, err = pgx.CollectOneRow(rows, pgx.RowToStructByName[assetGroupTagSelectorRow]); err != nil {
-		return services.AssetGroupTagSelector{}, fmt.Errorf("reading created asset group tag selector: %w", checkAssetGroupTagSelectorMutationError(err))
+		return services.AssetGroupTagSelector{}, fmt.Errorf("creating asset group tag selector: %w", checkSelectorMutationError(err))
+	} else if createdSelectorRow, err = pgx.CollectOneRow(rows, pgx.RowToStructByName[selectorRow]); err != nil {
+		return services.AssetGroupTagSelector{}, fmt.Errorf("reading created asset group tag selector: %w", checkSelectorMutationError(err))
 	}
 	// create a substore to run methods within our transaction
 	txStore := NewStore(tx)
 
-	selector = toAssetGroupTagSelector(selectorRow)
+	selector = toAssetGroupTagSelector(createdSelectorRow)
 
 	if selector.Seeds, err = txStore.insertSelectorSeeds(ctx, selector.ID, seeds); err != nil {
 		return services.AssetGroupTagSelector{}, err
@@ -254,9 +254,9 @@ func (s *Store) CreateAssetGroupTagSelectorWithSeedsAndHistory(
 	return selector, nil
 }
 
-// UpdateOpenGraphAssetGroupTagSelectorWithSeedsAndHistory updates an extension-owned selector,
+// UpdateOpengraphSelectorWithSeedsAndHistory updates an extension-owned selector,
 // optionally replaces its seeds, and writes to history.
-func (s *Store) UpdateOpenGraphAssetGroupTagSelectorWithSeedsAndHistory(
+func (s *Store) UpdateOpengraphSelectorWithSeedsAndHistory(
 	ctx context.Context,
 	extensionID int32,
 	input services.AssetGroupTagSelector,
@@ -273,12 +273,12 @@ func (s *Store) UpdateOpenGraphAssetGroupTagSelectorWithSeedsAndHistory(
 			DisabledBy:   input.DisabledBy,
 			Seeds:        input.Seeds,
 		}
-		updateBuilder = sqlbuilder.PostgreSQL.NewUpdateBuilder()
-		sqlQuery      string
-		queryArgs     []any
-		rows          pgx.Rows
-		selectorRow   assetGroupTagSelectorRow
-		err           error
+		updateBuilder      = sqlbuilder.PostgreSQL.NewUpdateBuilder()
+		sqlQuery           string
+		queryArgs          []any
+		rows               pgx.Rows
+		updatedSelectorRow selectorRow
+		err                error
 	)
 
 	tx, err := s.db.Begin(ctx)
@@ -305,21 +305,21 @@ func (s *Store) UpdateOpenGraphAssetGroupTagSelectorWithSeedsAndHistory(
 		updateBuilder.Equal("rule_key", selector.RuleKey),
 		updateBuilder.Equal("extension_id", extensionID),
 	)
-	updateBuilder.Returning(assetGroupTagSelectorColumns...)
+	updateBuilder.Returning(selectorColumns...)
 
 	sqlQuery, queryArgs = updateBuilder.Build()
 
 	// TODO: audit logs
 	if rows, err = tx.Query(ctx, sqlQuery, queryArgs...); err != nil {
-		return services.AssetGroupTagSelector{}, fmt.Errorf("updating OpenGraph asset group tag selector: %w", checkAssetGroupTagSelectorMutationError(err))
-	} else if selectorRow, err = pgx.CollectOneRow(rows, pgx.RowToStructByName[assetGroupTagSelectorRow]); errors.Is(err, pgx.ErrNoRows) {
+		return services.AssetGroupTagSelector{}, fmt.Errorf("updating OpenGraph asset group tag selector: %w", checkSelectorMutationError(err))
+	} else if updatedSelectorRow, err = pgx.CollectOneRow(rows, pgx.RowToStructByName[selectorRow]); errors.Is(err, pgx.ErrNoRows) {
 		return services.AssetGroupTagSelector{}, services.ErrAssetGroupTagSelectorNotFound
 	} else if err != nil {
-		return services.AssetGroupTagSelector{}, fmt.Errorf("reading updated OpenGraph asset group tag selector: %w", checkAssetGroupTagSelectorMutationError(err))
+		return services.AssetGroupTagSelector{}, fmt.Errorf("reading updated OpenGraph asset group tag selector: %w", checkSelectorMutationError(err))
 	}
 
 	txStore := NewStore(tx)
-	selector = toAssetGroupTagSelector(selectorRow)
+	selector = toAssetGroupTagSelector(updatedSelectorRow)
 
 	if input.Seeds != nil {
 		if err = txStore.deleteSelectorSeeds(ctx, selector.ID); err != nil {
