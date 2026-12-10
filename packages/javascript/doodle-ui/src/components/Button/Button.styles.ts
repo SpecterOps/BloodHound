@@ -49,6 +49,7 @@ const containedPrimaryClasses = cn(
 const containedSecondaryClasses = cn(
     'border border-[color:var(--button-secondary-border)] bg-elevation-1 text-main',
     containedButtonStateClasses,
+    'hover:border-secondary active:border-primary-variant',
     'disabled:bg-[color:var(--button-disabled-fill)]'
 );
 

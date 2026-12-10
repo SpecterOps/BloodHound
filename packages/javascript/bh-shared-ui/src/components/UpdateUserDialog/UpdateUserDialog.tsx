@@ -24,7 +24,7 @@ import {
     VisuallyHidden,
 } from 'doodle-ui';
 import { UpdateUserRequest } from 'js-client-library';
-import React from 'react';
+import React, { useRef } from 'react';
 import UpdateUserForm from '../UpdateUserForm';
 
 const UpdateUserDialog: React.FC<{
@@ -37,6 +37,8 @@ const UpdateUserDialog: React.FC<{
     showEnvironmentAccessControls?: boolean;
     userId: string;
 }> = ({ error, hasSelectedSelf, isLoading, onToggle, onSave, open, showEnvironmentAccessControls, userId }) => {
+    const titleRef = useRef<HTMLHeadingElement>(null);
+
     const handleOnSave = (user: UpdateUserRequest) => {
         onSave(user)
             .then(() => onToggle())
@@ -49,10 +51,19 @@ const UpdateUserDialog: React.FC<{
                 <DialogOverlay>
                     <DialogContent
                         maxWidth='lg'
-                        className='!bg-transparent shadow-none max-h-screen overflow-y-auto'
+                        className='!bg-transparent shadow-none max-h-screen overflow-y-auto focus-visible:!outline-none'
+                        onOpenAutoFocus={(event) => {
+                            if (!titleRef.current) return;
+
+                            // The title stays mounted when the loading panel is replaced by the form.
+                            event.preventDefault();
+                            titleRef.current.focus({ preventScroll: true });
+                        }}
                         data-testid='update-user-dialog'>
                         <VisuallyHidden asChild>
-                            <DialogTitle>Update User Dialog</DialogTitle>
+                            <DialogTitle ref={titleRef} tabIndex={-1} className='focus:outline-none'>
+                                Update User Dialog
+                            </DialogTitle>
                         </VisuallyHidden>
                         <VisuallyHidden asChild>
                             <DialogDescription>Update User Dialog</DialogDescription>

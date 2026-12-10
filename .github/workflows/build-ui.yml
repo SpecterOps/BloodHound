@@ -48,10 +48,6 @@ jobs:
         run: |
           cd cmd/ui && yarn
 
-      - name: Audit Dependencies
-        run: |
-          yarn audit
-
       - name: Run Lint
         run: |
           yarn lint

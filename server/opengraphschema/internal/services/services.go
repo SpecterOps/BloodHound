@@ -40,10 +40,11 @@ type FeatureFlag interface {
 
 // Service implements the OpenGraph schema use cases on top of a Database implementation.
 type Service struct {
-	db Database
+	db                Database
+	markdownValidator *markdownValidator
 }
 
 // NewService constructs a Service backed by the supplied Database implementation.
 func NewService(databaseInterface Database) *Service {
-	return &Service{db: databaseInterface}
+	return &Service{db: databaseInterface, markdownValidator: newMarkdownValidator()}
 }
