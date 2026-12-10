@@ -15,33 +15,44 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { MenuItem } from 'doodle-ui';
+import { useEffect, useRef } from 'react';
 import { useExploreParams, usePathfindingFilters } from '../../../hooks';
 import CopyMenuItem from './CopyMenuItem';
-import GraphContextMenu, { type GraphContextMenuPosition } from './GraphContextMenu';
+import GraphContextMenu, { type EdgeContextMenuTarget } from './GraphContextMenu';
 
-type EdgeContextMenuTarget = GraphContextMenuPosition & { edgeKey: string; edgeKind: string };
-export type GraphContextMenuTarget = EdgeContextMenuTarget | (GraphContextMenuPosition & { edgeKind?: undefined });
-
-const FilterEdgeMenuItem = ({ edgeKind }: { edgeKind: string }) => {
+const FilterEdgeMenuItem = ({ edgeKey, edgeKind }: { edgeKey: string; edgeKind: string }) => {
+    const { selectedItem } = useExploreParams();
     const { canExcludeEdgeType, excludeEdgeType } = usePathfindingFilters();
     const canExclude = canExcludeEdgeType(edgeKind);
 
+    // The clicked edge leaves the graph once its type is filtered out, so stop showing it as selected.
+    const handleSelect = () =>
+        excludeEdgeType(edgeKind, selectedItem === edgeKey ? { selectedItem: null, expandedPanelSections: null } : {});
+
     return (
-        <MenuItem disabled={!canExclude} onSelect={() => excludeEdgeType(edgeKind)}>
-            {canExclude ? 'Filter out Edge' : 'Non-filterable Edge'}
+        <MenuItem disabled={!canExclude} onSelect={handleSelect}>
+            {canExclude ? `Filter out ${edgeKind} edges` : `${edgeKind} edges already filtered out`}
         </MenuItem>
     );
 };
 
 export const EdgeContextMenu = ({ target, onClose }: { target: EdgeContextMenuTarget | null; onClose: () => void }) => {
     const { searchType } = useExploreParams();
+    // Keep the items rendered while the menu fades out after the target is cleared.
+    const lastTarget = useRef(target);
+    useEffect(() => {
+        if (target) lastTarget.current = target;
+    }, [target]);
+    const shownTarget = target ?? lastTarget.current;
 
     return (
         <GraphContextMenu contextMenu={target} onClose={onClose}>
-            {target && (
+            {shownTarget && (
                 <>
-                    {searchType === 'pathfinding' && <FilterEdgeMenuItem edgeKind={target.edgeKind} />}
-                    <CopyMenuItem edgeKey={target.edgeKey} edgeKind={target.edgeKind} />
+                    {searchType === 'pathfinding' && (
+                        <FilterEdgeMenuItem edgeKey={shownTarget.edgeKey} edgeKind={shownTarget.edgeKind} />
+                    )}
+                    <CopyMenuItem edgeKey={shownTarget.edgeKey} edgeKind={shownTarget.edgeKind} />
                 </>
             )}
         </GraphContextMenu>

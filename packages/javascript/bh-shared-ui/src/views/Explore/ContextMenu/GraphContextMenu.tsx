@@ -18,6 +18,9 @@ import { Menu, MenuContent, MenuTrigger } from 'doodle-ui';
 import { FC, ReactNode, useCallback, useEffect, useRef } from 'react';
 
 export type GraphContextMenuPosition = { mouseX: number; mouseY: number };
+export type EdgeContextMenuTarget = GraphContextMenuPosition & { edgeKey: string; edgeKind: string };
+// Node targets carry only a position; the selected item query supplies the node.
+export type GraphContextMenuTarget = EdgeContextMenuTarget | (GraphContextMenuPosition & { edgeKind?: undefined });
 
 // Shared canvas integration for the legacy and privilege-zone graph menus.
 const GraphContextMenu: FC<{

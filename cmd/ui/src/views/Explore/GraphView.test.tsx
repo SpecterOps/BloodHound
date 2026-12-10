@@ -284,9 +284,12 @@ describe('GraphView', () => {
         expect(chartProps.showEdgeLabels).toBe(false);
 
         fireEvent.contextMenu(container.querySelector('#edge-events')!, { clientX: 50, clientY: 0, button: 2 });
-        await user.click(await screen.findByRole('menuitem', { name: 'Filter out Edge' }));
+        await waitFor(() => expect(new URLSearchParams(window.location.search).get('selectedItem')).toBe('rel_1'));
+        await user.click(await screen.findByRole('menuitem', { name: 'Filter out MemberOf edges' }));
 
         await waitFor(() => expect(requestedFilters).toHaveBeenLastCalledWith('nin:MemberOf'));
+        // The filtered edge is gone from the graph, so it must not stay selected.
+        expect(new URLSearchParams(window.location.search).has('selectedItem')).toBe(false);
     });
 
     it('applies traversability when metadata arrives without replacing the graph', async () => {

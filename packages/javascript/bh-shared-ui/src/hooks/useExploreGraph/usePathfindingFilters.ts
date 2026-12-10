@@ -18,7 +18,7 @@ import { useState } from 'react';
 import { areArraysSimilar } from '../../utils';
 import { EdgeCheckboxType } from '../../views/Explore/ExploreSearch/EdgeFilter/edgeCategories';
 import { useEdgeCategories } from '../../views/Explore/ExploreSearch/EdgeFilter/useEdgeCategories';
-import { useExploreParams } from '../useExploreParams';
+import { ExploreQueryParams, useExploreParams } from '../useExploreParams';
 import { EMPTY_FILTER_VALUE } from './queries';
 import { extractEdgeTypes, getInitialPathFilters, mapParamsToFilters } from './utils';
 
@@ -41,11 +41,11 @@ export const usePathfindingFilters = () => {
 
     const handleUpdateFilters = (checked: EdgeCheckboxType[]) => updateSelectedFilters(checked);
 
-    const applyAllowlist = (edgeTypes: string[]) =>
-        setExploreParams({
-            pathFilters: edgeTypes.length ? edgeTypes : [EMPTY_FILTER_VALUE],
-            excludedPathFilters: null,
-        });
+    const getAllowlistParams = (edgeTypes: string[]): Partial<ExploreQueryParams> => ({
+        pathFilters: edgeTypes.length ? edgeTypes : [EMPTY_FILTER_VALUE],
+        excludedPathFilters: null,
+    });
+    const applyAllowlist = (edgeTypes: string[]) => setExploreParams(getAllowlistParams(edgeTypes));
 
     const handleApplyFilters = () => {
         const selectedEdgeTypes = extractEdgeTypes(selectedFilters);
@@ -65,13 +65,14 @@ export const usePathfindingFilters = () => {
     // The graph menu operates on the applied URL filters, independently of any dialog edits.
     const canExcludeEdgeType = (edgeType: string) =>
         includedTypes ? includedTypes.includes(edgeType) : !excludedTypes.includes(edgeType);
-    const excludeEdgeType = (edgeType: string) => {
+    // Search param updates made in the same event overwrite each other, so callers pass any other
+    // param changes here to land them in the same update as the filter.
+    const excludeEdgeType = (edgeType: string, otherParams: Partial<ExploreQueryParams> = {}) => {
         if (!canExcludeEdgeType(edgeType)) return;
-        if (includedTypes) {
-            applyAllowlist(includedTypes.filter((type) => type !== edgeType));
-        } else {
-            setExploreParams({ excludedPathFilters: [...excludedTypes, edgeType] });
-        }
+        const filterParams = includedTypes
+            ? getAllowlistParams(includedTypes.filter((type) => type !== edgeType))
+            : { excludedPathFilters: [...excludedTypes, edgeType] };
+        setExploreParams({ ...otherParams, ...filterParams });
     };
 
     return {
