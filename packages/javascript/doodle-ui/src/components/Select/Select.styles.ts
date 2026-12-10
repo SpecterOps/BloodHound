@@ -86,6 +86,8 @@ export const SelectTriggerVariants = cva(
 
 export const selectIconClasses = 'h-3 w-3';
 
+export const selectCaretClasses = 'shrink-0 transition-transform duration-200';
+
 export const selectLoadingIconClasses = 'size-3 shrink-0 text-inherit';
 
 export const selectScrollButtonClasses = 'flex cursor-default items-center justify-center py-1';

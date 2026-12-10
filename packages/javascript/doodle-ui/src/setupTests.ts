@@ -15,7 +15,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
-import { afterEach } from 'vitest';
+import { afterEach, vi } from 'vitest';
+
+// Radix Select scrolls the selected option into view when it opens.
+Element.prototype.scrollIntoView ??= vi.fn();
 
 // This runs after every single test across your project
 afterEach(() => {

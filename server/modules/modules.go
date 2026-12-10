@@ -34,6 +34,7 @@ import (
 	"github.com/specterops/bloodhound/server/audit"
 	serverauth "github.com/specterops/bloodhound/server/auth"
 	"github.com/specterops/bloodhound/server/dataquality"
+	"github.com/specterops/bloodhound/server/etac"
 	"github.com/specterops/bloodhound/server/featureflags"
 	"github.com/specterops/bloodhound/server/graphdb"
 	"github.com/specterops/bloodhound/server/identity"
@@ -101,6 +102,7 @@ func Register(deps Deps) {
 
 	auditLogAdapter := audit.NewAuditLogAdapter(deps.Pool, deps.IdentityResolver)
 	featureFlagAdapter := featureflags.NewFeatureFlagRequestAdapter(deps.Pool)
+	etacService := etac.Register(deps.Pool, deps.DogTags)
 
 	analysis.Register(deps.Router, deps.Pool)
 	appcfg.Register(deps.Router, deps.Pool, deps.ConfigUpdateSideEffects, deps.GraphRetentionManager, auditLogAdapter)
@@ -115,6 +117,6 @@ func Register(deps Deps) {
 	featureflags.Register(deps.Router, deps.Pool, auditLogAdapter)
 	graphdb.Register(deps.Router, deps.Pool, deps.Graph, deps.DogTags)
 	opengraphschema.Register(deps.Router, deps.Pool, featureFlagAdapter)
-	dataquality.Register(deps.Router, deps.Pool)
+	dataquality.Register(deps.Router, deps.Pool, etacService)
 	savedqueries.Register(deps.Router, deps.Pool)
 }

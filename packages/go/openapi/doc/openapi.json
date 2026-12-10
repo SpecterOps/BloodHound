@@ -15611,6 +15611,179 @@
         }
       }
     },
+    "/api/v2/data-quality-stats-aggregations/counts": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/header.prefer"
+        }
+      ],
+      "get": {
+        "operationId": "GetDataQualityAggregationsCounts",
+        "summary": "Get data quality count snapshots by extension",
+        "description": "Returns collection runs with extensions keyed by ID and metrics keyed by name. Counts are summed across all environment kinds and instances within each extension. Pagination applies to complete runs, not individual environments, extensions, or metrics.\n",
+        "tags": [
+          "Data Quality",
+          "Community",
+          "Enterprise"
+        ],
+        "parameters": [
+          {
+            "name": "schema_extension_id",
+            "description": "Optional. Filters results to a single extension using the `eq` predicate and an int32 extension ID. Defaults to all accessible extensions.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort_by",
+            "description": "Sortable column is created_at. Defaults to descending order.",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.query.sort-by"
+            }
+          },
+          {
+            "name": "start",
+            "description": "Beginning datetime of range (inclusive) in RFC-3339 format. Defaults to the current datetime minus 30 days.",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "end",
+            "description": "Ending datetime of range (inclusive) in RFC-3339 format. Defaults to the current datetime.",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "skip",
+            "description": "The number of complete runs to skip.",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "description": "The maximum number of complete runs to return.",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 1000
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/api.response.pagination"
+                    },
+                    {
+                      "$ref": "#/components/schemas/api.response.time-window"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "data"
+                      ],
+                      "properties": {
+                        "count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "data": {
+                          "type": "object",
+                          "required": [
+                            "runs"
+                          ],
+                          "properties": {
+                            "runs": {
+                              "type": "array",
+                              "items": {
+                                "allOf": [
+                                  {
+                                    "$ref": "#/components/schemas/model.data-quality-count-run"
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "extensions"
+                                    ],
+                                    "properties": {
+                                      "extensions": {
+                                        "type": "object",
+                                        "description": "Extensions keyed by the string representation of their extension ID.",
+                                        "additionalProperties": {
+                                          "type": "object",
+                                          "required": [
+                                            "extension_id",
+                                            "metrics"
+                                          ],
+                                          "properties": {
+                                            "extension_id": {
+                                              "type": "integer",
+                                              "format": "int32",
+                                              "description": "The extension ID represented by this entry's map key."
+                                            },
+                                            "metrics": {
+                                              "type": "object",
+                                              "description": "Metrics keyed by metric name, combined across all environment kinds and instances within the extension.",
+                                              "additionalProperties": {
+                                                "$ref": "#/components/schemas/model.data-quality-metric"
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/bad-request"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not-found"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      }
+    },
     "/api/v2/clear-database": {
       "parameters": [
         {
@@ -23055,6 +23228,24 @@
             }
           },
           {
+            "name": "label",
+            "description": "Filter by an exact, case-sensitive object label name using `eq:<name>` or `neq:<name>`.\nRepeated `eq` values match any included label on either principal. Repeated `neq` values\nexclude findings when either principal has any excluded label. Both groups must match when mixed.\nIncludes Labels and Owned; excludes Privilege Zones. Names, including `null`, are literal strings.\nMembership reflects the last successful analysis write (or the initial backfill), not the live graph.\nA membership change appears when analysis next writes the finding. Archived findings retain their\ncaptured membership even after a node is deleted. Names are resolved from current metadata, and\ndeleted labels are omitted.\nPrincipals without a captured snapshot have no known labels: `eq` does not match and `neq` does not exclude them.\n",
+            "in": "query",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^(eq|neq):.+$"
+              }
+            },
+            "example": [
+              "eq:testing2",
+              "neq:Owned"
+            ]
+          },
+          {
             "name": "status",
             "description": "Filter by finding status.",
             "in": "query",
@@ -23234,6 +23425,20 @@
                                 "format": "date-time",
                                 "description": "Timestamp of last update."
                               },
+                              "source_principal_labels": {
+                                "type": "array",
+                                "description": "Current names for labels in the source principal's last captured membership. Deleted labels are omitted. Empty for list findings or unavailable snapshots.",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "target_principal_labels": {
+                                "type": "array",
+                                "description": "Current label names associated with the target principal, derived from its stored kinds. Deleted principals retain last-known membership; deleted labels are omitted. Empty when no labels are known.",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
                               "archived_at": {
                                 "type": "string",
                                 "format": "date-time",
@@ -23275,7 +23480,9 @@
                           "status": "active",
                           "id": 101,
                           "first_seen": "2026-04-11T00:30:18.491666Z",
-                          "last_seen": "2026-04-14T16:57:35.675609Z"
+                          "last_seen": "2026-04-14T16:57:35.675609Z",
+                          "source_principal_labels": [],
+                          "target_principal_labels": []
                         },
                         {
                           "severity": "high",
@@ -23298,7 +23505,9 @@
                           "status": "accepted",
                           "id": 102,
                           "first_seen": "2026-04-11T00:30:18.491666Z",
-                          "last_seen": "2026-04-14T16:57:35.675609Z"
+                          "last_seen": "2026-04-14T16:57:35.675609Z",
+                          "source_principal_labels": [],
+                          "target_principal_labels": []
                         },
                         {
                           "severity": "moderate",
@@ -23322,6 +23531,8 @@
                           "id": 103,
                           "first_seen": "2026-03-01T08:00:00.000000Z",
                           "last_seen": "2026-04-20T12:00:00.000000Z",
+                          "source_principal_labels": [],
+                          "target_principal_labels": [],
                           "archived_at": "2026-04-20T12:00:00.000000Z"
                         }
                       ]
@@ -30410,6 +30621,61 @@
             }
           }
         ]
+      },
+      "model.data-quality-metric": {
+        "type": "object",
+        "required": [
+          "metric_type",
+          "metric_name",
+          "metric_value",
+          "kind_id"
+        ],
+        "properties": {
+          "metric_type": {
+            "type": "string",
+            "description": "The category of the metric."
+          },
+          "metric_name": {
+            "type": "string"
+          },
+          "metric_value": {
+            "type": "number",
+            "format": "double"
+          },
+          "kind_id": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true,
+            "description": "The associated graph kind ID, or null when the metric has no associated kind."
+          }
+        }
+      },
+      "model.data-quality-count-run": {
+        "type": "object",
+        "required": [
+          "run_id",
+          "created_at",
+          "metrics"
+        ],
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identifies the collection run."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Collection timestamp for the run."
+          },
+          "metrics": {
+            "type": "object",
+            "description": "Run-wide metric totals keyed by metric name, combined across all included environments and extensions within the request filters and access scope.",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/model.data-quality-metric"
+            }
+          }
+        }
       },
       "enum.datapipe-status": {
         "type": "string",
