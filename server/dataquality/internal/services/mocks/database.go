@@ -243,3 +243,101 @@ func (_c *MockDatabase_ListAggregations_Call) RunAndReturn(run func(ctx context.
 	_c.Call.Return(run)
 	return _c
 }
+
+// ListDataQualityStatsCounts provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) ListDataQualityStatsCounts(ctx context.Context, environmentIDs []string, queryFilters params.Filters, sortItems params.SortItems, skip int, limit int) ([]services.DataQualityStatsCounts, int, error) {
+	ret := _mock.Called(ctx, environmentIDs, queryFilters, sortItems, skip, limit)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListDataQualityStatsCounts")
+	}
+
+	var r0 []services.DataQualityStatsCounts
+	var r1 int
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []string, params.Filters, params.SortItems, int, int) ([]services.DataQualityStatsCounts, int, error)); ok {
+		return returnFunc(ctx, environmentIDs, queryFilters, sortItems, skip, limit)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []string, params.Filters, params.SortItems, int, int) []services.DataQualityStatsCounts); ok {
+		r0 = returnFunc(ctx, environmentIDs, queryFilters, sortItems, skip, limit)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]services.DataQualityStatsCounts)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, []string, params.Filters, params.SortItems, int, int) int); ok {
+		r1 = returnFunc(ctx, environmentIDs, queryFilters, sortItems, skip, limit)
+	} else {
+		r1 = ret.Get(1).(int)
+	}
+	if returnFunc, ok := ret.Get(2).(func(context.Context, []string, params.Filters, params.SortItems, int, int) error); ok {
+		r2 = returnFunc(ctx, environmentIDs, queryFilters, sortItems, skip, limit)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
+}
+
+// MockDatabase_ListDataQualityStatsCounts_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListDataQualityStatsCounts'
+type MockDatabase_ListDataQualityStatsCounts_Call struct {
+	*mock.Call
+}
+
+// ListDataQualityStatsCounts is a helper method to define mock.On call
+//   - ctx context.Context
+//   - environmentIDs []string
+//   - queryFilters params.Filters
+//   - sortItems params.SortItems
+//   - skip int
+//   - limit int
+func (_e *MockDatabase_Expecter) ListDataQualityStatsCounts(ctx interface{}, environmentIDs interface{}, queryFilters interface{}, sortItems interface{}, skip interface{}, limit interface{}) *MockDatabase_ListDataQualityStatsCounts_Call {
+	return &MockDatabase_ListDataQualityStatsCounts_Call{Call: _e.mock.On("ListDataQualityStatsCounts", ctx, environmentIDs, queryFilters, sortItems, skip, limit)}
+}
+
+func (_c *MockDatabase_ListDataQualityStatsCounts_Call) Run(run func(ctx context.Context, environmentIDs []string, queryFilters params.Filters, sortItems params.SortItems, skip int, limit int)) *MockDatabase_ListDataQualityStatsCounts_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 []string
+		if args[1] != nil {
+			arg1 = args[1].([]string)
+		}
+		var arg2 params.Filters
+		if args[2] != nil {
+			arg2 = args[2].(params.Filters)
+		}
+		var arg3 params.SortItems
+		if args[3] != nil {
+			arg3 = args[3].(params.SortItems)
+		}
+		var arg4 int
+		if args[4] != nil {
+			arg4 = args[4].(int)
+		}
+		var arg5 int
+		if args[5] != nil {
+			arg5 = args[5].(int)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+			arg4,
+			arg5,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_ListDataQualityStatsCounts_Call) Return(dataQualityStatsCountss []services.DataQualityStatsCounts, n int, err error) *MockDatabase_ListDataQualityStatsCounts_Call {
+	_c.Call.Return(dataQualityStatsCountss, n, err)
+	return _c
+}
+
+func (_c *MockDatabase_ListDataQualityStatsCounts_Call) RunAndReturn(run func(ctx context.Context, environmentIDs []string, queryFilters params.Filters, sortItems params.SortItems, skip int, limit int) ([]services.DataQualityStatsCounts, int, error)) *MockDatabase_ListDataQualityStatsCounts_Call {
+	_c.Call.Return(run)
+	return _c
+}

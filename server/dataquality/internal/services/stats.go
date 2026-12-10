@@ -18,23 +18,35 @@ package services
 
 import (
 	"context"
+	"time"
 
 	"github.com/specterops/bloodhound/packages/go/params"
 	"github.com/specterops/bloodhound/server/users"
 )
 
-func (s *Service) ListDataQualityStatsCounts(ctx context.Context, user users.User, queryFilters params.Filters, _ params.SortItems, _, _ int) ([]string, error) {
+type DataQualityStatsCounts struct {
+	RunID                   string
+	CreatedAt               time.Time
+	EnvironmentID           *string // Nil identifies a run-wide total.
+	SchemaExtensionID       *int32
+	SchemaEnvironmentKindID *int32
+	MetricType              string
+	MetricName              string
+	MetricValue             float64
+	KindID                  *int32
+}
+
+func (s *Service) ListDataQualityStatsCounts(ctx context.Context, user users.User, queryFilters params.Filters, sortItems params.SortItems, skip, limit int) ([]DataQualityStatsCounts, int, error) {
 	var requestedEnvironmentIDs []string
 	for _, filter := range queryFilters["environment_id"] {
 		requestedEnvironmentIDs = append(requestedEnvironmentIDs, filter.Value)
 	}
 
 	if environmentIDs, err := s.etac.FilterEnvironmentsByAccess(ctx, user, requestedEnvironmentIDs); err != nil {
-		return nil, err
-	} else if len(environmentIDs) == 1 && environmentIDs[0] == "" {
-		// A nil scope would allow every environment.
-		return []string{}, nil
+		return nil, 0, err
+	} else if environmentIDs != nil && (len(environmentIDs) == 0 || len(environmentIDs) == 1 && environmentIDs[0] == "") {
+		return nil, 0, nil
 	} else {
-		return environmentIDs, nil
+		return s.database.ListDataQualityStatsCounts(ctx, environmentIDs, queryFilters, sortItems, skip, limit)
 	}
 }

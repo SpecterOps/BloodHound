@@ -55,7 +55,7 @@ func (s *Handlers) ListDataQualityStatsCounts(response http.ResponseWriter, requ
 		responses.WriteError(ctx, http.StatusBadRequest, fmt.Sprintf(errorInvalidRFC3339, queryParams[params.QueryParameterEnd]), response)
 	} else {
 		bhCtx.Filters[filterCreatedAt] = applyCreatedAtFilter(start, end)
-		if _, err := s.service.ListDataQualityStatsCounts(ctx, &user, bhCtx.Filters, bhCtx.Sort, bhCtx.Skip, bhCtx.Limit); err != nil {
+		if _, _, err := s.service.ListDataQualityStatsCounts(ctx, &user, bhCtx.Filters, bhCtx.Sort, bhCtx.Skip, bhCtx.Limit); err != nil {
 			responses.WriteInternalServerError(ctx, err, response)
 		} else {
 			responses.WriteError(ctx, http.StatusNotImplemented, http.StatusText(http.StatusNotImplemented), response)

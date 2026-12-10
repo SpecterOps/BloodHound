@@ -32,7 +32,7 @@ const filterCreatedAt = "created_at"
 type DataQuality interface {
 	ListAggregations(ctx context.Context, queryFilters params.Filters, sortItems params.SortItems, skip, limit int) ([]services.Aggregation, int, error)
 	ListAggregationCounts(ctx context.Context, user users.User, queryFilters params.Filters, sortItems params.SortItems, skip, limit int) ([]services.AggregationCounts, int, error)
-	ListDataQualityStatsCounts(ctx context.Context, user users.User, queryFilters params.Filters, sortItems params.SortItems, skip, limit int) ([]string, error)
+	ListDataQualityStatsCounts(ctx context.Context, user users.User, queryFilters params.Filters, sortItems params.SortItems, skip, limit int) ([]services.DataQualityStatsCounts, int, error)
 }
 
 type Handlers struct{ service DataQuality }

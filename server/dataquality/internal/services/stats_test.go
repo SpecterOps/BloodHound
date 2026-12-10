@@ -17,6 +17,7 @@
 package services_test
 
 import (
+	"context"
 	"errors"
 	"testing"
 
@@ -31,37 +32,69 @@ import (
 func TestService_ListDataQualityStatsCounts(t *testing.T) {
 	t.Parallel()
 	var (
+		ctx               = context.Background()
 		user              = users.AuthenticatedUser{PrincipalName: "reader"}
 		environmentFilter = params.Filters{"environment_id": {{Field: "environment_id", Operator: params.Equals, Value: "tenant-123"}}}
 		requested         = []string{"tenant-123"}
 		allowed           = []string{"tenant-123", "tenant-456"}
 		lookupError       = errors.New("environment access lookup failed")
+		sortItems         = params.SortItems{{Field: "created_at", Direction: params.Ascending}}
+		counts            = []services.DataQualityStatsCounts{{RunID: "run", MetricName: "users", MetricValue: 10}}
 	)
 	for _, testCase := range []struct {
 		name         string
 		queryFilters params.Filters
-		requestedIDs []string
-		resolvedIDs  []string
-		expectedIDs  []string
+		setupMock    func(*mocks.MockDatabase, *mocks.MockETACResolver)
+		rows         []services.DataQualityStatsCounts
+		count        int
 		err          error
 	}{
-		{name: "unrestricted access"},
-		{name: "defaults to accessible environments", resolvedIDs: allowed, expectedIDs: allowed},
-		{name: "scopes to the requested environment", queryFilters: environmentFilter, requestedIDs: requested, resolvedIDs: requested, expectedIDs: requested},
-		{name: "requested environment is outside the caller scope", queryFilters: environmentFilter, requestedIDs: requested, resolvedIDs: []string{""}, expectedIDs: []string{}},
-		{name: "environment access lookup fails", err: lookupError},
+		{
+			name: "unrestricted access", rows: counts, count: 8,
+			setupMock: func(database *mocks.MockDatabase, access *mocks.MockETACResolver) {
+				access.EXPECT().FilterEnvironmentsByAccess(ctx, user, []string(nil)).Return(nil, nil).Once()
+				database.EXPECT().ListDataQualityStatsCounts(ctx, []string(nil), params.Filters(nil), sortItems, 3, 7).Return(counts, 8, nil).Once()
+			},
+		},
+		{
+			name: "defaults to accessible environments", rows: counts, count: 6,
+			setupMock: func(database *mocks.MockDatabase, access *mocks.MockETACResolver) {
+				access.EXPECT().FilterEnvironmentsByAccess(ctx, user, []string(nil)).Return(allowed, nil).Once()
+				database.EXPECT().ListDataQualityStatsCounts(ctx, allowed, params.Filters(nil), sortItems, 3, 7).Return(counts, 6, nil).Once()
+			},
+		},
+		{
+			name: "scopes to the requested environment", queryFilters: environmentFilter, rows: counts, count: 4,
+			setupMock: func(database *mocks.MockDatabase, access *mocks.MockETACResolver) {
+				access.EXPECT().FilterEnvironmentsByAccess(ctx, user, requested).Return(requested, nil).Once()
+				database.EXPECT().ListDataQualityStatsCounts(ctx, requested, environmentFilter, sortItems, 3, 7).Return(counts, 4, nil).Once()
+			},
+		},
+		{
+			name: "requested environment is outside the caller scope", queryFilters: environmentFilter,
+			setupMock: func(_ *mocks.MockDatabase, access *mocks.MockETACResolver) {
+				access.EXPECT().FilterEnvironmentsByAccess(ctx, user, requested).Return([]string{""}, nil).Once()
+			},
+		},
+		{
+			name: "environment access lookup fails", err: lookupError,
+			setupMock: func(_ *mocks.MockDatabase, access *mocks.MockETACResolver) {
+				access.EXPECT().FilterEnvironmentsByAccess(ctx, user, []string(nil)).Return(nil, lookupError).Once()
+			},
+		},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 			var (
-				ctx     = t.Context()
-				access  = mocks.NewMockETACResolver(t)
-				service = services.NewService(mocks.NewMockDatabase(t), mocks.NewMockOpenGraphSchema(t), access)
+				database = mocks.NewMockDatabase(t)
+				access   = mocks.NewMockETACResolver(t)
+				service  = services.NewService(database, mocks.NewMockOpenGraphSchema(t), access)
 			)
-			access.EXPECT().FilterEnvironmentsByAccess(ctx, user, testCase.requestedIDs).Return(testCase.resolvedIDs, testCase.err).Once()
-			environmentIDs, err := service.ListDataQualityStatsCounts(ctx, user, testCase.queryFilters, nil, 0, 1000)
+			testCase.setupMock(database, access)
+			rows, count, err := service.ListDataQualityStatsCounts(ctx, user, testCase.queryFilters, sortItems, 3, 7)
 			require.ErrorIs(t, err, testCase.err)
-			assert.Equal(t, testCase.expectedIDs, environmentIDs)
+			assert.Equal(t, testCase.rows, rows)
+			assert.Equal(t, testCase.count, count)
 		})
 	}
 }

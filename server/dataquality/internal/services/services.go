@@ -29,6 +29,7 @@ import (
 type Database interface {
 	ListAggregations(ctx context.Context, queryFilters params.Filters, sortItems params.SortItems, skip, limit int) ([]Aggregation, int, error)
 	ListAggregationCounts(ctx context.Context, environmentIDs []string, queryFilters params.Filters, sortItems params.SortItems, skip, limit int) ([]AggregationCounts, int, error)
+	ListDataQualityStatsCounts(ctx context.Context, environmentIDs []string, queryFilters params.Filters, sortItems params.SortItems, skip, limit int) ([]DataQualityStatsCounts, int, error)
 }
 
 type OpenGraphSchema interface {

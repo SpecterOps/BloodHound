@@ -50,7 +50,7 @@ func TestHandlers_ListDataQualityStatsCounts(t *testing.T) {
 		}
 	)
 	request = bhctx.SetRequestContext(request, &bhctx.Context{AuthCtx: auth.Context{Owner: user}, Sort: sortItems, Skip: 3, Limit: 7})
-	service.EXPECT().ListDataQualityStatsCounts(request.Context(), &user, filters, sortItems, 3, 7).Return(nil, lookupError).Once()
+	service.EXPECT().ListDataQualityStatsCounts(request.Context(), &user, filters, sortItems, 3, 7).Return(nil, 0, lookupError).Once()
 	handler := handlers.NewHandlers(service)
 	middleware.FilterMiddleware(handlers.DataQualityStatsCountsView{}, params.QueryParameterStart, params.QueryParameterEnd)(http.HandlerFunc(handler.ListDataQualityStatsCounts)).ServeHTTP(recorder, request)
 	assert.Equal(t, http.StatusInternalServerError, recorder.Code)
