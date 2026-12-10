@@ -186,18 +186,29 @@ describe('CreateUserDialog', () => {
         expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
     });
 
-    it('focuses the dialog without opening the role tooltip each time it opens', async () => {
+    it('focuses the dialog title without opening the role tooltip each time it opens', async () => {
         const { screen, openDialog, user } = await createDialogInitSetup();
+        const getFocusTitle = () =>
+            screen
+                .getAllByRole('heading', { name: 'Create User' })
+                .find((heading) => heading.getAttribute('tabindex') === '-1');
 
         await openDialog();
+        const title = getFocusTitle();
 
-        expect(await screen.findByRole('dialog')).toHaveFocus();
+        expect(title).toHaveFocus();
         expect(screen.queryByRole('tooltip')).toBeNull();
+
+        await screen.findByRole('textbox', { name: 'Email Address' });
+        expect(title).toHaveFocus();
+        await user.tab();
+        expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement);
+        expect(title).not.toHaveFocus();
 
         await user.click(screen.getByRole('button', { name: 'Cancel' }));
         await openDialog();
 
-        expect(await screen.findByRole('dialog')).toHaveFocus();
+        expect(getFocusTitle()).toHaveFocus();
         expect(screen.queryByRole('tooltip')).toBeNull();
     });
 

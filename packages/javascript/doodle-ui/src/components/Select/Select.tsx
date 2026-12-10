@@ -18,9 +18,11 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import * as SelectPrimitive from '@radix-ui/react-select';
 import { VariantProps } from 'class-variance-authority';
 import * as React from 'react';
+import { AppIcon } from '../../styleguide/components/AppIcons/AppIcons';
 import { LoadingSpinner } from '../LoadingSpinner';
 import { cn } from '../utils';
 import {
+    selectCaretClasses,
     selectContentClasses,
     selectIconClasses,
     selectItemClasses,
@@ -72,7 +74,7 @@ const SelectTrigger = React.forwardRef<
             {isLoading ? (
                 <LoadingSpinner className={selectLoadingIconClasses} />
             ) : (
-                <FontAwesomeIcon icon={faChevronDown} className={selectIconClasses} />
+                <AppIcon.CaretDown size={12} className={selectCaretClasses} />
             )}
         </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
