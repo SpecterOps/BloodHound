@@ -23,15 +23,22 @@ package appdb
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/huandu/go-sqlbuilder"
 	"github.com/jackc/pgx/v5"
 	"github.com/specterops/bloodhound/cmd/api/src/database/types/null"
+	"github.com/specterops/bloodhound/packages/go/pgerrors"
 	"github.com/specterops/bloodhound/server/assetgrouptags/internal/services"
 )
 
 const tableAssetGroupTagSelectors = "asset_group_tag_selectors"
+
+const (
+	assetGroupTagSelectorUniqueNameConstraint    = "asset_group_tag_selectors_unique_name_asset_group_tag"
+	assetGroupTagSelectorUniqueRuleKeyConstraint = "idx_asset_group_tag_selectors_rule_key"
+)
 
 var assetGroupTagSelectorColumns = []string{
 	"id",
@@ -49,6 +56,27 @@ var assetGroupTagSelectorColumns = []string{
 	"auto_certify",
 	"rule_key",
 	"extension_id",
+}
+
+func checkAssetGroupTagSelectorMutationError(err error) error {
+	if err == nil {
+		return nil
+	}
+
+	if pgerrors.IsUniqueViolation(err, assetGroupTagSelectorUniqueNameConstraint) {
+		return fmt.Errorf("%w: %w", services.ErrDuplicateAssetGroupTagSelectorName, err)
+	}
+	if pgerrors.IsUniqueViolation(err, assetGroupTagSelectorUniqueRuleKeyConstraint) {
+		return fmt.Errorf("%w: %w", services.ErrDuplicateAssetGroupTagSelectorRuleKey, err)
+	}
+
+	if strings.Contains(err.Error(), `duplicate key value violates unique constraint "`+assetGroupTagSelectorUniqueNameConstraint+`"`) {
+		return fmt.Errorf("%w: %w", services.ErrDuplicateAssetGroupTagSelectorName, err)
+	} else if strings.Contains(err.Error(), `duplicate key value violates unique constraint "`+assetGroupTagSelectorUniqueRuleKeyConstraint+`"`) {
+		return fmt.Errorf("%w: %w", services.ErrDuplicateAssetGroupTagSelectorRuleKey, err)
+	}
+
+	return err
 }
 
 type assetGroupTagSelectorRow struct {
@@ -130,4 +158,99 @@ func (s *Store) GetAssetGroupTagSelectorsByExtensionId(ctx context.Context, exte
 	whereClause.AddWhereExpr(condition.Args, condition.Equal("extension_id", extensionId))
 
 	return s.getAssetGroupTagSelectors(ctx, whereClause)
+}
+
+// CreateAssetGroupTagSelectorWithSeedsAndHistory inserts a selector, its seeds, and its creation history record.
+func (s *Store) CreateAssetGroupTagSelectorWithSeedsAndHistory(
+	ctx context.Context,
+	actorID string,
+	emailAddress string,
+	selector services.AssetGroupTagSelector,
+) (services.AssetGroupTagSelector, error) {
+	var (
+		insertBuilder = sqlbuilder.PostgreSQL.NewInsertBuilder()
+		sqlQuery      string
+		queryArgs     []any
+		rows          pgx.Rows
+		selectorRow   assetGroupTagSelectorRow
+		seeds         = selector.Seeds
+		err           error
+	)
+
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return services.AssetGroupTagSelector{}, fmt.Errorf("beginning transaction: %w", err)
+	}
+	defer func() {
+		_ = tx.Rollback(ctx)
+	}()
+
+	insertBuilder.InsertInto(tableAssetGroupTagSelectors)
+	insertBuilder.Cols(
+		"asset_group_tag_id",
+		"extension_id",
+		"rule_key",
+		"created_at",
+		"created_by",
+		"updated_at",
+		"updated_by",
+		"disabled_at",
+		"disabled_by",
+		"name",
+		"description",
+		"is_default",
+		"allow_disable",
+		"auto_certify",
+	)
+	insertBuilder.Values(
+		selector.AssetGroupTagId,
+		selector.ExtensionId,
+		selector.RuleKey,
+		sqlbuilder.Raw("NOW()"),
+		actorID,
+		sqlbuilder.Raw("NOW()"),
+		actorID,
+		selector.DisabledAt,
+		selector.DisabledBy,
+		selector.Name,
+		selector.Description,
+		selector.IsDefault,
+		selector.AllowDisable,
+		selector.AutoCertify,
+	)
+	insertBuilder.Returning(assetGroupTagSelectorColumns...)
+
+	sqlQuery, queryArgs = insertBuilder.Build()
+
+	// TODO: audit logs
+	if rows, err = tx.Query(ctx, sqlQuery, queryArgs...); err != nil {
+		return services.AssetGroupTagSelector{}, fmt.Errorf("creating asset group tag selector: %w", checkAssetGroupTagSelectorMutationError(err))
+	} else if selectorRow, err = pgx.CollectOneRow(rows, pgx.RowToStructByName[assetGroupTagSelectorRow]); err != nil {
+		return services.AssetGroupTagSelector{}, fmt.Errorf("reading created asset group tag selector: %w", checkAssetGroupTagSelectorMutationError(err))
+	}
+	// create a substore to run methods within our transaction
+	txStore := NewStore(tx)
+
+	selector = toAssetGroupTagSelector(selectorRow)
+
+	if selector.Seeds, err = txStore.insertSelectorSeeds(ctx, selector.ID, seeds); err != nil {
+		return services.AssetGroupTagSelector{}, err
+	} else if err = txStore.CreateAssetGroupHistoryRecord(
+		ctx,
+		actorID,
+		emailAddress,
+		selector.Name,
+		services.AssetGroupHistoryActionCreateSelector,
+		selector.AssetGroupTagId,
+		null.String{},
+		null.String{},
+	); err != nil {
+		return services.AssetGroupTagSelector{}, err
+	}
+
+	if err = tx.Commit(ctx); err != nil {
+		return services.AssetGroupTagSelector{}, fmt.Errorf("committing asset group tag selector creation: %w", err)
+	}
+
+	return selector, nil
 }

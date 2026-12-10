@@ -17,9 +17,15 @@
 package services
 
 import (
+	"errors"
 	"time"
 
 	"github.com/specterops/bloodhound/cmd/api/src/database/types/null"
+)
+
+var (
+	ErrDuplicateAssetGroupTagSelectorName    = errors.New("duplicate asset group tag selector name")
+	ErrDuplicateAssetGroupTagSelectorRuleKey = errors.New("duplicate asset group tag selector rule key")
 )
 
 type SelectorAutoCertifyMethod int
@@ -29,6 +35,18 @@ const (
 	SelectorAutoCertifyMethodAllMembers SelectorAutoCertifyMethod = 1
 	SelectorAutoCertifyMethodSeedsOnly  SelectorAutoCertifyMethod = 2
 )
+
+type SelectorType int
+
+const (
+	SelectorTypeObjectId SelectorType = 1
+	SelectorTypeCypher   SelectorType = 2
+)
+
+type SelectorSeed struct {
+	Type  SelectorType
+	Value string
+}
 
 type AssetGroupTagSelector struct {
 	ID              int
@@ -46,4 +64,5 @@ type AssetGroupTagSelector struct {
 	AllowDisable    bool
 	RuleKey         null.String
 	ExtensionId     null.Int32
+	Seeds           []SelectorSeed
 }
