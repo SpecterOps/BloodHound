@@ -16,6 +16,7 @@
 
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { fr } from 'date-fns/locale';
 import { DatePicker } from './DatePicker';
 
 it('uses spoken and numeric dates during keyboard navigation', async () => {
@@ -50,4 +51,19 @@ it('uses spoken and numeric dates during keyboard navigation', async () => {
         expect.any(Object),
         expect.any(Object)
     );
+});
+
+it('clears the braille label on a static day when the localized label is shared', async () => {
+    const user = userEvent.setup();
+    const month = new Date(2026, 11, 7);
+    const { rerender } = render(<DatePicker calendarProps={{ month }} />);
+
+    await user.click(screen.getByRole('button', { name: 'Choose Date' }));
+    const day = screen.getByRole('gridcell', { name: 'December 7th, two thousand twenty six' });
+    expect(day).toHaveAttribute('aria-braillelabel', 'December 7th, 2026');
+
+    rerender(<DatePicker calendarProps={{ month, locale: fr }} />);
+
+    expect(day).toHaveAccessibleName('7 décembre 2026');
+    expect(day).not.toHaveAttribute('aria-braillelabel');
 });

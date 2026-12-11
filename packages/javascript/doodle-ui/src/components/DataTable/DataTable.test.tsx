@@ -17,6 +17,7 @@
 import { ColumnDef } from '@tanstack/react-table';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { getDateAccessibilityProps } from '../../formatSpokenDate';
 import { DataTable } from './DataTable';
 
 vi.mock('@tanstack/react-virtual', () => ({
@@ -39,6 +40,26 @@ const columns: ColumnDef<Person>[] = [
 ];
 
 describe('DataTable', () => {
+    it('clears date labels and exposes fallback text when a cell loses its date', () => {
+        const dateColumns: ColumnDef<{ date: string | null }>[] = [
+            {
+                accessorKey: 'date',
+                header: 'Date',
+                cell: ({ row }) => row.original.date ?? 'Never',
+                meta: { getCellAccessibilityProps: ({ row }) => getDateAccessibilityProps(row.original.date) },
+            },
+        ];
+        const { rerender } = render(<DataTable columns={dateColumns} data={[{ date: '2026-12-07' }]} />);
+
+        const dateCell = screen.getByRole('cell', { name: 'December 7th, two thousand twenty six' });
+        expect(dateCell).toHaveAttribute('aria-braillelabel', 'December 7th, 2026');
+
+        rerender(<DataTable columns={dateColumns} data={[{ date: null }]} />);
+
+        expect(screen.getByRole('cell', { name: 'Never' })).toBe(dateCell);
+        expect(dateCell).not.toHaveAttribute('aria-braillelabel');
+    });
+
     it('keeps the default empty table content-sized', () => {
         render(<DataTable columns={columns} data={[]} />);
 
