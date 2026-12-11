@@ -575,6 +575,16 @@ func (s *Validator) handleData() error {
 
 // handleGraph() parses and validates opengraph specific data after the "graph" tag is found at the top level
 func (s *Validator) handleGraph() error {
+	var (
+		nodeRule openGraphItemRule
+		edgeRule openGraphItemRule
+	)
+
+	if s.schema.openGraphRules {
+		nodeRule = acceptsOpenGraphNode
+		edgeRule = acceptsOpenGraphEdge
+	}
+
 	if err := s.enterObject(); err != nil {
 		s.reportCriticalError("failed to enter graph object", err)
 		return err
@@ -595,7 +605,7 @@ func (s *Validator) handleGraph() error {
 				}
 				s.opengraphData.NodesFound = true
 
-				numItems, err := s.handleOpenGraphArray(tag, s.schema.NodeSchema)
+				numItems, err := s.handleOpenGraphArray(tag, s.schema.NodeSchema, nodeRule)
 				s.opengraphData.NodesValidated = numItems
 				if err != nil {
 					return err
@@ -607,7 +617,7 @@ func (s *Validator) handleGraph() error {
 				}
 				s.opengraphData.EdgesFound = true
 
-				numItems, err := s.handleOpenGraphArray(tag, s.schema.EdgeSchema)
+				numItems, err := s.handleOpenGraphArray(tag, s.schema.EdgeSchema, edgeRule)
 				s.opengraphData.EdgesValidated = numItems
 				if err != nil {
 					return err
@@ -649,8 +659,10 @@ func unmarshalOpenGraphItem(rawItem jsontext.Value) (any, error) {
 }
 
 // handleOpenGraphArray() parses and validates all objects in the "nodes" or "edges" arrays inside the
-// "graph" tag. It is the primary driver for OpenGraph payload validation.
-func (s *Validator) handleOpenGraphArray(arrayName string, schema *jsonschema.Schema) (int, error) {
+// "graph" tag. It is the primary driver for OpenGraph payload validation. An item that rule accepts is valid without
+// consulting schema. Any other item, and every item when rule is nil, is validated against schema, which reports why
+// the item is invalid.
+func (s *Validator) handleOpenGraphArray(arrayName string, schema *jsonschema.Schema, rule openGraphItemRule) (int, error) {
 	index := 0
 
 	if err := s.enterArray(); err != nil {
@@ -659,39 +671,16 @@ func (s *Validator) handleOpenGraphArray(arrayName string, schema *jsonschema.Sc
 	}
 
 	for s.decoder.PeekKind() != jsontext.KindEndArray {
-		var (
-			item    any
-			rawItem jsontext.Value
-			err     error
-		)
-
 		// rawItem is only valid until the next read from the decoder, which happens after this item is validated.
-		if rawItem, err = s.decoder.ReadValue(); err != nil {
-			s.reportCriticalError(fmt.Sprintf("failed to decode %s array object", arrayName), err)
-			return index, err
-		} else if item, err = unmarshalOpenGraphItem(rawItem); err != nil {
+		rawItem, err := s.decoder.ReadValue()
+		if err != nil {
 			s.reportCriticalError(fmt.Sprintf("failed to decode %s array object", arrayName), err)
 			return index, err
 		}
 
-		if err := schema.Validate(item); err != nil {
-			var (
-				location  = fmt.Sprintf("/graph/%s[%d]", arrayName, index)
-				schemaErr *jsonschema.ValidationError
-			)
-
-			if ok := errors.As(err, &schemaErr); !ok {
-				s.reportCriticalError(fmt.Sprintf("schema validation returned non validation error at /graph/%s[%d]", arrayName, index), err)
+		if rule == nil || !rule(rawItem) {
+			if err := s.validateOpenGraphItem(arrayName, index, rawItem, schema); err != nil {
 				return index, err
-			} else if errorDetails, err := extractJsonSchemaErrors(schemaErr); err != nil {
-				s.reportCriticalError(fmt.Sprintf("failed extracting json schema errors at /graph/%s[%d]", arrayName, index), err)
-				return index, err
-			} else {
-				s.reportValidationError(ValidationError{
-					Location:  location,
-					RawObject: string(rawItem),
-					Errors:    errorDetails,
-				})
 			}
 		}
 
@@ -703,6 +692,39 @@ func (s *Validator) handleOpenGraphArray(arrayName string, schema *jsonschema.Sc
 	}
 
 	return index, nil
+}
+
+// validateOpenGraphItem() validates one item of the "nodes" or "edges" array against schema and records a validation
+// error when the item is invalid. It returns an error only when the item could not be validated at all.
+func (s *Validator) validateOpenGraphItem(arrayName string, index int, rawItem jsontext.Value, schema *jsonschema.Schema) error {
+	var (
+		location  = fmt.Sprintf("/graph/%s[%d]", arrayName, index)
+		schemaErr *jsonschema.ValidationError
+	)
+
+	item, err := unmarshalOpenGraphItem(rawItem)
+	if err != nil {
+		s.reportCriticalError(fmt.Sprintf("failed to decode %s array object", arrayName), err)
+		return err
+	}
+
+	if err := schema.Validate(item); err == nil {
+		return nil
+	} else if ok := errors.As(err, &schemaErr); !ok {
+		s.reportCriticalError(fmt.Sprintf("schema validation returned non validation error at %s", location), err)
+		return err
+	} else if errorDetails, err := extractJsonSchemaErrors(schemaErr); err != nil {
+		s.reportCriticalError(fmt.Sprintf("failed extracting json schema errors at %s", location), err)
+		return err
+	} else {
+		s.reportValidationError(ValidationError{
+			Location:  location,
+			RawObject: string(rawItem),
+			Errors:    errorDetails,
+		})
+
+		return nil
+	}
 }
 
 // extractJsonSchemaErrors() is a helper function that takes the errors returned by santhosh-tekuri/jsonschema and

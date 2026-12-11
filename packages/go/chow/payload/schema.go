@@ -31,6 +31,10 @@ type Schema struct {
 	NodeSchema *jsonschema.Schema
 	EdgeSchema *jsonschema.Schema
 	MetaSchema *jsonschema.Schema
+
+	// openGraphRules is set only by LoadSchema. The native OpenGraph rules mirror the embedded node.json and edge.json,
+	// so a Schema built any other way validates every OpenGraph item against its own JSON Schemas.
+	openGraphRules bool
 }
 
 func LoadSchema() (Schema, error) {
@@ -45,6 +49,7 @@ func LoadSchema() (Schema, error) {
 		schema.NodeSchema = nodeSchema
 		schema.EdgeSchema = edgeSchema
 		schema.MetaSchema = metaSchema
+		schema.openGraphRules = true
 		return schema, nil
 	}
 }
