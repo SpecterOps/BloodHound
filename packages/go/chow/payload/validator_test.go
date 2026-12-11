@@ -1203,3 +1203,22 @@ func TestValidatorRejectsSkippedNumbersOutsideFloat64Range(t *testing.T) {
 		})
 	}
 }
+
+func TestParseAndValidateOpenGraphItemDuplicateNamesKeepLastValue(t *testing.T) {
+	t.Parallel()
+
+	// encoding/json keeps the last value of a repeated name. Here the first "properties" value is invalid
+	// (nested objects are not allowed) and the last is valid, so the node only passes if the last value
+	// replaces the first rather than being merged into it.
+	var nodePayload = `{"graph":{"nodes":[{"id":"node-1","kinds":["Base"],"properties":{"items":{}},"properties":{"name":"node"}}]}}`
+
+	schema, err := payload.LoadSchema()
+	require.NoError(t, err)
+
+	validator := payload.NewValidator(strings.NewReader(nodePayload), schema)
+
+	parsedData, report, err := validator.ParseAndValidate()
+	require.NoError(t, err)
+	assert.Equal(t, emptyValidationReport, report)
+	assert.Equal(t, 1, parsedData.OpengraphData.NodesValidated)
+}

@@ -16,6 +16,8 @@
 package payload
 
 import (
+	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
@@ -49,4 +51,52 @@ func TestExtractJsonSchemaErrors_SortsByLocation(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, expectedDetails, errorDetails)
 	assert.Equal(t, "validation error: /id: got number, want string; /properties/a: invalid type; /properties/z: invalid type", ValidationError{Errors: errorDetails}.Error())
+}
+
+func TestUnmarshalOpenGraphItemMatchesEncodingJSON(t *testing.T) {
+	t.Parallel()
+
+	var (
+		deeplyNested = strings.Repeat(`{"a":`, 64) + "1" + strings.Repeat("}", 64)
+		assertions   = []struct {
+			name    string
+			rawItem string
+		}{
+			{name: "node", rawItem: `{"id":"node-1","kinds":["Base","User"],"properties":{"name":"node","enabled":true,"count":3}}`},
+			{name: "edge", rawItem: `{"start":{"match_by":"id","value":"a"},"end":{"value":"b"},"kind":"MemberOf","properties":{}}`},
+			{name: "invalid UTF-8 in a value", rawItem: "{\"id\":\"\xff\xfe\",\"kinds\":[\"Base\"]}"},
+			{name: "invalid UTF-8 in a name", rawItem: "{\"\xff\":1}"},
+			{name: "lone surrogate escape", rawItem: `{"name":"\ud800"}`},
+			{name: "escapes and surrogate pairs", rawItem: `{"name":"é😀\n\"\\\/"}`},
+			{name: "repeated name", rawItem: `{"id":"first","id":"last"}`},
+			{name: "repeated name holding objects", rawItem: `{"properties":{"a":1},"properties":{"b":2}}`},
+			{name: "repeated nested name holding objects", rawItem: `{"properties":{"x":{"a":1},"x":{"b":2}}}`},
+			{name: "names that differ only by case", rawItem: `{"ID":"upper","id":"lower"}`},
+			{name: "numbers", rawItem: `{"numbers":[0,-0,1.5,1e300,-1e-300,12345678901234567890]}`},
+			{name: "number out of range", rawItem: `{"number":1e400}`},
+			{name: "null, booleans and empty containers", rawItem: `{"a":null,"b":true,"c":false,"d":[],"e":{}}`},
+			{name: "deep nesting", rawItem: deeplyNested},
+			{name: "string item", rawItem: `"node"`},
+			{name: "array item", rawItem: `[1,"two",null]`},
+			{name: "null item", rawItem: `null`},
+		}
+	)
+
+	for _, assertion := range assertions {
+		t.Run(assertion.name, func(t *testing.T) {
+			t.Parallel()
+
+			var expected any
+
+			expectedErr := json.Unmarshal([]byte(assertion.rawItem), &expected)
+			actual, err := unmarshalOpenGraphItem([]byte(assertion.rawItem))
+
+			if expectedErr != nil {
+				assert.Error(t, err)
+			} else {
+				require.NoError(t, err)
+				assert.Equal(t, expected, actual)
+			}
+		})
+	}
 }
