@@ -19,7 +19,6 @@ on:
   push:
     branches:
       - main
-      - BED-10680
 
 concurrency:
   group: allure-gh-pages
