@@ -1,0 +1,1 @@
+{"id":"c880d521953617737bff4f23570f312b.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/packages/go/analysis/post/sink_test.go:TestFilteredRelationshipSink_SubmitDuringShutdownIsRejected","name":"TestFilteredRelationshipSink_SubmitDuringShutdownIsRejected","status":"passed","testResultsByEnv":{"default":"07ce73bd26f885d52b5de1229d43cf85"}}

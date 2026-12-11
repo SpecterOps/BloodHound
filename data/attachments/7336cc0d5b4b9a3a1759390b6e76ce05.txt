@@ -1,0 +1,6 @@
+=== RUN   Test_NewRequestSignature/success
+auth_test.go:89: 
+    	Error Trace:	/home/runner/work/BloodHound/BloodHound/cmd/api/src/api/auth_test.go:89
+    	Error:      	Expected value not to be nil.
+    	Test:       	Test_NewRequestSignature/success
+--- FAIL: Test_NewRequestSignature/success (0.00s)

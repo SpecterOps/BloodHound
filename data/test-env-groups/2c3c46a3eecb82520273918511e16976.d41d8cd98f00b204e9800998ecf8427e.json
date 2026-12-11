@@ -1,0 +1,1 @@
+{"id":"2c3c46a3eecb82520273918511e16976.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/packages/go/analysis/post/sink_test.go:TestFilteredRelationshipSink_DoneReturnsPruningError","name":"TestFilteredRelationshipSink_DoneReturnsPruningError","status":"passed","testResultsByEnv":{"default":"3d37d63da58c6ed4970d15b0c60fb48f"}}

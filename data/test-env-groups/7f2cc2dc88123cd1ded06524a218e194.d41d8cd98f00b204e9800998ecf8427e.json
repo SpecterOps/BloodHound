@@ -1,0 +1,1 @@
+{"id":"7f2cc2dc88123cd1ded06524a218e194.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/server/dataquality/internal/handlers/aggregations_test.go:TestBuildAggregationsViewOmitsZeroTimeBounds","name":"TestBuildAggregationsViewOmitsZeroTimeBounds","status":"passed","testResultsByEnv":{"default":"2a5ba611ae4eaa0b90094e9df2415c12"}}
