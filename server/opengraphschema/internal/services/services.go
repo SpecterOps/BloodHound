@@ -40,14 +40,9 @@ type Database interface {
 
 	// BeginTransaction opens a transaction the service commits or rolls back.
 	BeginTransaction(ctx context.Context) (pgtransaction.Transaction, error)
-	// NewTransactionStore builds a Database whose operations run inside transaction.
-	NewTransactionStore(transaction pgtransaction.Transaction) Database
 }
 
-type SavedQueriesFactory interface {
-	NewTransactionAdapter(transaction pgtransaction.Transaction) savedqueries.ExtensionSavedQueriesAdapter
-}
-
+// SavedQueries is the saved queries slice capability the extension upsert needs.
 type SavedQueries interface {
 	ReconcileExtensionSavedQueries(ctx context.Context, extensionID int32, savedQueriesInput savedqueries.SavedQueriesInput) (reconcile.Result[savedqueries.SavedQuery], error)
 }
@@ -56,29 +51,41 @@ type FeatureFlag interface {
 	IsEnabled(ctx context.Context, key string) (bool, error)
 }
 
-// Service implements the OpenGraph schema use cases on top of a Database implementation.
+// TransactionDependencies are a TransactionService's collaborators, all bound to one transaction.
+type TransactionDependencies struct {
+	Database     Database
+	SavedQueries SavedQueries
+}
+
+// TransactionDependenciesFactory builds TransactionDependencies on transaction. The composition
+// root supplies it, because only the composition root may construct stores and other slices'
+// adapters.
+type TransactionDependenciesFactory func(transaction pgtransaction.Transaction) TransactionDependencies
+
+// Service implements the OpenGraph schema use cases on top of a pool-backed Database. Use cases
+// that must be atomic begin a transaction and run their steps on a TransactionService.
 type Service struct {
-	db                  Database
-	savedQueriesFactory SavedQueriesFactory
+	db                             Database
+	transactionDependenciesFactory TransactionDependenciesFactory
 }
 
-// NewService constructs a Service backed by the supplied Database implementation and the saved
-// queries adapter the extension upsert reconciles through.
-func NewService(databaseInterface Database, savedQueriesFactory SavedQueriesFactory) *Service {
-	return &Service{db: databaseInterface, savedQueriesFactory: savedQueriesFactory}
+// NewService builds a Service on databaseInterface, keeping transactionDependenciesFactory to build
+// a TransactionService whenever a use case opens a transaction.
+func NewService(databaseInterface Database, transactionDependenciesFactory TransactionDependenciesFactory) *Service {
+	return &Service{db: databaseInterface, transactionDependenciesFactory: transactionDependenciesFactory}
 }
 
+// TransactionService runs the steps of a use case that commit or roll back together. Every
+// dependency it holds is bound to one transaction, so its methods cannot run outside of one.
 type TransactionService struct {
 	db           Database
 	savedQueries SavedQueries
 }
 
-// newTransactionService builds a Service whose store and cross-slice adapters are new instances
-// bound to transaction. Methods called on it use s.db and s.savedQueries as usual and never see
-// the transaction; this is the only place it is bound.
+// newTransactionService builds a TransactionService from the composition root's factory on
+// transaction. Its methods use s.db and s.savedQueries as usual and never see the transaction.
 func (s *Service) newTransactionService(transaction pgtransaction.Transaction) *TransactionService {
-	return &TransactionService{
-		db:           s.db.NewTransactionStore(transaction),
-		savedQueries: s.savedQueriesFactory.NewTransactionAdapter(transaction),
-	}
+	var dependencies = s.transactionDependenciesFactory(transaction)
+
+	return &TransactionService{db: dependencies.Database, savedQueries: dependencies.SavedQueries}
 }

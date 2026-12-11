@@ -29,7 +29,7 @@ import (
 //
 // POC: covers extension metadata and saved queries only. RelationshipKindsInput, NodeKindsInput,
 // EnvironmentsInput, RelationshipFindingsInput and PZRulesInput are added the same way: store-owned
-// ones through s.db, slice-owned ones through an adapter field that newTransactionService also rebinds.
+// ones through s.db, slice-owned ones through a TransactionDependencies adapter field.
 type GraphExtensionInput struct {
 	ExtensionInput    ExtensionInput
 	SavedQueriesInput savedqueries.SavedQueriesInput
@@ -60,9 +60,8 @@ type GraphExtensionUpsertResult struct {
 }
 
 // UpsertExtension creates or updates an extension and reconciles its child records in one
-// transaction. It owns the transaction's lifecycle and runs the work on a transaction-scoped copy
-// of the service, so a failure at any step rolls back every earlier step, including writes made
-// by the other slices.
+// transaction. It owns the transaction's lifecycle and runs the work on a TransactionService, so a
+// failure at any step rolls back every earlier step, including writes made by the other slices.
 func (s *Service) UpsertExtension(ctx context.Context, graphExtensionInput GraphExtensionInput) (GraphExtensionUpsertResult, error) {
 	transaction, err := s.db.BeginTransaction(ctx)
 	if err != nil {
@@ -86,8 +85,8 @@ func (s *Service) UpsertExtension(ctx context.Context, graphExtensionInput Graph
 	}
 }
 
-// upsertExtension performs the extension upsert steps. Called on a transaction-scoped Service, its
-// s.db and s.savedQueries calls all join that transaction without being given it.
+// upsertExtension performs the extension upsert steps. Its s.db and s.savedQueries calls all join
+// the TransactionService's transaction without being given it.
 func (s *TransactionService) upsertExtension(ctx context.Context, graphExtensionInput GraphExtensionInput) (GraphExtensionUpsertResult, error) {
 	var (
 		result GraphExtensionUpsertResult

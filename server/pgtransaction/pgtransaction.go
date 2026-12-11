@@ -24,14 +24,13 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// Transaction is an open PostgreSQL transaction owned by a service. The service builds
-// transaction-bound stores and adapters from it, then commits or rolls back once. Begin on a
-// Transaction opens a savepoint, so a store that guards its own multi-statement writes with Begin
-// nests inside the caller's transaction instead of committing independently.
+// Transaction is an open PostgreSQL transaction owned by a service, which commits or rolls it back
+// once. A composition root's transaction dependencies factory builds stores and adapters on it.
+// Begin on a Transaction opens a savepoint, so a store that guards its own multi-statement writes
+// with Begin nests inside the caller's transaction instead of committing independently.
 //
-// Services name this type in their transaction-binding contracts because they cannot see a store's
-// package-local pgx interface. Its statement methods must stay a superset of those interfaces,
-// which a store's NewTransactionStore enforces at compile time by passing it to NewStore.
+// Its statement methods must stay a superset of every store's package-local pgx interface; the
+// factory enforces that at compile time by passing it to each NewStore.
 //
 // Services depend on this type rather than pgx directly; pgx.Tx is the production implementation.
 type Transaction interface {
@@ -41,6 +40,3 @@ type Transaction interface {
 	Commit(ctx context.Context) error
 	Rollback(ctx context.Context) error
 }
-
-// Fail the build if pgx.Tx stops satisfying Transaction.
-var _ Transaction = pgx.Tx(nil)
