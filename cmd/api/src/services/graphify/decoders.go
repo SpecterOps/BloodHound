@@ -17,7 +17,6 @@
 package graphify
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -40,7 +39,7 @@ type ConversionFuncWithTime[T any] func(decoded T, converted *ConvertedData, ing
 // T represents a specific ingest type (e.g., User, Computer, Group, etc.).
 type ConversionFunc[T any] func(decoded T, converted *ConvertedData) error
 
-func decodeBasicData[T any](batch *IngestContext, decoder *json.Decoder, conversionFunc ConversionFuncWithTime[T]) error {
+func decodeBasicData[T any](batch *IngestContext, decoder *IngestDecoder, conversionFunc ConversionFuncWithTime[T]) error {
 	var (
 		count          = 0
 		convertedData  ConvertedData
@@ -92,7 +91,7 @@ func decodeBasicData[T any](batch *IngestContext, decoder *json.Decoder, convers
 	return errs.Build()
 }
 
-func DecodeGenericData[T any](batch *IngestContext, decoder *json.Decoder, sourceKind graph.Kind, conversionFunc ConversionFunc[T]) error {
+func DecodeGenericData[T any](batch *IngestContext, decoder *IngestDecoder, sourceKind graph.Kind, conversionFunc ConversionFunc[T]) error {
 	var (
 		count           = 0
 		convertedData   ConvertedData
@@ -149,7 +148,7 @@ func DecodeGenericData[T any](batch *IngestContext, decoder *json.Decoder, sourc
 	return errs.Build()
 }
 
-func decodeGroupData(batch *IngestContext, decoder *json.Decoder) error {
+func decodeGroupData(batch *IngestContext, decoder *IngestDecoder) error {
 
 	var (
 		convertedData  = ConvertedGroupData{}
@@ -200,7 +199,7 @@ func decodeGroupData(batch *IngestContext, decoder *json.Decoder) error {
 	return errs.Build()
 }
 
-func decodeSessionData(batch *IngestContext, decoder *json.Decoder) error {
+func decodeSessionData(batch *IngestContext, decoder *IngestDecoder) error {
 	var (
 		convertedData  = ConvertedSessionData{}
 		count          = 0
@@ -249,7 +248,7 @@ func decodeSessionData(batch *IngestContext, decoder *json.Decoder) error {
 	return errs.Build()
 }
 
-func decodeAzureData(batch *IngestContext, decoder *json.Decoder) error {
+func decodeAzureData(batch *IngestContext, decoder *IngestDecoder) error {
 	var (
 		convertedData  = ConvertedAzureData{}
 		count          = 0
