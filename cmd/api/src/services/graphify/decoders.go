@@ -258,7 +258,7 @@ func decodeAzureData(batch *IngestContext, decoder *IngestDecoder) error {
 
 	for decoder.More() {
 		var data AzureBase
-		if err := decoder.Decode(&data); err != nil {
+		if err := decoder.DecodeAzureBase(&data); err != nil {
 			stageDuration := time.Since(stageStartedAt)
 			slog.Error(
 				"Error decoding azure object",
