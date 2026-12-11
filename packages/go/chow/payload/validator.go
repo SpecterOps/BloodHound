@@ -18,6 +18,7 @@ package payload
 import (
 	"encoding/json"
 	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -619,17 +620,32 @@ func (s *Validator) handleGraph() error {
 	}
 }
 
-// decodedArrayObject is a helper object to extract the raw JSON string and the unmarshaled Go object
-// for validation
-type decodedArrayObject struct {
-	RawObject string
-	Object    any
-}
+var (
+	// openGraphItemFastOptions keep encoding/json/v2 on its fast path for decoding into any, which applies only
+	// while duplicate object names are rejected.
+	openGraphItemFastOptions = jsontext.AllowInvalidUTF8(true)
 
-func (s *decodedArrayObject) UnmarshalJSON(bytes []byte) error {
-	s.RawObject = string(bytes)
+	// openGraphItemCompatibleOptions decode exactly as encoding/json does, including keeping the last value of a
+	// repeated name, except that errors are reported with v2 semantics. Legacy error semantics validate the syntax
+	// again before decoding, which is redundant because the decoder has just read, and so validated, every item.
+	openGraphItemCompatibleOptions = jsonv2.JoinOptions(json.DefaultOptionsV1(), json.ReportErrorsWithLegacySemantics(false))
+)
 
-	return json.Unmarshal(bytes, &s.Object)
+// unmarshalOpenGraphItem decodes one OpenGraph node or edge into the value schema validation expects, with the
+// result encoding/json would give. Items are decoded on encoding/json/v2's fast path first. An item that fails
+// there, such as one that repeats an object name, is decoded again with encoding/json semantics.
+func unmarshalOpenGraphItem(rawItem jsontext.Value) (any, error) {
+	var (
+		fastItem       any
+		compatibleItem any
+	)
+
+	if err := jsonv2.Unmarshal(rawItem, &fastItem, openGraphItemFastOptions); err == nil {
+		return fastItem, nil
+	}
+
+	err := jsonv2.Unmarshal(rawItem, &compatibleItem, openGraphItemCompatibleOptions)
+	return compatibleItem, err
 }
 
 // handleOpenGraphArray() parses and validates all objects in the "nodes" or "edges" arrays inside the
@@ -643,17 +659,22 @@ func (s *Validator) handleOpenGraphArray(arrayName string, schema *jsonschema.Sc
 	}
 
 	for s.decoder.PeekKind() != jsontext.KindEndArray {
-		var item decodedArrayObject
+		var (
+			item    any
+			rawItem jsontext.Value
+			err     error
+		)
 
-		if rawItem, err := s.decoder.ReadValue(); err != nil {
+		// rawItem is only valid until the next read from the decoder, which happens after this item is validated.
+		if rawItem, err = s.decoder.ReadValue(); err != nil {
 			s.reportCriticalError(fmt.Sprintf("failed to decode %s array object", arrayName), err)
 			return index, err
-		} else if err := item.UnmarshalJSON(rawItem); err != nil {
+		} else if item, err = unmarshalOpenGraphItem(rawItem); err != nil {
 			s.reportCriticalError(fmt.Sprintf("failed to decode %s array object", arrayName), err)
 			return index, err
 		}
 
-		if err := schema.Validate(item.Object); err != nil {
+		if err := schema.Validate(item); err != nil {
 			var (
 				location  = fmt.Sprintf("/graph/%s[%d]", arrayName, index)
 				schemaErr *jsonschema.ValidationError
@@ -668,7 +689,7 @@ func (s *Validator) handleOpenGraphArray(arrayName string, schema *jsonschema.Sc
 			} else {
 				s.reportValidationError(ValidationError{
 					Location:  location,
-					RawObject: item.RawObject,
+					RawObject: string(rawItem),
 					Errors:    errorDetails,
 				})
 			}
