@@ -790,20 +790,26 @@ func extractJsonSchemaErrors(ve *jsonschema.ValidationError) ([]ValidationErrorD
 // It rejects a number outside the float64 range anywhere in the value, as the encoding/json token scanner this
 // replaced did, so that the validator accepts the same files. jsontext's SkipValue does not convert numbers.
 func (s *Validator) skipValue() error {
-	startDepth := s.decoder.StackDepth()
+	return skipValueCheckingNumbers(s.decoder)
+}
+
+// skipValueCheckingNumbers consumes the next complete JSON value from decoder, including everything nested inside it,
+// and returns an error for a number outside the float64 range anywhere in the value.
+func skipValueCheckingNumbers(decoder *jsontext.Decoder) error {
+	startDepth := decoder.StackDepth()
 
 	for {
-		if s.decoder.PeekKind() == jsontext.KindNumber {
-			if rawNumber, err := s.decoder.ReadValue(); err != nil {
+		if decoder.PeekKind() == jsontext.KindNumber {
+			if rawNumber, err := decoder.ReadValue(); err != nil {
 				return err
 			} else if err := checkFloat64Range(rawNumber); err != nil {
 				return err
 			}
-		} else if _, err := s.decoder.ReadToken(); err != nil {
+		} else if _, err := decoder.ReadToken(); err != nil {
 			return err
 		}
 
-		if s.decoder.StackDepth() == startDepth {
+		if decoder.StackDepth() == startDepth {
 			return nil
 		}
 	}

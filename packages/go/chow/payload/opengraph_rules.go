@@ -16,7 +16,11 @@
 package payload
 
 import (
+	"bytes"
 	"encoding/json/jsontext"
+	"errors"
+	"io"
+	"sync"
 )
 
 // The rules in this file accept exactly the OpenGraph nodes and edges that jsonschema/node.json and jsonschema/edge.json
@@ -26,226 +30,444 @@ import (
 // A rule must never accept an item its schema rejects. A rule that rejects an item its schema accepts costs only speed.
 // The internal tests hold the rules to the schemas, and pin the schema files: when either schema changes, update these
 // rules to match and then update the pinned digests.
+//
+// The rules walk the item's JSON tokens instead of decoding it, so a valid item costs no allocations. Anything the walk
+// does not settle by itself is rejected and left to the schema path, which decodes the item and treats it exactly as
+// before:
+//   - a repeated object name, which the walk's decoder reports as an error, because decoding keeps the last value;
+//   - a number outside the float64 range anywhere in the item, which decoding reports as an error;
+//   - any syntax the decoder rejects.
 
 // openGraphItemRule reports whether a raw OpenGraph node or edge is valid without consulting its JSON Schema.
 type openGraphItemRule func(rawItem jsontext.Value) bool
 
-// acceptsOpenGraphNode reports whether rawItem is a node that jsonschema/node.json accepts. It decodes the item as the
-// validator does, so repeated names, invalid UTF-8 and out-of-range numbers are treated as the schema path treats them.
+// acceptsOpenGraphNode reports whether rawItem is a node that jsonschema/node.json accepts.
 func acceptsOpenGraphNode(rawItem jsontext.Value) bool {
-	item, err := unmarshalOpenGraphItem(rawItem)
-	return err == nil && isValidOpenGraphNode(item)
+	scanner := acquireOpenGraphItemScanner(rawItem)
+	defer releaseOpenGraphItemScanner(scanner)
+
+	return scanner.node() && scanner.atEnd()
 }
 
-// acceptsOpenGraphEdge reports whether rawItem is an edge that jsonschema/edge.json accepts. It decodes the item as the
-// validator does, so repeated names, invalid UTF-8 and out-of-range numbers are treated as the schema path treats them.
+// acceptsOpenGraphEdge reports whether rawItem is an edge that jsonschema/edge.json accepts.
 func acceptsOpenGraphEdge(rawItem jsontext.Value) bool {
-	item, err := unmarshalOpenGraphItem(rawItem)
-	return err == nil && isValidOpenGraphEdge(item)
+	scanner := acquireOpenGraphItemScanner(rawItem)
+	defer releaseOpenGraphItemScanner(scanner)
+
+	return scanner.edge() && scanner.atEnd()
 }
 
-// isValidOpenGraphNode mirrors jsonschema/node.json.
-func isValidOpenGraphNode(item any) bool {
-	node, isObject := item.(map[string]any)
-	if !isObject {
-		return false
-	}
-
-	if _, isString := node["id"].(string); !isString {
-		return false
-	}
-
-	kinds, isArray := node["kinds"].([]any)
-	if !isArray || len(kinds) > 3 {
-		return false
-	}
-
-	for _, rawKind := range kinds {
-		if kind, isString := rawKind.(string); !isString || hasReservedTagPrefix(kind) {
-			return false
-		}
-	}
-
-	if rawProperties, found := node["properties"]; found && !isValidPropertyMap(rawProperties, true) {
-		return false
-	}
-
-	return true
+// openGraphItemScanner walks one raw OpenGraph item. Every method reports false for an item it cannot accept,
+// including one the decoder fails on, and leaves the scanner unusable for the rest of that item.
+type openGraphItemScanner struct {
+	buffer   bytes.Buffer
+	decoder  jsontext.Decoder
+	unquoted []byte
 }
 
-// isValidOpenGraphEdge mirrors jsonschema/edge.json.
-func isValidOpenGraphEdge(item any) bool {
-	edge, isObject := item.(map[string]any)
-	if !isObject {
-		return false
-	}
-
-	if kind, isString := edge["kind"].(string); !isString || !isValidEdgeKind(kind) {
-		return false
-	}
-
-	if rawStart, found := edge["start"]; !found || !isValidEdgeEndpoint(rawStart) {
-		return false
-	}
-
-	if rawEnd, found := edge["end"]; !found || !isValidEdgeEndpoint(rawEnd) {
-		return false
-	}
-
-	if rawProperties, found := edge["properties"]; found && !isValidPropertyMap(rawProperties, false) {
-		return false
-	}
-
-	return true
+var openGraphItemScanners = sync.Pool{
+	New: func() any {
+		return &openGraphItemScanner{}
+	},
 }
 
-// isValidEdgeEndpoint mirrors the endpoint definition in jsonschema/edge.json, including its if/then/else: an endpoint
-// with match_by "property" needs property_matchers and no value, and any other endpoint needs a value and no
-// property_matchers. An absent match_by takes the else branch.
-func isValidEdgeEndpoint(rawEndpoint any) bool {
-	endpoint, isObject := rawEndpoint.(map[string]any)
-	if !isObject {
-		return false
-	}
+// openGraphItemScannerOptions rejects repeated object names, which the schema path decodes keeping the last value,
+// and accepts invalid UTF-8, as the validator's decoders do.
+var openGraphItemScannerOptions = jsontext.AllowInvalidUTF8(true)
 
+func acquireOpenGraphItemScanner(rawItem jsontext.Value) *openGraphItemScanner {
+	scanner := openGraphItemScanners.Get().(*openGraphItemScanner)
+
+	// The decoder reads directly from a bytes.Buffer, so the item is never copied.
+	scanner.buffer = *bytes.NewBuffer(rawItem)
+	scanner.decoder.Reset(&scanner.buffer, openGraphItemScannerOptions)
+
+	return scanner
+}
+
+func releaseOpenGraphItemScanner(scanner *openGraphItemScanner) {
+	// Drop the references to the item so the pool does not keep the validator's read buffer alive.
+	scanner.buffer = bytes.Buffer{}
+	scanner.decoder.Reset(&scanner.buffer)
+	openGraphItemScanners.Put(scanner)
+}
+
+// node mirrors jsonschema/node.json.
+func (s *openGraphItemScanner) node() bool {
 	var (
-		matchesByProperty        = false
-		rawValue, hasValue       = endpoint["value"]
-		rawMatchers, hasMatchers = endpoint["property_matchers"]
-		rawKind, hasKind         = endpoint["kind"]
-		rawMatchBy, hasMatchBy   = endpoint["match_by"]
-		matchBy, matchByIsString = rawMatchBy.(string)
+		hasID    = false
+		hasKinds = false
 	)
 
-	if hasMatchBy {
-		if !matchByIsString || (matchBy != "id" && matchBy != "name" && matchBy != "property") {
-			return false
-		}
-
-		matchesByProperty = matchBy == "property"
-	}
-
-	if hasValue {
-		if _, isString := rawValue.(string); !isString {
-			return false
-		}
-	}
-
-	if hasKind {
-		if _, isString := rawKind.(string); !isString {
-			return false
-		}
-	}
-
-	if hasMatchers && !isValidPropertyMatchers(rawMatchers) {
+	if !s.enter(jsontext.KindBeginObject) {
 		return false
 	}
 
-	if matchesByProperty {
+	for s.decoder.PeekKind() == jsontext.KindString {
+		name, ok := s.name()
+		if !ok {
+			return false
+		}
+
+		switch string(name) {
+		case "id":
+			hasID = true
+			if !s.consumeString() {
+				return false
+			}
+		case "kinds":
+			hasKinds = true
+			if !s.nodeKinds() {
+				return false
+			}
+		case "properties":
+			if !s.propertyMap(true) {
+				return false
+			}
+		default:
+			if !s.skip() {
+				return false
+			}
+		}
+	}
+
+	return s.enter(jsontext.KindEndObject) && hasID && hasKinds
+}
+
+// nodeKinds mirrors the kinds definition in jsonschema/node.json: at most 3 strings, none with the reserved tag prefix.
+func (s *openGraphItemScanner) nodeKinds() bool {
+	count := 0
+
+	if !s.enter(jsontext.KindBeginArray) {
+		return false
+	}
+
+	for s.decoder.PeekKind() == jsontext.KindString {
+		if count++; count > 3 {
+			return false
+		} else if kind, ok := s.stringValue(); !ok || hasReservedTagPrefix(kind) {
+			return false
+		}
+	}
+
+	return s.enter(jsontext.KindEndArray)
+}
+
+// edge mirrors jsonschema/edge.json.
+func (s *openGraphItemScanner) edge() bool {
+	var (
+		hasStart = false
+		hasEnd   = false
+		hasKind  = false
+	)
+
+	if !s.enter(jsontext.KindBeginObject) {
+		return false
+	}
+
+	for s.decoder.PeekKind() == jsontext.KindString {
+		name, ok := s.name()
+		if !ok {
+			return false
+		}
+
+		switch string(name) {
+		case "start":
+			hasStart = true
+			if !s.endpoint() {
+				return false
+			}
+		case "end":
+			hasEnd = true
+			if !s.endpoint() {
+				return false
+			}
+		case "kind":
+			hasKind = true
+			if kind, ok := s.stringValue(); !ok || !isValidEdgeKind(kind) {
+				return false
+			}
+		case "properties":
+			if !s.propertyMap(false) {
+				return false
+			}
+		default:
+			if !s.skip() {
+				return false
+			}
+		}
+	}
+
+	return s.enter(jsontext.KindEndObject) && hasStart && hasEnd && hasKind
+}
+
+// endpoint mirrors the endpoint definition in jsonschema/edge.json, including its if/then/else: an endpoint with
+// match_by "property" needs property_matchers and no value, and any other endpoint needs a value and no
+// property_matchers. An absent match_by takes the else branch.
+func (s *openGraphItemScanner) endpoint() bool {
+	var (
+		matchesByProperty = false
+		hasValue          = false
+		hasMatchers       = false
+	)
+
+	if !s.enter(jsontext.KindBeginObject) {
+		return false
+	}
+
+	for s.decoder.PeekKind() == jsontext.KindString {
+		name, ok := s.name()
+		if !ok {
+			return false
+		}
+
+		switch string(name) {
+		case "match_by":
+			matchBy, ok := s.stringValue()
+			if !ok {
+				return false
+			}
+
+			switch string(matchBy) {
+			case "property":
+				matchesByProperty = true
+			case "id", "name":
+			default:
+				return false
+			}
+		case "value":
+			hasValue = true
+			if !s.consumeString() {
+				return false
+			}
+		case "kind":
+			if !s.consumeString() {
+				return false
+			}
+		case "property_matchers":
+			hasMatchers = true
+			if !s.propertyMatchers() {
+				return false
+			}
+		default:
+			if !s.skip() {
+				return false
+			}
+		}
+	}
+
+	if !s.enter(jsontext.KindEndObject) {
+		return false
+	} else if matchesByProperty {
 		return hasMatchers && !hasValue
 	}
 
 	return hasValue && !hasMatchers
 }
 
-// isValidPropertyMatchers mirrors the property_matchers definition in jsonschema/edge.json.
-func isValidPropertyMatchers(rawMatchers any) bool {
-	matchers, isArray := rawMatchers.([]any)
-	if !isArray || len(matchers) == 0 {
+// propertyMatchers mirrors the property_matchers definition in jsonschema/edge.json.
+func (s *openGraphItemScanner) propertyMatchers() bool {
+	count := 0
+
+	if !s.enter(jsontext.KindBeginArray) {
 		return false
 	}
 
-	for _, rawMatcher := range matchers {
-		matcher, isObject := rawMatcher.(map[string]any)
-		if !isObject {
-			return false
-		}
+	for s.decoder.PeekKind() == jsontext.KindBeginObject {
+		count++
 
-		if _, isString := matcher["key"].(string); !isString {
-			return false
-		}
-
-		if operator, isString := matcher["operator"].(string); !isString || operator != "equals" {
-			return false
-		}
-
-		if rawValue, found := matcher["value"]; !found || !isPrimitive(rawValue) {
+		if !s.propertyMatcher() {
 			return false
 		}
 	}
 
-	return true
+	return s.enter(jsontext.KindEndArray) && count > 0
 }
 
-// isValidPropertyMap mirrors the property_map definitions in jsonschema/node.json and jsonschema/edge.json: null, or an
+func (s *openGraphItemScanner) propertyMatcher() bool {
+	var (
+		hasKey      = false
+		hasOperator = false
+		hasValue    = false
+	)
+
+	if !s.enter(jsontext.KindBeginObject) {
+		return false
+	}
+
+	for s.decoder.PeekKind() == jsontext.KindString {
+		name, ok := s.name()
+		if !ok {
+			return false
+		}
+
+		switch string(name) {
+		case "key":
+			hasKey = true
+			if !s.consumeString() {
+				return false
+			}
+		case "operator":
+			hasOperator = true
+			if operator, ok := s.stringValue(); !ok || string(operator) != "equals" {
+				return false
+			}
+		case "value":
+			hasValue = true
+			if !s.consumePrimitive() {
+				return false
+			}
+		default:
+			if !s.skip() {
+				return false
+			}
+		}
+	}
+
+	return s.enter(jsontext.KindEndObject) && hasKey && hasOperator && hasValue
+}
+
+// propertyMap mirrors the property_map definitions in jsonschema/node.json and jsonschema/edge.json: null, or an
 // object whose values are strings, numbers, booleans or homogeneous arrays of one of those. The node definition also
 // reserves the objectid name, which rejectObjectID enforces.
-func isValidPropertyMap(rawProperties any, rejectObjectID bool) bool {
-	if rawProperties == nil {
-		return true
-	}
-
-	properties, isObject := rawProperties.(map[string]any)
-	if !isObject {
+func (s *openGraphItemScanner) propertyMap(rejectObjectID bool) bool {
+	if s.decoder.PeekKind() == jsontext.KindNull {
+		return s.enter(jsontext.KindNull)
+	} else if !s.enter(jsontext.KindBeginObject) {
 		return false
 	}
 
-	if _, found := properties["objectid"]; found && rejectObjectID {
-		return false
-	}
+	for s.decoder.PeekKind() == jsontext.KindString {
+		if name, ok := s.name(); !ok || (rejectObjectID && string(name) == "objectid") {
+			return false
+		}
 
-	for _, rawValue := range properties {
-		if isPrimitive(rawValue) {
-			continue
-		} else if values, isArray := rawValue.([]any); !isArray || !isHomogeneousPrimitiveArray(values) {
+		if s.decoder.PeekKind() == jsontext.KindBeginArray {
+			if !s.homogeneousPrimitiveArray() {
+				return false
+			}
+		} else if !s.consumePrimitive() {
 			return false
 		}
 	}
 
-	return true
+	return s.enter(jsontext.KindEndObject)
 }
 
-// isPrimitive reports whether value is a JSON string, number or boolean as decoded into any.
-func isPrimitive(value any) bool {
-	switch value.(type) {
-	case string, float64, bool:
-		return true
+// homogeneousPrimitiveArray reports whether the next value is an array whose elements are all strings, all numbers or
+// all booleans. An empty array satisfies all three.
+func (s *openGraphItemScanner) homogeneousPrimitiveArray() bool {
+	var (
+		firstKind = jsontext.Kind(0)
+		count     = 0
+	)
+
+	if !s.enter(jsontext.KindBeginArray) {
+		return false
+	}
+
+	for nextKind := s.decoder.PeekKind(); nextKind != jsontext.KindEndArray; nextKind = s.decoder.PeekKind() {
+		// true and false are both booleans.
+		if nextKind == jsontext.KindFalse {
+			nextKind = jsontext.KindTrue
+		}
+
+		if count++; count == 1 {
+			firstKind = nextKind
+		} else if nextKind != firstKind {
+			return false
+		}
+
+		if !s.consumePrimitive() {
+			return false
+		}
+	}
+
+	return s.enter(jsontext.KindEndArray)
+}
+
+// consumePrimitive consumes the next value and reports whether it is a string, a number within the float64 range or a boolean.
+func (s *openGraphItemScanner) consumePrimitive() bool {
+	switch s.decoder.PeekKind() {
+	case jsontext.KindString:
+		return s.consumeString()
+	case jsontext.KindNumber:
+		return s.consumeNumber()
+	case jsontext.KindTrue, jsontext.KindFalse:
+		_, err := s.decoder.ReadToken()
+		return err == nil
 	default:
 		return false
 	}
 }
 
-// isHomogeneousPrimitiveArray reports whether every element of values is a string, every element is a number, or every
-// element is a boolean. An empty array satisfies all three.
-func isHomogeneousPrimitiveArray(values []any) bool {
-	if len(values) == 0 {
-		return true
-	}
-
-	switch values[0].(type) {
-	case string:
-		return allElementsAre[string](values)
-	case float64:
-		return allElementsAre[float64](values)
-	case bool:
-		return allElementsAre[bool](values)
-	default:
-		return false
-	}
+// name reads the next object name and returns it unescaped. The result is only valid until the next read.
+func (s *openGraphItemScanner) name() ([]byte, bool) {
+	return s.stringValue()
 }
 
-func allElementsAre[T any](values []any) bool {
-	for _, value := range values {
-		if _, isType := value.(T); !isType {
-			return false
-		}
+// consumeString consumes the next value and reports whether it is a string.
+func (s *openGraphItemScanner) consumeString() bool {
+	if s.decoder.PeekKind() != jsontext.KindString {
+		return false
 	}
 
-	return true
+	_, err := s.decoder.ReadValue()
+	return err == nil
+}
+
+// stringValue consumes the next value, which must be a string, and returns it unescaped. The result is only valid
+// until the next read.
+func (s *openGraphItemScanner) stringValue() ([]byte, bool) {
+	if s.decoder.PeekKind() != jsontext.KindString {
+		return nil, false
+	}
+
+	rawString, err := s.decoder.ReadValue()
+	if err != nil {
+		return nil, false
+	} else if bytes.IndexByte(rawString, '\\') < 0 {
+		return rawString[1 : len(rawString)-1], true
+	} else if s.unquoted, err = jsontext.AppendUnquote(s.unquoted[:0], rawString); err != nil {
+		return nil, false
+	}
+
+	return s.unquoted, true
+}
+
+// consumeNumber consumes the next value and reports whether it is a number within the float64 range.
+func (s *openGraphItemScanner) consumeNumber() bool {
+	if s.decoder.PeekKind() != jsontext.KindNumber {
+		return false
+	}
+
+	rawNumber, err := s.decoder.ReadValue()
+	return err == nil && checkFloat64Range(rawNumber) == nil
+}
+
+// skip consumes the next value of any shape, reporting false for a number outside the float64 range anywhere in it.
+func (s *openGraphItemScanner) skip() bool {
+	return skipValueCheckingNumbers(&s.decoder) == nil
+}
+
+// atEnd reports whether the item holds nothing after its value, as decoding requires.
+func (s *openGraphItemScanner) atEnd() bool {
+	_, err := s.decoder.ReadToken()
+	return errors.Is(err, io.EOF)
+}
+
+// enter consumes the next token and reports whether it has the expected kind.
+func (s *openGraphItemScanner) enter(kind jsontext.Kind) bool {
+	if s.decoder.PeekKind() != kind {
+		return false
+	}
+
+	_, err := s.decoder.ReadToken()
+	return err == nil
 }
 
 // hasReservedTagPrefix reports whether value matches ^[Tt][Aa][Gg](?:_|$), the prefix reserved for tag kinds.
-func hasReservedTagPrefix(value string) bool {
+func hasReservedTagPrefix[Text ~string | ~[]byte](value Text) bool {
 	if len(value) < 3 {
 		return false
 	}
@@ -264,8 +486,8 @@ func hasReservedTagPrefix(value string) bool {
 }
 
 // isValidEdgeKind reports whether kind matches ^[A-Za-z0-9_]+$ and does not carry the reserved tag prefix.
-func isValidEdgeKind(kind string) bool {
-	if kind == "" || hasReservedTagPrefix(kind) {
+func isValidEdgeKind[Text ~string | ~[]byte](kind Text) bool {
+	if len(kind) == 0 || hasReservedTagPrefix(kind) {
 		return false
 	}
 

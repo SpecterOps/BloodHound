@@ -35,6 +35,8 @@ type openGraphRuleAssertion struct {
 	name  string
 	raw   string
 	valid bool
+	// fallsBack marks an item the native rule leaves to the JSON Schema path, such as one that repeats an object name.
+	fallsBack bool
 }
 
 var nodeRuleAssertions = []openGraphRuleAssertion{
@@ -86,7 +88,15 @@ var nodeRuleAssertions = []openGraphRuleAssertion{
 	{name: "string item", raw: `"node-1"`, valid: false},
 	{name: "array item", raw: `[]`, valid: false},
 	{name: "null item", raw: `null`, valid: false},
-	{name: "repeated id keeps last value", raw: `{"id":1,"id":"node-1","kinds":["User"]}`, valid: true},
+	{name: "repeated id keeps last value", raw: `{"id":1,"id":"node-1","kinds":["User"]}`, valid: true, fallsBack: true},
+	{name: "repeated property name keeps last value", raw: `{"id":"node-1","kinds":["User"],"properties":{"a":{},"a":1}}`, valid: true, fallsBack: true},
+	{name: "escaped names", raw: `{"\u0069d":"node-1","k\u0069nds":["User"]}`, valid: true},
+	{name: "escaped properties name", raw: `{"id":"node-1","kinds":["User"],"propert\u0069es":{"objectid":"x"}}`, valid: false},
+	{name: "escaped objectid name", raw: `{"id":"node-1","kinds":["User"],"properties":{"object\u0069d":"x"}}`, valid: false},
+	{name: "escaped tag kind", raw: `{"id":"node-1","kinds":["\u0054ag_Admin"]}`, valid: false},
+	{name: "number out of range in an additional name", raw: `{"id":"node-1","kinds":["User"],"extra":{"deep":[1e400]}}`, valid: false},
+	{name: "lone surrogate escape", raw: `{"id":"\ud800","kinds":["User"]}`, valid: true},
+	{name: "trailing value", raw: `{"id":"node-1","kinds":["User"]}0`, valid: false},
 	{name: "repeated kinds keeps last value", raw: `{"id":"node-1","kinds":["User"],"kinds":["TAG"]}`, valid: false},
 	{name: "number out of range", raw: `{"id":"node-1","kinds":["User"],"properties":{"size":1e400}}`, valid: false},
 }
@@ -151,7 +161,11 @@ var edgeRuleAssertions = []openGraphRuleAssertion{
 
 	{name: "string item", raw: `"edge"`, valid: false},
 	{name: "null item", raw: `null`, valid: false},
-	{name: "repeated kind keeps last value", raw: `{"start":{"value":"node-1"},"end":{"value":"node-2"},"kind":"bad-kind","kind":"RELATED"}`, valid: true},
+	{name: "repeated kind keeps last value", raw: `{"start":{"value":"node-1"},"end":{"value":"node-2"},"kind":"bad-kind","kind":"RELATED"}`, valid: true, fallsBack: true},
+	{name: "escaped match_by value", raw: `{"start":{"match_by":"propert\u0079","property_matchers":[{"key":"name","operator":"equal\u0073","value":"Alice"}]},"end":{"value":"node-2"},"kind":"RELATED"}`, valid: true},
+	{name: "escaped edge kind", raw: `{"start":{"value":"node-1"},"end":{"value":"node-2"},"kind":"RELATED\u002d"}`, valid: false},
+	{name: "trailing value", raw: `{"start":{"value":"node-1"},"end":{"value":"node-2"},"kind":"RELATED"}0`, valid: false},
+	{name: "number out of range in an endpoint", raw: `{"start":{"value":"node-1","note":1e400},"end":{"value":"node-2"},"kind":"RELATED"}`, valid: false},
 	{name: "number out of range", raw: `{"start":{"value":"node-1"},"end":{"value":"node-2"},"kind":"RELATED","properties":{"size":-1e400}}`, valid: false},
 }
 
@@ -175,7 +189,12 @@ func assertOpenGraphRuleMatchesSchema(t *testing.T, schema *jsonschema.Schema, r
 			t.Parallel()
 
 			assert.Equal(t, assertion.valid, schemaAcceptsOpenGraphItem(schema, []byte(assertion.raw)), "JSON Schema")
-			assert.Equal(t, assertion.valid, rule([]byte(assertion.raw)), "native rule")
+
+			if assertion.fallsBack {
+				assert.False(t, rule([]byte(assertion.raw)), "native rule must leave this item to the JSON Schema")
+			} else {
+				assert.Equal(t, assertion.valid, rule([]byte(assertion.raw)), "native rule")
+			}
 		})
 	}
 }
