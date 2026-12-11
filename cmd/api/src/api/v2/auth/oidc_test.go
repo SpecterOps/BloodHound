@@ -980,6 +980,40 @@ func TestManagementResource_OIDCRequiresHTTPS(t *testing.T) {
 
 	invalidIDToken := idToken[:strings.LastIndex(idToken, ".")+1] + "AA"
 
+	missingSubjectIDToken, err := jwt.NewWithClaims(jwt.SigningMethodRS256, jwt.MapClaims{
+		"iss":   issuer,
+		"aud":   clientID,
+		"email": userEmail,
+		"exp":   time.Now().Add(time.Hour).Unix(),
+	}).SignedString(signingKey)
+	require.NoError(t, err)
+
+	emptySubjectIDToken, err := jwt.NewWithClaims(jwt.SigningMethodRS256, jwt.MapClaims{
+		"iss":   issuer,
+		"aud":   clientID,
+		"sub":   "",
+		"email": userEmail,
+		"exp":   time.Now().Add(time.Hour).Unix(),
+	}).SignedString(signingKey)
+	require.NoError(t, err)
+
+	missingIssuerIDToken, err := jwt.NewWithClaims(jwt.SigningMethodRS256, jwt.MapClaims{
+		"aud":   clientID,
+		"sub":   "test-user",
+		"email": userEmail,
+		"exp":   time.Now().Add(time.Hour).Unix(),
+	}).SignedString(signingKey)
+	require.NoError(t, err)
+
+	emptyIssuerIDToken, err := jwt.NewWithClaims(jwt.SigningMethodRS256, jwt.MapClaims{
+		"iss":   "",
+		"aud":   clientID,
+		"sub":   "test-user",
+		"email": userEmail,
+		"exp":   time.Now().Add(time.Hour).Unix(),
+	}).SignedString(signingKey)
+	require.NoError(t, err)
+
 	tests := []struct {
 		name             string
 		handler          func(v2auth.ManagementResource, http.ResponseWriter, *http.Request, model.SSOProvider)
@@ -988,6 +1022,7 @@ func TestManagementResource_OIDCRequiresHTTPS(t *testing.T) {
 		redirectPath     string
 		redirectLocation string
 		invalidSignature bool
+		responseIDToken  string
 		expectedRequests []string
 		expectedError    string
 		lookupError      error
@@ -1061,6 +1096,34 @@ func TestManagementResource_OIDCRequiresHTTPS(t *testing.T) {
 			invalidSignature: true,
 			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
 			expectedError:    "failed to verify signature",
+		},
+		{
+			name:             "callback rejects an id token without a subject",
+			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
+			responseIDToken:  missingSubjectIDToken,
+			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
+			expectedError:    "id token is missing a subject",
+		},
+		{
+			name:             "callback rejects an id token with an empty subject",
+			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
+			responseIDToken:  emptySubjectIDToken,
+			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
+			expectedError:    "id token is missing a subject",
+		},
+		{
+			name:             "callback rejects an id token with a subject but without an issuer",
+			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
+			responseIDToken:  missingIssuerIDToken,
+			expectedRequests: []string{discoveryPath, tokenPath},
+			expectedError:    "id token issued by a different provider",
+		},
+		{
+			name:             "callback rejects an id token with a subject but an empty issuer",
+			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
+			responseIDToken:  emptyIssuerIDToken,
+			expectedRequests: []string{discoveryPath, tokenPath},
+			expectedError:    "id token issued by a different provider",
 		},
 		{
 			name:             "valid HTTPS callback reaches session creation",
@@ -1201,6 +1264,8 @@ func TestManagementResource_OIDCRequiresHTTPS(t *testing.T) {
 					responseIDToken := idToken
 					if testCase.invalidSignature {
 						responseIDToken = invalidIDToken
+					} else if testCase.responseIDToken != "" {
+						responseIDToken = testCase.responseIDToken
 					}
 
 					body = map[string]string{"access_token": "test-access-token", "id_token": responseIDToken}

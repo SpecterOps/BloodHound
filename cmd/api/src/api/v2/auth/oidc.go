@@ -78,10 +78,12 @@ type oidcClaims struct {
 // Bespoke logic to support the various custom fallbacks in oidc claims for different providers
 func (s *oidcClaims) UnmarshalJSON(data []byte) error {
 	rawClaims := struct {
-		Name      string `json:"name"`
-		LastName  string `json:"family_name"`
-		FirstName string `json:"given_name"`
-		Email     string `json:"email"`
+		Name      string      `json:"name"`
+		LastName  string      `json:"family_name"`
+		FirstName string      `json:"given_name"`
+		Email     string      `json:"email"`
+		Issuer    null.String `json:"iss"`
+		Subject   null.String `json:"sub"`
 
 		Roles []string `json:"roles"` // Used to enforce BH user role
 
@@ -98,6 +100,8 @@ func (s *oidcClaims) UnmarshalJSON(data []byte) error {
 		LastName:  rawClaims.LastName,
 		FirstName: rawClaims.FirstName,
 		Email:     rawClaims.Email,
+		Issuer:    rawClaims.Issuer,
+		Subject:   rawClaims.Subject,
 		Roles:     rawClaims.Roles,
 	}
 
@@ -473,12 +477,11 @@ func getOIDCClaims(reqCtx context.Context, provider *oidc.Provider, ssoProvider 
 		return claims, err
 	} else if err != nil {
 		return claims, fmt.Errorf("parse claims: %v", err)
+	} else if claims.Issuer.ValueOrZero() == "" {
+		return claims, errors.New("id token is missing an issuer")
+	} else if claims.Subject.ValueOrZero() == "" {
+		return claims, errors.New("id token is missing a subject")
 	} else {
-		if idToken.Issuer == "" || idToken.Subject == "" {
-			return claims, errors.New("id token is missing an issuer or subject")
-		}
-		claims.Issuer = null.StringFrom(idToken.Issuer)
-		claims.Subject = null.StringFrom(idToken.Subject)
 		return claims, nil
 	}
 }
