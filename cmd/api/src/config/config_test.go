@@ -216,6 +216,10 @@ func TestParseConfiguration_Storage(t *testing.T) {
 				"name": "experiment-bucket",
 				"region": "us-west-2",
 				"prefix": "experiments"
+			},
+			"marketplace_bucket": {
+				"name": "marketplace-bucket",
+				"region": "us-east-2"
 			}
 		}
 	}`))
@@ -235,6 +239,10 @@ func TestParseConfiguration_Storage(t *testing.T) {
 		Region: "us-west-2",
 		Prefix: "experiments",
 	}, configuration.Storage.ExperimentsBucket)
+	assert.Equal(t, config.BucketConfiguration{
+		Name:   "marketplace-bucket",
+		Region: "us-east-2",
+	}, configuration.Storage.MarketplaceBucket)
 
 	serializedStorage, err = json.Marshal(configuration.Storage)
 	require.NoError(t, err)
@@ -243,6 +251,10 @@ func TestParseConfiguration_Storage(t *testing.T) {
 			"name": "experiment-bucket",
 			"region": "us-west-2",
 			"prefix": "experiments"
+		},
+		"marketplace_bucket": {
+			"name": "marketplace-bucket",
+			"region": "us-east-2"
 		},
 		"instance_bucket": {
 			"name": "test-bucket",

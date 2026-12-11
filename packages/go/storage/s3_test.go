@@ -754,6 +754,92 @@ func TestStore_List(t *testing.T) {
 	}
 }
 
+func TestStore_ListPagination(t *testing.T) {
+	t.Parallel()
+
+	listPage := func(filename string, truncated bool, nextToken string) testHTTPResponse {
+		continuation := ""
+		if nextToken != "" {
+			continuation = "<NextContinuationToken>" + nextToken + "</NextContinuationToken>"
+		}
+		return testHTTPResponse{
+			statusCode: http.StatusOK,
+			body: fmt.Sprintf(`<ListBucketResult>
+				<IsTruncated>%t</IsTruncated>%s
+				<Contents><Key>prefix/dir/%s</Key><Size>10</Size></Contents>
+			</ListBucketResult>`, truncated, continuation, filename),
+		}
+	}
+
+	for _, testCase := range []struct {
+		name       string
+		responses  []testHTTPResponse
+		options    ListOptions
+		wantTokens []string
+		wantPaths  []string
+		wantErr    bool
+	}{
+		{
+			name: "reads through the final page",
+			responses: []testHTTPResponse{
+				listPage("first.json", true, "next+page"),
+				listPage("second.json", false, ""),
+			},
+			wantTokens: []string{"", "next+page"},
+			wantPaths:  []string{"dir/first.json", "dir/second.json"},
+		},
+		{
+			name: "a missing token discards earlier pages",
+			responses: []testHTTPResponse{
+				listPage("first.json", true, "next"),
+				listPage("second.json", true, ""),
+			},
+			wantTokens: []string{"", "next"},
+			wantErr:    true,
+		},
+		{
+			name: "a repeated token discards earlier pages",
+			responses: []testHTTPResponse{
+				listPage("first.json", true, "next"),
+				listPage("second.json", true, "last"),
+				listPage("third.json", true, "next"),
+			},
+			wantTokens: []string{"", "next", "last"},
+			wantErr:    true,
+		},
+		{
+			name:       "an explicit limit can finish before the final page",
+			responses:  []testHTTPResponse{listPage("first.json", true, "")},
+			options:    ListOptions{Limit: 1},
+			wantTokens: []string{""},
+			wantPaths:  []string{"dir/first.json"},
+		},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			httpClient := &testHTTPClient{responses: testCase.responses}
+			store := newTestStore(httpClient)
+			files, err := store.List(t.Context(), "dir", testCase.options)
+
+			require.Len(t, httpClient.requests, len(testCase.wantTokens))
+			for index, request := range httpClient.requests {
+				require.Equal(t, testCase.wantTokens[index], request.URL.Query().Get("continuation-token"))
+			}
+			if testCase.wantErr {
+				require.ErrorContains(t, err, "continuation token")
+				require.Nil(t, files)
+				return
+			}
+			require.NoError(t, err)
+			require.Len(t, files, len(testCase.wantPaths))
+			for index, file := range files {
+				require.Equal(t, testCase.wantPaths[index], file.Path)
+			}
+		})
+	}
+}
+
 func TestStore_GetPresignedURL(t *testing.T) {
 	t.Parallel()
 
