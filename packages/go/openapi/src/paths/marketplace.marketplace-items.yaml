@@ -98,11 +98,3 @@ get:
       $ref: './../responses/forbidden.yaml'
     500:
       $ref: './../responses/internal-server-error.yaml'
-    503:
-      description: |
-        **Service Unavailable**
-        The Marketplace catalog has not completed its first successful sync.
-      content:
-        application/json:
-          schema:
-            $ref: './../schemas/api.error-wrapper.yaml'

@@ -26634,16 +26634,6 @@
           },
           "500": {
             "$ref": "#/components/responses/internal-server-error"
-          },
-          "503": {
-            "description": "**Service Unavailable**\nThe Marketplace catalog has not completed its first successful sync.\n",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/api.error-wrapper"
-                }
-              }
-            }
           }
         }
       }
