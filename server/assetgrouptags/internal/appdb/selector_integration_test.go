@@ -177,7 +177,7 @@ func TestStore_SelectorCRUD_Integration(t *testing.T) {
 	})
 
 	t.Run("delete selector and record deletion history", func(t *testing.T) {
-		err := store.DeleteSelectorWithSeedsAndHistory(ctx, actor, updatedSelector)
+		err := store.DeleteSelectorWithSeedsAndHistory(ctx, actor, updatedSelector.ID)
 		require.NoError(t, err)
 
 		selectors, err := store.GetSelectorsByExtensionId(ctx, extensionID)
@@ -191,6 +191,20 @@ func TestStore_SelectorCRUD_Integration(t *testing.T) {
 		`, updatedSelector.ID).Scan(&seedCount)
 		require.NoError(t, err)
 		assert.Zero(t, seedCount)
+
+		var historyCount int
+		err = pool.QueryRow(ctx, `
+			SELECT COUNT(*) FROM asset_group_history
+			WHERE actor = $1 AND target = $2 AND action = $3 AND asset_group_tag_id = $4
+		`, actor.ActorID, updatedRuleName, services.AssetGroupHistoryActionDeleteSelector, tierZeroTag.ID).Scan(&historyCount)
+		require.NoError(t, err)
+		assert.Equal(t, 1, historyCount)
+	})
+
+	t.Run("delete returns not found when selector is already deleted", func(t *testing.T) {
+		err := store.DeleteSelectorWithSeedsAndHistory(ctx, actor, updatedSelector.ID)
+
+		assert.ErrorIs(t, err, services.ErrAssetGroupTagSelectorNotFound)
 
 		var historyCount int
 		err = pool.QueryRow(ctx, `

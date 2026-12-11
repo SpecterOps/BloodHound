@@ -342,7 +342,7 @@ func (s *Store) UpdateOpengraphSelectorWithSeedsAndHistory(
 func (s *Store) DeleteSelectorWithSeedsAndHistory(
 	ctx context.Context,
 	actor services.Actor,
-	selector services.AssetGroupTagSelector,
+	selectorID int,
 ) error {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -354,19 +354,29 @@ func (s *Store) DeleteSelectorWithSeedsAndHistory(
 
 	deleteBuilder := sqlbuilder.PostgreSQL.NewDeleteBuilder()
 	deleteBuilder.DeleteFrom(tableAssetGroupTagSelectors)
-	deleteBuilder.Where(deleteBuilder.Equal("id", selector.ID))
+	deleteBuilder.Where(deleteBuilder.Equal("id", selectorID))
+	deleteBuilder.Returning("name", "asset_group_tag_id")
 
 	sqlQuery, queryArgs := deleteBuilder.Build()
 
+	type deletedSelectorRow struct {
+		AssetGroupTagId int    `db:"asset_group_tag_id"`
+		Name            string `db:"name"`
+	}
+
 	// TODO: Add audit logging.
-	if _, err := tx.Exec(ctx, sqlQuery, queryArgs...); err != nil {
+	if rows, err := tx.Query(ctx, sqlQuery, queryArgs...); err != nil {
 		return fmt.Errorf("deleting asset group tag selector: %w", err)
+	} else if deletedSelector, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[deletedSelectorRow]); errors.Is(err, pgx.ErrNoRows) {
+		return services.ErrAssetGroupTagSelectorNotFound
+	} else if err != nil {
+		return fmt.Errorf("reading deleted asset group tag selector %d: %w", selectorID, err)
 	} else if err := NewStore(tx).CreateAssetGroupHistoryRecord(
 		ctx,
 		actor,
-		selector.Name,
+		deletedSelector.Name,
 		services.AssetGroupHistoryActionDeleteSelector,
-		selector.AssetGroupTagId,
+		deletedSelector.AssetGroupTagId,
 		null.String{},
 		null.String{},
 	); err != nil {

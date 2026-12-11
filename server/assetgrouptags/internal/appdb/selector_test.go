@@ -466,7 +466,9 @@ func TestStore_DeleteSelectorWithSeedsAndHistory(t *testing.T) {
 	var (
 		ctx         = context.Background()
 		actor       = services.Actor{ActorID: "actor-id", Email: "actor@example.com"}
-		selector    = services.AssetGroupTagSelector{ID: 15, AssetGroupTagId: 8, Name: "selector"}
+		selector    = services.AssetGroupTagSelector{ID: 15, AssetGroupTagId: 99, Name: "stale selector"}
+		deletedName = "deleted selector"
+		deletedTag  = 8
 		databaseErr = errors.New("db unavailable")
 	)
 
@@ -475,23 +477,23 @@ func TestStore_DeleteSelectorWithSeedsAndHistory(t *testing.T) {
 		store, pool := newTestStore(t)
 
 		pool.ExpectBegin()
-		pool.ExpectExec(`DELETE FROM asset_group_tag_selectors WHERE id = \$1`).
+		pool.ExpectQuery(`DELETE FROM asset_group_tag_selectors WHERE id = \$1 RETURNING name, asset_group_tag_id`).
 			WithArgs(selector.ID).
-			WillReturnResult(pgxmock.NewResult("DELETE", 1))
+			WillReturnRows(pool.NewRows([]string{"name", "asset_group_tag_id"}).AddRow(deletedName, deletedTag))
 		pool.ExpectExec(`INSERT INTO asset_group_history \(actor, email, target, action, asset_group_tag_id, environment_id, note, created_at\) VALUES \(\$1, \$2, \$3, \$4, \$5, \$6, \$7, NOW\(\)\)`).
 			WithArgs(
 				actor.ActorID,
 				actor.Email,
-				selector.Name,
+				deletedName,
 				services.AssetGroupHistoryActionDeleteSelector,
-				selector.AssetGroupTagId,
+				deletedTag,
 				pgxmock.AnyArg(),
 				pgxmock.AnyArg(),
 			).
 			WillReturnResult(pgxmock.NewResult("INSERT", 1))
 		pool.ExpectCommit()
 
-		err := store.DeleteSelectorWithSeedsAndHistory(ctx, actor, selector)
+		err := store.DeleteSelectorWithSeedsAndHistory(ctx, actor, selector.ID)
 
 		require.NoError(t, err)
 	})
@@ -501,14 +503,29 @@ func TestStore_DeleteSelectorWithSeedsAndHistory(t *testing.T) {
 		store, pool := newTestStore(t)
 
 		pool.ExpectBegin()
-		pool.ExpectExec(`DELETE FROM asset_group_tag_selectors WHERE id = \$1`).
+		pool.ExpectQuery(`DELETE FROM asset_group_tag_selectors WHERE id = \$1 RETURNING name, asset_group_tag_id`).
 			WithArgs(selector.ID).
 			WillReturnError(databaseErr)
 		pool.ExpectRollback()
 
-		err := store.DeleteSelectorWithSeedsAndHistory(ctx, actor, selector)
+		err := store.DeleteSelectorWithSeedsAndHistory(ctx, actor, selector.ID)
 
 		assert.ErrorIs(t, err, databaseErr)
+	})
+
+	t.Run("missing selector returns not found", func(t *testing.T) {
+		t.Parallel()
+		store, pool := newTestStore(t)
+
+		pool.ExpectBegin()
+		pool.ExpectQuery(`DELETE FROM asset_group_tag_selectors WHERE id = \$1 RETURNING name, asset_group_tag_id`).
+			WithArgs(selector.ID).
+			WillReturnRows(pool.NewRows([]string{"name", "asset_group_tag_id"}))
+		pool.ExpectRollback()
+
+		err := store.DeleteSelectorWithSeedsAndHistory(ctx, actor, selector.ID)
+
+		assert.ErrorIs(t, err, services.ErrAssetGroupTagSelectorNotFound)
 	})
 
 	t.Run("history error rolls back deletion", func(t *testing.T) {
@@ -516,23 +533,23 @@ func TestStore_DeleteSelectorWithSeedsAndHistory(t *testing.T) {
 		store, pool := newTestStore(t)
 
 		pool.ExpectBegin()
-		pool.ExpectExec(`DELETE FROM asset_group_tag_selectors WHERE id = \$1`).
+		pool.ExpectQuery(`DELETE FROM asset_group_tag_selectors WHERE id = \$1 RETURNING name, asset_group_tag_id`).
 			WithArgs(selector.ID).
-			WillReturnResult(pgxmock.NewResult("DELETE", 1))
+			WillReturnRows(pool.NewRows([]string{"name", "asset_group_tag_id"}).AddRow(deletedName, deletedTag))
 		pool.ExpectExec(`INSERT INTO asset_group_history \(actor, email, target, action, asset_group_tag_id, environment_id, note, created_at\) VALUES \(\$1, \$2, \$3, \$4, \$5, \$6, \$7, NOW\(\)\)`).
 			WithArgs(
 				actor.ActorID,
 				actor.Email,
-				selector.Name,
+				deletedName,
 				services.AssetGroupHistoryActionDeleteSelector,
-				selector.AssetGroupTagId,
+				deletedTag,
 				pgxmock.AnyArg(),
 				pgxmock.AnyArg(),
 			).
 			WillReturnError(databaseErr)
 		pool.ExpectRollback()
 
-		err := store.DeleteSelectorWithSeedsAndHistory(ctx, actor, selector)
+		err := store.DeleteSelectorWithSeedsAndHistory(ctx, actor, selector.ID)
 
 		assert.ErrorIs(t, err, databaseErr)
 	})
