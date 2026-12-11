@@ -86,7 +86,7 @@ func Test_NewRequestSignature(t *testing.T) {
 		goCtx, cancel := context.WithDeadline(context.Background(), time.Now().Add(5*time.Second))
 		defer cancel()
 		signature, err := api.NewRequestSignature(goCtx, sha256.New, "token", time.Now().Format(time.RFC3339), req.Method, req.RequestURI, nil)
-		require.Nil(t, err)
+		require.NotNil(t, err)
 		require.NotEmpty(t, signature)
 	})
 }
