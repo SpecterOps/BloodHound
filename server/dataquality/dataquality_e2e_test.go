@@ -257,6 +257,16 @@ func TestE2E_GetDataQualityAggregationCounts(t *testing.T) {
 	visibleExtension := countExtension{ExtensionID: extensionID, Metrics: map[string]countMetric{
 		"nodes": {MetricType: "count", MetricName: "nodes", MetricValue: 7},
 	}}
+	visibleRun := countRun{
+		RunID: visibleRunID, CreatedAt: visibleCreatedAt,
+		Metrics: map[string]countMetric{"nodes": {MetricType: "count", MetricName: "nodes", MetricValue: 12}},
+		Extensions: map[int32]countExtension{
+			extensionID: visibleExtension,
+			otherExtensionID: {ExtensionID: otherExtensionID, Metrics: map[string]countMetric{
+				"nodes": {MetricType: "count", MetricName: "nodes", MetricValue: 5},
+			}},
+		},
+	}
 
 	for _, testCase := range []struct {
 		name        string
@@ -269,7 +279,10 @@ func TestE2E_GetDataQualityAggregationCounts(t *testing.T) {
 	}{
 		{name: "unauthenticated", status: http.StatusUnauthorized},
 		{name: "missing graph read permission", token: noPermissionToken, status: http.StatusForbidden},
-		{name: "extension does not exist", query: "&schema_extension_id=eq:2147483647", token: readerToken, status: http.StatusNotFound},
+		{
+			name: "one requested extension does not exist", token: readerToken, status: http.StatusNotFound,
+			query: fmt.Sprintf("&schema_extension_id=eq:%d&schema_extension_id=eq:2147483647", extensionID),
+		},
 		{
 			name: "Collector Health is disabled", token: readerToken, status: http.StatusNotFound,
 			setup: func(t *testing.T) {
@@ -281,17 +294,12 @@ func TestE2E_GetDataQualityAggregationCounts(t *testing.T) {
 		},
 		{
 			name: "scopes metrics and run count to accessible environments before paging", token: readerToken,
-			query: "&limit=1", status: http.StatusOK,
-			expectedRun: &countRun{
-				RunID: visibleRunID, CreatedAt: visibleCreatedAt,
-				Metrics: map[string]countMetric{"nodes": {MetricType: "count", MetricName: "nodes", MetricValue: 12}},
-				Extensions: map[int32]countExtension{
-					extensionID: visibleExtension,
-					otherExtensionID: {ExtensionID: otherExtensionID, Metrics: map[string]countMetric{
-						"nodes": {MetricType: "count", MetricName: "nodes", MetricValue: 5},
-					}},
-				},
-			},
+			query: "&limit=1", status: http.StatusOK, expectedRun: &visibleRun,
+		},
+		{
+			name: "matches any requested extension within the ETAC scope", token: readerToken, status: http.StatusOK,
+			query:       fmt.Sprintf("&schema_extension_id=eq:%d&schema_extension_id=eq:%d&limit=1", extensionID, otherExtensionID),
+			expectedRun: &visibleRun,
 		},
 		{
 			name: "filters by extension and pages by ascending run timestamp", token: readerToken,

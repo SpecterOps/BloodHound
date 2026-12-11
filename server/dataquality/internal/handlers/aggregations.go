@@ -151,7 +151,7 @@ func buildAggregationCountsView(aggregations []services.AggregationCounts) Aggre
 
 func (s AggregationCountsView) ValidFilters() map[string]params.FilterableField {
 	return map[string]params.FilterableField{
-		queryParamSchemaExtensionID: {Operators: []params.FilterOperator{params.Equals}},
+		queryParamSchemaExtensionID: {Operators: []params.FilterOperator{params.Equals}, SetOperator: params.FilterOr},
 	}
 }
 
