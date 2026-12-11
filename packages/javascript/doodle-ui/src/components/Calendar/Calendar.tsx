@@ -24,15 +24,17 @@ import { cn } from '../utils';
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>;
 
-function CalendarDay({ date, displayMonth }: DayProps) {
+function CalendarDayWithAccessibleLabels({ date, displayMonth }: DayProps) {
     const ref = React.useRef<HTMLButtonElement | null>(null);
     const { locale } = useDayPicker();
     const { isHidden, isButton, buttonProps, divProps } = useDayRender(date, displayMonth, ref);
     const { 'aria-braillelabel': brailleLabel, 'aria-label': spokenDate } =
         getDateAccessibilityProps(date, { locale }) ?? {};
-    const buttonRef = React.useCallback(
-        (element: HTMLButtonElement | null) => {
-            ref.current = element;
+    const calendarDayRefCallback = React.useCallback(
+        (element: HTMLButtonElement | HTMLDivElement | null) => {
+            if (element === null || element instanceof HTMLButtonElement) {
+                ref.current = element;
+            }
             setBrailleLabel(element, brailleLabel);
         },
         [brailleLabel]
@@ -43,11 +45,11 @@ function CalendarDay({ date, displayMonth }: DayProps) {
     const content = spokenDate ? <span aria-hidden='true'>{divProps.children}</span> : divProps.children;
 
     return isButton ? (
-        <DayButton name='day' ref={buttonRef} {...buttonProps} aria-label={spokenDate}>
+        <DayButton name='day' ref={calendarDayRefCallback} {...buttonProps} aria-label={spokenDate}>
             {content}
         </DayButton>
     ) : (
-        <div ref={(element) => setBrailleLabel(element, brailleLabel)} {...divProps} aria-label={spokenDate}>
+        <div ref={calendarDayRefCallback} {...divProps} aria-label={spokenDate}>
             {content}
         </div>
     );
@@ -111,7 +113,7 @@ function Calendar({
                 ...classNames,
             }}
             components={{
-                Day: CalendarDay,
+                Day: CalendarDayWithAccessibleLabels,
                 IconLeft: () => <ChevronLeft className='h-4 w-4' />,
                 IconRight: () => <ChevronRight className='h-4 w-4' />,
                 Dropdown: ({ ...props }) => (
