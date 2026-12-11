@@ -18,16 +18,12 @@ package graphify
 
 import (
 	"encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
-)
-
-const (
-	delimOpenObject  = json.Delim('{')
-	delimCloseObject = json.Delim('}')
-	delimOpenArray   = json.Delim('[')
-	delimCloseArray  = json.Delim(']')
+	"reflect"
 )
 
 var (
@@ -36,70 +32,137 @@ var (
 	ErrJSONDecoderInternal = errors.New("json decoder internal error")
 )
 
-// SeekToKey positions the JSON decoder at the value of the given key,
-// which must appear at the specified object depth. If the key is "nodes" or "edges" or "data",
-// the decoder advances past the key and opening '[' token, positioning at the first array element.
-// For other keys (e.g., "metadata"), the decoder stops at the delimiter token itself (e.g., '{') so that
-// callers can handle decoding.
-func SeekToKey(decoder *json.Decoder, key string, targetDepth int) error {
-	var (
-		depth    = 0
-		keyFound = false
+var (
+	// ingestFastOptions decode ingest objects on encoding/json/v2's fast path. Names match case-insensitively
+	// without ignoring '_' or '-', as encoding/json matches them, and invalid UTF-8 is accepted as encoding/json
+	// accepts it. Duplicate names are rejected, because the fast path for decoding into any (which every
+	// Properties map uses) only applies while they are; an object that repeats a name is decoded by
+	// encoding/json instead.
+	ingestFastOptions = jsonv2.JoinOptions(
+		jsonv2.MatchCaseInsensitiveNames(true),
+		json.MatchCaseSensitiveDelimiter(true),
+		jsontext.AllowInvalidUTF8(true),
 	)
+)
 
+// IngestDecoder reads the objects of one JSON array in an ingest payload, one object at a time. Each object
+// decodes to the value encoding/json would produce.
+type IngestDecoder struct {
+	decoder *jsontext.Decoder
+}
+
+// newIngestDecoder returns an IngestDecoder reading from reader. The decoder accepts duplicate names and invalid
+// UTF-8 anywhere in the payload, as encoding/json does.
+func newIngestDecoder(reader io.Reader) *IngestDecoder {
+	return &IngestDecoder{
+		decoder: jsontext.NewDecoder(reader, jsontext.AllowDuplicateNames(true), jsontext.AllowInvalidUTF8(true)),
+	}
+}
+
+// More reports whether the array has another element. It reports true at the end of input or on malformed
+// input, so that the following Decode returns the error rather than the array appearing to end early.
+func (s *IngestDecoder) More() bool {
+	return s.decoder.PeekKind() != jsontext.KindEndArray
+}
+
+// Decode reads the next array element into target, which must be a non-nil pointer. The element is decoded on
+// encoding/json/v2's fast path when it can be; otherwise, as for an element that repeats an object name, target
+// is reset and the element is decoded by encoding/json, which also produces any error.
+func (s *IngestDecoder) Decode(target any) error {
+	rawValue, err := s.decoder.ReadValue()
+	if err != nil {
+		return err
+	}
+
+	if err := jsonv2.Unmarshal(rawValue, target, ingestFastOptions); err == nil {
+		return nil
+	}
+
+	if targetValue := reflect.ValueOf(target); targetValue.Kind() == reflect.Pointer && !targetValue.IsNil() {
+		targetValue.Elem().SetZero()
+	}
+
+	return json.Unmarshal(rawValue, target)
+}
+
+// SeekToKey positions the JSON decoder at the value of the given object name, which must appear at the specified
+// object depth (1 is the top level object). If the key is "nodes" or "edges" or "data", the decoder advances past
+// the name and the opening '[', positioning it at the first array element. For "metadata", the decoder stops
+// before the value so that callers can decode it.
+//
+// Values that cannot contain the key are skipped whole rather than token by token.
+func SeekToKey(decoder *jsontext.Decoder, key string, targetDepth int) error {
 	for {
-		if token, err := decoder.Token(); err != nil {
-			if errors.Is(err, io.EOF) {
-				return ErrDataTagNotFound
-			}
+		var (
+			currentDepth             = decoder.StackDepth()
+			containerKind, positions = decoder.StackIndex(currentDepth)
+			atObjectName             = containerKind == jsontext.KindBeginObject && positions%2 == 0
+			err                      error
+		)
 
+		switch {
+		case currentDepth > targetDepth:
+			// Inside a value deeper than the key can be: finish the enclosing container a whole value at a time.
+			if nextKind := decoder.PeekKind(); nextKind == jsontext.KindEndArray || nextKind == jsontext.KindEndObject {
+				_, err = decoder.ReadToken()
+			} else {
+				err = decoder.SkipValue()
+			}
+		case currentDepth == targetDepth && atObjectName && decoder.PeekKind() == jsontext.KindEndObject:
+			// The object at the target depth ends without the key; keep looking in what follows.
+			_, err = decoder.ReadToken()
+		case currentDepth == targetDepth && atObjectName:
+			var name jsontext.Token
+
+			if name, err = decoder.ReadToken(); err == nil {
+				if name.Kind() == jsontext.KindString && name.String() == key {
+					return positionAtKeyValue(decoder, key)
+				}
+
+				// A different name at the target depth: its value cannot hold the key.
+				err = decoder.SkipValue()
+			}
+		default:
+			// Shallower than the key: step into the next container, or past a name or a scalar.
+			_, err = decoder.ReadToken()
+		}
+
+		if errors.Is(err, io.EOF) {
+			return ErrDataTagNotFound
+		} else if err != nil {
 			return fmt.Errorf("%w: %w", ErrJSONDecoderInternal, err)
-		} else {
-			//Break here to allow for one more token read, which should take us to the "[" token, exactly where we need to be
-			if keyFound {
-				//Do some extra checks
-				if typed, ok := token.(json.Delim); !ok {
-					return ErrInvalidDataTag
-				} else if typed != delimOpenArray {
-					return ErrInvalidDataTag
-				}
-				//Break out of our loop if we're in a good spot
-				return nil
-			}
-			switch typed := token.(type) {
-			case json.Delim:
-				switch typed {
-				case delimCloseObject, delimCloseArray:
-					depth--
-				case delimOpenObject, delimOpenArray:
-					depth++
-				}
-			case string:
-				if !keyFound && depth == targetDepth && typed == key {
-					keyFound = true
-					// don't consume the opening object bracket when seeking to metadata.
-					// the caller needs to decode this object
-					if key == "metadata" {
-						return nil
-					}
-				}
-			}
 		}
 	}
 }
 
-// CreateIngestDecoder returns a JSON decoder that is positioned at the start of the array
+// positionAtKeyValue is called once the decoder has read the name key. It leaves the decoder before the value for
+// "metadata" and after the opening '[' of the array for every other key.
+func positionAtKeyValue(decoder *jsontext.Decoder, key string) error {
+	if key == "metadata" {
+		return nil
+	}
+
+	if token, err := decoder.ReadToken(); err != nil {
+		return fmt.Errorf("%w: %w", ErrJSONDecoderInternal, err)
+	} else if token.Kind() != jsontext.KindBeginArray {
+		return ErrInvalidDataTag
+	}
+
+	return nil
+}
+
+// CreateIngestDecoder returns a decoder that is positioned at the start of the array
 // under the specified top-level key (e.g., "nodes", "edges", "data").
 // The returned decoder is ready to stream-decode each element of the array sequentially.
-func CreateIngestDecoder(reader io.ReadSeeker, key string, targetDepth int) (*json.Decoder, error) {
+func CreateIngestDecoder(reader io.ReadSeeker, key string, targetDepth int) (*IngestDecoder, error) {
 	if _, err := reader.Seek(0, io.SeekStart); err != nil {
 		return nil, fmt.Errorf("error seeking to start of file: %w", err)
 	} else {
-		decoder := json.NewDecoder(reader)
-		if err := SeekToKey(decoder, key, targetDepth); err != nil {
+		ingestDecoder := newIngestDecoder(reader)
+		if err := SeekToKey(ingestDecoder.decoder, key, targetDepth); err != nil {
 			return nil, fmt.Errorf("error seeking to %s tag: %w", key, err)
 		} else {
-			return decoder, nil
+			return ingestDecoder, nil
 		}
 	}
 }

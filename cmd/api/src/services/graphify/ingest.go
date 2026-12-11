@@ -19,7 +19,6 @@ package graphify
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -451,6 +450,6 @@ var sourceKindHandlers = map[ingest.DataType]sourceKindIngestHandler{
 	},
 }
 
-func getDefaultDecoder(reader io.ReadSeeker) (*json.Decoder, error) {
+func getDefaultDecoder(reader io.ReadSeeker) (*IngestDecoder, error) {
 	return CreateIngestDecoder(reader, "data", 1)
 }
