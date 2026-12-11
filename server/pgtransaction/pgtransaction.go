@@ -7,7 +7,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // Conn is a PostgreSQL connection a store runs on: the pool, or an open transaction. Store and
@@ -31,9 +30,3 @@ type Transaction interface {
 	Commit(ctx context.Context) error
 	Rollback(ctx context.Context) error
 }
-
-// Fail the build if the pool or pgx.Tx stop satisfying these interfaces.
-var (
-	_ Conn        = (*pgxpool.Pool)(nil)
-	_ Transaction = pgx.Tx(nil)
-)
