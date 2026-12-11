@@ -19,7 +19,7 @@ parameters:
 get:
   operationId: listMarketplaceItems
   summary: List Marketplace items.
-  description: List available marketplace items. BHE Only.
+  description: List available marketplace items. The maximum `limit` is 100. A filter can be repeated; repeated `eq` values on one field match items with any of them (for example `platform=eq:Okta&platform=eq:AWS`), while repeated `neq` values exclude every value. Filters on different fields must all match. BHE Only.
   tags:
     - Marketplace
     - Enterprise
@@ -46,7 +46,7 @@ get:
       in: query
       description: | 
         Filter by installation status. 
-        Valid values: installed, update-available.
+        Valid values: not-installed, installed, update-available.
       schema: 
         $ref: './../schemas/api.params.predicate.filter.string-strict.yaml'
     - name: support

@@ -240,6 +240,8 @@ type StorageConfiguration struct {
 	InstanceBucket    BucketConfiguration                 `json:"instance_bucket"`
 	FileServices      map[string]FileServiceConfiguration `json:"file_services"`
 	ExperimentsBucket ExperimentsBucket                   `json:"experiments_bucket"`
+	// MarketplaceBucket is the shared bucket holding Marketplace manifests, bundles, and logos.
+	MarketplaceBucket BucketConfiguration `json:"marketplace_bucket"`
 }
 
 type SecretStoreConfiguration struct {
