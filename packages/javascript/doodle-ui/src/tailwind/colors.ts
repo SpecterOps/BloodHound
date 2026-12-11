@@ -135,7 +135,7 @@ export const palette = {
         700: '#0288D1',
         800: '#0277BD',
         900: '#01579B',
-        A300: '#2DCCFF',
+        A300: '#2DCCFF' as const,
     },
     'light-green': {
         50: '#F1F8E9',
@@ -185,7 +185,7 @@ export const palette = {
         700: '#7B1FA2',
         800: '#6A1B9A',
         900: '#4A148C',
-        A300: '#B553EC',
+        A300: '#B553EC' as const,
     },
     red: {
         50: '#FEEBEE',
@@ -198,7 +198,7 @@ export const palette = {
         700: '#D32F2F',
         800: '#C62828',
         900: '#B71C1C',
-        A300: '#FF3838',
+        A300: '#FF3838' as const,
     },
     teal: {
         50: '#E0F2F1',
@@ -216,7 +216,7 @@ export const palette = {
         50: '#FFF6F0',
         100: '#FFDCC4',
         200: '#FFC299',
-        300: '#FFA86D',
+        300: '#FFA86D' as const,
         400: '#E29059',
         500: '#C57A47',
         600: '#A86537',
@@ -235,13 +235,13 @@ export const palette = {
         700: '#FBC02D',
         800: '#F9A825',
         900: '#F57F17',
-        A300: '#FFD64C',
+        A300: '#FFD64C' as const,
     },
     neutral: {
         light: {
             50: '#F2F2F2',
             100: '#F4F4F4',
-            200: '#E3E7EA',
+            200: '#E3EAF0',
             300: '#DADEE1',
             400: '#CACFD3',
             500: '#C0C6CB',
@@ -266,16 +266,43 @@ export const palette = {
 };
 
 export const common = {
-    white: '#FFFFFF',
+    white: '#FFFFFF' as const,
     black: '#000000',
-    dark: '#121212',
+    dark: palette.neutral.dark[50],
     disabled: '#A6A6A6',
     'neon-blue': '#5465FF',
     orange: '#F46036',
     'medium-purple': '#8E92EB',
     'light-purple': '#D7D6E6',
-    'light-blue-gray': '#E3EAF0',
+    'light-blue-gray': palette.neutral.light[200],
 };
+
+// Concrete values are also consumed by chart, graph, and MUI renderers.
+export const legacyColors = {
+    primary: '#33318F' as string,
+    primaryDark: '#261F7A',
+    secondary: '#1A30FF',
+    secondaryDark: '#0524F0',
+    linkDark: '#99A3FF',
+    surface: '#E4E9EB',
+    paper: palette.grey[50],
+    mainText: '#1D1B20',
+    linkText: '#406F8E',
+    border: '#A9A9A9',
+    divider: '#A7ADB0',
+    muted: '#EEE',
+    neutralBorder: '#D9D9D9',
+} as const;
+
+export const riskColors = {
+    critical: palette.purple.A300,
+    high: palette.red.A300,
+    moderate: palette.brown[300],
+    low: palette.yellow.A300,
+    resolved: palette['light-blue'].A300,
+} as const;
+
+export const neutralColors = palette.neutral;
 
 export const light = {
     'brand-orange': '#BF360C',
@@ -353,6 +380,7 @@ export const light = {
     disabled: palette.grey[700],
     text: {
         disabled: palette.grey[700],
+        faint: '#707070',
     },
     chart: {
         indigo: '#6B5FF5',
@@ -386,6 +414,7 @@ export const dark = {
         disabled: '#A6A6A6',
         faint: '#919191',
     },
+    legacyErrorText: '#E9827C',
     input: {
         border: '#515151',
         placeholder: '#868686',
@@ -458,7 +487,7 @@ export const text = {
     placeholder: '#6D6D6D',
     primary: light.primary.main,
     secondary: light.secondary.main,
-    faint: '#707070',
+    faint: light.text.faint,
 };
 
 export const elevation = {

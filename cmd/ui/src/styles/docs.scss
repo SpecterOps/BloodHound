@@ -34,7 +34,7 @@
         }
         h6 {
             padding: 4px 20px;
-            color: #d9d9d9;
+            color: var(--legacy-neutral-border);
             margin: 0;
             font-size: 0.9em;
             font-weight: normal;
@@ -56,7 +56,7 @@
             .title {
                 text-align: center;
                 span {
-                    color: #fff;
+                    color: var(--common-white);
                     font-weight: bold;
                 }
             }
@@ -96,7 +96,7 @@
             list-style-type: none;
             display: flex;
             justify-content: flex-start;
-            border-bottom: 1px solid #d9d9d9;
+            border-bottom: 1px solid var(--legacy-neutral-border);
 
             li {
                 margin-right: 4px;
@@ -120,7 +120,7 @@
             }
             .summary,
             .search-result-item {
-                border-bottom: 1px solid #d9d9d9;
+                border-bottom: 1px solid var(--legacy-neutral-border);
             }
             .search-result-item {
                 padding: 20px 0;

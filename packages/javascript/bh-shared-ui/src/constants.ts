@@ -17,6 +17,7 @@
 import { Theme, ThemeOptions } from '@mui/material/styles';
 import createPalette, { Palette } from '@mui/material/styles/createPalette';
 import { makeStyles } from '@mui/styles';
+import { commonColors, darkThemeColors, legacyColors, lightThemeColors, neutralColors } from 'doodle-ui';
 import { ActiveDirectoryKindProperties, AzureKindProperties, CommonKindProperties } from './graphSchema';
 import { BaseExploreLayoutOptions, MappedStringLiteral } from './types';
 import { addOpacityToHex } from './utils/colors';
@@ -312,68 +313,69 @@ export const themedComponents = (palette: Palette): ThemeOptions['components'] =
     },
 });
 
-export const lightPalette = createPalette({
-    mode: 'light',
-    primary: {
-        main: '#33318F',
-        dark: '#261F7A',
-    },
-    secondary: {
-        main: '#1A30FF',
-        dark: '#0524F0',
-    },
-    color: {
-        primary: '#1D1B20',
-        links: '#1A30FF',
-        error: '#B44641',
-    },
-    neutral: {
-        primary: '#FFFFFF',
-        secondary: '#F4F4F4',
-        tertiary: '#E3E7EA',
-        quaternary: '#DADEE1',
-        quinary: '#CACFD3',
-    },
-    background: {
-        paper: '#fafafa',
-        default: '#e4e9eb',
-    },
+const severityColors = {
     low: 'rgb(255, 195, 15)',
     moderate: 'rgb(255, 97, 66)',
     high: 'rgb(205, 0, 117)',
     critical: 'rgb(76, 29, 143)',
+};
+
+export const lightPalette = createPalette({
+    mode: 'light',
+    primary: {
+        main: legacyColors.primary,
+        dark: legacyColors.primaryDark,
+    },
+    secondary: {
+        main: legacyColors.secondary,
+        dark: legacyColors.secondaryDark,
+    },
+    color: {
+        primary: legacyColors.mainText,
+        links: legacyColors.secondary,
+        error: lightThemeColors.status.error.main,
+    },
+    neutral: {
+        primary: commonColors.white,
+        secondary: neutralColors.light[100],
+        tertiary: neutralColors.light[200],
+        quaternary: neutralColors.light[300],
+        quinary: neutralColors.light[400],
+    },
+    background: {
+        paper: legacyColors.paper,
+        default: legacyColors.surface,
+    },
+    ...severityColors,
 });
 
 export const darkPalette = createPalette({
     mode: 'dark',
     primary: {
-        main: '#33318F',
-        dark: '#261F7A',
+        main: legacyColors.primary,
+        dark: legacyColors.primaryDark,
     },
     secondary: {
-        main: '#1A30FF',
-        dark: '#0524F0',
+        main: legacyColors.secondary,
+        dark: legacyColors.secondaryDark,
     },
     color: {
-        primary: '#FFFFFF',
-        links: '#99A3FF',
-        error: '#E9827C',
+        primary: commonColors.white,
+        links: legacyColors.linkDark,
+        error: darkThemeColors.legacyErrorText,
     },
     neutral: {
-        primary: '#121212',
-        secondary: '#222222',
-        tertiary: '#272727',
-        quaternary: '#2C2C2C',
-        quinary: '#2E2E2E',
+        primary: commonColors.dark,
+        secondary: neutralColors.dark[400],
+        tertiary: neutralColors.dark[500],
+        quaternary: neutralColors.dark[600],
+        quinary: neutralColors.dark[700],
     },
     background: {
         paper: '#211F26',
-        default: '#121212',
+        default: commonColors.dark,
     },
-    low: 'rgb(255, 195, 15)',
-    moderate: 'rgb(255, 97, 66)',
-    high: 'rgb(205, 0, 117)',
-    critical: 'rgb(76, 29, 143)',
+    ...severityColors,
 });
 
 // Font stacks mirror the doodle-ui Tailwind preset: Figtree for body text and Nunito Sans for headings.

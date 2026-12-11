@@ -16,12 +16,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ColorPalette } from './ColorPalette';
 
-const storyDescription = `<div><p>Usage: <code>className="text-primary"</code></p></div>`;
+const storyDescription =
+    'Use the Storybook theme toolbar to preview theme-aware tokens. Legacy, common, and risk colors show their fixed values.';
 
 const meta = {
     title: 'Styleguide/ColorPalette',
     component: ColorPalette,
-    tags: ['autodocs'],
     parameters: {
         docs: {
             description: {

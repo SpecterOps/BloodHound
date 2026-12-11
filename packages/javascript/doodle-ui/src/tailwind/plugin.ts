@@ -14,9 +14,9 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 import { PluginCreator } from 'tailwindcss/types/config';
-import { common, dark, elevation, light, palette, text } from './colors';
+import { common, dark, elevation, legacyColors, light, palette, text } from './colors';
 
-const secondaryVariant2 = '#99a3ff';
+const secondaryVariant2 = legacyColors.linkDark;
 const darkDataTableRowSelectedOutline = '#4A42B5';
 const focusRingWidth = '2px';
 const focusRingOffsetWidth = '2px';
@@ -37,7 +37,25 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
         ' :root, .light': {
             // SHARED (same in light and dark)
             '--common-dark': common.dark,
+            '--common-black': common.black,
             '--common-white': common.white,
+
+            // Shared application colors used by both editions.
+            '--legacy-primary': legacyColors.primary,
+            '--legacy-text': legacyColors.mainText,
+            '--legacy-surface': legacyColors.surface,
+            '--legacy-link-text': legacyColors.linkText,
+            '--legacy-border': legacyColors.border,
+            '--legacy-divider': legacyColors.divider,
+            '--legacy-muted': legacyColors.muted,
+            '--legacy-neutral-border': legacyColors.neutralBorder,
+            '--cypher-editor-dark-fill': '#002B36',
+            '--nav-dark-hover-text': '#7B78FD',
+            '--graph-menu-fill': '#333',
+            '--graph-menu-shadow': 'rgb(94, 94, 94)',
+            '--graph-menu-header-fill': '#DDD',
+            '--graph-menu-header-text': '#88B1C6',
+            '--control-border-light': '#939597',
 
             '--chart-indigo': light.chart.indigo,
             '--chart-green': light.chart.green,
@@ -148,6 +166,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
 
             // Components/Accordion
             '--accordion-fill': 'var(--neutral-light-2)',
+            '--details-accordion-accent-fill': palette.grey[300],
 
             // Components/Card
             '--card-border': 'var(--neutral-light-4)',
@@ -201,7 +220,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--slider-thumb-active-fill': 'var(--neutral-100)',
 
             // Components/Stepper
-            '--stepper-inactive-border': '#939597',
+            '--stepper-inactive-border': 'var(--control-border-light)',
 
             // Components/Toggle
             '--toggle-btn-fill': 'var(--surface)',
@@ -327,7 +346,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--button-highlight-text': 'var(--common-white)',
             '--button-primary-active-fill': light.primary.variant,
             '--button-text-active': light.primary.variant,
-            '--button-secondary-border': '#939597',
+            '--button-secondary-border': 'var(--control-border-light)',
 
             // Components/Menu
             '--menu-content-fill': common.white,
@@ -395,8 +414,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             // '--divider': palette.neutral.light[500],
 
             // Legacy below
-            // same as palette.neutral.dark[50]
-            '--contrast': '#121212',
+            '--contrast': common.dark,
 
             '--secondary-variant-2': secondaryVariant2,
             // '--tertiary': '#02c577',
@@ -408,9 +426,9 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--neutral-4': 'var(--neutral-light-4)',
             '--neutral-5': 'var(--neutral-light-5)',
 
-            '--link': '#1a30ff',
+            '--link': legacyColors.secondary,
 
-            '--error': '#b44641',
+            '--error': light.status.error.main,
 
             '--neutral-light-1': common.white,
             '--neutral-light-2': palette.neutral.light[100],
@@ -533,7 +551,6 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
 
             // Components/Pagination
             '--pagination-text': common.white,
-            '--pagination-disabled-text': palette.neutral.light[800],
 
             // Components/Skeleton
             '--skeleton-fill': 'var(--neutral-dark-5)',
@@ -543,7 +560,6 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--combo-badge-text': 'var(--neutral-light-1)',
 
             // Components/Dialog
-            '--dialog-overlay-fill': 'rgb(0 0 0 / 0.4)',
             '--dialog-fill': 'var(--neutral-dark-2)',
             '--dialog-text': 'var(--neutral-light-1)',
 
@@ -614,11 +630,9 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
 
             // Components/Tooltip
             '--tooltip-fill': 'var(--neutral-dark-5)',
-            '--tooltip-border': palette.grey[500],
 
             // Components/RadioGroup
             '--radio-label-focus-fill': palette.neutral.dark[600],
-            '--radio-border-default': palette.neutral.light[400],
             '--radio-border-hover': 'var(--control-accent)',
             '--radio-disabled-border': palette.neutral.dark[600],
             '--radio-disabled-fill': palette.neutral.dark[400],
@@ -649,8 +663,6 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--select-content-border': palette.neutral.light[900],
             '--select-content-fill': palette.neutral.dark[400],
             '--select-item-checked-text': secondaryVariant2,
-            '--select-separator-fill': palette.neutral.light[200],
-            '--dropdown-trigger-border': palette.neutral.light[400],
             '--dropdown-popover-border': palette.neutral.dark[700],
             '--dropdown-popover-fill': 'var(--surface)',
             '--dropdown-option-hover-fill': 'var(--surface-hover)',
@@ -678,7 +690,6 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             // Components/Button
             '--button-secondary-fill': palette.neutral.dark[700],
             '--button-secondary-active-fill': palette.neutral.dark[700],
-            '--button-icon-fill': palette.neutral.light[400],
             '--button-disabled-fill': palette.neutral.dark[700],
             '--button-transparent-border': palette.neutral.dark[700],
             '--button-disabled-text': common.disabled,
@@ -765,7 +776,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
 
             '--link': secondaryVariant2,
 
-            '--error': '#e9827c',
+            '--error': dark.legacyErrorText,
         },
     });
 

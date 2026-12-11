@@ -13,105 +13,92 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
-import presets from '../../../tailwind/preset';
+import { common, legacyColors, riskColors } from '../../../tailwind/colors';
+import preset from '../../../tailwind/preset';
+import {
+    colorPaletteClasses,
+    colorSectionClasses,
+    colorSectionHeadingClasses,
+    colorSwatchClasses,
+    colorSwatchListClasses,
+    colorSwatchPreviewClasses,
+    colorSwatchTokenClasses,
+    colorSwatchValueClasses,
+} from './ColorPalette.styles';
 
-const colors = presets.theme.extend.colors;
+const { colors, textColor } = preset.theme.extend;
+const utilityColors = Object.entries(colors);
 
-interface SwatchObject {
-    objKey: string;
-}
+type SwatchGroup = { colors: [string, string][]; usage: string };
 
-const Swatch = (props: SwatchObject) => {
-    const { objKey } = props;
-    return (
-        <div className='border mb-4 flex flex-col items-center p-4'>
-            <div className={`w-16 h-16 mb-1 border bg-${objKey}`}></div>
-            <p>{objKey}</p>
-        </div>
-    );
-};
+const sections: (SwatchGroup & { title: string })[] = [
+    {
+        title: 'Brand',
+        colors: [
+            ['primary', colors.primary],
+            ['primary-variant', colors['primary-variant']],
+            ['secondary', colors.secondary],
+            ['secondary-variant', colors['secondary-variant']],
+            ['secondary-variant-2', colors['secondary-variant-2']],
+            ['tertiary', colors.tertiary],
+            ['tertiary-variant', colors['tertiary-variant']],
+            ['bhe-main', colors['bhe-main']],
+            ['bhce-main', colors['bhce-main']],
+            ['brand-orange', colors['brand-orange']],
+        ],
+        usage: 'bg-',
+    },
+    { title: 'Text', colors: Object.entries(textColor), usage: 'text-' },
+    { title: 'Legacy application colors', colors: Object.entries(legacyColors), usage: 'legacyColors.' },
+    {
+        title: 'Surfaces and controls',
+        colors: [
+            ['surface', colors.surface],
+            ['surface-subtle', colors['surface-subtle']],
+            ['surface-hover', colors['surface-hover']],
+            ['control-accent', colors['control-accent']],
+            ['common-white', colors['common-white']],
+            ['common-dark', colors['common-dark']],
+            ['common-black', colors['common-black']],
+        ],
+        usage: 'bg-',
+    },
+    { title: 'Neutral scale', colors: utilityColors.filter(([name]) => /^neutral-\d{2,3}$/.test(name)), usage: 'bg-' },
+    { title: 'Elevations', colors: utilityColors.filter(([name]) => name.startsWith('elevation-')), usage: 'bg-' },
+    { title: 'Status', colors: utilityColors.filter(([name]) => name.startsWith('status-')), usage: 'bg-' },
+    { title: 'Charts', colors: utilityColors.filter(([name]) => name.startsWith('chart-')), usage: 'bg-' },
+    { title: 'Common colors', colors: Object.entries(common), usage: 'commonColors.' },
+    { title: 'Risk colors', colors: Object.entries(riskColors), usage: 'riskColors.' },
+];
 
-interface ElevationProps {
-    i: number;
-}
-const ElevationTile = (props: ElevationProps) => {
-    const { i } = props;
-    return (
-        <div className={`top-0 left-0 flex absolute top-${i * 8} left-${i * 8}`}>
-            <div className={`w-32 h-32 bg-neutral-${i + 1} border mr-4 pt-4`}></div>
-            <div className='text-body-2'>bg-neutral-{i}</div>
-        </div>
-    );
-};
-
-const ColorPalette = () => {
-    return (
-        <div className='mb-8'>
-            <h2 className='text-headline-2 text-transparent bg-clip-text font-extrabold bg-gradient-to-r from-primary to-error inline-block'>
-                Brand
-            </h2>
-            <div className='grid w-full grid-cols-3 gap-4'>
-                {Object.keys(colors).map((key, index) => {
-                    if (index < 7) {
-                        return <Swatch key={key} objKey={key} />;
-                    }
-                })}
-            </div>
-
-            <h2 className='text-headline-2 text-transparent bg-clip-text font-extrabold bg-gradient-to-r from-primary to-error inline-block'>
-                Text
-            </h2>
-
-            <div className='grid w-full grid-cols-3 gap-4 mb-4'>
-                {Object.keys(colors).map((key, index) => {
-                    if (index > 6 && index < 11) {
-                        return <Swatch key={key} objKey={key} />;
-                    }
-                })}
-            </div>
-
-            <h2 className='text-headline-2 text-transparent bg-clip-text font-extrabold bg-gradient-to-r from-primary to-error inline-block'>
-                Elevations
-            </h2>
-
-            <div className='flex mt-4'>
-                <div className='w-full mb-16 h-64'>
-                    <div className='relative'>
-                        <div className='absolute top-0 left-0 flex'>
-                            <div className='w-32 h-32 bg-neutral-1 border absolute top-0 left-0'></div>
-                            <div>bg-neutral-1</div>
-                        </div>
-                        {[...Array(5)].map((_, i) => {
-                            return <ElevationTile key={i} i={i} />;
-                        })}
-                    </div>
+const ColorSwatches = ({ colors, usage }: SwatchGroup) => (
+    <ul className={colorSwatchListClasses}>
+        {colors.map(([name, value]) => (
+            <li key={name} className={colorSwatchClasses}>
+                <div
+                    aria-hidden='true'
+                    className={colorSwatchPreviewClasses}
+                    style={usage === 'text-' ? { color: value } : { backgroundColor: value }}>
+                    {usage === 'text-' ? 'Aa' : null}
                 </div>
-            </div>
+                <code className={colorSwatchTokenClasses}>
+                    {usage === 'commonColors.' && name.includes('-') ? `commonColors['${name}']` : usage + name}
+                </code>
+                <code className={colorSwatchValueClasses}>{value}</code>
+            </li>
+        ))}
+    </ul>
+);
 
-            <div className='grid w-full grid-cols-3 gap-4 mb-12'>
-                {Object.keys(colors).map((key, index) => {
-                    if (index > 9 && index < 15) {
-                        return <Swatch key={key} objKey={key} />;
-                    }
-                })}
-            </div>
-
-            <div className='grid w-full grid-cols-3 gap-4 mb-12'>
-                {Object.keys(colors).map((key, index) => {
-                    if (index > 14 && index < 20) {
-                        return <Swatch key={key} objKey={key} />;
-                    }
-                })}
-            </div>
-            <div className='grid w-full grid-cols-3 gap-4 mb-12'>
-                {Object.keys(colors).map((key, index) => {
-                    if (index > 19 && index < 25) {
-                        return <Swatch key={key} objKey={key} />;
-                    }
-                })}
-            </div>
-        </div>
-    );
-};
+const ColorPalette = () => (
+    <div className={colorPaletteClasses}>
+        {sections.map(({ title, colors, usage }) => (
+            <section key={title} className={colorSectionClasses}>
+                <h2 className={colorSectionHeadingClasses}>{title}</h2>
+                <ColorSwatches colors={colors} usage={usage} />
+            </section>
+        ))}
+    </div>
+);
 
 export { ColorPalette };

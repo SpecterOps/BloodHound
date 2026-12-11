@@ -226,7 +226,7 @@ const PathfindingNodeIcon = ({ isStartNode, showConnector }: { isStartNode: bool
     return (
         <div className='relative flex w-3 shrink-0 items-center justify-center self-stretch'>
             {showConnector && (
-                <div className='absolute bottom-[calc(50%+0.5rem)] left-1/2 h-[calc(100%-0.5rem)] -translate-x-1/2 border-l border-dotted border-primary dark:border-white'></div>
+                <div className='absolute bottom-[calc(50%+0.5rem)] left-1/2 h-[calc(100%-0.5rem)] -translate-x-1/2 border-l border-dotted border-primary dark:border-common-white'></div>
             )}
             <FontAwesomeIcon icon={isStartNode ? faCircle : faBullseye} size='xs' />
         </div>

@@ -14,6 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import { lightThemeColors } from 'doodle-ui';
 import React from 'react';
 import { BasePath, BaseSVG, BaseSVGProps } from './utils';
 
@@ -24,7 +25,7 @@ export const CertStatus: React.FC<BaseSVGProps> = (props) => {
             version='1.1'
             xmlns='http://www.w3.org/2000/svg'
             viewBox='0 0 24 24'
-            fill='#2C2677'
+            fill={lightThemeColors.primary.main}
             {...props}>
             <g id='cert-status'></g>
             <BasePath d='M3.93549 12.0002C3.93549 12.5347 3.50224 12.9679 2.96775 12.9679C2.43325 12.9679 2 12.5347 2 12.0002C2 11.4657 2.43325 11.0324 2.96775 11.0324C3.50224 11.0324 3.93549 11.4657 3.93549 12.0002Z' />

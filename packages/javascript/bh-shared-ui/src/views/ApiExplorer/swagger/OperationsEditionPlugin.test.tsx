@@ -86,7 +86,7 @@ describe('OperationSummaryWithEdition', () => {
         const [, enterpriseLogoLabel] = screen.getAllByText('app-icon-bh-logo');
         const enterpriseLogo = enterpriseLogoLabel.closest('svg');
 
-        expect(enterpriseLogo?.style.color).toBe('grey');
+        expect(enterpriseLogo).toHaveStyle({ color: 'rgb(128, 128, 128)' });
     });
 
     it('includes edition availability in the operation button name', () => {
@@ -103,6 +103,6 @@ describe('OperationSummaryWithEdition', () => {
         const [communityLogoLabel] = screen.getAllByText('app-icon-bh-logo');
         const communityLogo = communityLogoLabel.closest('svg');
 
-        expect(communityLogo?.style.color).toBe('grey');
+        expect(communityLogo).toHaveStyle({ color: 'rgb(128, 128, 128)' });
     });
 });
