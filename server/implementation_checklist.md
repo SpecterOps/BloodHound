@@ -45,7 +45,7 @@ server/<feature>/
 
 Before touching any production code, write a test that covers the HTTP contract of the endpoint in its current form. The goal is a green baseline that will still pass after migration.
 
-> **Test filename convention:** Full-stack, production-routed tests use the `<feature>_e2e_test.go` suffix; layer-level integration tests (e.g. persistence against a real database, such as `appdb_integration_test.go` in Step 4) use the `*_integration_test.go` suffix. Both carry the `//go:build integration` build tag. This is an intentional exception to the general Go naming rule in [`bhce/AGENTS.md`](../AGENTS.md).
+> **Test filename convention:** Full-stack, production-routed tests use the `<feature>_e2e_test.go` suffix; layer-level integration tests (e.g. persistence against a real database, such as `appdb_integration_test.go` in Step 4) use the `*_integration_test.go` suffix. Both carry the `//go:build integration` build tag. This is an intentional exception to the general Go test naming rule, recorded as the vertical-slice exception in the [`go-code` charter](../docs/charters/go-code/CHARTER.md).
 
 -   [ ] Add `<feature>_e2e_test.go` with build tag `//go:build integration`
 -   [ ] Wire the existing (old) handler using **production routing** (not manual mux setup)
@@ -263,7 +263,7 @@ Any change to an endpoint's contract (path, query params, sortable/filterable fi
 ## Additional Resources
 
 -   **Architecture diagrams**: See [`bhce/server/README.md`](README.md#architecture-diagrams) for LikeC4 diagrams covering the C4 model views
--   **Code standards**: See [`bhce/AGENTS.md`](../../AGENTS.md) for Golang code standards and PR instructions
+-   **Code standards**: See the [`go-code` charter](../docs/charters/go-code/CHARTER.md) for Go code standards and the [`pull-requests` charter](../docs/charters/pull-requests/CHARTER.md) for PR instructions
 -   **Testing patterns**: See [`bhce/server/README.md`](README.md#testing) for details on pgxmock, mockery, and pgtestdb
 -   **Mock generation**: See [`bhce/server/README.md`](README.md#mock-generation) for mockery configuration
 

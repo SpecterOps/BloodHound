@@ -479,3 +479,5 @@ cmd/ui/playwright
 # DORA data directory (contains SQLite DB and authentication tokens)
 .dora/
 .claude/
+# Personal Claude instructions
+CLAUDE.local.md
