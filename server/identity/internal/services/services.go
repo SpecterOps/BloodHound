@@ -356,8 +356,6 @@ func scopeAuthTokenFilters(requester AuthTokenRequester, queryFilters params.Fil
 // turned off. Handlers call it before reading the request so the disabled
 // response wins over every other error.
 func (s *Service) CheckAPITokensEnabled(ctx context.Context) error {
-	// On a read failure the adapter logs and returns the parameter default, which
-	// is the value legacy behavior falls back to.
 	apiTokensParameter, _ := s.tokenConfigReader.GetConfigAPITokens(ctx)
 	if !apiTokensParameter.Enabled {
 		return ErrAPITokensDisabled
@@ -382,8 +380,6 @@ func (s *Service) CreateAuthToken(ctx context.Context, requester AuthTokenReques
 		targetUserID = requester.UserID.String()
 	}
 
-	// Legacy compares the raw string before parsing, so a non-admin sending an
-	// invalid or differently cased UUID gets 403, and an admin's parse failure is a 500.
 	if targetUserID != requester.UserID.String() && !requester.CanManageUsers {
 		return CreatedAuthToken{}, ErrAuthTokenTargetRequiresAdmin
 	}
@@ -450,7 +446,6 @@ func (s *Service) createAuditedAuthToken(ctx context.Context, authToken CreatedA
 	return createdToken, operationErr
 }
 
-// authTokenAuditData matches the fields legacy model.AuthToken.AuditData records.
 // The key is deliberately absent.
 func authTokenAuditData(authToken AuthToken) map[string]any {
 	var tokenName any
