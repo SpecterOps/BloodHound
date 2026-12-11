@@ -38,42 +38,20 @@ type (
 	SavedQueriesInput = services.SavedQueriesInput
 )
 
-// ExtensionSavedQueriesAdapterFactory allows consumers to create adapters
-// specifying their desired pool input ad-hoc
-type ExtensionSavedQueriesAdapterFactory interface {
-	NewTransactionAdapter(transaction pgtransaction.Transaction) ExtensionSavedQueriesAdapter
-}
-
-type extensionSavedQueriesAdapterFactory struct{}
-
-func NewExtensionSavedQueriesAdapterFactory() extensionSavedQueriesAdapterFactory {
-	return extensionSavedQueriesAdapterFactory{}
-}
-
-// ExtensionSavedQueriesAdapter is the saved queries capability the OpenGraph extension upsert
-// depends on. Built on the pool its writes are not atomic; NewTransactionAdapter returns a service
-// whose writes commit or roll back with the caller's transaction.
-//
-// Consumers declare their own interface, but it must name this type as NewTransactionAdapter's
-// return type: Go has no covariant returns, and returning the concrete adapter would make the
-// transaction-bound copy impossible to mock.
-type ExtensionSavedQueriesAdapter interface {
-	ReconcileExtensionSavedQueries(ctx context.Context, extensionID int32, savedQueriesInput SavedQueriesInput) (reconcile.Result[SavedQuery], error)
-}
-
-// extensionSavedQueriesAdapter exposes the saved queries service to other slices. The connection
-// it runs on, pool or transaction, is fixed when it is built.
-type extensionSavedQueriesAdapter struct {
+// ExtensionSavedQueriesAdapter exposes the saved queries reconciliation the OpenGraph extension
+// upsert depends on. It is built on the caller's transaction, so its writes commit or roll back
+// with the caller's other work. Consumers declare their own interface for the methods they use.
+type ExtensionSavedQueriesAdapter struct {
 	service *services.Service
 }
 
-// NewTransactionAdapter builds an adapter whose functionality will rely on an existing transaction
-func (s extensionSavedQueriesAdapterFactory) NewTransactionAdapter(transaction pgtransaction.Transaction) ExtensionSavedQueriesAdapter {
-	return extensionSavedQueriesAdapter{service: services.NewService(appdb.NewStore(transaction))}
+// NewExtensionSavedQueriesAdapter builds the adapter, with its own store and service, on transaction.
+func NewExtensionSavedQueriesAdapter(transaction pgtransaction.Transaction) ExtensionSavedQueriesAdapter {
+	return ExtensionSavedQueriesAdapter{service: services.NewService(appdb.NewStore(transaction))}
 }
 
-// ReconcileExtensionSavedQueries reconciles an extension's saved queries on the adapter's connection.
-func (s extensionSavedQueriesAdapter) ReconcileExtensionSavedQueries(ctx context.Context, extensionID int32, savedQueriesInput SavedQueriesInput) (reconcile.Result[SavedQuery], error) {
+// ReconcileExtensionSavedQueries reconciles an extension's saved queries on the adapter's transaction.
+func (s ExtensionSavedQueriesAdapter) ReconcileExtensionSavedQueries(ctx context.Context, extensionID int32, savedQueriesInput SavedQueriesInput) (reconcile.Result[SavedQuery], error) {
 	return s.service.ReconcileExtensionSavedQueries(ctx, extensionID, savedQueriesInput)
 }
 

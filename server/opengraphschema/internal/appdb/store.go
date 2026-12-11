@@ -21,7 +21,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/specterops/bloodhound/server/opengraphschema/internal/services"
 	"github.com/specterops/bloodhound/server/pgtransaction"
 )
 
@@ -62,10 +61,4 @@ func (s *Store) BeginTransaction(ctx context.Context) (pgtransaction.Transaction
 	} else {
 		return transaction, nil
 	}
-}
-
-// NewTransactionStore builds a Store whose reads and writes run inside transaction, so
-// they commit or roll back with everything else the service does in it.
-func (s *Store) NewTransactionStore(transaction pgtransaction.Transaction) services.Database {
-	return NewStore(transaction)
 }

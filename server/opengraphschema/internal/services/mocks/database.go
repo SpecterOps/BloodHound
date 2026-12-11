@@ -633,59 +633,6 @@ func (_c *MockDatabase_ListExtensions_Call) RunAndReturn(run func(ctx context.Co
 	return _c
 }
 
-// NewTransactionStore provides a mock function for the type MockDatabase
-func (_mock *MockDatabase) NewTransactionStore(transaction pgtransaction.Transaction) services.Database {
-	ret := _mock.Called(transaction)
-
-	if len(ret) == 0 {
-		panic("no return value specified for NewTransactionStore")
-	}
-
-	var r0 services.Database
-	if returnFunc, ok := ret.Get(0).(func(pgtransaction.Transaction) services.Database); ok {
-		r0 = returnFunc(transaction)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(services.Database)
-		}
-	}
-	return r0
-}
-
-// MockDatabase_NewTransactionStore_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'NewTransactionStore'
-type MockDatabase_NewTransactionStore_Call struct {
-	*mock.Call
-}
-
-// NewTransactionStore is a helper method to define mock.On call
-//   - transaction pgtransaction.Transaction
-func (_e *MockDatabase_Expecter) NewTransactionStore(transaction interface{}) *MockDatabase_NewTransactionStore_Call {
-	return &MockDatabase_NewTransactionStore_Call{Call: _e.mock.On("NewTransactionStore", transaction)}
-}
-
-func (_c *MockDatabase_NewTransactionStore_Call) Run(run func(transaction pgtransaction.Transaction)) *MockDatabase_NewTransactionStore_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 pgtransaction.Transaction
-		if args[0] != nil {
-			arg0 = args[0].(pgtransaction.Transaction)
-		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *MockDatabase_NewTransactionStore_Call) Return(database services.Database) *MockDatabase_NewTransactionStore_Call {
-	_c.Call.Return(database)
-	return _c
-}
-
-func (_c *MockDatabase_NewTransactionStore_Call) RunAndReturn(run func(transaction pgtransaction.Transaction) services.Database) *MockDatabase_NewTransactionStore_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
 // UpdateExtension provides a mock function for the type MockDatabase
 func (_mock *MockDatabase) UpdateExtension(ctx context.Context, extension services.Extension) (services.Extension, error) {
 	ret := _mock.Called(ctx, extension)
