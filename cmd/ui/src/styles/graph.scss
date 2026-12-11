@@ -32,10 +32,10 @@
         }
         fieldset {
             legend {
-                color: $light-blue;
+                color: var(--graph-menu-header-text);
             }
             .icon {
-                background: $grey;
+                background: var(--graph-menu-header-fill);
                 border: 1px solid var(--common-black);
                 border-radius: 2px;
                 font-size: 0.9rem;
@@ -46,7 +46,7 @@
 }
 
 .context-menu {
-    color: $offblack;
+    color: var(--graph-menu-fill);
     .title {
         display: block;
         padding: 8px 12px;
@@ -76,11 +76,6 @@ table.summary {
     }
     tr {
         height: 100%;
-    }
-    tbody {
-        tr:nth-child(even) {
-            background-color: var(--legacy-muted);
-        }
     }
 }
 
@@ -119,7 +114,7 @@ table.summary {
 
     a {
         text-decoration: underline;
-        color: var(--legacy-link-text);
+        color: var(--secondary);
         font-weight: 500;
     }
 }

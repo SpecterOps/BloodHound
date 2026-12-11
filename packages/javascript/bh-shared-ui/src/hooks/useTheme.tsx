@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
-import { commonColors, darkThemeColors, legacyColors, lightThemeColors, neutralColors } from 'doodle-ui';
+import { commonColors, darkThemeColors, lightThemeColors, neutralColors } from 'doodle-ui';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 const spacingScalar = 8;
@@ -21,15 +21,14 @@ const spacing = (value: number = 1) => value * spacingScalar;
 
 const shape = { borderRadius: 8 };
 
-const fallbackSecondary = '#1A300F';
 const fallbackTertiary = '#5CC791';
 
 export const lightTheme = {
-    primary: legacyColors.primary,
+    primary: lightThemeColors.primary.main,
     primaryVariant: lightThemeColors.primary.variant,
-    secondary: fallbackSecondary,
+    secondary: lightThemeColors.secondary.main,
     tertiary: fallbackTertiary,
-    link: fallbackSecondary,
+    link: lightThemeColors.secondary.main,
     error: lightThemeColors.status.error.main,
     contrast: commonColors.black,
     neutral: {
@@ -44,11 +43,11 @@ export const lightTheme = {
 };
 
 export const darkTheme = {
-    primary: legacyColors.primary,
+    primary: darkThemeColors.primary.main,
     primaryVariant: darkThemeColors.primary.variant,
-    secondary: fallbackSecondary,
+    secondary: darkThemeColors.secondary.main,
     tertiary: fallbackTertiary,
-    link: legacyColors.linkDark,
+    link: darkThemeColors.secondary.main,
     error: darkThemeColors.legacyErrorText,
     contrast: commonColors.white,
     neutral: {
@@ -69,7 +68,7 @@ const ThemeCSSVars = {
     primaryVariant: '--primary-variant',
     secondary: '--secondary',
     tertiary: '--tertiary',
-    link: '--link',
+    link: '--link-main',
     error: '--error',
     contrast: '--contrast',
     neutral: {

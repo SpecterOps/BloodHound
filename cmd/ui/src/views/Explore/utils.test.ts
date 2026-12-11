@@ -15,7 +15,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { lightTheme } from 'bh-shared-ui';
-import { commonColors, legacyColors, neutralColors } from 'doodle-ui';
+import { commonColors, neutralColors } from 'doodle-ui';
 import { GlyphLocation } from 'src/rendering/programs/node.glyphs';
 import * as dagre from 'src/rendering/utils/dagre';
 import { getNodeGlyphs, initGraph } from './utils';
@@ -121,15 +121,15 @@ describe('Explore utils', () => {
 describe('getNodeGlyphs', () => {
     const themedOptions = {
         labels: {
-            labelColor: legacyColors.mainText,
+            labelColor: commonColors.dark,
             backgroundColor: neutralColors.light[100],
-            highlightedBackground: legacyColors.secondary,
+            highlightedBackground: lightTheme.link,
             highlightedText: commonColors.white,
         },
-        nodeBorderColor: legacyColors.mainText,
+        nodeBorderColor: commonColors.dark,
         glyph: {
             colors: {
-                backgroundColor: legacyColors.mainText,
+                backgroundColor: commonColors.dark,
                 color: commonColors.white,
             },
         },

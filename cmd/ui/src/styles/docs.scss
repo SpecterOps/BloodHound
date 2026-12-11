@@ -15,6 +15,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #docs {
+    --docs-link: #2980b9;
     display: flex;
     flex-direction: row;
 
@@ -34,7 +35,6 @@
         }
         h6 {
             padding: 4px 20px;
-            color: var(--legacy-neutral-border);
             margin: 0;
             font-size: 0.9em;
             font-weight: normal;
@@ -48,7 +48,7 @@
             display: flex;
             flex-direction: column;
             justify-content: center;
-            background: $docs-blue;
+            background: var(--docs-link);
             .version {
                 color: rgba(255, 255, 255, 0.3);
                 text-align: center;
@@ -96,7 +96,6 @@
             list-style-type: none;
             display: flex;
             justify-content: flex-start;
-            border-bottom: 1px solid var(--legacy-neutral-border);
 
             li {
                 margin-right: 4px;
@@ -118,14 +117,10 @@
                     font-weight: normal;
                 }
             }
-            .summary,
-            .search-result-item {
-                border-bottom: 1px solid var(--legacy-neutral-border);
-            }
             .search-result-item {
                 padding: 20px 0;
                 a {
-                    color: $docs-blue;
+                    color: var(--docs-link);
                     font-size: 1.4em;
                 }
             }

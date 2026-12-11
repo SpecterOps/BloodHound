@@ -320,19 +320,20 @@ const severityColors = {
     critical: 'rgb(76, 29, 143)',
 };
 
+// MUI computes contrast and color variations from concrete values in the Doodle UI palette.
 export const lightPalette = createPalette({
     mode: 'light',
     primary: {
-        main: legacyColors.primary,
-        dark: legacyColors.primaryDark,
+        main: lightThemeColors.primary.main,
+        dark: lightThemeColors.primary.main,
     },
     secondary: {
-        main: legacyColors.secondary,
-        dark: legacyColors.secondaryDark,
+        main: lightThemeColors.secondary.main,
+        dark: lightThemeColors.secondary.variant,
     },
     color: {
-        primary: legacyColors.mainText,
-        links: legacyColors.secondary,
+        primary: commonColors.dark,
+        links: lightThemeColors.secondary.main,
         error: lightThemeColors.status.error.main,
     },
     neutral: {
@@ -352,16 +353,16 @@ export const lightPalette = createPalette({
 export const darkPalette = createPalette({
     mode: 'dark',
     primary: {
-        main: legacyColors.primary,
-        dark: legacyColors.primaryDark,
+        main: darkThemeColors.primary.main,
+        dark: lightThemeColors.primary.main,
     },
     secondary: {
-        main: legacyColors.secondary,
-        dark: legacyColors.secondaryDark,
+        main: darkThemeColors.secondary.main,
+        dark: darkThemeColors.secondary.variant,
     },
     color: {
         primary: commonColors.white,
-        links: legacyColors.linkDark,
+        links: darkThemeColors.secondary.main,
         error: darkThemeColors.legacyErrorText,
     },
     neutral: {
