@@ -17,7 +17,7 @@
 import { Theme, ThemeOptions } from '@mui/material/styles';
 import createPalette, { Palette } from '@mui/material/styles/createPalette';
 import { makeStyles } from '@mui/styles';
-import { commonColors, darkThemeColors, legacyColors, lightThemeColors, neutralColors } from 'doodle-ui';
+import { commonColors, legacyColors, neutralColors } from 'doodle-ui';
 import { ActiveDirectoryKindProperties, AzureKindProperties, CommonKindProperties } from './graphSchema';
 import { BaseExploreLayoutOptions, MappedStringLiteral } from './types';
 import { addOpacityToHex } from './utils/colors';
@@ -209,26 +209,6 @@ export const themedComponents = (palette: Palette): ThemeOptions['components'] =
             },
         },
     },
-    MuiRadio: {
-        styleOverrides: {
-            root: {
-                '&.Mui-focusVisible': {
-                    ...focusRingStyles(palette),
-                    borderRadius: '50%',
-                },
-            },
-        },
-    },
-    MuiSwitch: {
-        styleOverrides: {
-            root: {
-                '&:has(.Mui-focusVisible)': {
-                    ...focusRingStyles(palette),
-                    borderRadius: '999px',
-                },
-            },
-        },
-    },
     MuiTabs: {
         styleOverrides: {
             root: {
@@ -313,13 +293,6 @@ export const themedComponents = (palette: Palette): ThemeOptions['components'] =
     },
 });
 
-const severityColors = {
-    low: 'rgb(255, 195, 15)',
-    moderate: 'rgb(255, 97, 66)',
-    high: 'rgb(205, 0, 117)',
-    critical: 'rgb(76, 29, 143)',
-};
-
 export const lightPalette = createPalette({
     mode: 'light',
     primary: {
@@ -333,7 +306,6 @@ export const lightPalette = createPalette({
     color: {
         primary: legacyColors.mainText,
         links: legacyColors.secondary,
-        error: lightThemeColors.status.error.main,
     },
     neutral: {
         primary: commonColors.white,
@@ -346,7 +318,6 @@ export const lightPalette = createPalette({
         paper: legacyColors.paper,
         default: legacyColors.surface,
     },
-    ...severityColors,
 });
 
 export const darkPalette = createPalette({
@@ -362,7 +333,6 @@ export const darkPalette = createPalette({
     color: {
         primary: commonColors.white,
         links: legacyColors.linkDark,
-        error: darkThemeColors.legacyErrorText,
     },
     neutral: {
         primary: commonColors.dark,
@@ -375,7 +345,6 @@ export const darkPalette = createPalette({
         paper: '#211F26',
         default: commonColors.dark,
     },
-    ...severityColors,
 });
 
 // Font stacks mirror the doodle-ui Tailwind preset: Figtree for body text and Nunito Sans for headings.

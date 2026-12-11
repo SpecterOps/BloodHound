@@ -37,7 +37,7 @@ const SubNavListItem: FC<{
                 'flex items-center min-h-7 rounded focus-within:focus-ring-inset focus-within:[--focus-ring:var(--common-white)]',
                 {
                     'text-common-white bg-primary dark:text-primary-variant dark:bg-neutral-4': isActiveRoute,
-                    'hover:text-common-white hover:bg-secondary dark:hover:text-[color:var(--nav-dark-hover-text)] dark:hover:bg-neutral-200':
+                    'hover:text-common-white hover:bg-secondary dark:hover:text-[var(--nav-dark-hover-text)] dark:hover:bg-neutral-200':
                         !isActiveRoute,
                 }
             )}>

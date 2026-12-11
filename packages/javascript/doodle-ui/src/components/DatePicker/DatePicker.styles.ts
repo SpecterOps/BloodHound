@@ -16,7 +16,7 @@
 
 import { cva } from 'class-variance-authority';
 
-export const datePickerInputClasses = cva('bg-[color:var(--date-picker-input-fill)] peer', {
+export const datePickerInputClasses = cva('bg-[var(--date-picker-input-fill)] peer', {
     variants: {
         variant: {
             outlined: '',
@@ -33,7 +33,7 @@ export const datePickerInputClasses = cva('bg-[color:var(--date-picker-input-fil
 export const datePickerTriggerClasses =
     'h-6 p-0 opacity-50 hover:opacity-100 peer-hover:opacity-100 focus-visible:opacity-100';
 
-export const datePickerContentClasses = 'w-auto p-3 border border-[color:var(--date-picker-content-border)] z-[1500]';
+export const datePickerContentClasses = 'w-auto p-3 border border-[var(--date-picker-content-border)] z-[1500]';
 
 export const datePickerStyles = {
     wrapper: 'relative',

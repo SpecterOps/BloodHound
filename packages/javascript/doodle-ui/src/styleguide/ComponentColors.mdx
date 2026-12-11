@@ -34,7 +34,8 @@ export const tokenRows = [
         darkReference: '#2E2E2E',
         lightPalette: 'palette.neutral.light[200]',
         darkPalette: 'palette.neutral.dark[700]',
-        components: ['MultiSelect'],
+        components: ['Button', 'IconButton', 'MultiSelect', 'Toggle'],
+        utilities: ['bg-control-disabled'],
     },
     {
         token: '--button-disabled-text',
@@ -184,7 +185,8 @@ export const tokenRows = [
         darkReference: '#363636',
         lightPalette: 'palette.neutral.light[900]',
         darkPalette: 'palette.neutral.dark[900]',
-        components: ['Input'],
+        components: ['Checkbox', 'Input', 'MultiSelect', 'Select', 'Textarea'],
+        utilities: ['border-input-disabled'],
     },
     {
         token: '--input-disabled-fill',
@@ -224,7 +226,8 @@ export const tokenRows = [
         darkReference: '#868686',
         lightPalette: 'text.placeholder',
         darkPalette: 'dark.input.placeholder',
-        components: ['Input', 'MultiSelect'],
+        components: ['ExploreSearchCombobox', 'Input', 'MultiSelect', 'Select', 'Textarea'],
+        utilities: ['text-input-placeholder'],
     },
     {
         token: '--menu-content-border',
@@ -638,7 +641,7 @@ export const tokenRows = [
         darkReference: '#121212',
         lightPalette: 'common.white',
         darkPalette: 'common.dark',
-        components: ['Stepper'],
+        components: ['Button', 'DropdownSelector', 'IconButton', 'Stepper'],
         utilities: ['text-inverse'],
     },
     {
@@ -1016,7 +1019,7 @@ Tokens on this page fall into two groups:
 
 -   In application code, use shared utilities (for example, `text-main` or `bg-primary`). Do not reference component tokens outside their component; they are implementation details and may be renamed or removed when the component changes.
 -   To change how a component looks, use its props or `className` first. Overriding a component token on a wrapper (for example, `[--tooltip-fill:var(--surface)]`) affects everything inside that wrapper, so use it only as a scoped last resort.
--   Inside a component module, read component tokens with an arbitrary value and the `color:` type hint, for example `bg-[color:var(--tooltip-fill)]`. The hint tells Tailwind the variable is a color, so it generates the correct property.
+-   Inside a component module, read component tokens with an arbitrary value such as `bg-[var(--tooltip-fill)]`.
 -   Utility names do not always match variable names. `text-inverse` reads `--text-contrast`, while `text-contrast` reads `--contrast`. Check the **Utilities** line in the shared tokens table.
 -   When adding a token, define it in both `:root` and `.dark` in `plugin.ts`, prefix it with the component name, and add a row to this page. Add it to `preset.ts` only when it is needed outside a single component; it then becomes a shared token.
 
