@@ -78,20 +78,6 @@ func (mr *MockDatabaseMockRecorder) AppendAuditLog(ctx, entry any) *gomock.Call 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AppendAuditLog", reflect.TypeOf((*MockDatabase)(nil).AppendAuditLog), ctx, entry)
 }
 
-// BindOIDCIdentity mocks base method.
-func (m *MockDatabase) BindOIDCIdentity(ctx context.Context, userID uuid.UUID, ssoProviderID int32, issuer, subject null.String, role *model.Role) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "BindOIDCIdentity", ctx, userID, ssoProviderID, issuer, subject, role)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// BindOIDCIdentity indicates an expected call of BindOIDCIdentity.
-func (mr *MockDatabaseMockRecorder) BindOIDCIdentity(ctx, userID, ssoProviderID, issuer, subject, role any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BindOIDCIdentity", reflect.TypeOf((*MockDatabase)(nil).BindOIDCIdentity), ctx, userID, ssoProviderID, issuer, subject, role)
-}
-
 // CancelAllIngestJobs mocks base method.
 func (m *MockDatabase) CancelAllIngestJobs(ctx context.Context) error {
 	m.ctrl.T.Helper()

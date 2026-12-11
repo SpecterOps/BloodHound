@@ -1163,6 +1163,86 @@ func TestManagementResource_UpdateUser_Success(t *testing.T) {
 	require.Equal(t, http.StatusOK, response.Code)
 }
 
+func TestManagementResource_UpdateUser_OIDCIdentityOnProviderChange(t *testing.T) {
+	var (
+		issuer         = null.StringFrom("https://idp.example")
+		subject        = null.StringFrom("subject")
+		oldProvider    = model.SSOProvider{Serial: model.Serial{ID: 1}}
+		newProvider    = model.SSOProvider{Serial: model.Serial{ID: 2}}
+		oidcSession    = model.UserSession{AuthProviderType: model.SessionAuthProviderOIDC, BigSerial: model.BigSerial{ID: 1}}
+		secretSession  = model.UserSession{AuthProviderType: model.SessionAuthProviderSecret, BigSerial: model.BigSerial{ID: 2}}
+		requestContext = context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{})
+	)
+
+	tests := []struct {
+		name                 string
+		requestedProviderID  int32
+		expectIdentityClear  bool
+		expectSessionLookups bool
+	}{
+		{
+			name:                 "changing the SSO provider clears the bound identity and ends OIDC sessions",
+			requestedProviderID:  newProvider.ID,
+			expectIdentityClear:  true,
+			expectSessionLookups: true,
+		},
+		{
+			name:                "keeping the SSO provider keeps the bound identity",
+			requestedProviderID: oldProvider.ID,
+		},
+	}
+
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			var (
+				mockCtrl          = gomock.NewController(t)
+				userID            = must.NewUUIDv4()
+				resources, db, _  = apitest.NewAuthManagementResource(mockCtrl)
+				requestedProvider = oldProvider
+				user              = model.User{
+					PrincipalName: "oidc user",
+					SSOProviderID: null.Int32From(oldProvider.ID),
+					OIDCIssuer:    issuer,
+					OIDCSubject:   subject,
+					Unique:        model.Unique{ID: userID},
+				}
+			)
+
+			if testCase.requestedProviderID == newProvider.ID {
+				requestedProvider = newProvider
+			}
+
+			db.EXPECT().GetUser(gomock.Any(), userID).Return(user, nil)
+			db.EXPECT().GetRoles(gomock.Any(), gomock.Any()).Return(model.Roles{}, nil)
+			db.EXPECT().GetSSOProviderById(gomock.Any(), testCase.requestedProviderID).Return(requestedProvider, nil)
+
+			if testCase.expectSessionLookups {
+				db.EXPECT().LookupActiveSessionsByUser(gomock.Any(), gomock.Any()).Return([]model.UserSession{oidcSession, secretSession}, nil)
+				db.EXPECT().EndUserSession(gomock.Any(), oidcSession)
+			}
+
+			db.EXPECT().UpdateUser(gomock.Any(), gomock.Cond(func(updatedUser model.User) bool {
+				if testCase.expectIdentityClear {
+					return !updatedUser.OIDCIssuer.Valid && !updatedUser.OIDCSubject.Valid
+				}
+				return updatedUser.OIDCIssuer == issuer && updatedUser.OIDCSubject == subject
+			})).Return(nil)
+
+			payload, err := json.Marshal(v2.UpdateUserRequest{SSOProviderID: null.Int32From(testCase.requestedProviderID)})
+			require.NoError(t, err)
+
+			request, err := http.NewRequestWithContext(requestContext, http.MethodPatch, fmt.Sprintf("/api/v2/bloodhound-users/%v", userID), bytes.NewReader(payload))
+			require.NoError(t, err)
+			request = mux.SetURLVars(request, map[string]string{api.URIPathVariableUserID: userID.String()})
+			request.Header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
+
+			response := httptest.NewRecorder()
+			http.HandlerFunc(resources.UpdateUser).ServeHTTP(response, request)
+			require.Equal(t, http.StatusOK, response.Code)
+		})
+	}
+}
+
 func TestManagementResource_UpdateUser_ETAC(t *testing.T) {
 
 	type testCase struct {

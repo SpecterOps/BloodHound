@@ -103,6 +103,8 @@ func (s ManagementResource) UpdateUser(response http.ResponseWriter, request *ht
 	} else if roles, err := s.db.GetRoles(request.Context(), updateUserRequest.Roles); err != nil {
 		api.HandleDatabaseError(request, response, err)
 	} else {
+		originalSSOProviderID := user.SSOProviderID
+
 		// PATCH requests may not contain every field, only conditionally update if fields exist
 		if updateUserRequest.FirstName != "" {
 			user.FirstName = null.StringFrom(updateUserRequest.FirstName)
@@ -202,6 +204,24 @@ func (s ManagementResource) UpdateUser(response http.ResponseWriter, request *ht
 			if err := handleETACRequest(updateUserRequest, effectiveRoles, &user, s.GraphQuery); err != nil {
 				api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, err.Error(), request), response)
 				return
+			}
+		}
+
+		// The bound OIDC identity belongs to the previous SSO provider. Clear it so the next login through the new provider
+		// binds its own identity, and end the OIDC sessions that were issued under the old identity.
+		if !user.SSOProviderID.Equal(originalSSOProviderID) && (user.OIDCIssuer.Valid || user.OIDCSubject.Valid) {
+			user.OIDCIssuer = null.String{}
+			user.OIDCSubject = null.String{}
+
+			if userSessions, err := s.db.LookupActiveSessionsByUser(request.Context(), user); err != nil {
+				api.HandleDatabaseError(request, response, err)
+				return
+			} else {
+				for _, session := range userSessions {
+					if session.AuthProviderType == model.SessionAuthProviderOIDC {
+						s.db.EndUserSession(request.Context(), session)
+					}
+				}
 			}
 		}
 

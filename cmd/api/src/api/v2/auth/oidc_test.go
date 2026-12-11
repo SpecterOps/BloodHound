@@ -50,6 +50,7 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/database"
 	"github.com/specterops/bloodhound/cmd/api/src/database/types/null"
 	"github.com/specterops/bloodhound/cmd/api/src/model"
+	"github.com/specterops/bloodhound/cmd/api/src/services/dogtags"
 	"github.com/specterops/bloodhound/cmd/api/src/utils/test"
 	"go.uber.org/mock/gomock"
 )
@@ -989,12 +990,13 @@ func TestManagementResource_OIDCRequiresHTTPS(t *testing.T) {
 		invalidSignature bool
 		expectedRequests []string
 		expectedError    string
-		// The following only apply to callbacks that reach the identity check
-		lookupError   error
-		otherProvider bool
-		storedSubject string
-		bindError     error
-		provisionRole bool
+		lookupError      error
+		otherProvider    bool
+		disabled         bool
+		storedSubject    string
+		storedRole       bool
+		updateError      error
+		provisionRole    bool
 	}{
 		{
 			name:          "login rejects stored HTTP issuer",
@@ -1073,7 +1075,7 @@ func TestManagementResource_OIDCRequiresHTTPS(t *testing.T) {
 			expectedRequests: []string{discoveryPath, tokenPath, tokenRedirect, keysPath},
 		},
 		{
-			name:             "callback for a bound user with the same subject reaches session creation",
+			name:             "callback for a bound user with the same subject reaches session creation without an update",
 			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
 			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
 			storedSubject:    "test-user",
@@ -1085,10 +1087,15 @@ func TestManagementResource_OIDCRequiresHTTPS(t *testing.T) {
 			storedSubject:    "other-user",
 		},
 		{
-			name:             "callback rejected while binding is rejected and audited",
+			name:             "callback for an unbound user binds the verified identity",
 			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
 			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
-			bindError:        database.ErrOIDCIdentityMismatch,
+		},
+		{
+			name:             "callback whose user update fails is rejected and audited",
+			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
+			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
+			updateError:      errors.New("database unavailable"),
 		},
 		{
 			name:             "callback for an unknown user is left to session creation",
@@ -1097,19 +1104,40 @@ func TestManagementResource_OIDCRequiresHTTPS(t *testing.T) {
 			lookupError:      database.ErrNotFound,
 		},
 		{
+			name:             "callback for an unknown user with auto provisioning creates a bound user",
+			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
+			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
+			lookupError:      database.ErrNotFound,
+			provisionRole:    true,
+		},
+		{
 			name:             "callback for a user of another provider is left to session creation",
 			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
 			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
 			otherProvider:    true,
 		},
 		{
-			name:             "callback with role provisioning passes the provisioned role to identity binding",
+			name:             "callback for a disabled user is left to session creation without an update",
+			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
+			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
+			disabled:         true,
+		},
+		{
+			name:             "callback with role provisioning updates the role and binds the identity",
 			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
 			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
 			provisionRole:    true,
 		},
 		{
-			name:             "callback with role provisioning for a bound user with a different subject is rejected before binding",
+			name:             "callback with role provisioning for a bound user that already has the role skips the update",
+			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
+			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
+			storedSubject:    "test-user",
+			storedRole:       true,
+			provisionRole:    true,
+		},
+		{
+			name:             "callback with role provisioning for a bound user with a different subject is rejected before any update",
 			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
 			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
 			storedSubject:    "other-user",
@@ -1201,9 +1229,8 @@ func TestManagementResource_OIDCRequiresHTTPS(t *testing.T) {
 			var (
 				mockDatabase      = mocks.NewMockDatabase(ctrl)
 				mockAuthenticator = apimocks.NewMockAuthenticator(ctrl)
-				user              = model.User{PrincipalName: userEmail, SSOProviderID: null.Int32From(provider.ID)}
-				expectedBindRole  *model.Role
-				userLookups       = 1
+				user              = model.User{PrincipalName: userEmail, SSOProviderID: null.Int32From(provider.ID), IsDisabled: testCase.disabled}
+				expectedUser      model.User
 			)
 
 			if testCase.otherProvider {
@@ -1213,39 +1240,56 @@ func TestManagementResource_OIDCRequiresHTTPS(t *testing.T) {
 				user.OIDCIssuer = null.StringFrom(issuer)
 				user.OIDCSubject = null.StringFrom(testCase.storedSubject)
 			}
+			if testCase.storedRole {
+				user.Roles = model.Roles{provisionedRole}
+			}
 			if testCase.provisionRole {
 				provider.Config.AutoProvision = model.SSOProviderAutoProvisionConfig{
 					Enabled:       true,
 					DefaultRoleId: provisionedRole.ID,
 					RoleProvision: true,
 				}
-				expectedBindRole = &provisionedRole
-				// JIT provisioning looks the user up before the callback's own identity check does
-				userLookups = 2
+			}
+
+			// The user the callback is expected to save: the verified identity bound and the provisioned role applied
+			expectedUser = user
+			expectedUser.OIDCIssuer = null.StringFrom(issuer)
+			expectedUser.OIDCSubject = null.StringFrom("test-user")
+			if testCase.provisionRole {
+				expectedUser.Roles = model.Roles{provisionedRole}
 			}
 
 			if testCase.expectedError == "" {
 				if testCase.provisionRole {
 					mockDatabase.EXPECT().GetAllRoles(gomock.Any(), "", model.SQLFilter{}).Return(model.Roles{provisionedRole}, nil)
 				}
-				mockDatabase.EXPECT().LookupUser(gomock.Any(), userEmail).Return(user, testCase.lookupError).Times(userLookups)
+				mockDatabase.EXPECT().LookupUser(gomock.Any(), userEmail).Return(user, testCase.lookupError)
 
 				switch {
-				case testCase.lookupError != nil || testCase.otherProvider:
+				case testCase.lookupError != nil && testCase.provisionRole:
+					mockDatabase.EXPECT().CreateUser(gomock.Any(), gomock.Cond(func(createdUser model.User) bool {
+						return createdUser.OIDCIssuer == null.StringFrom(issuer) && createdUser.OIDCSubject == null.StringFrom("test-user") && createdUser.Roles.Has(provisionedRole)
+					})).Return(model.User{}, nil)
+					mockAuthenticator.EXPECT().CreateSSOSession(gomock.Any(), gomock.Any(), userEmail, provider)
+				case testCase.lookupError != nil || testCase.otherProvider || testCase.disabled:
 					mockAuthenticator.EXPECT().CreateSSOSession(gomock.Any(), gomock.Any(), userEmail, provider)
 				case testCase.storedSubject != "" && testCase.storedSubject != "test-user":
 					mockAuthenticator.EXPECT().RejectSSOLogin(gomock.Any(), gomock.Any(), userEmail, user, provider, api.ErrOIDCIdentityMismatch)
+				case testCase.storedSubject == "test-user" && (!testCase.provisionRole || testCase.storedRole):
+					mockAuthenticator.EXPECT().CreateSSOSession(gomock.Any(), gomock.Any(), userEmail, provider)
 				default:
-					mockDatabase.EXPECT().BindOIDCIdentity(gomock.Any(), user.ID, provider.ID, null.StringFrom(issuer), null.StringFrom("test-user"), expectedBindRole).Return(testCase.bindError)
-					if testCase.bindError != nil {
-						mockAuthenticator.EXPECT().RejectSSOLogin(gomock.Any(), gomock.Any(), userEmail, user, provider, testCase.bindError)
+					mockDatabase.EXPECT().UpdateUser(gomock.Any(), expectedUser).Return(testCase.updateError)
+					if testCase.updateError != nil {
+						mockAuthenticator.EXPECT().RejectSSOLogin(gomock.Any(), gomock.Any(), userEmail, expectedUser, provider, gomock.Cond(func(reason error) bool {
+							return errors.Is(reason, testCase.updateError)
+						}))
 					} else {
 						mockAuthenticator.EXPECT().CreateSSOSession(gomock.Any(), gomock.Any(), userEmail, provider)
 					}
 				}
 			}
 
-			resource := v2auth.NewManagementResource(config.Configuration{}, mockDatabase, auth.Authorizer{}, mockAuthenticator, nil, nil, nil)
+			resource := v2auth.NewManagementResource(config.Configuration{}, mockDatabase, auth.Authorizer{}, mockAuthenticator, nil, dogtags.NewDefaultService(), nil)
 			request := httptest.NewRequest(http.MethodGet, "https://bloodhound.example/sso?code=test&state=test", nil)
 			request = request.WithContext(context.WithValue(request.Context(), bhctx.ValueKey, &bhctx.Context{Host: request.URL}))
 			request.AddCookie(&http.Cookie{Name: api.AuthStateCookieName, Value: "test"})

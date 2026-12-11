@@ -52,7 +52,7 @@ var (
 	ErrNoUserSecret                 = errors.New("user does not have a secret auth provider registered")
 	ErrUserDisabled                 = errors.New("user disabled")
 	ErrUserNotAuthorizedForProvider = errors.New("user not authorized for this provider")
-	ErrOIDCIdentityMismatch         = database.ErrOIDCIdentityMismatch
+	ErrOIDCIdentityMismatch         = errors.New("OIDC identity does not match the user")
 	ErrInvalidAuthProvider          = errors.New("invalid auth provider")
 	ErrApiKeysDisabled              = errors.New("use of API keys has been disabled")
 	ErrApiKeyExpired                = errors.New("API key has expired")
@@ -437,9 +437,7 @@ func ssoLoginAuditFields(principalNameOrEmail string, ssoProvider model.SSOProvi
 	return auditLogFields, authProvider
 }
 
-// RejectSSOLogin records a failed SSO login attempt in the audit log and redirects the user back to the login page. SSO
-// callbacks use it when they reject a login before a session would be created, so the attempt is audited the same way
-// as a rejection inside CreateSSOSession.
+// RejectSSOLogin records a failed SSO login attempt in the audit log and redirects the user back to the login page.
 func (s AuthenticatorBase) RejectSSOLogin(request *http.Request, response http.ResponseWriter, principalNameOrEmail string, user model.User, ssoProvider model.SSOProvider, reason error) {
 	var (
 		requestCtx        = request.Context()

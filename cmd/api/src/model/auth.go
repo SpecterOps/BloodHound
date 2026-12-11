@@ -352,8 +352,8 @@ func UserAssociations() []string {
 type User struct {
 	SSOProvider                      *SSOProvider                       `json:"-" `
 	SSOProviderID                    null.Int32                         `json:"sso_provider_id,omitempty"`
-	OIDCIssuer                       null.String                        `json:"-" gorm:"column:oidc_issuer;<-:create"`
-	OIDCSubject                      null.String                        `json:"-" gorm:"column:oidc_subject;<-:create"`
+	OIDCIssuer                       null.String                        `json:"-" gorm:"column:oidc_issuer"`
+	OIDCSubject                      null.String                        `json:"-" gorm:"column:oidc_subject"`
 	AuthSecret                       *AuthSecret                        `gorm:"constraint:OnDelete:CASCADE;"`
 	AuthTokens                       AuthTokens                         `json:"-" gorm:"constraint:OnDelete:CASCADE;"`
 	Roles                            Roles                              `json:"roles" gorm:"many2many:users_roles"`
