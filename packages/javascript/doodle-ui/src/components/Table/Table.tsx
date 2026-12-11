@@ -22,7 +22,7 @@ import { CSS, useIsomorphicLayoutEffect } from '@dnd-kit/utilities';
 import { faGripVertical } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Cell, Header } from '@tanstack/react-table';
-import { setBrailleLabel } from '../../formatSpokenDate';
+import { getDateAccessibilityProps, setBrailleLabel } from '../../formatSpokenDate';
 import { IconButton } from '../IconButton';
 import { cn } from '../utils';
 import {
@@ -201,6 +201,18 @@ const TableCellDragMonitor = ({ onMove }: { onMove: (delta: TableDragDelta) => v
     return null;
 };
 
+function getTableCellAccessibilityProps<TData, TValue>(cell?: Cell<TData, TValue>) {
+    const meta = cell?.column.columnDef.meta;
+    if (!cell || !meta) return;
+    if (meta.getCellAccessibilityProps) return meta.getCellAccessibilityProps(cell.getContext());
+    if (!meta.dateAccessibility) return;
+
+    const date = cell.getValue();
+    if (typeof date !== 'string' && !(date instanceof Date)) return;
+
+    return getDateAccessibilityProps(date, meta.dateAccessibility === 'date-time' ? { time: true } : undefined);
+}
+
 const TableCell = React.forwardRef(function TableCell<TData, TValue>(
     { className, cell, style: propsStyle, ...props }: TableCellProps<TData, TValue>,
     ref: React.ForwardedRef<HTMLTableCellElement>
@@ -227,8 +239,7 @@ const TableCell = React.forwardRef(function TableCell<TData, TValue>(
     };
     const zIndex = isDragging ? 40 : cell?.column.getIsPinned() ? 30 : 1;
     const leftValue = isDragging && cell?.column.getIsPinned() ? 'initial' : '';
-    const { 'aria-braillelabel': brailleLabel, 'aria-label': spokenDate } =
-        cell?.column.columnDef.meta?.getCellAccessibilityProps?.(cell.getContext()) ?? {};
+    const { 'aria-braillelabel': brailleLabel, 'aria-label': spokenDate } = getTableCellAccessibilityProps(cell) ?? {};
     const cellRefCallback = React.useCallback(
         (element: HTMLTableCellElement | null) => setBrailleLabel(element, brailleLabel),
         [brailleLabel]

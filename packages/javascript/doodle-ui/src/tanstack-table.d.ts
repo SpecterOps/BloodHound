@@ -19,6 +19,9 @@ declare module '@tanstack/react-table' {
     interface ColumnMeta<TData extends import('@tanstack/react-table').RowData, TValue> {
         label?: string;
         enableDragging?: boolean;
+        /** Formats the accessor's ISO string or Date. The date-time option includes local time. */
+        dateAccessibility?: 'date-only' | 'date-time';
+        /** Overrides dateAccessibility when the cell needs custom text or a fallback. */
         getCellAccessibilityProps?: (
             context: import('@tanstack/react-table').CellContext<TData, TValue>
         ) => ReturnType<typeof getDateAccessibilityProps>;

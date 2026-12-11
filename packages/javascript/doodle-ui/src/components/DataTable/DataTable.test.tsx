@@ -17,7 +17,6 @@
 import { ColumnDef } from '@tanstack/react-table';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { getDateAccessibilityProps } from '../../formatSpokenDate';
 import { DataTable } from './DataTable';
 
 vi.mock('@tanstack/react-virtual', () => ({
@@ -46,7 +45,7 @@ describe('DataTable', () => {
                 accessorKey: 'date',
                 header: 'Date',
                 cell: ({ row }) => row.original.date ?? 'Never',
-                meta: { getCellAccessibilityProps: ({ row }) => getDateAccessibilityProps(row.original.date) },
+                meta: { dateAccessibility: 'date-only' },
             },
         ];
         const { rerender } = render(<DataTable columns={dateColumns} data={[{ date: '2026-12-07' }]} />);
