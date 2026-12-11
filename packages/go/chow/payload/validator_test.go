@@ -1074,3 +1074,132 @@ func TestValidationError_Error(t *testing.T) {
 		})
 	}
 }
+
+func TestParseAndValidateReadsEntireInput(t *testing.T) {
+	var (
+		invalidNode   = `{"id":1,"kinds":["Base"]}`
+		invalidNodes  = strings.TrimSuffix(strings.Repeat(invalidNode+",", 20), ",")
+		originalMeta  = `"meta":{"methods":0,"type":"sessions","count":0,"version":5}`
+		trailingSpace = strings.Repeat(" ", 8192)
+		assertions    = []struct {
+			name    string
+			payload string
+		}{
+			{name: "valid original payload with trailing whitespace", payload: `{"data":[{"a":1}],` + originalMeta + `}` + trailingSpace},
+			{name: "validation stops at the error limit", payload: `{"graph":{"nodes":[` + invalidNodes + `]}}` + trailingSpace},
+			{name: "truncated payload", payload: `{"graph":{"nodes":[{"id":"node-1"` + trailingSpace},
+			{name: "trailing data after object", payload: `{"graph":{"nodes":[]}}{}` + trailingSpace},
+		}
+	)
+
+	schema, err := payload.LoadSchema()
+	require.NoError(t, err)
+
+	for _, assertion := range assertions {
+		t.Run(assertion.name, func(t *testing.T) {
+			reader := strings.NewReader(assertion.payload)
+			validator := payload.NewValidator(reader, schema)
+
+			validator.ParseAndValidate()
+			assert.Zero(t, reader.Len(), "callers that tee the reader to storage need every byte read")
+		})
+	}
+}
+
+func TestParseAndValidateAcceptsInvalidUTF8(t *testing.T) {
+	var (
+		invalidUTF8 = "\xff\xfe"
+		assertions  = []struct {
+			name               string
+			payload            string
+			expectedParsedData payload.ParsedData
+		}{
+			{
+				name:    "original payload",
+				payload: `{"data":[{"Properties":{"name":"` + invalidUTF8 + `"}}],"meta":{"methods":0,"type":"sessions","count":1,"version":5}}`,
+				expectedParsedData: payload.ParsedData{
+					PayloadType:  ingest.DataTypeSession,
+					OriginalData: payload.ParsedOriginalData{MetadataFound: true, Metadata: ingest.OriginalMetadata{Type: ingest.DataTypeSession, Version: 5}},
+				},
+			},
+			{
+				name:    "opengraph payload",
+				payload: `{"graph":{"nodes":[{"id":"node-1","kinds":["Base"],"properties":{"name":"` + invalidUTF8 + `"}}]}}`,
+				expectedParsedData: payload.ParsedData{
+					PayloadType:   ingest.DataTypeOpenGraph,
+					OpengraphData: payload.ParsedOpenGraphData{NodesValidated: 1},
+				},
+			},
+		}
+	)
+
+	schema, err := payload.LoadSchema()
+	require.NoError(t, err)
+
+	for _, assertion := range assertions {
+		t.Run(assertion.name, func(t *testing.T) {
+			validator := payload.NewValidator(strings.NewReader(assertion.payload), schema)
+
+			parsedData, report, err := validator.ParseAndValidate()
+			require.NoError(t, err)
+			assert.Equal(t, emptyValidationReport, report)
+			assert.Equal(t, assertion.expectedParsedData, parsedData)
+		})
+	}
+}
+
+// TestValidatorRejectsSkippedNumbersOutsideFloat64Range checks that numbers in skipped parts of a payload are
+// rejected when they are outside the float64 range, as the encoding/json token scanner did.
+func TestValidatorRejectsSkippedNumbersOutsideFloat64Range(t *testing.T) {
+	t.Parallel()
+
+	var (
+		originalPayload = func(number string) string {
+			return `{"data":[{"ObjectIdentifier":"S-1","Properties":{"value":` + number + `}}],"meta":{"methods":0,"type":"sessions","count":1,"version":5}}`
+		}
+		ignoredFieldPayload = func(number string) string {
+			return `{"ignored":[` + number + `],"data":[],"meta":{"methods":0,"type":"sessions","count":0,"version":5}}`
+		}
+		longInteger = "1" + strings.Repeat("0", 399)
+		assertions  = []struct {
+			name          string
+			payload       string
+			expectedError string
+		}{
+			{name: "exponent in a data object", payload: originalPayload("1e400"), expectedError: "json: cannot unmarshal number 1e400 into Go value of type float64"},
+			{name: "negative exponent in a data object", payload: originalPayload("-1E400"), expectedError: "json: cannot unmarshal number -1E400 into Go value of type float64"},
+			{name: "long integer in an ignored field", payload: ignoredFieldPayload(longInteger), expectedError: "json: cannot unmarshal number " + longInteger + " into Go value of type float64"},
+			{name: "largest exponent in range", payload: originalPayload("1.7976931348623157e308")},
+			{name: "underflow converts to zero", payload: originalPayload("1e-400")},
+			{name: "309 digit integer in range", payload: ignoredFieldPayload("1" + strings.Repeat("0", 308))},
+			{name: "integer outside int64 range", payload: originalPayload("123456789012345678901234567890")},
+			{name: "number text inside strings", payload: ignoredFieldPayload(`"1e400","\"1e400","1e400\\",{"1e400":"-1E400"}`)},
+			{name: "number after a string ending in an escaped backslash", payload: ignoredFieldPayload(`"a\\",1e400`), expectedError: "json: cannot unmarshal number 1e400 into Go value of type float64"},
+		}
+	)
+
+	schema, err := payload.LoadSchema()
+	require.NoError(t, err)
+
+	for _, assertion := range assertions {
+		t.Run(assertion.name, func(t *testing.T) {
+			t.Parallel()
+
+			var (
+				metadataValidator = payload.NewValidator(strings.NewReader(assertion.payload), schema)
+				fullValidator     = payload.NewValidator(strings.NewReader(assertion.payload), schema)
+			)
+
+			_, metadataErr := metadataValidator.ParseMetadata()
+			_, _, fullErr := fullValidator.ParseAndValidate()
+
+			if assertion.expectedError == "" {
+				assert.NoError(t, metadataErr)
+				assert.NoError(t, fullErr)
+			} else {
+				assert.EqualError(t, metadataErr, assertion.expectedError)
+				assert.EqualError(t, fullErr, assertion.expectedError)
+			}
+		})
+	}
+}
