@@ -274,6 +274,7 @@ func TestE2E_GetDataQualityAggregationCounts(t *testing.T) {
 		token       string
 		setup       func(*testing.T)
 		status      int
+		count       int
 		skip        int
 		expectedRun *countRun
 	}{
@@ -294,21 +295,25 @@ func TestE2E_GetDataQualityAggregationCounts(t *testing.T) {
 		},
 		{
 			name: "scopes metrics and run count to accessible environments before paging", token: readerToken,
-			query: "&limit=1", status: http.StatusOK, expectedRun: &visibleRun,
+			query: "&limit=1", status: http.StatusOK, count: 2, expectedRun: &visibleRun,
 		},
 		{
-			name: "matches any requested extension within the ETAC scope", token: readerToken, status: http.StatusOK,
+			name: "matches any requested extension within the ETAC scope", token: readerToken, status: http.StatusOK, count: 2,
 			query:       fmt.Sprintf("&schema_extension_id=eq:%d&schema_extension_id=eq:%d&limit=1", extensionID, otherExtensionID),
 			expectedRun: &visibleRun,
 		},
 		{
 			name: "filters by extension and pages by ascending run timestamp", token: readerToken,
-			query: fmt.Sprintf("&schema_extension_id=eq:%d&sort_by=created_at&skip=1&limit=1", extensionID), status: http.StatusOK, skip: 1,
+			query: fmt.Sprintf("&schema_extension_id=eq:%d&sort_by=created_at&skip=1&limit=1", extensionID), status: http.StatusOK, count: 2, skip: 1,
 			expectedRun: &countRun{
 				RunID: visibleRunID, CreatedAt: visibleCreatedAt,
 				Metrics:    visibleExtension.Metrics,
 				Extensions: map[int32]countExtension{extensionID: visibleExtension},
 			},
+		},
+		{
+			name: "filters by run ID before counting", token: readerToken, status: http.StatusOK, count: 1,
+			query: "&run_id=eq:" + visibleRunID + "&limit=1", expectedRun: &visibleRun,
 		},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -342,7 +347,7 @@ func TestE2E_GetDataQualityAggregationCounts(t *testing.T) {
 			require.NoError(t, json.Unmarshal(body, &envelope))
 			assert.Equal(t, olderCreatedAt, envelope.Start.UTC())
 			assert.Equal(t, hiddenCreatedAt, envelope.End.UTC())
-			assert.Equal(t, 2, envelope.Count)
+			assert.Equal(t, testCase.count, envelope.Count)
 			assert.Equal(t, 1, envelope.Limit)
 			assert.Equal(t, testCase.skip, envelope.Skip)
 			require.Len(t, envelope.Data.Runs, 1)
@@ -468,6 +473,11 @@ func TestE2E_GetDataQualityStatsCounts(t *testing.T) {
 		{
 			name: "matches any requested environment within the ETAC scope", token: readerToken, status: http.StatusOK, count: 3,
 			query:   "&environment_id=eq:" + environmentID + "&environment_id=eq:" + otherEnvironmentID + "&environment_id=eq:" + hiddenEnvironmentID,
+			metrics: visibleRunMetrics, environments: visibleRunEnvironments,
+		},
+		{
+			name: "matches any requested run within the ETAC scope", token: readerToken, status: http.StatusOK, count: 2,
+			query:   "&run_id=eq:" + olderRunID + "&run_id=eq:" + visibleRunID + "&run_id=eq:" + hiddenRunID,
 			metrics: visibleRunMetrics, environments: visibleRunEnvironments,
 		},
 		{

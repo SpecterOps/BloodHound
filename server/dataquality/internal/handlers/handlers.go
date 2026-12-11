@@ -27,7 +27,10 @@ import (
 	"github.com/specterops/bloodhound/server/users"
 )
 
-const filterCreatedAt = "created_at"
+const (
+	filterCreatedAt = "created_at"
+	filterRunID     = "run_id"
+)
 
 type DataQuality interface {
 	ListAggregations(ctx context.Context, queryFilters params.Filters, sortItems params.SortItems, skip, limit int) ([]services.Aggregation, int, error)

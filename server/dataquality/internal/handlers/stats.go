@@ -58,6 +58,7 @@ type DataQualityCountMetricView struct {
 func (s DataQualityStatsCountsView) ValidFilters() map[string]params.FilterableField {
 	return map[string]params.FilterableField{
 		api.QueryParameterEnvironmentId: {Operators: []params.FilterOperator{params.Equals}, SetOperator: params.FilterOr, IsStringData: true},
+		filterRunID:                     {Operators: []params.FilterOperator{params.Equals}, SetOperator: params.FilterOr, IsStringData: true},
 	}
 }
 

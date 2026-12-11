@@ -223,6 +223,12 @@ func buildDataQualityStatsCountsFilter(queryFilters params.Filters, etacAllowedE
 	}
 	whereClause.AddWhereExpr(condition.Args, condition.Or(extensionPredicates...))
 
+	var runIDPredicates []string
+	for _, filter := range queryFilters[dataQualityStatsColumnRunID] {
+		runIDPredicates = append(runIDPredicates, condition.Equal(qualify(tableDataQualityStats, dataQualityStatsColumnRunID), filter.Value))
+	}
+	whereClause.AddWhereExpr(condition.Args, condition.Or(runIDPredicates...))
+
 	return whereClause, nil
 }
 
