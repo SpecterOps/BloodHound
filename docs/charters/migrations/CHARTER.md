@@ -59,4 +59,4 @@ Run each command from the repo root.
 Before you report done:
 
 -   Every migration file you added was created by `just goose-create`, still has its generated name (or a timestamp the user agreed to under rule 4), and no longer contains the placeholder lines `SELECT 'up SQL query';` or `SELECT 'down SQL query';`.
--   Neither `git diff --name-only $(git merge-base origin/main HEAD)` (commits on this branch and uncommitted changes) nor `git status` (uncommitted changes) lists `00000000000001_init.sql`, or any file for which `git log --oneline origin/main -- <file>` prints output.
+-   Neither `git diff --name-only $(git merge-base origin/main HEAD) -- cmd/api/src/database/migration/migrations/` (commits on this branch and uncommitted changes) nor `git status -- cmd/api/src/database/migration/migrations/` (uncommitted changes) lists `00000000000001_init.sql`, or any migration file for which `git log --oneline origin/main -- <file>` prints output.
