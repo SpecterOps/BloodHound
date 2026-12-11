@@ -21,8 +21,8 @@ import { hasSortableData, useSortable } from '@dnd-kit/sortable';
 import { CSS, useIsomorphicLayoutEffect } from '@dnd-kit/utilities';
 import { faGripVertical } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { Cell, type CellContext, Header, type RowData } from '@tanstack/react-table';
-import { type getDateAccessibilityProps, setBrailleLabel } from '../../formatSpokenDate';
+import { Cell, Header } from '@tanstack/react-table';
+import { setBrailleLabel } from '../../formatSpokenDate';
 import { IconButton } from '../IconButton';
 import { cn } from '../utils';
 import {
@@ -43,16 +43,6 @@ import {
 } from './Table.styles';
 
 type TableDragDelta = { x: number; y: number };
-
-declare module '@tanstack/react-table' {
-    interface ColumnMeta<TData extends RowData, TValue> {
-        label?: string;
-        enableDragging?: boolean;
-        getCellAccessibilityProps?: (
-            context: CellContext<TData, TValue>
-        ) => ReturnType<typeof getDateAccessibilityProps>;
-    }
-}
 
 const TableDragContext = React.createContext<{
     dragDeltas: React.MutableRefObject<Map<string, TableDragDelta>>;
