@@ -169,6 +169,7 @@ func (s SAMLProvider) GetSAMLUserPrincipalNameFromAssertion(assertion *saml.Asse
 	if principalName, err := assertionFindString(assertion, s.emailAttributeNames()...); err != nil {
 		return "", ErrSAMLAssertion
 	} else {
+		slog.Debug("[SAML] Resolved user principal", slog.String("principal_name", principalName))
 		return principalName, nil
 	}
 }
