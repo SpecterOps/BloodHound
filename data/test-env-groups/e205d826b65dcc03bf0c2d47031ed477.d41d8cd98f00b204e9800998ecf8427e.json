@@ -1,1 +1,1 @@
-{"id":"e205d826b65dcc03bf0c2d47031ed477.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/cmd/api/src/api/url_test.go:TestURLJoinPathNoPrefix","name":"TestURLJoinPathNoPrefix","status":"passed","testResultsByEnv":{"default":"8902d0c65237742977a6097326953797"}}
+{"id":"e205d826b65dcc03bf0c2d47031ed477.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/cmd/api/src/api/url_test.go:TestURLJoinPathNoPrefix","name":"TestURLJoinPathNoPrefix","status":"passed","testResultsByEnv":{"default":"615881c41f92d3ef052437e5421ca30f"}}
