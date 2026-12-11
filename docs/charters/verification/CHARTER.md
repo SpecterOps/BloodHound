@@ -1,6 +1,6 @@
 ---
 name: verification
-description: Use when you finish a change to code or tests and are about to report it done, when you are about to open a pull request, or when you review a pull request for signs the author skipped these steps.
+description: Use when you finish a change to code or tests and are about to report it done, when you are about to open a pull request, or when you review any pull request, including for signs the author skipped these steps.
 ---
 
 # Verification

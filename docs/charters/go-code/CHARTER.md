@@ -166,7 +166,7 @@ Rules 18 to 22 are guidance, not hard formatting rules: prefer readability over 
 ### Practical defaults
 
 31. Keep code direct and local. Favor readable control flow over abstractions that only hide one or two calls.
-32. In a function with more than one return value, return zero values explicitly on error, such as `return FileWatcher{}, err`.
+32. In a function with more than one return value, return zero values explicitly on error, such as `return FileWatcher{}, err`. The exception is an API whose contract requires results alongside an error: return those results, such as `io.Reader.Read` returning the bytes it read together with `io.EOF`.
 33. Defer cleanup immediately after acquiring a resource.
 
     ```go
@@ -235,4 +235,4 @@ Run each command from the repo root.
 
 ## Check
 
-`just analyze` covers what static analysis covers. For the rest, read the Go diff (`git diff -- '*.go'`) and every new `.go` file (untracked files do not show in `git diff`) against each rule under Rules before reporting done.
+`just analyze` covers what static analysis covers. For the rest, read the Go diff against the base branch (`git diff $(git merge-base origin/main HEAD) -- '*.go'`, which covers commits on this branch, staged and unstaged changes) and every new untracked `.go` file (`git ls-files --others --exclude-standard -- '*.go'`) against each rule under Rules before reporting done.
