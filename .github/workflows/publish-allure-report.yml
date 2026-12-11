@@ -19,6 +19,12 @@ on:
   push:
     branches:
       - main
+      - BED-10680
+
+concurrency:
+  group: allure-gh-pages
+  cancel-in-progress: false
+
 jobs:
   call-generate-allure-report:
     uses: ./.github/workflows/generate-allure-report.yml
@@ -28,14 +34,6 @@ jobs:
       - call-generate-allure-report
     runs-on: ubuntu-latest
     steps:
-      - name: Get Allure history
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7
-        continue-on-error: true
-        with:
-          fetch-depth: 1
-          ref: gh-pages
-          path: gh-pages
-
       - name: Download Allure Report
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # ratchet:actions/download-artifact@v4
         with:
