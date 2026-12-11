@@ -19,30 +19,19 @@ package graphify
 import (
 	"encoding/json"
 	"encoding/json/jsontext"
-	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
-	"reflect"
+	"strings"
+
+	"github.com/bloodhoundad/azurehound/v2/enums"
+	"github.com/specterops/bloodhound/packages/go/ingestjson"
 )
 
 var (
 	ErrDataTagNotFound     = errors.New("no data tag found")
 	ErrInvalidDataTag      = errors.New("invalid data tag found")
 	ErrJSONDecoderInternal = errors.New("json decoder internal error")
-)
-
-var (
-	// ingestFastOptions decode ingest objects on encoding/json/v2's fast path. Names match case-insensitively
-	// without ignoring '_' or '-', as encoding/json matches them, and invalid UTF-8 is accepted as encoding/json
-	// accepts it. Duplicate names are rejected, because the fast path for decoding into any (which every
-	// Properties map uses) only applies while they are; an object that repeats a name is decoded by
-	// encoding/json instead.
-	ingestFastOptions = jsonv2.JoinOptions(
-		jsonv2.MatchCaseInsensitiveNames(true),
-		json.MatchCaseSensitiveDelimiter(true),
-		jsontext.AllowInvalidUTF8(true),
-	)
 )
 
 // IngestDecoder reads the objects of one JSON array in an ingest payload, one object at a time. Each object
@@ -65,24 +54,102 @@ func (s *IngestDecoder) More() bool {
 	return s.decoder.PeekKind() != jsontext.KindEndArray
 }
 
-// Decode reads the next array element into target, which must be a non-nil pointer. The element is decoded on
-// encoding/json/v2's fast path when it can be; otherwise, as for an element that repeats an object name, target
-// is reset and the element is decoded by encoding/json, which also produces any error.
+// Decode reads the next array element into target, which must be a non-nil pointer to a zero value. The result
+// is what encoding/json would give; see ingestjson.Unmarshal.
 func (s *IngestDecoder) Decode(target any) error {
 	rawValue, err := s.decoder.ReadValue()
 	if err != nil {
 		return err
 	}
 
-	if err := jsonv2.Unmarshal(rawValue, target, ingestFastOptions); err == nil {
+	return ingestjson.Unmarshal(rawValue, target)
+}
+
+// DecodeAzureBase reads the next array element, an AzureHound {"kind": ..., "data": ...} envelope, into target,
+// which must point to a zero value. The result, including any error, is what encoding/json would give.
+//
+// The envelope is read one member at a time, so the data value is scanned and copied once. Decoding the whole
+// element with Decode would scan data a second time only to copy it into AzureBase.Data.
+func (s *IngestDecoder) DecodeAzureBase(target *AzureBase) error {
+	if s.decoder.PeekKind() != jsontext.KindBeginObject {
+		// null leaves target unchanged and any other value is a type error, as encoding/json reports them.
+		rawValue, err := s.decoder.ReadValue()
+		if err != nil {
+			return err
+		}
+
+		return json.Unmarshal(rawValue, target)
+	}
+
+	if _, err := s.decoder.ReadToken(); err != nil {
+		return err
+	}
+
+	for s.decoder.PeekKind() != jsontext.KindEndObject {
+		nameToken, err := s.decoder.ReadToken()
+		if err != nil {
+			return err
+		}
+
+		// encoding/json matches names case-insensitively, and a repeated name keeps its last value.
+		switch name := nameToken.String(); {
+		case strings.EqualFold(name, "kind"):
+			if err := s.decodeAzureKind(name, target); err != nil {
+				return err
+			}
+		case strings.EqualFold(name, "data"):
+			rawData, err := s.decoder.ReadValue()
+			if err != nil {
+				return err
+			}
+
+			// The same copy json.RawMessage.UnmarshalJSON makes; rawData is only valid until the next read.
+			target.Data = append(target.Data[:0], rawData...)
+		default:
+			if err := s.decoder.SkipValue(); err != nil {
+				return err
+			}
+		}
+	}
+
+	_, err := s.decoder.ReadToken()
+	return err
+}
+
+// decodeAzureKind reads the value of the envelope member name, which matched "kind", into target.Kind.
+func (s *IngestDecoder) decodeAzureKind(name string, target *AzureBase) error {
+	switch s.decoder.PeekKind() {
+	case jsontext.KindString:
+		kindToken, err := s.decoder.ReadToken()
+		if err != nil {
+			return err
+		}
+
+		target.Kind = enums.Kind(kindToken.String())
 		return nil
-	}
+	case jsontext.KindNull:
+		// null leaves the field unchanged, as encoding/json does.
+		_, err := s.decoder.ReadToken()
+		return err
+	default:
+		// Any other value is a type error. Have encoding/json report it so the error is the one it gives.
+		rawKind, err := s.decoder.ReadValue()
+		if err != nil {
+			return err
+		}
 
-	if targetValue := reflect.ValueOf(target); targetValue.Kind() == reflect.Pointer && !targetValue.IsNil() {
-		targetValue.Elem().SetZero()
-	}
+		encodedName, err := json.Marshal(name)
+		if err != nil {
+			return err
+		}
 
-	return json.Unmarshal(rawValue, target)
+		envelope := append(append(append(append([]byte("{"), encodedName...), ':'), rawKind...), '}')
+		if err := json.Unmarshal(envelope, new(AzureBase)); err != nil {
+			return err
+		}
+
+		return fmt.Errorf("unexpected azure kind value %s", rawKind)
+	}
 }
 
 // SeekToKey positions the JSON decoder at the value of the given object name, which must appear at the specified

@@ -277,3 +277,71 @@ func generateAssertionsForKey(key string) []dataTagAssertion {
 		},
 	}
 }
+
+func TestDecodeAzureBaseMatchesEncodingJSON(t *testing.T) {
+	t.Parallel()
+
+	var (
+		invalidUTF8 = "\xff\xfe"
+		assertions  = []struct {
+			name    string
+			rawItem string
+		}{
+			{name: "kind then data", rawItem: `{"kind":"AZUser","data":{"id":"u","displayName":"User"}}`},
+			{name: "data then kind", rawItem: `{"data":{"id":"u"},"kind":"AZGroup"}`},
+			{name: "names in other cases", rawItem: `{"KIND":"AZUser","Data":{"id":"u"}}`},
+			{name: "repeated kind", rawItem: `{"kind":"AZUser","data":{},"kind":"AZGroup"}`},
+			{name: "repeated data", rawItem: `{"kind":"AZUser","data":{"id":"first"},"data":{"id":"last"}}`},
+			{name: "repeated data with a shorter last value", rawItem: `{"data":{"id":"a long first value"},"DATA":[]}`},
+			{name: "null kind", rawItem: `{"kind":null,"data":{}}`},
+			{name: "null kind after a kind", rawItem: `{"kind":"AZUser","kind":null,"data":{}}`},
+			{name: "number kind", rawItem: `{"kind":5,"data":{}}`},
+			{name: "object kind in another case", rawItem: `{"Kind":{"name":"AZUser"},"data":{}}`},
+			{name: "array kind", rawItem: `{"kind":["AZUser"]}`},
+			{name: "escaped kind", rawItem: `{"kind":"AZUser","data":{}}`},
+			{name: "invalid UTF-8 in kind", rawItem: `{"kind":"AZ` + invalidUTF8 + `","data":{}}`},
+			{name: "unknown names", rawItem: `{"version":2,"kind":"AZUser","extra":{"nested":[1,{"data":2}]},"data":{"id":"u"}}`},
+			{name: "data keeps whitespace and invalid UTF-8", rawItem: "{\"kind\":\"AZUser\",\"data\": { \"id\" :\n\t\"" + invalidUTF8 + "\" } }"},
+			{name: "null data", rawItem: `{"kind":"AZUser","data":null}`},
+			{name: "string data", rawItem: `{"kind":"AZUser","data":"value"}`},
+			{name: "empty object", rawItem: `{}`},
+			{name: "null item", rawItem: `null`},
+			{name: "array item", rawItem: `["AZUser"]`},
+			{name: "string item", rawItem: `"AZUser"`},
+		}
+	)
+
+	for _, assertion := range assertions {
+		t.Run(assertion.name, func(t *testing.T) {
+			t.Parallel()
+
+			var (
+				expected graphify.AzureBase
+				actual   graphify.AzureBase
+				next     graphify.AzureBase
+			)
+
+			expectedErr := json.Unmarshal([]byte(assertion.rawItem), &expected)
+
+			decoder, err := graphify.CreateIngestDecoder(strings.NewReader(`{"data":[`+assertion.rawItem+`,{"kind":"AZTenant","data":{}}]}`), "data", 1)
+			require.NoError(t, err)
+			require.True(t, decoder.More())
+
+			actualErr := decoder.DecodeAzureBase(&actual)
+			if expectedErr != nil {
+				require.Error(t, actualErr)
+				assert.Equal(t, expectedErr.Error(), actualErr.Error())
+				return
+			}
+
+			require.NoError(t, actualErr)
+			assert.Equal(t, expected, actual)
+
+			// The decoder must stop at the end of the element so the next one decodes from its start.
+			require.True(t, decoder.More())
+			require.NoError(t, decoder.DecodeAzureBase(&next))
+			assert.Equal(t, "AZTenant", string(next.Kind))
+			assert.False(t, decoder.More())
+		})
+	}
+}
