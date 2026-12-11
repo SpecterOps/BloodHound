@@ -17,12 +17,52 @@
 import { HTMLProps } from 'react';
 import { EntityInfoDataTableGraphed, EntityInfoPanel } from '../../components';
 import { isNodeResponse, isRelationshipResponse, useExploreSelectedItem } from '../../hooks';
+import { GraphProjectionContextValue, useGraphProjectionContext } from '../../hooks/useGraphProjection';
+import { isCollapsedItemId, ProjectionNode } from '../../utils/graphProjection';
+import { LeafGroupInfoPane } from './CollapsedGroupInfoPane';
 import { EdgeInfoPane } from './EdgeInfo';
 
 const defaultClasses: HTMLProps<HTMLElement>['className'] = 'bottom-0 top-0 py-4 absolute right-4';
 
+/** Panel content for a selected collapsed group, or null when the id doesn't belong to a group in this graph. */
+const CollapsedGroupPanel = ({
+    projection,
+    itemId,
+    onSelectMember,
+}: {
+    projection: GraphProjectionContextValue | null;
+    itemId: string;
+    onSelectMember: (nodeId: string) => void;
+}) => {
+    const resolved = projection?.controller.resolve(itemId);
+    if (!projection || resolved?.type !== 'group') return null;
+
+    const { controller } = projection;
+    const { group } = resolved;
+
+    switch (group.type) {
+        case 'leafNodes':
+            return (
+                <LeafGroupInfoPane
+                    className={defaultClasses}
+                    group={group}
+                    anchor={controller.getNode(group.anchorId)}
+                    members={group.memberIds
+                        .map((memberId) => controller.getNode(memberId))
+                        .filter((member): member is ProjectionNode => member !== undefined)}
+                    onSelectMember={onSelectMember}
+                />
+            );
+    }
+};
+
 const GraphItemInformationPanel = () => {
-    const { selectedItem, selectedItemQuery } = useExploreSelectedItem();
+    const { selectedItem, selectedItemQuery, setSelectedItem } = useExploreSelectedItem();
+    const projection = useGraphProjectionContext();
+
+    if (selectedItem && isCollapsedItemId(selectedItem)) {
+        return <CollapsedGroupPanel projection={projection} itemId={selectedItem} onSelectMember={setSelectedItem} />;
+    }
 
     if (!selectedItem || selectedItemQuery.isLoading) {
         return null;

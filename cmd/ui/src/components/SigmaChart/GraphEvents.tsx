@@ -46,10 +46,13 @@ interface SigmaChartRef {
 interface GraphEventProps {
     highlightedItem: string | null;
     onClickNode?: (id: string) => void;
+    onDoubleClickNode?: (id: string) => void;
     onClickStage?: () => void;
     onRightClickNode?: (event: SigmaNodeEventPayload) => void;
     showNodeLabels?: boolean;
     showEdgeLabels?: boolean;
+    /** Increments when the graph is mutated in place, so memoized graph reads recompute. */
+    graphVersion?: number;
 }
 
 /** Meta info about the currently dragged node */
@@ -84,10 +87,12 @@ export const GraphEvents = forwardRef(function GraphEvents(
     {
         highlightedItem,
         onClickNode,
+        onDoubleClickNode,
         onClickStage,
         onRightClickNode,
         showNodeLabels = true,
         showEdgeLabels = true,
+        graphVersion = 0,
     }: GraphEventProps,
     ref
 ) {
@@ -104,7 +109,9 @@ export const GraphEvents = forwardRef(function GraphEvents(
     const setSettings = useSetSettings();
 
     const [draggedMeta, setDraggedMeta] = useState<DragMetadata>(DEFAULT_DRAGGED_META);
-    const draggedNode = draggedMeta.id && graph.getNodeAttributes(draggedMeta.id);
+    // A double-click can remove the node its first click started dragging (expanding a collapsed group), and the drag
+    // is only cleared after a timeout, so the node may already be gone.
+    const draggedNode = draggedMeta.id && graph.hasNode(draggedMeta.id) && graph.getNodeAttributes(draggedMeta.id);
 
     const sigmaChartRef = ref as React.MutableRefObject<SigmaChartRef | null>;
 
@@ -240,6 +247,8 @@ export const GraphEvents = forwardRef(function GraphEvents(
             doubleClickNode: (event) => {
                 // Prevent zoom when node is double clicked
                 preventAllDefaults(event);
+                setDraggedMeta(DEFAULT_DRAGGED_META);
+                onDoubleClickNode?.(event.node);
             },
             doubleClick: (event) => {
                 // Prevent zoom when graph is double clicked
@@ -269,6 +278,7 @@ export const GraphEvents = forwardRef(function GraphEvents(
         draggedNode,
         graph,
         onClickNode,
+        onDoubleClickNode,
         onClickStage,
         onRightClickNode,
         registerEvents,
@@ -276,14 +286,19 @@ export const GraphEvents = forwardRef(function GraphEvents(
         sigmaContainer,
     ]);
 
+    // The graph is mutated in place (group expand/collapse), so memoized reads depend on this wrapper, which changes
+    // with `graphVersion`. A bare `graphVersion` dependency is rejected by the linter because the memo bodies don't
+    // read it.
+    const versionedGraph = useMemo(() => ({ graph, version: graphVersion }), [graph, graphVersion]);
+
     const isHighlightedItemInGraph = useMemo(
-        () => getIsHighlightedItemInGraph(graph, highlightedItem),
-        [graph, highlightedItem]
+        () => getIsHighlightedItemInGraph(versionedGraph.graph, highlightedItem),
+        [versionedGraph, highlightedItem]
     );
 
     const { highlightedNodeIds, highlightedEdgeIds } = useMemo(
-        () => getFullPathHighlightedEntities(graph, highlightedItem),
-        [graph, highlightedItem]
+        () => getFullPathHighlightedEntities(versionedGraph.graph, highlightedItem),
+        [versionedGraph, highlightedItem]
     );
 
     useEffect(() => {

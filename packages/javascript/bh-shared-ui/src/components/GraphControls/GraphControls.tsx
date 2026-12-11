@@ -21,12 +21,14 @@ import {
     faArrowUp,
     faCropAlt,
     faDiagramProject,
+    faDownLeftAndUpRightToCenter,
     faDownload,
     faEye,
     faEyeSlash,
     faLeftRight,
     faMagnifyingGlass,
     faUpDown,
+    faUpRightAndDownLeftFromCenter,
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -43,7 +45,7 @@ import {
 import capitalize from 'lodash/capitalize';
 import isEmpty from 'lodash/isEmpty';
 import { Fragment, useCallback, useRef, useState } from 'react';
-import { useExploreParams, useKeybindings } from '../../hooks';
+import { GraphCollapseControlOptions, useExploreParams, useKeybindings } from '../../hooks';
 import { cn } from '../../utils';
 import { exportToJson } from '../../utils/exportGraphData';
 import GraphMenu from '../GraphMenu';
@@ -96,6 +98,7 @@ interface GraphControlsProps<T extends readonly string[]> {
     currentNodes: Record<string, any> | undefined;
     additionalExportActions?: readonly GraphExportAction[];
     layoutControls?: GraphLayoutControlOptions;
+    collapseControls?: GraphCollapseControlOptions;
 }
 
 interface SpacingControlProps {
@@ -162,6 +165,7 @@ function GraphControls<T extends readonly string[]>(props: GraphControlsProps<T>
         currentNodes = {},
         additionalExportActions = [],
         layoutControls,
+        collapseControls,
     } = props;
     const { searchType } = useExploreParams();
     const [isCurrentSearchOpen, setIsCurrentSearchOpen] = useState(false);
@@ -207,6 +211,25 @@ function GraphControls<T extends readonly string[]>(props: GraphControlsProps<T>
                     data-testid='explore_graph-controls_reset-button'>
                     <FontAwesomeIcon aria-hidden='true' icon={faCropAlt} />
                 </IconButton>
+
+                {collapseControls && (
+                    <>
+                        <IconButton
+                            aria-label='Expand All Groups'
+                            onClick={collapseControls.onExpandAll}
+                            disabled={!collapseControls.canExpandAll}
+                            data-testid='explore_graph-controls_expand-all-button'>
+                            <FontAwesomeIcon aria-hidden='true' icon={faUpRightAndDownLeftFromCenter} />
+                        </IconButton>
+                        <IconButton
+                            aria-label='Collapse All Groups'
+                            onClick={collapseControls.onCollapseAll}
+                            disabled={!collapseControls.canCollapseAll}
+                            data-testid='explore_graph-controls_collapse-all-button'>
+                            <FontAwesomeIcon aria-hidden='true' icon={faDownLeftAndUpRightToCenter} />
+                        </IconButton>
+                    </>
+                )}
 
                 <GraphMenu
                     label={`${!showNodeLabels || !showEdgeLabels ? 'Show' : 'Hide'} Labels`}

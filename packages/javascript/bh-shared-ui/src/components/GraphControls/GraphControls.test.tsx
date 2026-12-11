@@ -16,6 +16,7 @@
 import userEvent from '@testing-library/user-event';
 import { rest } from 'msw';
 import { setupServer } from 'msw/node';
+import type { GraphCollapseControlOptions } from '../../hooks';
 import { act, render, screen, waitFor, within } from '../../test-utils';
 import * as exportUtils from '../../utils/exportGraphData';
 import GraphControls, { type GraphExportAction, type GraphLayoutControlOptions } from './GraphControls';
@@ -94,6 +95,7 @@ describe('GraphControls', () => {
         additionalExportActions?: readonly GraphExportAction[];
         route?: string;
         layoutControls?: GraphLayoutControlOptions;
+        collapseControls?: GraphCollapseControlOptions;
     };
 
     const setup = ({
@@ -107,6 +109,7 @@ describe('GraphControls', () => {
         additionalExportActions,
         route = '/',
         layoutControls,
+        collapseControls,
     }: SetupOptions = {}) => {
         const options = layoutOptionsOverride ?? layoutOptions;
         render(
@@ -126,6 +129,7 @@ describe('GraphControls', () => {
                 additionalExportActions={additionalExportActions}
                 currentNodes={currentNodes}
                 layoutControls={layoutControls}
+                collapseControls={collapseControls}
             />,
             { route }
         );
@@ -664,6 +668,48 @@ describe('GraphControls', () => {
             await waitFor(() =>
                 expect(screen.getByTestId('explore_graph-controls_search-current-results')).toHaveFocus()
             );
+        });
+    });
+    describe('Collapse controls', () => {
+        it('does not render expand or collapse buttons without collapseControls', () => {
+            setup();
+
+            expect(screen.queryByTestId('explore_graph-controls_expand-all-button')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('explore_graph-controls_collapse-all-button')).not.toBeInTheDocument();
+        });
+
+        it('enables each button from its can* flag and calls its handler', async () => {
+            const onExpandAll = vi.fn();
+            const onCollapseAll = vi.fn();
+            const { user } = setup({
+                collapseControls: { canExpandAll: true, canCollapseAll: false, onExpandAll, onCollapseAll },
+            });
+
+            const expandButton = screen.getByRole('button', { name: 'Expand All Groups' });
+            const collapseButton = screen.getByRole('button', { name: 'Collapse All Groups' });
+            expect(expandButton).toBeEnabled();
+            expect(collapseButton).toBeDisabled();
+
+            await user.click(expandButton);
+
+            expect(onExpandAll).toHaveBeenCalledTimes(1);
+            expect(onCollapseAll).not.toHaveBeenCalled();
+        });
+
+        it('uses outward and inward arrows, not the full-screen icons', () => {
+            setup({
+                collapseControls: {
+                    canExpandAll: true,
+                    canCollapseAll: true,
+                    onExpandAll: vi.fn(),
+                    onCollapseAll: vi.fn(),
+                },
+            });
+
+            // setupTests renders each FontAwesomeIcon as its icon name.
+            const iconOf = (name: string) => screen.getByRole('button', { name }).textContent;
+            expect(iconOf('Expand All Groups')).toBe('up-right-and-down-left-from-center');
+            expect(iconOf('Collapse All Groups')).toBe('down-left-and-up-right-to-center');
         });
     });
 });
