@@ -85,7 +85,10 @@ export function getDateAccessibilityProps(
     if (!date || !isValid(date)) return;
 
     const displayedTime = time === true ? format(date, 'p zzz', { locale }) : time;
-    const suffix = `${displayedTime ? ` at ${displayedTime}` : ''}${description ? `, ${description}` : ''}`;
+
+    const timeSuffix = displayedTime ? ` at ${displayedTime}` : '';
+    const descriptionSuffix = description ? `, ${description}` : '';
+    const suffix = `${timeSuffix}${descriptionSuffix}`;
     const spokenDate = formatSpokenDate(date, locale, 'words');
     const brailleDate = formatSpokenDate(date, locale, 'numeric');
 

@@ -239,14 +239,14 @@ const TableCell = React.forwardRef(function TableCell<TData, TValue>(
     const leftValue = isDragging && cell?.column.getIsPinned() ? 'initial' : '';
     const { 'aria-braillelabel': brailleLabel, 'aria-label': spokenDate } =
         cell?.column.columnDef.meta?.getCellAccessibilityProps?.(cell.getContext()) ?? {};
-    const cellRef = React.useCallback(
+    const cellRefCallback = React.useCallback(
         (element: HTMLTableCellElement | null) => setBrailleLabel(element, brailleLabel),
         [brailleLabel]
     );
 
     return (
         <td
-            ref={cellRef}
+            ref={cellRefCallback}
             className={cn(tableCellClasses, className, isDragging ? tableDraggingCellClasses : '')}
             {...props}
             style={{ ...cellStyle, ...propsStyle, zIndex: zIndex, left: leftValue }}>
