@@ -16,13 +16,13 @@
 
 import { GraphProjectionProvider } from '../../hooks/useGraphProjection';
 import { render, screen } from '../../test-utils';
-import { GraphProjectionController } from '../../utils/graphProjection';
-import { MEMBER_OF_GROUP_ID, memberOfInput } from '../../utils/graphProjection/mocks';
+import { createGroupEdgeId, GraphProjectionController, ProjectionInput } from '../../utils/graphProjection';
+import { AB_GROUP_ID, MEMBER_OF_GROUP_ID, memberOfInput, parallelEdgesInput } from '../../utils/graphProjection/mocks';
 import GraphItemInformationPanel from './GraphItemInformationPanel';
 
-const renderPanel = (selectedItem: string, withProvider = true) => {
+const renderPanel = (selectedItem: string, withProvider = true, input: ProjectionInput = memberOfInput()) => {
     const controller = new GraphProjectionController();
-    controller.setGraph(memberOfInput(), 'query');
+    controller.setGraph(input, 'query');
     const panel = <GraphItemInformationPanel />;
 
     return render(
@@ -62,5 +62,12 @@ describe('GraphItemInformationPanel with collapsed groups', () => {
 
         expect(screen.queryByRole('heading')).not.toBeInTheDocument();
         expect(screen.queryByTestId('explore_collapsed-group-information-pane')).not.toBeInTheDocument();
+    });
+
+    it('shows the relationship summary when an aggregate edge is selected', () => {
+        renderPanel(createGroupEdgeId(AB_GROUP_ID), true, parallelEdgesInput());
+
+        expect(screen.getByTestId('explore_relationship-group-information-pane')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: '3 relationships' })).toBeInTheDocument();
     });
 });

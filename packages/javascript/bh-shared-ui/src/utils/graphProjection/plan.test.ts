@@ -75,6 +75,7 @@ describe('planCollapse with leafNodeRule', () => {
             target: 'g',
             kind: 'MemberOf',
             label: 'MemberOf',
+            labelStyle: 'kind',
             count: 3,
         });
         expect(edges[0].members.map((member) => member.id)).toEqual(['e1', 'e2', 'e3']);
@@ -178,7 +179,7 @@ describe('planCollapse with leafNodeRule', () => {
             [testNode('10', 'User'), testNode('9', 'User'), testNode('1', 'Group')],
             [testEdge('99', '10', '1', 'MemberOf'), testEdge('100', '9', '1', 'MemberOf')]
         );
-        const group = planCollapse(input, [leafNodeRule]).groups['collapsed:leaf:1:out:MemberOf:User'];
+        const group = planCollapse(input, [leafNodeRule]).groups['collapsed:leaf:1:out:MemberOf:User'] as LeafNodeGroup;
 
         expect(group.memberIds).toEqual(['9', '10']);
         expect(group.memberEdgeIds).toEqual(['100', '99']);
@@ -193,7 +194,7 @@ describe('planCollapse with leafNodeRule', () => {
             ]
         );
 
-        expect(planCollapse(input, [leafNodeRule]).groups[gid].edgeLabel).toBe('first');
+        expect((planCollapse(input, [leafNodeRule]).groups[gid] as LeafNodeGroup).edgeLabel).toBe('first');
     });
 });
 
@@ -251,7 +252,7 @@ describe('planCollapse rule ordering', () => {
         const plan = planCollapse(memberOfInput(), [claimU1, leafNodeRule]);
 
         expect(Object.keys(plan.groups)).toEqual(['collapsed:claim', gid]);
-        expect(plan.groups[gid].memberIds).toEqual(['u2', 'u3']);
+        expect((plan.groups[gid] as LeafNodeGroup).memberIds).toEqual(['u2', 'u3']);
     });
 
     it('drops a group that hides an already-claimed item and logs an error', () => {

@@ -13,7 +13,13 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
-import { createGroupEdgeId, createLeafGroupId, GraphProjectionController, REL_ID_PREFIX } from 'bh-shared-ui';
+import {
+    createGroupEdgeId,
+    createLeafGroupId,
+    createRelationshipGroupId,
+    GraphProjectionController,
+    REL_ID_PREFIX,
+} from 'bh-shared-ui';
 import { GraphData, GraphEdge, GraphNode } from 'js-client-library';
 import { graphDataToProjectionInput } from './projection';
 
@@ -95,6 +101,28 @@ export const mockTwoGroupGraphData = (): GraphData => {
         ],
     };
 };
+
+/**
+ * Alice has three relationships to WS01 (AdminTo, CanRDP, HasSession), collapsed into one aggregate; WS01 has one
+ * back (HasSession), drawn as is.
+ */
+export const mockParallelEdgeKeys = [11, 12, 13].map((edgeId) => `${REL_ID_PREFIX}${edgeId}`);
+export const mockReverseEdgeKey = `${REL_ID_PREFIX}14`;
+export const mockAliceToWorkstationGroupId = createRelationshipGroupId(mockNodeIds.alice, mockNodeIds.workstation1);
+export const mockAliceToWorkstationEdgeId = createGroupEdgeId(mockAliceToWorkstationGroupId);
+
+export const mockParallelGraphData = (): GraphData => ({
+    nodes: {
+        [mockNodeIds.alice]: mockNode('ALICE@CORP.LOCAL', 'User', 'S-1-5-21-1000-1101'),
+        [mockNodeIds.workstation1]: mockNode('WS01.CORP.LOCAL', 'Computer', 'S-1-5-21-1000-3101'),
+    },
+    edges: [
+        mockEdge(11, mockNodeIds.alice, mockNodeIds.workstation1, 'AdminTo'),
+        mockEdge(12, mockNodeIds.alice, mockNodeIds.workstation1, 'CanRDP'),
+        mockEdge(13, mockNodeIds.alice, mockNodeIds.workstation1, 'HasSession'),
+        mockEdge(14, mockNodeIds.workstation1, mockNodeIds.alice, 'HasSession'),
+    ],
+});
 
 /** A projection controller that has just loaded `data` as a new query. */
 export const createMockLoadedController = (data: GraphData) => {

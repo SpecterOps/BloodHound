@@ -18,11 +18,14 @@ import Graph from 'graphology';
 import { act, render } from 'src/test-utils';
 import { GraphEvents } from './GraphEvents';
 
+type EdgeLabelRenderer = (...args: any[]) => void;
+
 type EventHandlers = Record<string, (event: any) => void>;
 
 const sigmaMock = vi.hoisted(() => ({
     graph: undefined as unknown,
     events: {} as Record<string, (event: any) => void>,
+    setSettings: undefined as unknown as ReturnType<typeof vi.fn>,
 }));
 
 vi.mock('@react-sigma/core', () => {
@@ -35,6 +38,7 @@ vi.mock('@react-sigma/core', () => {
         getNodeDisplayData: vi.fn(),
     };
     const setSettings = vi.fn();
+    sigmaMock.setSettings = setSettings;
     const registerEvents = (events: EventHandlers) => {
         sigmaMock.events = events;
     };
@@ -78,5 +82,53 @@ describe('GraphEvents', () => {
             act(() => sigmaMock.events.doubleClickNode({ node: 'representative', event: pointerEvent }))
         ).not.toThrow();
         expect(() => act(() => sigmaMock.events.mousemovebody({ x: 5, y: 5, original: {} }))).not.toThrow();
+    });
+
+    it('keeps drawing relationship badges while a node is dragged', () => {
+        const graph = new Graph();
+        graph.addNode('a', { x: 0, y: 0 });
+        sigmaMock.graph = graph;
+        sigmaMock.setSettings.mockClear();
+        const context = {} as CanvasRenderingContext2D;
+        const source = { x: 0, y: 0, size: 10 };
+        const target = { x: 100, y: 0, size: 10 };
+        const settings = { edgeLabelSize: 12, labelFont: 'Figtree' } as never;
+        const badgeEdge = {
+            label: '3',
+            type: 'arrow',
+            labelStyle: 'badge',
+            badgeBackground: '#000',
+            badgeText: '#FFF',
+        };
+
+        render(<GraphEvents highlightedItem={null} />);
+        act(() => sigmaMock.events.downNode({ node: 'a', event: pointerEvent }));
+
+        const settingsCalls = sigmaMock.setSettings.mock.calls.map(([settings]) => settings);
+        expect(settingsCalls.every((call) => call.renderEdgeLabels !== false)).toBe(true);
+
+        const renderer: EdgeLabelRenderer = settingsCalls
+            .filter((call) => call.edgeLabelRenderer)
+            .at(-1).edgeLabelRenderer;
+        const fillText = vi.fn();
+        const recording = {
+            ...context,
+            save: vi.fn(),
+            restore: vi.fn(),
+            beginPath: vi.fn(),
+            closePath: vi.fn(),
+            moveTo: vi.fn(),
+            lineTo: vi.fn(),
+            arc: vi.fn(),
+            fill: vi.fn(),
+            fillText,
+            measureText: () => ({ width: 10 }),
+        };
+
+        renderer(recording, { label: 'AdminTo', type: 'arrow' }, source, target, settings);
+        expect(fillText).not.toHaveBeenCalled();
+
+        renderer(recording, badgeEdge, source, target, settings);
+        expect(fillText).toHaveBeenCalledWith('3', 50, 0);
     });
 });

@@ -27,6 +27,7 @@ import { Coordinates, NodeDisplayData, PartialButFor } from 'sigma/types';
 import { EdgeDistanceProperties, calculateEdgeDistanceForLabel } from 'src/ducks/graph/utils';
 import { bezier } from 'src/rendering/utils/bezier';
 import { GraphItemData } from '../utils/utils';
+import { drawEdgeCountGlyph } from './edge-count-glyph';
 import { getControlPointsFromGroupSize } from './edge.self';
 import drawLabel from './node-label';
 
@@ -117,5 +118,16 @@ export default function draw(
     // Overwrite edge positions with custom-calculated position since non-default edge renderer is used
     const newData = { ...edgeData, ...startingPoint } as GraphItemData;
 
+    // Collapsed relationships are a count glyph on the edge instead of a label box.
+    if (edgeData.labelStyle === 'badge') return drawEdgeCountGlyph(context, newData, settings);
+
     drawLabel(context, newData, settings);
 }
+
+/** Sigma's edge label renderer. With edge labels hidden it still draws badges, which are always shown. */
+export const getEdgeLabelRenderer = (showEdgeLabels: boolean): typeof draw =>
+    showEdgeLabels
+        ? draw
+        : (context, edgeData, sourceData, targetData, settings) => {
+              if (edgeData.labelStyle === 'badge') draw(context, edgeData, sourceData, targetData, settings);
+          };

@@ -14,7 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { createLeafGroupId } from './ids';
+import { createLeafGroupId, createRelationshipGroupId } from './ids';
 import { ProjectionEdge, ProjectionInput, ProjectionNode } from './types';
 
 /**
@@ -73,3 +73,23 @@ export const MEMBER_OF_GROUP_ID = createLeafGroupId({
     edgeKind: 'MemberOf',
     nodeKind: 'User',
 });
+
+/**
+ * a (User) has three relationships to b and one back; one to c; and two self-loops. Only a -> b is grouped: b -> a
+ * and a -> c have one edge each, and self-loops are never grouped.
+ */
+export const parallelEdgesInput = (): ProjectionInput<TestItem, TestItem> =>
+    testInput(
+        [testNode('a', 'User'), testNode('b', 'Computer'), testNode('c', 'Computer')],
+        [
+            testEdge('ab1', 'a', 'b', 'AdminTo'),
+            testEdge('ab2', 'a', 'b', 'CanRDP'),
+            testEdge('ab3', 'a', 'b', 'HasSession'),
+            testEdge('ba1', 'b', 'a', 'HasSession'),
+            testEdge('ac1', 'a', 'c', 'AdminTo'),
+            testEdge('aa1', 'a', 'a', 'Owns'),
+            testEdge('aa2', 'a', 'a', 'GenericAll'),
+        ]
+    );
+
+export const AB_GROUP_ID = createRelationshipGroupId('a', 'b');

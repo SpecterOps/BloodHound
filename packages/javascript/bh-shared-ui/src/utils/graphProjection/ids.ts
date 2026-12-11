@@ -41,6 +41,9 @@ export const createLeafGroupId = ({
     nodeKind: string;
 }): string => `${COLLAPSED_ID_PREFIX}leaf:${joinIdParts(anchorId, direction, edgeKind, nodeKind)}`;
 
+export const createRelationshipGroupId = (sourceId: string, targetId: string): string =>
+    `${COLLAPSED_ID_PREFIX}rel:${joinIdParts(sourceId, targetId)}`;
+
 /** The id of the edge a group draws while collapsed. */
 export const createGroupEdgeId = (groupId: string): string => `${groupId}${GROUP_EDGE_SUFFIX}`;
 

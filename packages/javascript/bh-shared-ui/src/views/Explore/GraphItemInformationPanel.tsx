@@ -18,8 +18,8 @@ import { HTMLProps } from 'react';
 import { EntityInfoDataTableGraphed, EntityInfoPanel } from '../../components';
 import { isNodeResponse, isRelationshipResponse, useExploreSelectedItem } from '../../hooks';
 import { GraphProjectionContextValue, useGraphProjectionContext } from '../../hooks/useGraphProjection';
-import { isCollapsedItemId, ProjectionNode } from '../../utils/graphProjection';
-import { LeafGroupInfoPane } from './CollapsedGroupInfoPane';
+import { isCollapsedItemId, ProjectionEdge, ProjectionNode } from '../../utils/graphProjection';
+import { LeafGroupInfoPane, RelationshipGroupInfoPane } from './CollapsedGroupInfoPane';
 import { EdgeInfoPane } from './EdgeInfo';
 
 const defaultClasses: HTMLProps<HTMLElement>['className'] = 'bottom-0 top-0 py-4 absolute right-4';
@@ -32,7 +32,7 @@ const CollapsedGroupPanel = ({
 }: {
     projection: GraphProjectionContextValue | null;
     itemId: string;
-    onSelectMember: (nodeId: string) => void;
+    onSelectMember: (itemId: string) => void;
 }) => {
     const resolved = projection?.controller.resolve(itemId);
     if (!projection || resolved?.type !== 'group') return null;
@@ -51,6 +51,19 @@ const CollapsedGroupPanel = ({
                         .map((memberId) => controller.getNode(memberId))
                         .filter((member): member is ProjectionNode => member !== undefined)}
                     onSelectMember={onSelectMember}
+                />
+            );
+        case 'relationships':
+            return (
+                <RelationshipGroupInfoPane
+                    className={defaultClasses}
+                    group={group}
+                    source={controller.getNode(group.sourceId)}
+                    target={controller.getNode(group.targetId)}
+                    relationships={group.memberEdgeIds
+                        .map((edgeId) => controller.getEdge(edgeId))
+                        .filter((relationship): relationship is ProjectionEdge => relationship !== undefined)}
+                    onSelectRelationship={onSelectMember}
                 />
             );
     }

@@ -17,6 +17,7 @@
 import { isCollapsedItemId } from './ids';
 import { leafNodeRule } from './leafNodeRule';
 import { planCollapse, project, ResolvedId, resolveId } from './plan';
+import { relationshipRule } from './relationshipRule';
 import {
     CameraIntent,
     CollapsePlan,
@@ -24,6 +25,7 @@ import {
     ExpansionPlacement,
     LayoutIntent,
     ProjectedGraph,
+    ProjectionEdge,
     ProjectionInput,
     ProjectionIntent,
     ProjectionNode,
@@ -58,7 +60,7 @@ export class GraphProjectionController<TNode = unknown, TEdge = unknown> {
     private snapshot: ProjectionSnapshot<TNode, TEdge> | undefined;
     private history: HistoryEntry[] = [];
 
-    constructor(rules: CollapseRule[] = [leafNodeRule]) {
+    constructor(rules: CollapseRule[] = [leafNodeRule, relationshipRule]) {
         this.rules = rules;
     }
 
@@ -126,24 +128,18 @@ export class GraphProjectionController<TNode = unknown, TEdge = unknown> {
         else if (resolved.type === 'item') this.publish({ layout: 'incremental', camera, expansions: [] }, false);
     }
 
-    /**
-     * Expand every group. The visible nodes change, so everything is laid out again, but the camera stays where the
-     * user left it: refitting is jarring, and the graph's reset button refits on request.
-     */
     expandAll(): void {
         if (!this.plan || !this.canExpandAll()) return;
 
-        this.expandedGroupIds = new Set(Object.keys(this.plan.groups));
-        this.publish({ layout: 'relayout', camera: PRESERVE, expansions: [] });
+        this.replaceExpandedGroups(new Set(Object.keys(this.plan.groups)));
     }
 
-    /** Collapse every group except the focused item's. Like expandAll, it lays out again and keeps the camera. */
+    /** Collapse every group except the focused item's. */
     collapseAll(): void {
         if (!this.canCollapseAll()) return;
 
         const focusGroupId = this.getExpandedFocusGroupId();
-        this.expandedGroupIds = new Set(focusGroupId ? [focusGroupId] : []);
-        this.publish({ layout: 'relayout', camera: PRESERVE, expansions: [] });
+        this.replaceExpandedGroups(new Set(focusGroupId ? [focusGroupId] : []));
     }
 
     canExpandAll(): boolean {
@@ -162,6 +158,11 @@ export class GraphProjectionController<TNode = unknown, TEdge = unknown> {
     getNode(nodeId: string): ProjectionNode<TNode> | undefined {
         const nodes = this.plan?.input.nodes;
         return nodes && Object.prototype.hasOwnProperty.call(nodes, nodeId) ? nodes[nodeId] : undefined;
+    }
+
+    getEdge(edgeId: string): ProjectionEdge<TEdge> | undefined {
+        const edges = this.plan?.input.edges;
+        return edges && Object.prototype.hasOwnProperty.call(edges, edgeId) ? edges[edgeId] : undefined;
     }
 
     /**
@@ -199,6 +200,26 @@ export class GraphProjectionController<TNode = unknown, TEdge = unknown> {
             .map((groupId) => this.plan?.placements[groupId])
             .filter((placement): placement is ExpansionPlacement => placement !== undefined);
         this.publish({ layout: 'incremental', camera, expansions });
+    }
+
+    /**
+     * Expand all / collapse all. When groups that hide nodes change, the visible nodes change, so everything is laid
+     * out again. When only groups that hide edges change, nothing moves: the update is in place. Either way the camera
+     * stays where the user left it; refitting is jarring, and the graph's reset button refits on request.
+     */
+    private replaceExpandedGroups(nextExpandedGroupIds: ReadonlySet<string>): void {
+        const nodeGroupsChange = Object.values(this.plan?.groups ?? {}).some(
+            (group) =>
+                group.hiddenNodeIds.length > 0 &&
+                this.expandedGroupIds.has(group.id) !== nextExpandedGroupIds.has(group.id)
+        );
+
+        this.expandedGroupIds = nextExpandedGroupIds;
+        this.publish(
+            nodeGroupsChange
+                ? { layout: 'relayout', camera: PRESERVE, expansions: [] }
+                : { layout: 'incremental', camera: PRESERVE, expansions: [] }
+        );
     }
 
     /** The group hiding the focused node or edge, if it is collapsed. */

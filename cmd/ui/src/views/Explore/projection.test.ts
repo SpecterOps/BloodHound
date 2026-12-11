@@ -17,10 +17,15 @@
 import { lightTheme } from 'bh-shared-ui';
 import {
     createMockLoadedController,
+    mockAliceToWorkstationEdgeId,
+    mockAliceToWorkstationGroupId,
     mockComputersGroupId,
     mockMemberOfEdgeKeys,
     mockMemberOfGraphData,
     mockNodeIds,
+    mockParallelEdgeKeys,
+    mockParallelGraphData,
+    mockReverseEdgeKey,
     mockTwoGroupGraphData,
     mockUsersGroupEdgeId,
     mockUsersGroupId,
@@ -104,6 +109,25 @@ describe('projectedViewToGraphData', () => {
         expect(data.nodes[alice]).toBe(raw.nodes[alice]);
         expect(data.edges).toEqual(raw.edges.map((edge, index) => ({ ...edge, key: mockMemberOfEdgeKeys[index] })));
     });
+
+    it('carries the count and member kinds of collapsed relationships', () => {
+        const data = projectedViewToGraphData(createMockLoadedController(mockParallelGraphData()).getSnapshot()!.view);
+
+        expect(data.edges).toContainEqual(
+            expect.objectContaining({
+                key: mockAliceToWorkstationEdgeId,
+                source: alice,
+                target: workstation1,
+                label: '3',
+                collapsed: {
+                    groupId: mockAliceToWorkstationGroupId,
+                    count: 3,
+                    labelStyle: 'badge',
+                    memberKinds: ['AdminTo', 'CanRDP', 'HasSession'],
+                },
+            })
+        );
+    });
 });
 
 const options = {
@@ -181,6 +205,22 @@ describe('applyProjectionChanges', () => {
             expect(Number.isFinite(attributes.x)).toBe(true);
             expect(Number.isFinite(attributes.y)).toBe(true);
         });
+    });
+
+    it('curves every edge between two nodes apart after relationships expand', () => {
+        const { controller, graph, apply } = setup(mockParallelGraphData());
+        const positionsBefore = graph.nodes().map((id) => ({ ...graph.getNodeAttributes(id) }));
+
+        controller.expand(mockAliceToWorkstationGroupId);
+        apply();
+
+        const pairEdgeKeys = [...mockParallelEdgeKeys, mockReverseEdgeKey];
+        expect(graph.hasEdge(mockAliceToWorkstationEdgeId)).toBe(false);
+        expect(graph.edges().sort()).toEqual([...pairEdgeKeys].sort());
+        const edges = pairEdgeKeys.map((key) => graph.getEdgeAttributes(key));
+        for (const edge of edges) expect(edge).toMatchObject({ type: 'curved', groupSize: 4 });
+        expect(new Set(edges.map((edge) => edge.groupPosition)).size).toBe(4);
+        expect(graph.nodes().map((id) => ({ ...graph.getNodeAttributes(id) }))).toEqual(positionsBefore);
     });
 
     it('throws for a reload intent, which needs a new graph', () => {

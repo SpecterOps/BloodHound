@@ -69,7 +69,7 @@ import {
 } from 'src/ducks/global/actions';
 import { useSigmaExploreGraph } from 'src/hooks/useSigmaExploreGraph';
 import { useAppDispatch, useAppSelector } from 'src/store';
-import { initGraph } from 'src/views/Explore/utils';
+import { initGraph, isEdgeDashed } from 'src/views/Explore/utils';
 import ContextMenu from './ContextMenu/ContextMenu';
 import ExploreSearch from './ExploreSearch/ExploreSearch';
 import {
@@ -250,7 +250,10 @@ const GraphView: FC = () => {
         if (!graphologyGraph || appliedEdgeTraversabilityRef.current === edgeTraversability) return;
 
         graphologyGraph.updateEachEdgeAttributes(
-            (_edgeId, attributes) => ({ ...attributes, dashed: !edgeTraversability.get(attributes.kind) }),
+            (_edgeId, attributes) => ({
+                ...attributes,
+                dashed: isEdgeDashed(edgeTraversability, attributes.kind, attributes.memberKinds),
+            }),
             { attributes: ['dashed'] }
         );
         appliedEdgeTraversabilityRef.current = edgeTraversability;
@@ -409,6 +412,7 @@ const GraphView: FC = () => {
                 onClickEdge={setSelectedItem}
                 onClickNode={setSelectedItem}
                 onDoubleClickNode={activate}
+                onDoubleClickEdge={activate}
                 onClickStage={clearSelectedItem}
                 handleContextMenu={handleContextMenu}
                 showNodeLabels={showNodeLabels}

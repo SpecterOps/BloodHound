@@ -77,8 +77,16 @@ export interface LeafNodeGroup extends CollapseGroupBase {
     memberEdgeIds: string[];
 }
 
-/** Every kind of collapse group. Relationship (parallel-edge) groups join this union. */
-export type CollapseGroup = LeafNodeGroup;
+/** Two or more relationships from one node to another, drawn as one edge. Hides no nodes. */
+export interface RelationshipGroup extends CollapseGroupBase {
+    type: 'relationships';
+    sourceId: string;
+    targetId: string;
+    memberEdgeIds: string[];
+}
+
+/** Every kind of collapse group. */
+export type CollapseGroup = LeafNodeGroup | RelationshipGroup;
 
 /** A node drawn in place of a collapsed group. */
 export interface GroupNodeView<TNode = unknown> {
@@ -95,6 +103,12 @@ export interface GroupNodeView<TNode = unknown> {
     members: ProjectionNode<TNode>[];
 }
 
+/**
+ * How a group edge's label is drawn. `kind`: an ordinary edge label (the relationship kind), shown with edge labels.
+ * `badge`: a count glyph ("3", "1.2k") drawn at the middle of the edge, always shown.
+ */
+export type GroupEdgeLabelStyle = 'kind' | 'badge';
+
 /** An edge drawn in place of a collapsed group's edges. */
 export interface GroupEdgeView<TEdge = unknown> {
     type: 'groupEdge';
@@ -104,6 +118,7 @@ export interface GroupEdgeView<TEdge = unknown> {
     target: string;
     kind: string;
     label: string;
+    labelStyle: GroupEdgeLabelStyle;
     count: number;
     members: ProjectionEdge<TEdge>[];
 }
@@ -124,6 +139,9 @@ export interface ProjectedGraph<TNode = unknown, TEdge = unknown> {
 
 /** What adapters attach to a drawn group node for badges and lookups. */
 export type CollapsedNodeInfo = Pick<GroupNodeView, 'groupId' | 'count' | 'countLabel'>;
+
+/** What an adapter attaches to a drawn group edge, with its members' kinds for traversability. */
+export type CollapsedEdgeInfo = Pick<GroupEdgeView, 'groupId' | 'count' | 'labelStyle'> & { memberKinds: string[] };
 
 /** The items a group draws while collapsed. */
 export interface GroupSubstitute<TNode = unknown, TEdge = unknown> {

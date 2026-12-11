@@ -18,12 +18,13 @@
 export { formatCollapsedCount, formatCollapsedLabel, getRepresentativeGlyphKinds } from './format';
 export type { RepresentativeGlyphOptions } from './format';
 export { GraphProjectionController } from './GraphProjectionController';
-export { createGroupEdgeId, createLeafGroupId, isCollapsedItemId } from './ids';
+export { createGroupEdgeId, createLeafGroupId, createRelationshipGroupId, isCollapsedItemId } from './ids';
 export { leafNodeRule } from './leafNodeRule';
 export { placeExpansions } from './placement';
 export type { ExpansionsPlacementResult, PlacementLayout, Point } from './placement';
 export { diffViews } from './plan';
 export type { ResolvedId, ViewDiff } from './plan';
+export { relationshipRule } from './relationshipRule';
 export type {
     CameraIntent,
     ClaimedItems,
@@ -32,8 +33,10 @@ export type {
     CollapseGroupBase,
     CollapsePlan,
     CollapseRule,
+    CollapsedEdgeInfo,
     CollapsedNodeInfo,
     ExpansionPlacement,
+    GroupEdgeLabelStyle,
     GroupEdgeView,
     GroupNodeView,
     GroupSubstitute,
@@ -45,6 +48,7 @@ export type {
     ProjectionIntent,
     ProjectionNode,
     ProjectionSnapshot,
+    RelationshipGroup,
     ViewEdge,
     ViewNode,
 } from './types';
