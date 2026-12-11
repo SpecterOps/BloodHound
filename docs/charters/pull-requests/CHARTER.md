@@ -22,7 +22,7 @@ This is how a pull request is titled and described in this repo.
 
 ## Rules
 
-1. Write the title as `<type>: <Title> <Jira tag>`.
+1. Write the title as `<type>: <Title> <Jira tag>`. A scope in parentheses after the type, and a `!` for a breaking change, are optional: `feat(data-quality): <Title> <Jira tag>` and `feat!: <Title> <Jira tag>` are valid.
 2. `<type>` is one of `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style`, `test`.
 3. Write the description by filling in this repo's `.github/pull_request_template.md`.
 4. Before opening a pull request, follow the `verification` charter.

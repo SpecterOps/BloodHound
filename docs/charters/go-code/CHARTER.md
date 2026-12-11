@@ -204,7 +204,7 @@ Rules 18 to 22 are guidance, not hard formatting rules: prefer readability over 
 42. A test file that tests only exported code uses the package name of the code it tests with `_test` appended. Example: `auth.go` has `package api`, so an `auth_test.go` that tests only exported logic in `auth.go` has `package api_test`.
 43. Keep integration tests apart from unit tests. For `auth.go`, unit tests go in `auth_test.go` and integration tests go in `auth_integration_test.go`.
 44. An integration test file has an `*integration` build tag at the top of the file, under the license header: `//go:build integration`, `//go:build serial_integration` or `//go:build slow_integration`.
-45. Exception for vertical-slice features under `server/<feature>/`: e2e tests use the `<feature>_e2e_test.go` suffix, while layer-level integration tests, such as persistence against a real database, keep the `*_integration_test.go` suffix. Both use the `//go:build integration` build tag.
+45. Exception for vertical-slice features under `server/<feature>/`: e2e tests use the `_e2e_test.go` suffix, such as `<feature>_e2e_test.go` or `sso_e2e_test.go`, while layer-level integration tests, such as persistence against a real database, keep the `*_integration_test.go` suffix. Both use the `//go:build integration` build tag.
 
 ## Not allowed
 
