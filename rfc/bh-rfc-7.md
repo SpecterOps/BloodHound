@@ -433,7 +433,7 @@ The current `audit_logs` shape the migration starts from (see baseline `00000000
 
 ### 7.2 Migration Mechanics
 
-This must be a **new** goose migration; the baseline `00000000000001_init.sql` is immutable (see [`bhce/AGENTS.md`](../AGENTS.md)). The migration converts `audit_logs` from a regular table to a range-partitioned table.
+This must be a **new** goose migration; the baseline `00000000000001_init.sql` is immutable (see the [`migrations` charter](../docs/charters/migrations/CHARTER.md)). The migration converts `audit_logs` from a regular table to a range-partitioned table.
 
 **Key constraint:** PostgreSQL cannot convert a populated regular table into a partitioned table in place. The migration uses a **rename-and-swap** strategy: rename the existing table aside, create a new partitioned table with the same name, backfill data, then drop the old table.
 
