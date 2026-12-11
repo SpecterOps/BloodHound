@@ -32,14 +32,14 @@ import (
 func TestStore_ListDataQualityStatsCounts(t *testing.T) {
 	t.Parallel()
 	const listCounts = `WITH matching_runs AS (SELECT run_id, MIN(created_at) AS created_at FROM data_quality_stats
-		WHERE deleted_at IS NULL AND environment_id = ANY($1) AND environment_id = $2 GROUP BY run_id HAVING MIN(created_at) >= $3),
+		WHERE deleted_at IS NULL AND environment_id = ANY($1) AND (environment_id = $2) GROUP BY run_id HAVING MIN(created_at) >= $3),
 		paged_runs AS (SELECT run_id, created_at FROM matching_runs ORDER BY created_at desc, run_id asc LIMIT $4 OFFSET $5),
 	run_count AS (SELECT COUNT(*) AS count FROM matching_runs),
 	metric_counts AS (SELECT paged_runs.run_id, paged_runs.created_at,
 		MIN(metric_type) AS metric_type, metric_name, SUM(metric_value) AS metric_value, MIN(kind_id) AS kind_id,
 		environment_id, schema_extension_id, schema_environment_kind_id
 		FROM data_quality_stats JOIN paged_runs ON data_quality_stats.run_id = paged_runs.run_id
-		WHERE deleted_at IS NULL AND environment_id = ANY($6) AND environment_id = $7
+		WHERE deleted_at IS NULL AND environment_id = ANY($6) AND (environment_id = $7)
 		GROUP BY paged_runs.run_id, paged_runs.created_at, metric_name, GROUPING SETS ((environment_id, schema_extension_id, schema_environment_kind_id), ()))
 	SELECT run_count.count, metric_counts.* FROM run_count LEFT JOIN metric_counts ON TRUE
 	ORDER BY created_at desc, run_id asc, environment_id, schema_extension_id, schema_environment_kind_id, metric_name`

@@ -428,6 +428,8 @@ func TestE2E_GetDataQualityStatsCounts(t *testing.T) {
 		"metrics":{"users":{"metric_type":"node","metric_name":"users","metric_value":7,"kind_id":null}}}`, environmentID, extensionID, kindID)
 	otherEnvironmentJSON := fmt.Sprintf(`{"environment_id":%q,"extension_id":%d,"environment_kind_id":%d,
 		"metrics":{"users":{"metric_type":"node","metric_name":"users","metric_value":5,"kind_id":null}}}`, otherEnvironmentID, otherExtensionID, otherKindID)
+	visibleRunMetrics := `{"users":{"metric_type":"node","metric_name":"users","metric_value":12,"kind_id":null}}`
+	visibleRunEnvironments := fmt.Sprintf(`{%q:%s,%q:%s}`, environmentID, visibleEnvironmentJSON, otherEnvironmentID, otherEnvironmentJSON)
 
 	for _, testCase := range []struct {
 		name         string
@@ -453,8 +455,12 @@ func TestE2E_GetDataQualityStatsCounts(t *testing.T) {
 		},
 		{
 			name: "scopes totals and pages complete runs", token: readerToken, status: http.StatusOK, count: 3,
-			metrics:      `{"users":{"metric_type":"node","metric_name":"users","metric_value":12,"kind_id":null}}`,
-			environments: fmt.Sprintf(`{%q:%s,%q:%s}`, environmentID, visibleEnvironmentJSON, otherEnvironmentID, otherEnvironmentJSON),
+			metrics: visibleRunMetrics, environments: visibleRunEnvironments,
+		},
+		{
+			name: "matches any requested environment within the ETAC scope", token: readerToken, status: http.StatusOK, count: 3,
+			query:   "&environment_id=eq:" + environmentID + "&environment_id=eq:" + otherEnvironmentID + "&environment_id=eq:" + hiddenEnvironmentID,
+			metrics: visibleRunMetrics, environments: visibleRunEnvironments,
 		},
 		{
 			name: "filters to one allowed environment before counting and paging", token: readerToken, status: http.StatusOK, count: 2, skip: 1,

@@ -49,7 +49,7 @@ func TestHandlers_ListDataQualityStatsCounts(t *testing.T) {
 			},
 		}
 		queryFilters = params.Filters{
-			"environment_id": {{Field: "environment_id", Operator: params.Equals, Value: "tenant-123", SetOperator: params.FilterAnd, IsStringData: true}},
+			"environment_id": {{Field: "environment_id", Operator: params.Equals, Value: "tenant-123", SetOperator: params.FilterOr, IsStringData: true}},
 			"created_at":     timeFilters["created_at"],
 		}
 		firstRunID             = "956c52ee-6676-4515-8b76-0974ed066551"

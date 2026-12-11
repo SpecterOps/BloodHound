@@ -197,8 +197,9 @@ func (s *Store) listDataQualityCounts(ctx context.Context, environmentIDs []stri
 
 func buildDataQualityStatsCountsFilter(queryFilters params.Filters, etacAllowedEnvironmentIds []string) (*sqlbuilder.WhereClause, error) {
 	var (
-		condition   = sqlbuilder.NewCond()
-		whereClause = sqlbuilder.NewWhereClause()
+		condition             = sqlbuilder.NewCond()
+		whereClause           = sqlbuilder.NewWhereClause()
+		environmentPredicates []string
 	)
 
 	whereClause.AddWhereExpr(condition.Args, condition.IsNull(dataQualityStatsColumnDeletedAt))
@@ -208,8 +209,9 @@ func buildDataQualityStatsCountsFilter(queryFilters params.Filters, etacAllowedE
 	}
 
 	for _, filter := range queryFilters[dataQualityStatsColumnEnvironmentID] {
-		whereClause.AddWhereExpr(condition.Args, condition.Equal(dataQualityStatsColumnEnvironmentID, filter.Value))
+		environmentPredicates = append(environmentPredicates, condition.Equal(dataQualityStatsColumnEnvironmentID, filter.Value))
 	}
+	whereClause.AddWhereExpr(condition.Args, condition.Or(environmentPredicates...))
 
 	for _, filter := range queryFilters[dataQualityStatsColumnSchemaExtensionID] {
 		extensionID, err := strconv.ParseInt(filter.Value, 10, 32)
