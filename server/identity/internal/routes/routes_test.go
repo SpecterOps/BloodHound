@@ -229,6 +229,14 @@ func TestRegister_RegistersRoutes(t *testing.T) {
 			expected:   expected{routeRegistered: true},
 		},
 		{
+			name: "Success: POST /api/v2/bloodhound-users is registered",
+			buildRequest: func() *http.Request {
+				return httptest.NewRequest(http.MethodPost, "/api/v2/bloodhound-users", nil)
+			},
+			setupMocks: func(mock) {},
+			expected:   expected{routeRegistered: true},
+		},
+		{
 			name: "Success: GET /api/v2/tokens is registered",
 			buildRequest: func() *http.Request {
 				return httptest.NewRequest(http.MethodGet, "/api/v2/tokens", nil)

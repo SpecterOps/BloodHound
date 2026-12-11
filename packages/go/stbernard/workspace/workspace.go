@@ -39,12 +39,13 @@ var (
 
 // WorkspacePaths defines important paths for the current workspace
 type WorkspacePaths struct {
-	Root           string
-	Coverage       string
-	Assets         string
-	Submodules     []string
-	YarnWorkspaces []string
-	GoModule       string
+	Root                string
+	Coverage            string
+	Assets              string
+	Submodules          []string
+	YarnInstallProjects []string
+	YarnWorkspaces      []string
+	GoModule            string
 }
 
 // FindPaths will attempt to crawl up the path until it finds a go.work file, then calculate all WorkspacePaths
@@ -98,12 +99,13 @@ func FindPaths(env environment.Environment) (WorkspacePaths, error) {
 	)
 
 	return WorkspacePaths{
-		Root:           cwd,
-		Coverage:       path,
-		Submodules:     subPaths,
-		Assets:         yarnWorkspaces.AssetsDir,
-		YarnWorkspaces: yarnWorkspaces.Workspaces,
-		GoModule:       cwd,
+		Root:                cwd,
+		Coverage:            path,
+		Submodules:          subPaths,
+		Assets:              yarnWorkspaces.AssetsDir,
+		YarnInstallProjects: yarnWorkspaces.InstallProjects,
+		YarnWorkspaces:      yarnWorkspaces.Workspaces,
+		GoModule:            cwd,
 	}, nil
 }
 

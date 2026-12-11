@@ -15,7 +15,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { findIconDefinition } from '@fortawesome/fontawesome-svg-core';
 import { IconName } from '@fortawesome/free-solid-svg-icons';
-import { AssetGroupTag, AssetGroupTagTypeOwned } from 'js-client-library';
+import { AssetGroupTag, AssetGroupTagTypeLabel, AssetGroupTagTypeOwned } from 'js-client-library';
 import { useEffect, useState } from 'react';
 import { TagLabelPrefix } from '../../constants';
 import {
@@ -48,6 +48,7 @@ const glyphTransformer = (glyph: string, darkMode?: boolean): string => {
 export interface GlyphUtils {
     qualifier?: (glyph: string | null) => boolean;
     transformer: (glyph: string, darkMode?: boolean) => string;
+    separateNhi?: boolean;
 }
 
 export const glyphUtils: GlyphUtils = {
@@ -61,23 +62,32 @@ export const createGlyphMapFromTags = (
     darkMode?: boolean
 ): Record<string, string> => {
     const glyphMap: Record<string, string> = {};
-    const { qualifier = () => true, transformer } = utils;
+    const { qualifier = () => true, transformer, separateNhi } = utils;
+    const nhiTag = separateNhi
+        ? // TODO : Remove this fallback once the API exposes the NHI system_key.
+          tags?.find((tag) => tag.type === AssetGroupTagTypeLabel && tag.glyph === 'ghost')
+        : undefined;
 
     tags?.forEach((tag) => {
-        const underscoredTagName = tag.name.split(' ').join('_');
-
         if (tag.glyph === null) return;
         if (!qualifier(tag.glyph)) return;
 
+        const tagKind = `${TagLabelPrefix}${tag.name.split(' ').join('_')}`;
         const glyphValue = transformer(tag.glyph, darkMode);
 
+        if (tag === nhiTag) {
+            glyphMap.nhi = tagKind;
+            glyphMap.nhiGlyph = glyphValue;
+            return;
+        }
+
         if (tag.type === AssetGroupTagTypeOwned) {
-            glyphMap.owned = `${TagLabelPrefix}${underscoredTagName}`;
+            glyphMap.owned = tagKind;
             glyphMap.ownedGlyph = glyphValue;
             return;
         }
 
-        if (glyphValue !== '') glyphMap[`${TagLabelPrefix}${underscoredTagName}`] = glyphValue;
+        if (glyphValue !== '') glyphMap[tagKind] = glyphValue;
     });
 
     return glyphMap;

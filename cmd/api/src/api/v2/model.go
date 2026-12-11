@@ -61,11 +61,6 @@ type UpdateUserRequest struct {
 	EnvironmentTargetedAccessControl *UpdateUserETACRequest `json:"environment_targeted_access_control,omitempty"`
 }
 
-type CreateUserRequest struct {
-	UpdateUserRequest
-	SetUserSecretRequest
-}
-
 type DeleteSAMLProviderResponse struct {
 	AffectedUsers model.Users `json:"affected_users"`
 }

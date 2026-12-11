@@ -30,6 +30,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gofrs/uuid"
 	"github.com/gorilla/mux"
@@ -44,13 +45,19 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/database"
 	"github.com/specterops/bloodhound/cmd/api/src/database/types/null"
 	"github.com/specterops/bloodhound/cmd/api/src/model"
+	"github.com/specterops/bloodhound/cmd/api/src/queries"
+	"github.com/specterops/bloodhound/cmd/api/src/services/dogtags"
 	"github.com/specterops/bloodhound/cmd/api/src/test/integration/utils"
+	"github.com/specterops/bloodhound/packages/go/graphschema/common"
 	"github.com/specterops/bloodhound/packages/go/params"
 	"github.com/specterops/bloodhound/server/identity"
 	"github.com/specterops/bloodhound/server/identity/internal/appdb"
 	"github.com/specterops/bloodhound/server/identity/internal/handlers"
 	"github.com/specterops/bloodhound/server/identity/internal/services"
 	"github.com/specterops/bloodhound/server/internal/servertest"
+	"github.com/specterops/bloodhound/server/modules"
+	"github.com/specterops/dawgs/graph"
+	"github.com/specterops/dawgs/query"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -230,7 +237,7 @@ func newListPermissionsHandler(db *database.BloodhoundDB) http.HandlerFunc {
 
 // newListUsersHandler wires the identity slice's ListUsers handler through the
 // production sort and filter middleware. Sort is the outer middleware so that an
-// invalid sort is rejected before filter validation, matching the legacy handler.
+// invalid sort is rejected before filter validation.
 func newListUsersHandler(db *database.BloodhoundDB) http.HandlerFunc {
 	var (
 		handlerSet = newIdentityHandlers(db)
@@ -246,7 +253,7 @@ func newListUsersHandler(db *database.BloodhoundDB) http.HandlerFunc {
 // registerIdentityRoutes registers the identity slice's production routes on the
 // harness router.
 func registerIdentityRoutes(routerInst *router.Router, db *database.BloodhoundDB) {
-	identity.Register(routerInst, db.Pool())
+	identity.Register(routerInst, db.Pool(), identity.CreateUserDependencies{})
 }
 
 // seedUser inserts a user row directly via the pool with every non-defaulted
@@ -747,9 +754,6 @@ func TestIdentity_ListUsers(t *testing.T) {
 		handler = newListUsersHandler(db)
 	)
 
-	// Seed two regular users and one support account. The support account must
-	// never appear in the response, mirroring the legacy support_account = false
-	// filter the migrated handler applies.
 	userA := seedUser(t, ctx, db.Pool(), "user-a", false)
 	userB := seedUser(t, ctx, db.Pool(), "user-b", false)
 	supportUser := seedUser(t, ctx, db.Pool(), "support", true)
@@ -1253,6 +1257,162 @@ func TestIdentity_ListActiveUsersMinimal(t *testing.T) {
 	}
 }
 
+type createUserGraph struct {
+	queries.Graph
+}
+
+func (s createUserGraph) GetFilteredAndSortedNodes(_ query.SortItems, _ graph.Criteria) ([]*graph.Node, error) {
+	return []*graph.Node{graph.NewNode(1, graph.AsProperties(map[string]any{common.ObjectID.String(): "test-environment"}))}, nil
+}
+
+func TestIdentity_CreateUser(t *testing.T) {
+
+	var (
+		ctx     = t.Context()
+		cfg     = config.Configuration{Crypto: config.CryptoConfiguration{Argon2: config.Argon2Configuration{MemoryKibibytes: 64, NumIterations: 1, NumThreads: 1}}}
+		harness = servertest.NewHarness(t, func(routerInst *router.Router, databaseInterface *database.BloodhoundDB) {
+			modules.Register(modules.Deps{
+				Router: routerInst, Pool: databaseInterface.Pool(), Graph: &graph.DatabaseSwitch{},
+				Config: cfg, GraphQuery: createUserGraph{},
+				DogTags:                 dogtags.NewTestService(dogtags.TestOverrides{Bools: map[dogtags.BoolDogTag]bool{dogtags.ETAC_ENABLED: true}}),
+				ConfigUpdateSideEffects: databaseInterface,
+				IdentityResolver:        auth.NewIdentityResolver(),
+				RateLimitMiddleware:     func() mux.MiddlewareFunc { return middleware.DefaultRateLimitMiddleware(databaseInterface) },
+			})
+		})
+		adminRole  = servertest.AdminRole(t, ctx, harness.DB)
+		adminToken = servertest.MintJWT(t, ctx, harness.DB, harness.Auther, model.User{
+			PrincipalName: "create-admin", EmailAddress: null.StringFrom("create-admin@example.com"), Roles: model.Roles{adminRole}, EULAAccepted: true,
+		})
+		readerToken = servertest.MintJWT(t, ctx, harness.DB, harness.Auther, model.User{
+			PrincipalName: "create-reader", EmailAddress: null.StringFrom("create-reader@example.com"), EULAAccepted: true,
+		})
+	)
+
+	post := func(t *testing.T, token, body string, status int) []byte {
+		t.Helper()
+		request, err := http.NewRequestWithContext(t.Context(), http.MethodPost, harness.Server.URL+"/api/v2/bloodhound-users", strings.NewReader(body))
+		require.NoError(t, err)
+		request.Header.Set("Content-Type", "application/json")
+		if token != "" {
+			request.Header.Set("Authorization", "Bearer "+token)
+		}
+		response, err := harness.Server.Client().Do(request)
+		require.NoError(t, err)
+		defer response.Body.Close()
+		encoded, err := io.ReadAll(response.Body)
+		require.NoError(t, err)
+		require.Equal(t, status, response.StatusCode, string(encoded))
+		return encoded
+	}
+
+	for _, testCase := range []struct {
+		name, token, body string
+		status            int
+	}{
+		{"Error: unauthenticated - 401", "", `{}`, http.StatusUnauthorized},
+		{"Error: invalid token - 401", "invalid-token", `{}`, http.StatusUnauthorized},
+		{"Error: insufficient permission - 403", readerToken, `{}`, http.StatusForbidden},
+		{"Error: malformed JSON - 400", adminToken, `{`, http.StatusBadRequest},
+		{"Error: multiple roles - 400", adminToken, `{"roles":[1,2]}`, http.StatusBadRequest},
+		{"Error: weak password - 400", adminToken, `{"secret":"weak"}`, http.StatusBadRequest},
+		{"Error: malformed SAML provider - 400", adminToken, `{"saml_provider_id":"invalid"}`, http.StatusBadRequest},
+		{"Error: missing SAML provider - 404", adminToken, `{"saml_provider_id":"-1"}`, http.StatusNotFound},
+		{"Error: missing SSO provider - 404", adminToken, `{"sso_provider_id":-1}`, http.StatusNotFound},
+		{"Error: unknown environment - 400", adminToken, `{"environment_targeted_access_control":{"environments":[{"environment_id":"missing"}]}}`, http.StatusBadRequest},
+		{"Error: conflicting ETAC options - 400", adminToken, `{"all_environments":true,"environment_targeted_access_control":{"environments":[{"environment_id":"test-environment"}]}}`, http.StatusBadRequest},
+		{"Error: restricted administrator - 400", adminToken, fmt.Sprintf(`{"roles":[%d],"all_environments":false}`, adminRole.ID), http.StatusBadRequest},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+
+			post(t, testCase.token, testCase.body, testCase.status)
+		})
+	}
+
+	_, err := harness.DB.Pool().Exec(ctx, `UPDATE parameters SET value = '{"duration":"P7D"}' WHERE key = 'auth.password_expiration_window'`)
+	require.NoError(t, err)
+	for _, reset := range []bool{false, true} {
+		t.Run(fmt.Sprintf("Success: password reset=%t - 200", reset), func(t *testing.T) {
+
+			var (
+				principal = fmt.Sprintf("password-reset-%t", reset)
+				body      = fmt.Sprintf(`{"principal":%q,"email_address":%q,"first_name":"First","last_name":"Last","secret":"ValidPassword123!","needs_password_reset":%t,"roles":[%d],"is_disabled":true}`, principal, principal+"@example.com", reset, adminRole.ID)
+				envelope  struct {
+					Data struct {
+						model.User
+						EnvironmentTargetedAccessControl json.RawMessage `json:"environment_targeted_access_control"`
+					} `json:"data"`
+				}
+			)
+			require.NoError(t, json.Unmarshal(post(t, adminToken, body, http.StatusOK), &envelope))
+			require.JSONEq(t, "[]", string(envelope.Data.EnvironmentTargetedAccessControl))
+			stored, err := harness.DB.GetUser(ctx, envelope.Data.ID)
+			require.NoError(t, err)
+			require.True(t, stored.EULAAccepted)
+			require.True(t, stored.AllEnvironments)
+			require.False(t, stored.IsDisabled, "creation ignores is_disabled")
+			require.Equal(t, "First", stored.FirstName.String)
+			require.Len(t, stored.Roles, 1)
+			require.Equal(t, adminRole.ID, stored.Roles[0].ID)
+			require.NotNil(t, stored.AuthSecret)
+			require.NotNil(t, envelope.Data.AuthSecret)
+			require.NotZero(t, envelope.Data.AuthSecret.ID)
+			digest, err := cfg.Crypto.Argon2.NewDigester().ParseDigest(stored.AuthSecret.Digest)
+			require.NoError(t, err)
+			require.True(t, digest.Validate("ValidPassword123!"))
+			if reset {
+				require.True(t, stored.AuthSecret.ExpiresAt.IsZero())
+			} else {
+				require.WithinDuration(t, time.Now().Add(7*24*time.Hour), stored.AuthSecret.ExpiresAt, time.Minute)
+			}
+			require.Empty(t, envelope.Data.AuthSecret.Digest)
+			post(t, adminToken, body, http.StatusConflict)
+			post(t, adminToken, fmt.Sprintf(`{"principal":%q,"email_address":%q}`, principal+"-duplicate-email", principal+"@example.com"), http.StatusConflict)
+		})
+	}
+
+	t.Run("Success: environment access is persisted - 200", func(t *testing.T) {
+
+		var envelope struct {
+			Data model.User `json:"data"`
+		}
+		require.NoError(t, json.Unmarshal(post(t, adminToken, `{"principal":"etac-user","email_address":"etac@example.com","environment_targeted_access_control":{"environments":[{"environment_id":"test-environment"}]}}`, http.StatusOK), &envelope))
+		stored, err := harness.DB.GetUser(ctx, envelope.Data.ID)
+		require.NoError(t, err)
+		require.False(t, stored.AllEnvironments)
+		require.Len(t, stored.EnvironmentTargetedAccessControl, 1)
+		require.Equal(t, stored.ID.String(), stored.EnvironmentTargetedAccessControl[0].UserID)
+	})
+
+	t.Run("provider lookup", func(t *testing.T) {
+
+		var ssoID, samlID int32
+		require.NoError(t, harness.DB.Pool().QueryRow(ctx, `INSERT INTO sso_providers (name, slug, type) VALUES ('create-provider','create-provider',1) RETURNING id`).Scan(&ssoID))
+		require.NoError(t, harness.DB.Pool().QueryRow(ctx, `INSERT INTO saml_providers (name, sso_provider_id) VALUES ('create-saml',$1) RETURNING id`, ssoID).Scan(&samlID))
+		for _, testCase := range []struct {
+			name      string
+			principal string
+			provider  string
+		}{
+			{"Success: direct SSO provider - 200", "sso-user", fmt.Sprintf(`"sso_provider_id":%d`, ssoID)},
+			{"Success: SAML provider takes precedence - 200", "saml-user", fmt.Sprintf(`"saml_provider_id":"%d","sso_provider_id":-1`, samlID)},
+		} {
+			t.Run(testCase.name, func(t *testing.T) {
+
+				var envelope struct {
+					Data model.User `json:"data"`
+				}
+				body := fmt.Sprintf(`{"principal":%q,"email_address":%q,%s}`, testCase.principal, strings.ToUpper(testCase.principal)+"@EXAMPLE.COM", testCase.provider)
+				require.NoError(t, json.Unmarshal(post(t, adminToken, body, http.StatusOK), &envelope))
+				require.True(t, envelope.Data.SSOProviderID.Valid)
+				require.Equal(t, ssoID, envelope.Data.SSOProviderID.Int32)
+				require.Equal(t, testCase.principal+"@example.com", envelope.Data.EmailAddress.String)
+				require.Nil(t, envelope.Data.AuthSecret)
+			})
+		}
+	})
+}
+
 func TestIdentity_ListAuthTokens(t *testing.T) {
 	type expected struct {
 		responseCode int
@@ -1282,7 +1442,7 @@ func TestIdentity_ListAuthTokens(t *testing.T) {
 		noCreateTokenUser = model.User{Unique: model.Unique{ID: ownerID}, Roles: model.Roles{{Permissions: model.Permissions{permissions.AuthManageSelf}}}}
 		noManageSelfUser  = model.User{Unique: model.Unique{ID: ownerID}, Roles: model.Roles{{Permissions: model.Permissions{permissions.AuthCreateToken}}}}
 	)
-	identity.Register(&routerInst, pool)
+	identity.Register(&routerInst, pool, identity.CreateUserDependencies{})
 	handler := routerInst.Handler()
 	tokenIDsIn := func(t *testing.T, body []byte) []uuid.UUID {
 		t.Helper()

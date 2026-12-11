@@ -19,6 +19,13 @@ import * as React from 'react';
 import { Controller, FormProvider, type ControllerProps, type FieldPath, type FieldValues } from 'react-hook-form';
 import { Label } from '../Label';
 import { cn } from '../utils';
+import {
+    formDescriptionClasses,
+    formItemClasses,
+    formLabelClasses,
+    formMessageClasses,
+    formRequiredIndicatorClasses,
+} from './Form.styles';
 import { useFormField } from './useFormField';
 import { FormFieldContext, FormItemContext } from './utils';
 
@@ -42,22 +49,36 @@ function FormItem({ className, ...props }: React.ComponentProps<'div'>) {
 
     return (
         <FormItemContext.Provider value={{ id }}>
-            <div data-slot='form-item' className={cn('grid gap-2', className)} {...props} />
+            <div data-slot='form-item' className={cn(formItemClasses, className)} {...props} />
         </FormItemContext.Provider>
     );
 }
 
-function FormLabel({ className, ...props }: React.ComponentProps<typeof LabelPrimitive.Root>) {
+function FormLabel({
+    className,
+    required = false,
+    children,
+    ...props
+}: React.ComponentProps<typeof LabelPrimitive.Root> & { required?: boolean }) {
     const { error, formItemId } = useFormField();
 
     return (
         <Label
             data-slot='form-label'
             data-error={!!error}
-            className={cn('data-[error=true]:text-error', className)}
+            className={cn(formLabelClasses, className)}
             htmlFor={formItemId}
-            {...props}
-        />
+            {...props}>
+            {children}
+            {required && (
+                <>
+                    {' '}
+                    <span aria-hidden='true' className={formRequiredIndicatorClasses}>
+                        *
+                    </span>
+                </>
+            )}
+        </Label>
     );
 }
 
@@ -78,7 +99,14 @@ function FormControl({ ...props }: React.ComponentProps<typeof Slot>) {
 function FormDescription({ className, ...props }: React.ComponentProps<'p'>) {
     const { formDescriptionId } = useFormField();
 
-    return <p data-slot='form-description' id={formDescriptionId} className={cn('text-sm', className)} {...props} />;
+    return (
+        <p
+            data-slot='form-description'
+            id={formDescriptionId}
+            className={cn(formDescriptionClasses, className)}
+            {...props}
+        />
+    );
 }
 
 function FormMessage({ className, ...props }: React.ComponentProps<'p'>) {
@@ -90,7 +118,7 @@ function FormMessage({ className, ...props }: React.ComponentProps<'p'>) {
     }
 
     return (
-        <p data-slot='form-message' id={formMessageId} className={cn('text-error text-sm', className)} {...props}>
+        <p data-slot='form-message' id={formMessageId} className={cn(formMessageClasses, className)} {...props}>
             {body}
         </p>
     );

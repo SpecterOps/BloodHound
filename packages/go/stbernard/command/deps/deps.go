@@ -75,7 +75,7 @@ func (s *command) Parse(cmdIndex int) error {
 func (s *command) Run() error {
 	if paths, err := workspace.FindPaths(s.env); err != nil {
 		return fmt.Errorf("finding workspace paths: %w", err)
-	} else if err := yarn.InstallWorkspaceDeps(paths.Root, paths.YarnWorkspaces, s.env); err != nil {
+	} else if err := yarn.InstallWorkspaceDeps(paths.YarnInstallProjects, s.env); err != nil {
 		return fmt.Errorf("installing yarn dependencies: %w", err)
 	} else {
 		return nil

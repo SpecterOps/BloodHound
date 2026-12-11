@@ -17,6 +17,7 @@ import { createContext, useContext } from 'react';
 import { HistoryItem } from './types';
 
 export interface HistoryTableContext {
+    notePanelId: string;
     selected: HistoryItem | null;
     clearSelected: () => void;
     setSelected: (item: HistoryItem | null) => void;

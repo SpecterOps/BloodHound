@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/specterops/bloodhound/packages/go/stbernard/analyzers/codeclimate"
 	"github.com/specterops/bloodhound/packages/go/stbernard/cmdrunner"
@@ -38,38 +39,39 @@ const (
 //
 // This is a single runner that accepts the paths for all passed modules, rather than separate runs for each path
 func Run(cwd string, modPath string, env environment.Environment, fix bool) (codeclimate.SeverityMap, error) {
-	var lintEntries []codeclimate.Entry
-
 	if err := buildCustomGolangCILint(cwd, env); err != nil {
 		return nil, err
 	}
 
-	executionPlan := cmdrunner.ExecutionPlan{
+	return runGolangCILint(cmdrunner.ExecutionPlan{
 		Command:        customGolangCILintPath(cwd),
 		Args:           golangCILintArgs(modPath, fix),
 		Path:           cwd,
 		Env:            env.Slice(),
 		SuppressErrors: true,
-	}
+	})
+}
 
+func runGolangCILint(executionPlan cmdrunner.ExecutionPlan) (codeclimate.SeverityMap, error) {
 	result, err := cmdrunner.Run(context.TODO(), executionPlan)
-	if err != nil {
-		if !errors.Is(err, cmdrunner.ErrCmdExecutionFailed) {
-			return nil, fmt.Errorf("golangci-lint execution: %w", err)
-		}
-
-		// exit code 1 is for major or higher analyzer output, higher exit codes indicate something wrong with golangci-lint
-		// or its environment, so make sure to fail out
-		if result.ReturnCode > 1 {
-			return nil, fmt.Errorf("golangci-lint execution: exit code %d", result.ReturnCode)
-		}
+	// Exit code 1 with a valid report represents lint findings.
+	if err != nil && (!errors.Is(err, cmdrunner.ErrCmdExecutionFailed) || result.ReturnCode != 1) {
+		return nil, withLinterDiagnostics(fmt.Errorf("golangci-lint execution: %w", err), result)
 	}
 
+	var lintEntries []codeclimate.Entry
 	if err := json.NewDecoder(result.StandardOutput).Decode(&lintEntries); err != nil {
-		return nil, fmt.Errorf("golangci-lint decoding output: %w", err)
+		return nil, withLinterDiagnostics(fmt.Errorf("golangci-lint decoding output (exit code %d): %w", result.ReturnCode, err), result)
 	}
 
 	return codeclimate.NewSeverityMap(lintEntries), nil
+}
+
+func withLinterDiagnostics(err error, result *cmdrunner.ExecutionResult) error {
+	if stderr := strings.TrimSpace(result.ErrorOutput.String()); stderr != "" {
+		return fmt.Errorf("%w: %s", err, stderr)
+	}
+	return err
 }
 
 func golangCILintArgs(modPath string, fix bool) []string {
@@ -88,14 +90,15 @@ func buildCustomGolangCILint(cwd string, env environment.Environment) error {
 	}
 
 	executionPlan := cmdrunner.ExecutionPlan{
-		Command: "go",
-		Args:    []string{"tool", "golangci-lint", "custom"},
-		Path:    cwd,
-		Env:     env.Slice(),
+		Command:        "go",
+		Args:           []string{"tool", "golangci-lint", "custom"},
+		Path:           cwd,
+		Env:            env.Slice(),
+		SuppressErrors: true,
 	}
 
-	if _, err := cmdrunner.Run(context.TODO(), executionPlan); err != nil {
-		return fmt.Errorf("building custom golangci-lint: %w", err)
+	if result, err := cmdrunner.Run(context.TODO(), executionPlan); err != nil {
+		return withLinterDiagnostics(fmt.Errorf("building custom golangci-lint: %w", err), result)
 	}
 
 	return nil

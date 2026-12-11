@@ -1,0 +1,157 @@
+# Copyright 2024 Specter Ops, Inc.
+#
+# Licensed under the Apache License, Version 2.0
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+parameters:
+  - $ref: './../parameters/header.prefer.yaml'
+  - name: domain_id
+    description: Domain, Tenant, or Environment ID
+    in: path
+    required: true
+    schema:
+      type: string
+  - $ref: './../parameters/query.asset-group-tag-id.yaml'
+get:
+  operationId: ListDomainFindingDetails
+  summary: List finding details for a domain
+  description: |
+    Lists detailed attack path data for a domain. This endpoint is the recommended replacement for `GET /api/v2/domains/{domain_id}/details` and returns the same JSON and CSV formats.
+
+    The same finding may have a different `id` than it had on the legacy endpoint. Use IDs returned by this endpoint when filtering by `id`. Before sending these IDs to the acceptance endpoint, confirm that it expects the same IDs.
+
+    Send the `Accept: text/csv` request header for a CSV attachment; otherwise the response is paginated JSON.
+
+    `ImpactCount` and `ImpactPercentage` report impact for list and relationship findings. `ExposureCount` and `ExposurePercentage` apply only to relationship findings.
+    A metric of zero can mean either that its measured value is zero or that the metric is unavailable. The response does not distinguish between these cases.
+    In JSON, `Severity` is a string. When it is calculated from a percentage of zero, it is `low`. If severity is not assigned, the field is an empty string.
+  tags:
+    - Attack Paths
+    - Enterprise
+  parameters:
+    - name: finding
+      in: query
+      required: true
+      description: Finding type name.
+      schema:
+        type: string
+    - name: sort_by
+      description: |
+        Shared sortable columns are `Finding`, `accepted_until`, `id`, `created_at`, `updated_at`, `impact_count`, and `impact_percentage`.
+        List findings also support `Principal`; relationship findings also support `from_principal`, `to_principal`, `principals_hash`, `exposure_count`, and `exposure_percentage`.
+      in: query
+      schema:
+        $ref: './../schemas/api.params.query.sort-by.yaml'
+    - name: FromPrincipal
+      deprecated: true
+      in: query
+      schema:
+        $ref: './../schemas/api.params.predicate.filter.string.yaml'
+    - name: ToPrincipal
+      deprecated: true
+      in: query
+      schema:
+        $ref: './../schemas/api.params.predicate.filter.string.yaml'
+    - name: from_principal
+      in: query
+      schema:
+        $ref: './../schemas/api.params.predicate.filter.string.yaml'
+    - name: to_principal
+      in: query
+      schema:
+        $ref: './../schemas/api.params.predicate.filter.string.yaml'
+    - name: principals_hash
+      in: query
+      schema:
+        $ref: './../schemas/api.params.predicate.filter.string.yaml'
+    - name: Accepted
+      deprecated: true
+      in: query
+      schema:
+        $ref: './../schemas/api.params.predicate.filter.string.yaml'
+    - name: AcceptedUntil
+      deprecated: true
+      in: query
+      schema:
+        $ref: './../schemas/api.params.predicate.filter.time.yaml'
+    - name: accepted_until
+      in: query
+      schema:
+        $ref: './../schemas/api.params.predicate.filter.time.yaml'
+    - name: Principal
+      in: query
+      schema:
+        $ref: './../schemas/api.params.predicate.filter.string.yaml'
+    - name: id
+      in: query
+      schema:
+        $ref: './../schemas/api.params.predicate.filter.integer.yaml'
+    - name: Finding
+      in: query
+      schema:
+        $ref: './../schemas/api.params.predicate.filter.string.yaml'
+    - name: PrincipalsHash
+      deprecated: true
+      in: query
+      schema:
+        $ref: './../schemas/api.params.predicate.filter.string.yaml'
+    - name: impact_count
+      in: query
+      schema:
+        $ref: './../schemas/api.params.predicate.filter.integer.yaml'
+    - name: exposure_count
+      in: query
+      schema:
+        $ref: './../schemas/api.params.predicate.filter.integer.yaml'
+    - name: impact_percentage
+      in: query
+      schema:
+        $ref: './../schemas/api.params.predicate.filter.number.yaml'
+    - name: exposure_percentage
+      in: query
+      schema:
+        $ref: './../schemas/api.params.predicate.filter.number.yaml'
+    - $ref: './../parameters/query.created-at.yaml'
+    - $ref: './../parameters/query.updated-at.yaml'
+    - $ref: './../parameters/query.skip.yaml'
+    - name: limit
+      in: query
+      description: Maximum number of results to return. Use -1 for all remaining results.
+      schema:
+        type: integer
+        minimum: -1
+        default: 10
+  responses:
+    200:
+      description: OK
+      content:
+        text/csv:
+          schema:
+            type: string
+            format: binary
+        application/json:
+          schema:
+            $ref: './../schemas/response.domain-finding-details.yaml'
+    400:
+      $ref: './../responses/bad-request.yaml'
+    401:
+      $ref: './../responses/unauthorized.yaml'
+    403:
+      $ref: './../responses/forbidden.yaml'
+    404:
+      $ref: './../responses/not-found.yaml'
+    429:
+      $ref: './../responses/too-many-requests.yaml'
+    500:
+      $ref: './../responses/internal-server-error.yaml'
