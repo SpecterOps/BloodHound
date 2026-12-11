@@ -1592,8 +1592,6 @@ type createAuthTokenResponseEnvelope struct {
 	} `json:"data"`
 }
 
-// legacyNullTime mirrors the JSON encoding of sql.NullTime, which has no
-// custom marshaller and encodes as {"Time": ..., "Valid": ...}.
 type legacyNullTime struct {
 	Time  time.Time `json:"Time"`
 	Valid bool      `json:"Valid"`
