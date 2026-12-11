@@ -32,11 +32,11 @@ describe('Marketplace catalog', () => {
     ];
 
     it('contains complete, uniquely identified CE records', () => {
-        expect(enterpriseExtensions).toHaveLength(5);
+        expect(enterpriseExtensions).toHaveLength(9);
         expect(communityExtensions).toHaveLength(34);
         expect(enterpriseIntegrations).toHaveLength(11);
         expect(communityIntegrations).toHaveLength(3);
-        expect(developmentExtensions).toHaveLength(8);
+        expect(developmentExtensions).toHaveLength(11);
         expect(
             new Set(catalog.map(({ name, publisher, availability }) => `${name}:${publisher}:${availability}`)).size
         ).toBe(catalog.length);
@@ -56,35 +56,41 @@ describe('Marketplace catalog', () => {
         }
     });
 
-    it('models Enterprise availability and keeps the CE catalog free of Enterprise-only destinations', () => {
+    it('uses the BHE signup for prerelease extensions and GitHub for community listings', () => {
         expect(enterpriseExtensions.filter(({ availability }) => availability === 'early-access')).toEqual([
             expect.objectContaining({ name: 'Microsoft Entra Agent ID', badge: 'Beta' }),
+            expect.objectContaining({ name: 'HashiCorp Vault', badge: 'Beta' }),
+            expect.objectContaining({ name: 'AS/400', badge: 'Beta' }),
+            expect.objectContaining({ name: 'PingOne', badge: 'Beta' }),
+            expect.objectContaining({ name: 'Snowflake', badge: 'Beta' }),
         ]);
         expect(enterpriseIntegrations.filter(({ publisher }) => publisher === 'partner')).toHaveLength(4);
         expect(enterpriseIntegrations.every(({ availability }) => availability === 'general')).toBe(true);
-        expect(developmentExtensions).toEqual(
-            expect.arrayContaining([
-                expect.objectContaining({ name: 'AWS Bedrock', availability: 'coming-soon', publisher: 'specterops' }),
-                expect.objectContaining({
-                    name: 'Entra Domain Services',
-                    availability: 'coming-soon',
-                    publisher: 'specterops',
-                }),
-                expect.objectContaining({ name: 'Azure DevOps', availability: 'coming-soon', publisher: 'specterops' }),
-                expect.objectContaining({
-                    name: 'HashiCorp Vault',
-                    availability: 'coming-soon',
-                    publisher: 'specterops',
-                }),
-                expect.objectContaining({ name: 'Teleport', availability: 'coming-soon', publisher: 'specterops' }),
-                expect.objectContaining({ name: 'GitLab', availability: 'coming-soon', publisher: 'specterops' }),
-                expect.objectContaining({ name: 'Intune', availability: 'coming-soon', publisher: 'specterops' }),
-                expect.objectContaining({ name: 'Snowflake', availability: 'coming-soon', publisher: 'specterops' }),
-            ])
+        expect(developmentExtensions.map(({ name }) => name)).toEqual([
+            'AWS Bedrock',
+            'Entra Domain Services',
+            'Azure DevOps',
+            'Teleport',
+            'GitLab',
+            'Microsoft Intune',
+            'M365',
+            'Ping Federate',
+            'OpenAI',
+            'CyberArk',
+            'ServiceNow',
+        ]);
+        for (const extension of developmentExtensions) {
+            expect(extension).toMatchObject({
+                publisher: 'specterops',
+                availability: 'coming-soon',
+                badge: 'Under development',
+                badgeColor: 'orange',
+            });
+        }
+        const betaExtensions = enterpriseExtensions.filter(({ availability }) => availability === 'early-access');
+        expect(new Set([...betaExtensions, ...developmentExtensions].map(({ href }) => href))).toEqual(
+            new Set(['https://specterops.io/bhe-beta-access/'])
         );
-        expect(
-            developmentExtensions.every(({ href }) => href === 'https://pages.specterops.io/BHE-Extensions-Beta.html')
-        ).toBe(true);
 
         for (const item of [...communityExtensions, ...communityIntegrations]) {
             expect(`${item.name} ${item.description}`).not.toMatch(/BloodHound Enterprise|upgrade your license/i);

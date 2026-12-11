@@ -279,10 +279,11 @@ const Marketplace = () => {
                                         Unlock automated analysis with BloodHound Enterprise
                                     </Typography>
                                     <Typography className='mt-1' variant='body2'>
-                                        Enterprise Extensions are available for use in BloodHound Community Edition, but
-                                        collection and data maintenance are manual. BloodHound Enterprise adds automated
-                                        analysis with findings and prioritization, continuous collection, automated
-                                        reconciliation to remove stale data, risk trends, and reporting.
+                                        Generally available extensions can be used in BloodHound Community Edition with
+                                        manual collection and data maintenance. Beta access is available through
+                                        BloodHound Enterprise. Enterprise adds automated analysis with findings and
+                                        prioritization, continuous collection, automated reconciliation to remove stale
+                                        data, risk trends, and reporting.
                                     </Typography>
                                 </div>
                             </div>
