@@ -1,0 +1,1 @@
+{"id":"3703872c7d19a8910f3764319e92779b.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/cmd/api/src/daemons/changelog/ingestion_internal_test.go:TestIngestionCoordinator_FlushBuffer","name":"TestIngestionCoordinator_FlushBuffer","status":"passed","testResultsByEnv":{"default":"b71628e1016f3a9a7f3d13d163316f82"}}

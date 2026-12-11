@@ -1,0 +1,1 @@
+{"id":"ff0f1c31c586ff750cf44874b4001dd7.d41d8cd98f00b204e9800998ecf8427e","fullName":"src/components/ConfirmationDialog.test.tsx#ConfirmationDialog dismisses on Escape when idle and restores focus on close","name":"dismisses on Escape when idle and restores focus on close","status":"passed","testResultsByEnv":{"default":"5c14cd1792220bb122dcf234f2a0bd5e"}}

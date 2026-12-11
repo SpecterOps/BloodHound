@@ -1,0 +1,1 @@
+{"id":"5bfffcb0771eb78f7a5ff33fbf1fe804.d41d8cd98f00b204e9800998ecf8427e","fullName":"src/views/Explore/fragments.test.tsx#serializeISO8601PropertyValue does not offer ISO 8601 for non-date values or date sentinels","name":"does not offer ISO 8601 for non-date values or date sentinels","status":"passed","testResultsByEnv":{"default":"4f0be6c5bb7b0cefe434839a8c858069"}}

@@ -1,0 +1,1 @@
+{"id":"a685a64bc1715139b5c1cf608e19419e.d41d8cd98f00b204e9800998ecf8427e","fullName":"src/components/DebouncedAnnouncement.test.tsx#DebouncedAnnouncement cancels pending announcements when unmounted","name":"cancels pending announcements when unmounted","status":"passed","testResultsByEnv":{"default":"93d91c27ef909b7b19f832b3c6035774"}}

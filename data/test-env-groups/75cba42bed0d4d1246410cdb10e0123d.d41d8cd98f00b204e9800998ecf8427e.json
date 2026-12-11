@@ -1,0 +1,1 @@
+{"id":"75cba42bed0d4d1246410cdb10e0123d.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/server/identity/internal/services/services_test.go:TestService_CreateAuthToken_AuditLogStdout","name":"TestService_CreateAuthToken_AuditLogStdout","status":"passed","testResultsByEnv":{"default":"e2ec84701375b28e2de1f70f9e4658b8"}}

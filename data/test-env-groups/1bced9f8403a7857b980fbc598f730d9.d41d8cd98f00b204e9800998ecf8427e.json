@@ -1,0 +1,1 @@
+{"id":"1bced9f8403a7857b980fbc598f730d9.d41d8cd98f00b204e9800998ecf8427e","fullName":"src/components/Navigation/MainNav.test.tsx#MainNav subnav item closes on outside click and leaves focus on the clicked element","name":"closes on outside click and leaves focus on the clicked element","status":"passed","testResultsByEnv":{"default":"440473846bc84594caf42741fdb17958"}}
