@@ -1,1 +1,0 @@
-{"id":"ff2a11b2cc24135e01e9e89869ed4c54.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/server/auth/internal/services/services_test.go:TestNewService_PanicsOnNilDatabase","name":"TestNewService_PanicsOnNilDatabase","status":"passed","testResultsByEnv":{"default":"33f5ee252075330e461a8c458a07130f"}}

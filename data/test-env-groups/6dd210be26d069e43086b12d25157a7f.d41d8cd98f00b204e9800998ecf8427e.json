@@ -1,1 +1,0 @@
-{"id":"6dd210be26d069e43086b12d25157a7f.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/packages/go/analysis/post/sink_test.go:TestFilteredRelationshipSink_DonePrunesEmptySuccessfulGeneration","name":"TestFilteredRelationshipSink_DonePrunesEmptySuccessfulGeneration","status":"passed","testResultsByEnv":{"default":"52cf4a9af7f5f50631e9719d9af9a895"}}
