@@ -24,6 +24,7 @@ import (
 	"github.com/specterops/bloodhound/packages/go/params"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/services"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/services/mocks"
+	"github.com/specterops/bloodhound/server/pgtransaction"
 	"github.com/specterops/dawgs/graph"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -87,7 +88,7 @@ func TestService_GetEnvironmentKindsAndSchemaEnvironmentData(t *testing.T) {
 			t.Parallel()
 			var (
 				databaseMock = mocks.NewMockDatabase(t)
-				svc          = services.NewService(databaseMock, nil)
+				svc          = services.NewService(func(pgtransaction.Conn) services.Dependencies { return services.Dependencies{Database: databaseMock} }, nil)
 			)
 
 			tt.setupMock(databaseMock)

@@ -28,6 +28,7 @@ import (
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/handlers"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/routes"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/services"
+	"github.com/specterops/bloodhound/server/pgtransaction"
 	"github.com/specterops/bloodhound/server/savedqueries"
 	"github.com/specterops/dawgs/graph"
 )
@@ -54,14 +55,25 @@ type OpenGraphSchemaRequestAdapter interface {
 // adapter backed by the pgx pool, wiring the store and service together so
 // callers obtain the service without reaching into the persistence layer.
 func NewOpenGraphSchemaRequestAdapter(pool *pgxpool.Pool) OpenGraphSchemaRequestAdapter {
-	return services.NewService(appdb.NewStore(pool), savedqueries.NewExtensionSavedQueriesAdapter(pool))
+	return services.NewService(dependenciesFactory, pool)
 }
 
 func Register(routerInst *router.Router, pool *pgxpool.Pool, featureFlagsService services.FeatureFlag) {
 	var (
-		store      = appdb.NewStore(pool)
-		service    = services.NewService(store, savedqueries.NewExtensionSavedQueriesAdapter(pool))
+		service    = services.NewService(dependenciesFactory, pool)
 		handlerSet = handlers.NewHandlersContainer(service)
 	)
 	routes.Register(routerInst, handlerSet, featureFlagsService)
+}
+
+// dependenciesFactory is the service's dependency graph, written once. Register builds it on the
+// pool; the service builds it again on a transaction for the extension upsert. Each slice still
+// builds only its own store: this one through appdb, saved queries inside its own adapter
+// constructor. It receives only the connection, so nothing it builds can bypass a transaction by
+// using the pool.
+func dependenciesFactory(connection pgtransaction.Conn) services.Dependencies {
+	return services.Dependencies{
+		Database:     appdb.NewStore(connection),
+		SavedQueries: savedqueries.NewExtensionSavedQueriesAdapter(connection),
+	}
 }

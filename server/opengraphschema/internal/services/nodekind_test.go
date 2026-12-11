@@ -23,6 +23,7 @@ import (
 
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/services"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/services/mocks"
+	"github.com/specterops/bloodhound/server/pgtransaction"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -98,7 +99,7 @@ func TestService_GetNodeKind(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			databaseMock := mocks.NewMockDatabase(t)
 			tt.setupMock(databaseMock)
-			svc := services.NewService(databaseMock, nil)
+			svc := services.NewService(func(pgtransaction.Conn) services.Dependencies { return services.Dependencies{Database: databaseMock} }, nil)
 
 			result, err := svc.GetNodeKind(ctx, nodeKindID)
 			assert.Equal(t, tt.wantResult, result)

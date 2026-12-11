@@ -23,8 +23,6 @@ import (
 	"database/sql"
 	"errors"
 	"time"
-
-	"github.com/specterops/bloodhound/server/pgtransaction"
 )
 
 var (
@@ -71,9 +69,6 @@ type Database interface {
 	UpdateSavedQuery(ctx context.Context, savedQueryID int64, name string, query string, description string, category string) (SavedQuery, error)
 	DeleteSavedQuery(ctx context.Context, savedQueryID int64) error
 	CreateSavedQueryPermissionToPublic(ctx context.Context, queryID int64) (SavedQueryPermission, error)
-
-	// NewTransactionStore builds a Database whose operations run inside transaction.
-	NewTransactionStore(transaction pgtransaction.Transaction) Database
 }
 
 type Service struct {
@@ -82,12 +77,6 @@ type Service struct {
 
 func NewService(databaseInterface Database) *Service {
 	return &Service{database: databaseInterface}
-}
-
-// NewTransactionService builds a copy of this Service whose Database is bound to transaction.
-// Every other dependency is carried over from the receiver, which is left unchanged.
-func (s *Service) NewTransactionService(transaction pgtransaction.Transaction) *Service {
-	return &Service{database: s.database.NewTransactionStore(transaction)}
 }
 
 func (s *Service) GetSavedQuery(ctx context.Context, savedQueryID int64, actor Actor) (SavedQuery, error) {

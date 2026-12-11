@@ -38,6 +38,7 @@ import (
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/appdb"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/handlers"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/services"
+	"github.com/specterops/bloodhound/server/pgtransaction"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -118,7 +119,9 @@ func newExtensionsHarness(t *testing.T) extensionsHarness {
 	kindID := seedNodeKind(t, ctx, dbPool, &harness)
 	seedKindInfos(t, ctx, dbPool, kindID, harness.nodeKindID)
 
-	handlerSet := handlers.NewHandlersContainer(services.NewService(appdb.NewStore(dbPool), nil))
+	handlerSet := handlers.NewHandlersContainer(services.NewService(func(connection pgtransaction.Conn) services.Dependencies {
+		return services.Dependencies{Database: appdb.NewStore(connection)}
+	}, dbPool))
 
 	harness.handler = mux.NewRouter()
 	harness.handler.HandleFunc(

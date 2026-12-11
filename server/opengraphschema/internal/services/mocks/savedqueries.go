@@ -8,7 +8,6 @@ import (
 	"context"
 
 	"github.com/specterops/bloodhound/packages/go/reconcile"
-	"github.com/specterops/bloodhound/server/pgtransaction"
 	"github.com/specterops/bloodhound/server/savedqueries"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -38,59 +37,6 @@ type MockSavedQueries_Expecter struct {
 
 func (_m *MockSavedQueries) EXPECT() *MockSavedQueries_Expecter {
 	return &MockSavedQueries_Expecter{mock: &_m.Mock}
-}
-
-// NewTransactionAdapter provides a mock function for the type MockSavedQueries
-func (_mock *MockSavedQueries) NewTransactionAdapter(transaction pgtransaction.Transaction) savedqueries.ExtensionSavedQueriesAdapter {
-	ret := _mock.Called(transaction)
-
-	if len(ret) == 0 {
-		panic("no return value specified for NewTransactionAdapter")
-	}
-
-	var r0 savedqueries.ExtensionSavedQueriesAdapter
-	if returnFunc, ok := ret.Get(0).(func(pgtransaction.Transaction) savedqueries.ExtensionSavedQueriesAdapter); ok {
-		r0 = returnFunc(transaction)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(savedqueries.ExtensionSavedQueriesAdapter)
-		}
-	}
-	return r0
-}
-
-// MockSavedQueries_NewTransactionAdapter_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'NewTransactionAdapter'
-type MockSavedQueries_NewTransactionAdapter_Call struct {
-	*mock.Call
-}
-
-// NewTransactionAdapter is a helper method to define mock.On call
-//   - transaction pgtransaction.Transaction
-func (_e *MockSavedQueries_Expecter) NewTransactionAdapter(transaction interface{}) *MockSavedQueries_NewTransactionAdapter_Call {
-	return &MockSavedQueries_NewTransactionAdapter_Call{Call: _e.mock.On("NewTransactionAdapter", transaction)}
-}
-
-func (_c *MockSavedQueries_NewTransactionAdapter_Call) Run(run func(transaction pgtransaction.Transaction)) *MockSavedQueries_NewTransactionAdapter_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 pgtransaction.Transaction
-		if args[0] != nil {
-			arg0 = args[0].(pgtransaction.Transaction)
-		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *MockSavedQueries_NewTransactionAdapter_Call) Return(extensionSavedQueriesAdapter savedqueries.ExtensionSavedQueriesAdapter) *MockSavedQueries_NewTransactionAdapter_Call {
-	_c.Call.Return(extensionSavedQueriesAdapter)
-	return _c
-}
-
-func (_c *MockSavedQueries_NewTransactionAdapter_Call) RunAndReturn(run func(transaction pgtransaction.Transaction) savedqueries.ExtensionSavedQueriesAdapter) *MockSavedQueries_NewTransactionAdapter_Call {
-	_c.Call.Return(run)
-	return _c
 }
 
 // ReconcileExtensionSavedQueries provides a mock function for the type MockSavedQueries

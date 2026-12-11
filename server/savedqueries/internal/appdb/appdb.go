@@ -21,8 +21,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/specterops/bloodhound/server/pgtransaction"
-	"github.com/specterops/bloodhound/server/savedqueries/internal/services"
 )
 
 const (
@@ -41,10 +39,4 @@ type Store struct {
 
 func NewStore(databaseInterface pgxQuerier) *Store {
 	return &Store{database: databaseInterface}
-}
-
-// NewTransactionStore builds a Store whose reads and writes run inside transaction, so they commit
-// or roll back with the caller's other work.
-func (s *Store) NewTransactionStore(transaction pgtransaction.Transaction) services.Database {
-	return NewStore(transaction)
 }

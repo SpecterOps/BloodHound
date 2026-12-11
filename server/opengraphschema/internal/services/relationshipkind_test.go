@@ -22,6 +22,7 @@ import (
 
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/services"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/services/mocks"
+	"github.com/specterops/bloodhound/server/pgtransaction"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -103,7 +104,7 @@ func TestService_GetRelationshipKind(t *testing.T) {
 			t.Parallel()
 			databaseMock := mocks.NewMockDatabase(t)
 			testCase.setupMock(databaseMock)
-			service := services.NewService(databaseMock, nil)
+			service := services.NewService(func(pgtransaction.Conn) services.Dependencies { return services.Dependencies{Database: databaseMock} }, nil)
 
 			result, err := service.GetRelationshipKind(ctx, relationshipKindID)
 

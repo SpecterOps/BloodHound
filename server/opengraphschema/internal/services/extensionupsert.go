@@ -14,7 +14,7 @@ import (
 //
 // POC: covers extension metadata and saved queries only. RelationshipKindsInput, NodeKindsInput,
 // EnvironmentsInput, RelationshipFindingsInput and PZRulesInput are added the same way: store-owned
-// ones through s.db, slice-owned ones through an adapter field that newTransactionService also rebinds.
+// ones through s.db, slice-owned ones through an adapter in Dependencies.
 type GraphExtensionInput struct {
 	ExtensionInput    ExtensionInput
 	SavedQueriesInput savedqueries.SavedQueriesInput
@@ -59,7 +59,8 @@ func (s *Service) UpsertExtension(ctx context.Context, graphExtensionInput Graph
 		_ = transaction.Rollback(ctx)
 	}()
 
-	transactionService := s.newTransactionService(transaction)
+	// Rebuild the service's dependency graph on the transaction instead of the pool.
+	transactionService := NewService(s.dependenciesFactory, transaction)
 
 	if result, err := transactionService.upsertExtension(ctx, graphExtensionInput); err != nil {
 		return GraphExtensionUpsertResult{}, err
