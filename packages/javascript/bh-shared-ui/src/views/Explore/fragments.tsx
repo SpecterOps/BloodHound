@@ -114,7 +114,7 @@ export const FieldsContainer: React.FC<PropsWithChildren<{ className?: string }>
     return (
         <div
             className={cn(
-                '[&>:nth-child(even)]:bg-[color:var(--data-table-row-even-fill)] [&>:nth-child(odd)]:bg-[color:var(--data-table-row-odd-fill)]',
+                '[&>:nth-child(even)]:bg-[var(--data-table-row-even-fill)] [&>:nth-child(odd)]:bg-[var(--data-table-row-odd-fill)]',
                 className
             )}>
             {children}

@@ -209,26 +209,6 @@ export const themedComponents = (palette: Palette): ThemeOptions['components'] =
             },
         },
     },
-    MuiRadio: {
-        styleOverrides: {
-            root: {
-                '&.Mui-focusVisible': {
-                    ...focusRingStyles(palette),
-                    borderRadius: '50%',
-                },
-            },
-        },
-    },
-    MuiSwitch: {
-        styleOverrides: {
-            root: {
-                '&:has(.Mui-focusVisible)': {
-                    ...focusRingStyles(palette),
-                    borderRadius: '999px',
-                },
-            },
-        },
-    },
     MuiTabs: {
         styleOverrides: {
             root: {
@@ -313,14 +293,6 @@ export const themedComponents = (palette: Palette): ThemeOptions['components'] =
     },
 });
 
-const severityColors = {
-    low: 'rgb(255, 195, 15)',
-    moderate: 'rgb(255, 97, 66)',
-    high: 'rgb(205, 0, 117)',
-    critical: 'rgb(76, 29, 143)',
-};
-
-// MUI computes contrast and color variations from concrete values in the Doodle UI palette.
 export const lightPalette = createPalette({
     mode: 'light',
     primary: {
@@ -334,7 +306,6 @@ export const lightPalette = createPalette({
     color: {
         primary: commonColors.dark,
         links: lightThemeColors.secondary.main,
-        error: lightThemeColors.status.error.main,
     },
     neutral: {
         primary: commonColors.white,
@@ -347,7 +318,6 @@ export const lightPalette = createPalette({
         paper: legacyColors.paper,
         default: legacyColors.surface,
     },
-    ...severityColors,
 });
 
 export const darkPalette = createPalette({
@@ -363,7 +333,6 @@ export const darkPalette = createPalette({
     color: {
         primary: commonColors.white,
         links: darkThemeColors.secondary.main,
-        error: darkThemeColors.legacyErrorText,
     },
     neutral: {
         primary: commonColors.dark,
@@ -376,7 +345,6 @@ export const darkPalette = createPalette({
         paper: '#211F26',
         default: commonColors.dark,
     },
-    ...severityColors,
 });
 
 // Font stacks mirror the doodle-ui Tailwind preset: Figtree for body text and Nunito Sans for headings.

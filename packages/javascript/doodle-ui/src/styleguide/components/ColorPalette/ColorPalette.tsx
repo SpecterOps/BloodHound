@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
-import { common, legacyColors, riskColors } from '../../../tailwind/colors';
+import { common, riskColors } from '../../../tailwind/colors';
 import preset from '../../../tailwind/preset';
 import {
     colorPaletteClasses,
@@ -49,7 +49,6 @@ const sections: (SwatchGroup & { title: string })[] = [
         usage: 'bg-',
     },
     { title: 'Text', colors: Object.entries(textColor), usage: 'text-' },
-    { title: 'Legacy application colors', colors: Object.entries(legacyColors), usage: 'legacyColors.' },
     {
         title: 'Surfaces and controls',
         colors: [
