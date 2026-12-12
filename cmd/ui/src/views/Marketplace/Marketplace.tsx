@@ -74,6 +74,8 @@ const matchesPublisher = (item: CatalogItem, publisher: MarketplacePublisherFilt
 const matchesAvailability = (item: CatalogItem, availability: MarketplaceAvailabilityFilter) =>
     availability === 'all' || item.availability === availability;
 
+const catalogNameCollator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+
 const formatItemCount = (count: number) => `${count} item${count === 1 ? '' : 's'}`;
 const sectionDividerClasses = 'mt-8 border-t border-neutral-light-4 pt-8 dark:border-neutral-dark-4';
 
@@ -83,15 +85,20 @@ const Marketplace = () => {
     const [publisherFilter, setPublisherFilter] = useState<MarketplacePublisherFilter>('all');
     const [availabilityFilter, setAvailabilityFilter] = useState<MarketplaceAvailabilityFilter>('all');
     const normalizedSearch = search.trim().toLowerCase();
-    const filterCatalog = (item: CatalogItem) =>
-        matchesSearch(item, normalizedSearch) &&
-        matchesPublisher(item, publisherFilter) &&
-        matchesAvailability(item, availabilityFilter);
-    const filteredEnterpriseExtensions = enterpriseExtensions.filter(filterCatalog);
-    const filteredCommunityExtensions = communityExtensions.filter(filterCatalog);
-    const filteredEnterpriseIntegrations = enterpriseIntegrations.filter(filterCatalog);
-    const filteredCommunityIntegrations = communityIntegrations.filter(filterCatalog);
-    const filteredDevelopmentExtensions = developmentExtensions.filter(filterCatalog);
+    const getVisibleItems = (items: readonly CatalogItem[]) =>
+        items
+            .filter(
+                (item) =>
+                    matchesSearch(item, normalizedSearch) &&
+                    matchesPublisher(item, publisherFilter) &&
+                    matchesAvailability(item, availabilityFilter)
+            )
+            .sort((first, second) => catalogNameCollator.compare(first.name, second.name));
+    const filteredEnterpriseExtensions = getVisibleItems(enterpriseExtensions);
+    const filteredCommunityExtensions = getVisibleItems(communityExtensions);
+    const filteredEnterpriseIntegrations = getVisibleItems(enterpriseIntegrations);
+    const filteredCommunityIntegrations = getVisibleItems(communityIntegrations);
+    const filteredDevelopmentExtensions = getVisibleItems(developmentExtensions);
     const showEnterpriseExtensions = typeFilter !== 'integrations' && filteredEnterpriseExtensions.length > 0;
     const showCommunityExtensions = typeFilter !== 'integrations' && filteredCommunityExtensions.length > 0;
     const showEnterpriseIntegrations = typeFilter !== 'extensions' && filteredEnterpriseIntegrations.length > 0;
@@ -279,10 +286,11 @@ const Marketplace = () => {
                                         Unlock automated analysis with BloodHound Enterprise
                                     </Typography>
                                     <Typography className='mt-1' variant='body2'>
-                                        Enterprise Extensions are available for use in BloodHound Community Edition, but
-                                        collection and data maintenance are manual. BloodHound Enterprise adds automated
-                                        analysis with findings and prioritization, continuous collection, automated
-                                        reconciliation to remove stale data, risk trends, and reporting.
+                                        Generally available extensions can be used in BloodHound Community Edition with
+                                        manual collection and data maintenance. Beta access is available through
+                                        BloodHound Enterprise. Enterprise adds automated analysis with findings and
+                                        prioritization, continuous collection, automated reconciliation to remove stale
+                                        data, risk trends, and reporting.
                                     </Typography>
                                 </div>
                             </div>

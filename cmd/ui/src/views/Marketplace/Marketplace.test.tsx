@@ -31,14 +31,14 @@ describe('Marketplace', () => {
         const developmentExtensionsRegion = screen.getByRole('region', {
             name: 'OpenGraph Enterprise Extensions in Development',
         });
-        expect(enterpriseExtensionsRegion).toHaveTextContent('· 5 items');
+        expect(enterpriseExtensionsRegion).toHaveTextContent('· 9 items');
         expect(enterpriseExtensionsRegion).toHaveTextContent(
             'SpecterOps-authored OpenGraph extensions for additional identity and infrastructure platforms.'
         );
         expect(extensionsRegion).toHaveTextContent('· 34 items');
         expect(enterpriseIntegrationsRegion).toHaveTextContent('· 11 items');
         expect(communityIntegrationsRegion).toHaveTextContent('· 3 items');
-        expect(developmentExtensionsRegion).toHaveTextContent('· 8 items');
+        expect(developmentExtensionsRegion).toHaveTextContent('· 11 items');
         expect(
             [...document.querySelectorAll('section[aria-label]')].map((section) => section.getAttribute('aria-label'))
         ).toEqual([
@@ -48,13 +48,13 @@ describe('Marketplace', () => {
             'OpenGraph Enterprise Extensions in Development',
             'Enterprise Integrations',
         ]);
-        expect(screen.getAllByRole('article')).toHaveLength(61);
-        expect(screen.getAllByText('Enterprise Extension')).toHaveLength(13);
+        expect(screen.getAllByRole('article')).toHaveLength(68);
+        expect(screen.getAllByText('Enterprise Extension')).toHaveLength(20);
         expect(screen.getAllByText('Community Extension')).toHaveLength(34);
         expect(screen.getAllByText('Enterprise Integration')).toHaveLength(11);
         expect(screen.getAllByText('Community Integration')).toHaveLength(3);
-        expect(within(developmentExtensionsRegion).getAllByText('Under development')).toHaveLength(8);
-        expect(within(developmentExtensionsRegion).getAllByText('Enterprise Extension')).toHaveLength(8);
+        expect(within(developmentExtensionsRegion).getAllByText('Under development')).toHaveLength(11);
+        expect(within(developmentExtensionsRegion).getAllByText('Enterprise Extension')).toHaveLength(11);
         expect(developmentExtensionsRegion).toHaveTextContent(
             'Explore OpenGraph extensions in active development. Roadmap items and availability are subject to change.'
         );
@@ -75,7 +75,7 @@ describe('Marketplace', () => {
 
         const teleportCard = screen.getByRole('article', { name: 'Teleport' });
         const developmentCta = within(teleportCard).getByRole('link', { name: /Sign up to learn more Teleport/ });
-        expect(developmentCta).toHaveAttribute('href', 'https://pages.specterops.io/BHE-Extensions-Beta.html');
+        expect(developmentCta).toHaveAttribute('href', 'https://specterops.io/bhe-beta-access/');
         expect(developmentCta).toHaveAttribute('target', '_blank');
         expect(developmentCta).toHaveAttribute('rel', 'noopener noreferrer');
 
@@ -90,7 +90,7 @@ describe('Marketplace', () => {
         const enterpriseNote = screen.getByRole('note', { name: 'BloodHound Enterprise extension capabilities' });
         expect(enterpriseNote).toHaveTextContent('Unlock automated analysis with BloodHound Enterprise');
         expect(enterpriseNote).toHaveTextContent(
-            'Enterprise Extensions are available for use in BloodHound Community Edition, but collection and data maintenance are manual. BloodHound Enterprise adds automated analysis with findings and prioritization, continuous collection, automated reconciliation to remove stale data, risk trends, and reporting.'
+            'Generally available extensions can be used in BloodHound Community Edition with manual collection and data maintenance. Beta access is available through BloodHound Enterprise.'
         );
         const enterpriseLink = within(enterpriseNote).getByRole('link', {
             name: /Learn More About BloodHound Enterprise/,
@@ -153,14 +153,27 @@ describe('Marketplace', () => {
 
         await user.click(publisherFilter);
         await user.click(screen.getByRole('option', { name: 'SpecterOps' }));
-        expect(screen.getAllByRole('article')).toHaveLength(17);
+        expect(screen.getAllByRole('article')).toHaveLength(24);
         expect(screen.getByRole('article', { name: 'MSSQL' })).toBeInTheDocument();
 
         await user.click(availabilityFilter);
         await user.click(screen.getByRole('option', { name: 'Early Access' }));
-        expect(screen.getAllByRole('article')).toHaveLength(1);
-        expect(screen.queryByRole('article', { name: 'AWS' })).not.toBeInTheDocument();
-        expect(screen.getByRole('article', { name: 'Microsoft Entra Agent ID' })).toBeInTheDocument();
+        const betaCards = screen.getAllByRole('article');
+        expect(betaCards.map((card) => card.getAttribute('aria-label'))).toEqual([
+            'AS/400',
+            'HashiCorp Vault',
+            'Microsoft Entra Agent ID',
+            'PingOne',
+            'Snowflake',
+        ]);
+        for (const betaCard of betaCards) {
+            const card = within(betaCard);
+            expect(card.getByText('Beta')).toBeInTheDocument();
+            expect(card.getByRole('link', { name: /Learn More/ })).toHaveAttribute(
+                'href',
+                'https://specterops.io/bhe-beta-access/'
+            );
+        }
 
         await user.click(availabilityFilter);
         await user.click(screen.getByRole('option', { name: 'Generally Available' }));
@@ -168,7 +181,7 @@ describe('Marketplace', () => {
 
         await user.click(availabilityFilter);
         await user.click(screen.getByRole('option', { name: 'Coming Soon' }));
-        expect(screen.getAllByRole('article')).toHaveLength(8);
+        expect(screen.getAllByRole('article')).toHaveLength(11);
         expect(
             screen.getByRole('region', { name: 'OpenGraph Enterprise Extensions in Development' })
         ).toBeInTheDocument();
