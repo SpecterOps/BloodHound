@@ -158,10 +158,16 @@ describe('Marketplace', () => {
 
         await user.click(availabilityFilter);
         await user.click(screen.getByRole('option', { name: 'Early Access' }));
-        expect(screen.getAllByRole('article')).toHaveLength(5);
-        expect(screen.queryByRole('article', { name: 'AWS' })).not.toBeInTheDocument();
-        for (const name of ['Microsoft Entra Agent ID', 'HashiCorp Vault', 'AS/400', 'PingOne', 'Snowflake']) {
-            const card = within(screen.getByRole('article', { name }));
+        const betaCards = screen.getAllByRole('article');
+        expect(betaCards.map((card) => card.getAttribute('aria-label'))).toEqual([
+            'AS/400',
+            'HashiCorp Vault',
+            'Microsoft Entra Agent ID',
+            'PingOne',
+            'Snowflake',
+        ]);
+        for (const betaCard of betaCards) {
+            const card = within(betaCard);
             expect(card.getByText('Beta')).toBeInTheDocument();
             expect(card.getByRole('link', { name: /Learn More/ })).toHaveAttribute(
                 'href',

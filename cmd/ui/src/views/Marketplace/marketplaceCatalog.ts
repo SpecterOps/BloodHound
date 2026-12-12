@@ -73,7 +73,8 @@ export const enterpriseExtensions = [
         availability: 'early-access',
         badge: 'Beta',
         logoPath: '/img/product-logos/community-specterops.png',
-        description: 'Map how AS/400 users and groups gain authority over libraries and objects.',
+        description:
+            'You read that right. The AS/400 is still clocking in. Map how AS/400 users and groups gain authority over libraries and objects.',
         href: betaAccessUrl,
     },
     {
