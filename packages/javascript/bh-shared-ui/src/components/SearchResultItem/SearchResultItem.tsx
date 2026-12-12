@@ -63,7 +63,7 @@ const SearchResultItem: FC<{
                                 tooltip={item.label || item.objectId}
                                 contentProps={{
                                     className:
-                                        'z-[1400] max-w-80 break-words dark:bg-neutral-dark-5 dark:text-white border-0',
+                                        'z-[1400] max-w-80 break-words dark:bg-neutral-dark-5 dark:text-common-white border-0',
                                 }}>
                                 <div className='truncate'>
                                     <HighlightedText text={item.label || item.objectId} search={keyword} inheritColor />
@@ -74,13 +74,12 @@ const SearchResultItem: FC<{
                                     tooltip={item.distinguishedName}
                                     contentProps={{
                                         className:
-                                            'z-[1400] max-w-80 break-words dark:bg-neutral-dark-5 dark:text-white border-0',
+                                            'z-[1400] max-w-80 break-words dark:bg-neutral-dark-5 dark:text-common-white border-0',
                                     }}>
                                     <Typography
                                         variant='caption'
                                         className={cn(
-                                            // TODO: Tokenize when available
-                                            'truncate text-[#505050] dark:text-[#CDCDCD] group-hover:text-common-white group-hover:dark:text-common-dark group-focus:text-common-white group-focus:dark:text-common-dark group-focus-visible:text-common-white group-focus-visible:dark:text-common-dark',
+                                            'truncate text-light group-hover:text-common-white group-hover:dark:text-common-dark group-focus:text-common-white group-focus:dark:text-common-dark group-focus-visible:text-common-white group-focus-visible:dark:text-common-dark',
                                             {
                                                 'text-common-white dark:text-common-dark': highlightedIndex === index,
                                             }

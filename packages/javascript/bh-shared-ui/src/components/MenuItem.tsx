@@ -30,7 +30,7 @@ const useStyles = makeStyles((theme) => ({
         marginRight: theme.spacing(4),
         whiteSpace: 'nowrap',
         '&:hover': {
-            borderBottom: `3px solid #a7adb0`,
+            borderBottom: `3px solid var(--legacy-divider)`,
         },
         '&.active': {
             color: theme.palette.color.links,

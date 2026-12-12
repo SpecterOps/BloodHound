@@ -22,6 +22,7 @@ import { SearchResult, getEmptyResultsText, useKeywordAndTypeValues, useSearch, 
 import { SearchValue } from '../../views/Explore/ExploreSearch/types';
 import NodeIcon from '../NodeIcon';
 import SearchResultItem from '../SearchResultItem';
+import { searchNodeLabelClasses } from './ExploreSearchCombobox.styles';
 import { getDuplicateDisplayNames } from './utils';
 
 const ExploreSearchCombobox: React.FC<{
@@ -147,7 +148,7 @@ const ExploreSearchCombobox: React.FC<{
                         {disabledText ? (
                             <ListItem
                                 dense
-                                className='text-[#616161] dark:text-[#868686]' // To do: Tokenize when available
+                                className={searchNodeLabelClasses}
                                 {...getItemProps({
                                     disabled: true,
                                     'aria-disabled': true,

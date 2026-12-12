@@ -16,7 +16,7 @@
 
 import { cva } from 'class-variance-authority';
 
-export const RiskBadgePropVariants = cva('flex justify-center items-center rounded-full text-black', {
+export const RiskBadgePropVariants = cva('flex justify-center items-center rounded-full text-common-black', {
     variants: {
         type: {
             labeled: 'size-[32px] shadow-none w-auto leading-[1]',

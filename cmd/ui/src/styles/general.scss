@@ -18,7 +18,7 @@ html,
 body,
 #root {
     height: 100%;
-    background-color: #e4e9eb;
+    background-color: var(--legacy-surface);
     overscroll-behavior: none;
 }
 

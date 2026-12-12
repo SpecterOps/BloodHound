@@ -57,7 +57,9 @@ const AssetGroupFilters: FC<Props> = ({ filterParams, handleFilterChange, member
                 <Typography
                     component={'span'}
                     data-testid={'active-filters-dot'}
-                    className={cn('size-1 rounded-full bg-white align-baseline invisible ml-2', { visible: active })}
+                    className={cn('size-1 rounded-full bg-common-white align-baseline invisible ml-2', {
+                        visible: active,
+                    })}
                 />
             </Button>
             <Collapse in={displayFilters} data-testid='asset-group-filter-collapsible-section' className='mt-3'>

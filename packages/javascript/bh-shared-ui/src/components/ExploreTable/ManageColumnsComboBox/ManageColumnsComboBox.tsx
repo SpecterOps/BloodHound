@@ -144,7 +144,7 @@ export const ManageColumnsComboBox = ({
             </div>
 
             <div className={`${isOpen ? '' : 'hidden'} absolute z-20 top-16`} ref={ref}>
-                <div className='w-[420px] shadow-md border-1 bg-white dark:bg-neutral-dark-5 rounded-md'>
+                <div className='w-[420px] shadow-md border-1 bg-common-white dark:bg-neutral-dark-5 rounded-md'>
                     <div className='flex flex-col gap-1 justify-center'>
                         <div className='flex justify-center items-center relative'>
                             <Input

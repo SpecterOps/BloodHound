@@ -13,6 +13,7 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
+import { commonColors, darkThemeColors, lightThemeColors, neutralColors } from 'doodle-ui';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 const spacingScalar = 8;
@@ -20,20 +21,22 @@ const spacing = (value: number = 1) => value * spacingScalar;
 
 const shape = { borderRadius: 8 };
 
+const fallbackTertiary = '#5CC791';
+
 export const lightTheme = {
     primary: '#33318F',
-    primaryVariant: '#0D0A30',
+    primaryVariant: lightThemeColors.primary.variant,
     secondary: '#1A300F',
-    tertiary: '#5CC791',
+    tertiary: fallbackTertiary,
     link: '#1A300F',
-    error: '#B44641',
-    contrast: '#000000',
+    error: lightThemeColors.status.error.main,
+    contrast: commonColors.black,
     neutral: {
-        primary: '#FFFFFF',
-        secondary: '#F4F4F4',
-        tertiary: '#E3E7EA',
-        quaternary: '#DADEE1',
-        quinary: '#CACFD3',
+        primary: commonColors.white as string,
+        secondary: neutralColors.light[100],
+        tertiary: neutralColors.light[200],
+        quaternary: neutralColors.light[300],
+        quinary: neutralColors.light[400],
     },
     shape,
     spacing,
@@ -41,18 +44,18 @@ export const lightTheme = {
 
 export const darkTheme = {
     primary: '#33318F',
-    primaryVariant: '#8D8BF8',
+    primaryVariant: darkThemeColors.primary.variant,
     secondary: '#1A300F',
-    tertiary: '#5CC791',
+    tertiary: fallbackTertiary,
     link: '#99A3FF',
-    error: '#E9827C',
-    contrast: '#FFFFFF',
+    error: darkThemeColors.legacyErrorText,
+    contrast: commonColors.white,
     neutral: {
-        primary: '#121212',
-        secondary: '#222222',
-        tertiary: '#272727',
-        quaternary: '#2C2C2C',
-        quinary: '#2E2E2E',
+        primary: commonColors.dark,
+        secondary: neutralColors.dark[400],
+        tertiary: neutralColors.dark[500],
+        quaternary: neutralColors.dark[600],
+        quinary: neutralColors.dark[700],
     },
     shape,
     spacing,

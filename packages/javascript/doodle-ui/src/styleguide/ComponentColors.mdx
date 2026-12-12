@@ -1,8 +1,9 @@
-import { Meta } from '@storybook/addon-docs/blocks';
+import { Canvas, Description, Meta } from '@storybook/addon-docs/blocks';
 import { useState } from 'react';
 import { common, dark, light, palette, text } from '../tailwind/colors';
+import * as ColorPaletteStories from './components/ColorPalette/ColorPalette.stories';
 
-<Meta title='Styleguide/Component colors' />
+<Meta of={ColorPaletteStories} name='Docs' />
 
 export const tokenRows = [
     {
@@ -29,7 +30,7 @@ export const tokenRows = [
         token: '--button-disabled-fill',
         light: palette.neutral.light[200],
         dark: palette.neutral.dark[700],
-        lightReference: '#E3E7EA',
+        lightReference: common['light-blue-gray'],
         darkReference: '#2E2E2E',
         lightPalette: 'palette.neutral.light[200]',
         darkPalette: 'palette.neutral.dark[700]',
@@ -279,7 +280,7 @@ export const tokenRows = [
         token: '--menu-sub-content-border',
         light: palette.neutral.light[200],
         dark: palette.neutral.dark[600],
-        lightReference: '#E3E7EA',
+        lightReference: common['light-blue-gray'],
         darkReference: '#2C2C2C',
         lightPalette: 'palette.neutral.light[200]',
         darkPalette: 'palette.neutral.dark[600]',
@@ -411,7 +412,7 @@ export const tokenRows = [
         token: '--radio-label-focus-fill',
         light: palette.neutral.light[200],
         dark: palette.neutral.dark[600],
-        lightReference: '#E3E7EA',
+        lightReference: common['light-blue-gray'],
         darkReference: '#2C2C2C',
         lightPalette: 'palette.neutral.light[200]',
         darkPalette: 'palette.neutral.dark[600]',
@@ -970,7 +971,33 @@ export const TokenReference = ({ rows }) => {
     );
 };
 
-# Component colors
+# Color palette
+
+<Description of={ColorPaletteStories.Story} />
+
+[Palette swatches](#palette-swatches) · [Shared tokens](#shared-tokens) · [Component tokens](#component-tokens) · [Token usage](#token-usage)
+
+## Palette swatches
+
+<Canvas of={ColorPaletteStories.Story} sourceState='none' />
+
+## Color reference
+
+Search by component, token name, utility class, referenced variable (for example, `neutral-dark-2` or `text-main`), `colors.ts` path (for example, `palette.neutral.light[500]`), or HEX color. Variable searches match the light and dark references. The `--` prefix is optional.
+
+Each row shows light and dark swatches, their palette sources, and any CSS variables they reference.
+
+### Shared tokens
+
+Available as CSS variables and as the Tailwind utilities listed under each token.
+
+<TokenReference rows={sharedTokenRows} />
+
+### Component tokens
+
+Use these CSS variables inside the listed component modules.
+
+<TokenReference rows={componentTokenRows} />
 
 ## Where values live
 
@@ -1005,21 +1032,3 @@ Use `bg-surface` in place of the legacy `bg-neutral-1` utility. Both resolve to 
 `plugin.ts` defines `--surface` for both themes, and `preset.ts` exposes it as `bg-surface`. The legacy `--neutral-1` variable resolves through `--neutral-light-1` in light mode and `--neutral-dark-1` in dark mode.
 
 `bg-neutral-50` is close, but its light-mode value is `palette.neutral.light[50]` (`#F2F2F2`), so it does not preserve the original white background. Use `bg-surface` for an exact replacement.
-
-## Color reference
-
-Search by component, token name, utility class, referenced variable (for example, `neutral-dark-2` or `text-main`), `colors.ts` path (for example, `palette.neutral.light[500]`), or HEX color. Variable searches match the light and dark references; the `--` prefix is optional.
-
-Each swatch is labeled with its exact `colors.ts` reference. CSS-variable aliases are followed to their source, and matching colors read their values directly from that export. HEX appears only when no export has exactly that color; nearest-color approximations are never used. Inherited values and dimensions remain literal.
-
-### Shared tokens
-
-Available as CSS variables and as the Tailwind utilities listed under each token.
-
-<TokenReference rows={sharedTokenRows} />
-
-### Component tokens
-
-Available as CSS variables only. Use them inside the listed component modules; there are no Tailwind utilities for these tokens.
-
-<TokenReference rows={componentTokenRows} />

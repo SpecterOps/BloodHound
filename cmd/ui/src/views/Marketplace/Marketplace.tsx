@@ -109,7 +109,7 @@ const Marketplace = () => {
                     />
                     <Input
                         aria-label='Search Marketplace'
-                        className='bg-white pl-10 dark:bg-neutral-dark-2'
+                        className='bg-common-white pl-10 dark:bg-neutral-dark-2'
                         onChange={(event) => setSearch(event.target.value)}
                         placeholder='Search extensions and integrations...'
                         type='search'
