@@ -14,4 +14,4 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-export const searchNodeLabelClasses = 'text-disabled dark:text-input-placeholder';
+export const searchNodeLabelClasses = 'text-disabled dark:text-[color:var(--input-placeholder-text)]';

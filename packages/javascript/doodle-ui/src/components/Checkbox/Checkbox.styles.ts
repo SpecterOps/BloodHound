@@ -18,18 +18,18 @@ import { cn } from '../utils';
 
 export const CheckboxVariants = cva(
     cn(
-        'peer shrink-0 rounded-sm border border-[var(--checkbox-border)] ring-offset-background',
-        'enabled:hover:border-[var(--checkbox-hover)] enabled:active:border-primary-variant',
+        'peer shrink-0 rounded-sm border border-[color:var(--checkbox-border)] ring-offset-background',
+        'enabled:hover:border-[color:var(--checkbox-hover)] enabled:active:border-primary-variant',
         'focus:outline-none',
-        'data-[state=checked]:bg-[var(--checkbox-checked-fill)] data-[state=checked]:text-[var(--checkbox-check)]',
-        'enabled:hover:data-[state=checked]:border-[var(--checkbox-hover)] enabled:hover:data-[state=checked]:bg-[var(--checkbox-hover)] enabled:active:data-[state=checked]:bg-primary-variant',
-        'enabled:hover:data-[state=indeterminate]:border-[var(--checkbox-hover)] enabled:hover:data-[state=indeterminate]:bg-secondary',
-        'enabled:data-[state=checked]:border-primary enabled:data-[state=checked]:bg-primary enabled:data-[state=checked]:text-[var(--checkbox-check)]',
-        'enabled:data-[state=indeterminate]:border-primary enabled:data-[state=indeterminate]:bg-primary enabled:data-[state=indeterminate]:text-[var(--checkbox-check)]',
-        'disabled:cursor-not-allowed disabled:border-input-disabled disabled:bg-[var(--checkbox-disabled-fill)] disabled:text-icon-disabled',
-        'enabled:active:data-[state=checked]:border-[var(--checkbox-checked-active-border)] enabled:active:data-[state=indeterminate]:border-[var(--checkbox-checked-active-border)]',
-        'enabled:hover:active:data-[state=checked]:border-[var(--checkbox-hover)] enabled:hover:active:data-[state=indeterminate]:border-[var(--checkbox-hover)]',
-        'disabled:hover:data-[state=checked]:bg-[var(--checkbox-disabled-checked-hover-fill)]',
+        'data-[state=checked]:bg-[color:var(--checkbox-checked-fill)] data-[state=checked]:text-[color:var(--checkbox-check)]',
+        'enabled:hover:data-[state=checked]:border-[color:var(--checkbox-hover)] enabled:hover:data-[state=checked]:bg-[color:var(--checkbox-hover)] enabled:active:data-[state=checked]:bg-primary-variant',
+        'enabled:hover:data-[state=indeterminate]:border-[color:var(--checkbox-hover)] enabled:hover:data-[state=indeterminate]:bg-secondary',
+        'enabled:data-[state=checked]:border-primary enabled:data-[state=checked]:bg-primary enabled:data-[state=checked]:text-[color:var(--checkbox-check)]',
+        'enabled:data-[state=indeterminate]:border-primary enabled:data-[state=indeterminate]:bg-primary enabled:data-[state=indeterminate]:text-[color:var(--checkbox-check)]',
+        'disabled:cursor-not-allowed disabled:border-[color:var(--input-border-disabled)] disabled:bg-[color:var(--checkbox-disabled-fill)] disabled:text-icon-disabled',
+        'enabled:active:data-[state=checked]:border-[color:var(--checkbox-checked-active-border)] enabled:active:data-[state=indeterminate]:border-[color:var(--checkbox-checked-active-border)]',
+        'enabled:hover:active:data-[state=checked]:border-[color:var(--checkbox-hover)] enabled:hover:active:data-[state=indeterminate]:border-[color:var(--checkbox-hover)]',
+        'disabled:hover:data-[state=checked]:bg-[color:var(--checkbox-disabled-checked-hover-fill)]',
         'enabled:aria-[invalid=true]:data-[state=unchecked]:border-status-error-main'
     ),
     {
@@ -59,9 +59,9 @@ export const checkboxIndeterminateIconClasses = 'hidden h-full w-full group-data
 
 export const checkboxLabelClasses = cn(
     'inline-flex align-middle items-center gap-2 rounded-sm cursor-pointer has-[:disabled]:cursor-not-allowed',
-    '[&:has(:focus-visible)]:ring-2 [&:has(:focus-visible)]:ring-[var(--checkbox-focus-ring)]',
+    '[&:has(:focus-visible)]:ring-2 [&:has(:focus-visible)]:ring-[color:var(--checkbox-focus-ring)]',
     '[&:has(:focus-visible)]:ring-offset-2',
-    '[&:has(:focus-visible)]:ring-offset-[var(--checkbox-unchecked-fill)]'
+    '[&:has(:focus-visible)]:ring-offset-[color:var(--checkbox-unchecked-fill)]'
 );
 
 export const checkboxStyles = {

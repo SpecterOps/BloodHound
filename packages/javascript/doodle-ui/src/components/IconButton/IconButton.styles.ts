@@ -24,19 +24,19 @@ export const defaultIconButtonClasses = cn(
 );
 
 export const iconPrimaryClasses = cn(
-    'bg-primary text-[var(--button-primary-text)] shadow-outer-1',
+    'bg-primary text-[color:var(--button-primary-text)] shadow-outer-1',
     'hover:bg-secondary',
     'focus-visible:bg-secondary',
-    'active:bg-[var(--button-primary-active-fill)]',
-    'disabled:shadow-none disabled:bg-control-disabled'
+    'active:bg-[color:var(--button-primary-active-fill)]',
+    'disabled:shadow-none disabled:bg-[color:var(--button-disabled-fill)]'
 );
 
 export const iconSecondaryClasses = cn(
-    'bg-[var(--button-secondary-fill)] text-[var(--button-secondary-text)] shadow-outer-1',
-    'hover:bg-secondary hover:text-inverse',
-    'focus-visible:bg-secondary focus-visible:text-inverse',
-    'active:bg-[var(--button-secondary-active-fill)] active:text-[var(--button-secondary-text)]',
-    'disabled:bg-control-disabled disabled:shadow-none'
+    'bg-[color:var(--button-secondary-fill)] text-[color:var(--button-secondary-text)] shadow-outer-1',
+    'hover:bg-secondary hover:text-[color:var(--button-highlight-text)]',
+    'focus-visible:bg-secondary focus-visible:text-[color:var(--button-highlight-text)]',
+    'active:bg-[color:var(--button-secondary-active-fill)] active:text-[color:var(--button-secondary-text)]',
+    'disabled:bg-[color:var(--button-disabled-fill)] disabled:shadow-none'
 );
 
 export const IconButtonVariants = cva(

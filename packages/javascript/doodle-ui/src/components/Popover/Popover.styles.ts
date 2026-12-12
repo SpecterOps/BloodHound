@@ -19,7 +19,7 @@ import { cn } from '../utils';
 export const popoverTriggerClasses = 'focus:outline-none focus-visible:focus-ring';
 
 export const popoverContentClasses = cn(
-    'z-50 w-72 rounded bg-[var(--popover-fill)] p-4 text-[var(--popover-text)] shadow outline-none',
+    'z-50 w-72 rounded bg-[color:var(--popover-fill)] p-4 text-[color:var(--popover-text)] shadow outline-none',
     'focus-visible:focus-ring',
     'data-[state=open]:animate-in',
     'data-[state=closed]:animate-out data-[state=closed]:fade-out-0',

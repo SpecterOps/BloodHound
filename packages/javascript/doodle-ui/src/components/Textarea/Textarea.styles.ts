@@ -17,11 +17,11 @@ import { invalidControlClasses } from '../formControl.styles';
 import { cn } from '../utils';
 
 export const textareaStyles = cn(
-    'w-full resize-none rounded-md border border-[var(--textarea-border-default)] bg-[var(--textarea-fill)] px-3 py-2 text-main',
-    'placeholder:text-input-placeholder',
-    'enabled:hover:border-[var(--textarea-border-hover)]',
-    'focus:outline-none focus:focus-ring focus:border-[var(--textarea-focus-border)] enabled:hover:focus:border-[var(--textarea-hover-focus-border)]',
-    'disabled:cursor-not-allowed disabled:border-input-disabled disabled:bg-[var(--textarea-disabled-fill)] disabled:text-disabled disabled:placeholder:text-disabled disabled:opacity-100',
+    'w-full resize-none rounded-md border border-[color:var(--textarea-border-default)] bg-[color:var(--textarea-fill)] px-3 py-2 text-main',
+    'placeholder:text-[color:var(--input-placeholder-text)]',
+    'enabled:hover:border-[color:var(--textarea-border-hover)]',
+    'focus:outline-none focus:focus-ring focus:border-[color:var(--textarea-focus-border)] enabled:hover:focus:border-[color:var(--textarea-hover-focus-border)]',
+    'disabled:cursor-not-allowed disabled:border-[color:var(--input-border-disabled)] disabled:bg-[color:var(--textarea-disabled-fill)] disabled:text-disabled disabled:placeholder:text-disabled disabled:opacity-100',
     'transition-[color,box-shadow] md:text-sm',
     invalidControlClasses
 );

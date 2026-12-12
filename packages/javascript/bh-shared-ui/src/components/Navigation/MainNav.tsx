@@ -83,7 +83,7 @@ const MainNavListItem: FC<{
             'border border-secondary dark:border-primary': isOutline,
             'text-common-white bg-primary dark:text-primary-variant dark:bg-neutral-4':
                 isActiveRoute || isActiveSubNavRoute,
-            'group hover:text-common-white hover:bg-secondary dark:hover:text-[var(--nav-dark-hover-text)] dark:hover:bg-neutral-200':
+            'group hover:text-common-white hover:bg-secondary dark:hover:text-[color:var(--nav-dark-hover-text)] dark:hover:bg-neutral-200':
                 !isActiveRoute && !isActiveSubNavRoute,
         }
     );

@@ -16,7 +16,7 @@
 
 import { cn } from '../utils';
 
-export const accordionItemClasses = 'bg-[var(--accordion-fill)] rounded-lg mb-4';
+export const accordionItemClasses = 'bg-[color:var(--accordion-fill)] rounded-lg mb-4';
 
 export const accordionHeaderWrapperClasses = 'flex';
 

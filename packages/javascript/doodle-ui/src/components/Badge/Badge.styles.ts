@@ -25,10 +25,10 @@ const badgeBaseClasses = cn(
 export const BadgeVariants = cva(badgeBaseClasses, {
     variants: {
         variant: {
-            fill: 'bg-[var(--badge-surface)]',
+            fill: 'bg-[color:var(--badge-surface)]',
             outline: cn(
-                'border border-[var(--badge-accent)] bg-[var(--badge-grey-surface)]',
-                '[&>span>svg]:text-[var(--badge-accent)]'
+                'border border-[color:var(--badge-accent)] bg-[color:var(--badge-grey-surface)]',
+                '[&>span>svg]:text-[color:var(--badge-accent)]'
             ),
         },
         color: {
