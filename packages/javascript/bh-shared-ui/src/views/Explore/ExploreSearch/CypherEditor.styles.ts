@@ -14,13 +14,4 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-$light-blue: #88b1c6; // #82b7c7;
-$lighter-blue: #99c1c6;
-$bright-blue: #387afb;
-$docs-blue: #2980b9;
-$grey: #ddd;
-$light-grey: #eee;
-$darker: #3c4451;
-$offblack: #333;
-$red: #e52d2d;
-$green: #03b603;
+export const cypherEditorSurfaceClasses = 'bg-common-white dark:bg-[var(--cypher-editor-dark-fill)]';

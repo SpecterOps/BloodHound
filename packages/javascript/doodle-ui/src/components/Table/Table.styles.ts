@@ -29,9 +29,9 @@ export const tableDragHandleCursorClasses = {
     idle: 'cursor-grab',
 };
 
-export const tableHeaderClasses = '[&_tr]:border-b bg-[color:var(--table-fill)]';
+export const tableHeaderClasses = '[&_tr]:border-b bg-[var(--table-fill)]';
 
-export const tableBodyClasses = '[&_tr:last-child]:border-0 bg-[color:var(--table-fill)]';
+export const tableBodyClasses = '[&_tr:last-child]:border-0 bg-[var(--table-fill)]';
 
 export const tableFooterClasses = 'border-t bg-muted/50 font-medium [&>tr]:last:border-b-0';
 
@@ -45,4 +45,4 @@ export const tableCellClasses = 'p-4 pl-0 align-middle [&:has([role=checkbox])]:
 
 export const tableCaptionClasses = 'mt-4 text-sm text-muted-foreground';
 
-export const tableDraggingCellClasses = '!bg-[color:var(--table-dragging-fill)]';
+export const tableDraggingCellClasses = '!bg-[var(--table-dragging-fill)]';

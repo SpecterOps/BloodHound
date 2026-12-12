@@ -41,6 +41,13 @@ export default {
                 contrast: 'var(--contrast)',
                 inverse: 'var(--text-contrast)',
                 faint: 'var(--text-faint)',
+                'input-placeholder': 'var(--input-placeholder-text)',
+            },
+            borderColor: {
+                'input-disabled': 'var(--input-border-disabled)',
+            },
+            backgroundColor: {
+                'control-disabled': 'var(--button-disabled-fill)',
             },
             colors: {
                 // Legacy

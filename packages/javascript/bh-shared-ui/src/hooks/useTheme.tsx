@@ -24,11 +24,11 @@ const shape = { borderRadius: 8 };
 const fallbackTertiary = '#5CC791';
 
 export const lightTheme = {
-    primary: '#33318F',
+    primary: lightThemeColors.primary.main,
     primaryVariant: lightThemeColors.primary.variant,
-    secondary: '#1A300F',
+    secondary: lightThemeColors.secondary.main,
     tertiary: fallbackTertiary,
-    link: '#1A300F',
+    link: lightThemeColors.secondary.main,
     error: lightThemeColors.status.error.main,
     contrast: commonColors.black,
     neutral: {
@@ -43,11 +43,11 @@ export const lightTheme = {
 };
 
 export const darkTheme = {
-    primary: '#33318F',
+    primary: darkThemeColors.primary.main,
     primaryVariant: darkThemeColors.primary.variant,
-    secondary: '#1A300F',
+    secondary: darkThemeColors.secondary.main,
     tertiary: fallbackTertiary,
-    link: '#99A3FF',
+    link: darkThemeColors.secondary.main,
     error: darkThemeColors.legacyErrorText,
     contrast: commonColors.white,
     neutral: {
@@ -68,7 +68,7 @@ const ThemeCSSVars = {
     primaryVariant: '--primary-variant',
     secondary: '--secondary',
     tertiary: '--tertiary',
-    link: '--link',
+    link: '--link-main',
     error: '--error',
     contrast: '--contrast',
     neutral: {

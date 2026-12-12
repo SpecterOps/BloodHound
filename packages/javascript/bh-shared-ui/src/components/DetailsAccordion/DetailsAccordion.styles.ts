@@ -15,4 +15,4 @@
 // SPDX-License-Identifier: Apache-2.0
 
 export const accordionAccentClasses =
-    'bg-[color:var(--details-accordion-accent-fill)] dark:bg-neutral-dark-2 border-l-8 border-primary';
+    'bg-[var(--details-accordion-accent-fill)] dark:bg-neutral-dark-2 border-l-8 border-primary';

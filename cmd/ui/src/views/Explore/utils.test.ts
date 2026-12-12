@@ -121,15 +121,15 @@ describe('Explore utils', () => {
 describe('getNodeGlyphs', () => {
     const themedOptions = {
         labels: {
-            labelColor: '#1D1B20',
+            labelColor: commonColors.dark,
             backgroundColor: neutralColors.light[100],
-            highlightedBackground: '#1A30FF',
+            highlightedBackground: lightTheme.link,
             highlightedText: commonColors.white,
         },
-        nodeBorderColor: '#1D1B20',
+        nodeBorderColor: commonColors.dark,
         glyph: {
             colors: {
-                backgroundColor: '#1D1B20',
+                backgroundColor: commonColors.dark,
                 color: commonColors.white,
             },
         },

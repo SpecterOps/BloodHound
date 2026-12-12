@@ -21,7 +21,7 @@ export const breadcrumbItemClasses = 'inline-flex items-center gap-1.5';
 export const breadcrumbLinkClasses =
     'rounded-sm transition-colors hover:underline focus:outline-none focus-visible:focus-ring focus-visible:underline';
 
-export const breadcrumbPageClasses = 'font-bold text-[color:var(--breadcrumb-page-text)]';
+export const breadcrumbPageClasses = 'font-bold text-[var(--breadcrumb-page-text)]';
 
 export const breadcrumbEllipsisClasses = 'flex h-9 w-9 items-center justify-center';
 
