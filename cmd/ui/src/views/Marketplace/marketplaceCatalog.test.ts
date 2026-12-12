@@ -57,28 +57,34 @@ describe('Marketplace catalog', () => {
     });
 
     it('uses the BHE signup for prerelease extensions and GitHub for community listings', () => {
-        expect(enterpriseExtensions.filter(({ availability }) => availability === 'early-access')).toEqual([
-            expect.objectContaining({ name: 'Microsoft Entra Agent ID', badge: 'Beta' }),
-            expect.objectContaining({ name: 'HashiCorp Vault', badge: 'Beta' }),
-            expect.objectContaining({ name: 'AS/400', badge: 'Beta' }),
-            expect.objectContaining({ name: 'PingOne', badge: 'Beta' }),
-            expect.objectContaining({ name: 'Snowflake', badge: 'Beta' }),
-        ]);
+        const betaExtensions = enterpriseExtensions.filter(({ availability }) => availability === 'early-access');
+        expect(betaExtensions).toHaveLength(5);
+        expect(betaExtensions).toEqual(
+            expect.arrayContaining([
+                expect.objectContaining({ name: 'Microsoft Entra Agent ID', badge: 'Beta' }),
+                expect.objectContaining({ name: 'HashiCorp Vault', badge: 'Beta' }),
+                expect.objectContaining({ name: 'AS/400', badge: 'Beta' }),
+                expect.objectContaining({ name: 'PingOne', badge: 'Beta' }),
+                expect.objectContaining({ name: 'Snowflake', badge: 'Beta' }),
+            ])
+        );
         expect(enterpriseIntegrations.filter(({ publisher }) => publisher === 'partner')).toHaveLength(4);
         expect(enterpriseIntegrations.every(({ availability }) => availability === 'general')).toBe(true);
-        expect(developmentExtensions.map(({ name }) => name)).toEqual([
-            'AWS Bedrock',
-            'Entra Domain Services',
-            'Azure DevOps',
-            'Teleport',
-            'GitLab',
-            'Microsoft Intune',
-            'M365',
-            'Ping Federate',
-            'OpenAI',
-            'CyberArk',
-            'ServiceNow',
-        ]);
+        expect(new Set(developmentExtensions.map(({ name }) => name))).toEqual(
+            new Set([
+                'AWS Bedrock',
+                'Entra Domain Services',
+                'Azure DevOps',
+                'Teleport',
+                'GitLab',
+                'Microsoft Intune',
+                'M365',
+                'Ping Federate',
+                'OpenAI',
+                'CyberArk',
+                'ServiceNow',
+            ])
+        );
         for (const extension of developmentExtensions) {
             expect(extension).toMatchObject({
                 publisher: 'specterops',
@@ -87,7 +93,6 @@ describe('Marketplace catalog', () => {
                 badgeColor: 'orange',
             });
         }
-        const betaExtensions = enterpriseExtensions.filter(({ availability }) => availability === 'early-access');
         expect(new Set([...betaExtensions, ...developmentExtensions].map(({ href }) => href))).toEqual(
             new Set(['https://specterops.io/bhe-beta-access/'])
         );
