@@ -79,7 +79,7 @@ table.summary {
     }
     tbody {
         tr:nth-child(even) {
-            background-color: var(--legacy-muted);
+            background-color: #eee;
         }
     }
 }
@@ -119,7 +119,7 @@ table.summary {
 
     a {
         text-decoration: underline;
-        color: var(--legacy-link-text);
+        color: #406f8e;
         font-weight: 500;
     }
 }

@@ -35,7 +35,7 @@ code {
 
 ul li.active {
     text-decoration: underline;
-    color: var(--legacy-link-text);
+    color: #406f8e;
 }
 
 .MuiInputAdornment-filled.MuiInputAdornment-positionStart:not(.MuiInputAdornment-hiddenLabel) {
@@ -79,7 +79,7 @@ svg {
 }
 
 hr.MuiDivider-middle {
-    border-top: thin solid var(--legacy-border);
+    border-top: thin solid #a9a9a9;
     background: none;
     margin: 0 14px 0 14px;
 }

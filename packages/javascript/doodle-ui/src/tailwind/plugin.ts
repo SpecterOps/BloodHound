@@ -16,7 +16,7 @@
 import { PluginCreator } from 'tailwindcss/types/config';
 import { common, dark, elevation, legacyColors, light, palette, text } from './colors';
 
-const secondaryVariant2 = legacyColors.linkDark;
+const secondaryVariant2 = '#99a3ff';
 const darkDataTableRowSelectedOutline = '#4A42B5';
 const focusRingWidth = '2px';
 const focusRingOffsetWidth = '2px';
@@ -41,14 +41,8 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--common-white': common.white,
 
             // Shared application colors used by both editions.
-            '--legacy-primary': legacyColors.primary,
-            '--legacy-text': legacyColors.mainText,
             '--legacy-surface': legacyColors.surface,
-            '--legacy-link-text': legacyColors.linkText,
-            '--legacy-border': legacyColors.border,
             '--legacy-divider': legacyColors.divider,
-            '--legacy-muted': legacyColors.muted,
-            '--legacy-neutral-border': legacyColors.neutralBorder,
             '--cypher-editor-dark-fill': '#002B36',
             '--nav-dark-hover-text': '#7B78FD',
             '--graph-menu-fill': '#333',
@@ -426,7 +420,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--neutral-4': 'var(--neutral-light-4)',
             '--neutral-5': 'var(--neutral-light-5)',
 
-            '--link': legacyColors.secondary,
+            '--link': '#1a30ff',
 
             '--error': light.status.error.main,
 

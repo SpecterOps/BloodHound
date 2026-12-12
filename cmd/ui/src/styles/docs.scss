@@ -34,7 +34,7 @@
         }
         h6 {
             padding: 4px 20px;
-            color: var(--legacy-neutral-border);
+            color: #d9d9d9;
             margin: 0;
             font-size: 0.9em;
             font-weight: normal;
@@ -96,7 +96,7 @@
             list-style-type: none;
             display: flex;
             justify-content: flex-start;
-            border-bottom: 1px solid var(--legacy-neutral-border);
+            border-bottom: 1px solid #d9d9d9;
 
             li {
                 margin-right: 4px;
@@ -120,7 +120,7 @@
             }
             .summary,
             .search-result-item {
-                border-bottom: 1px solid var(--legacy-neutral-border);
+                border-bottom: 1px solid #d9d9d9;
             }
             .search-result-item {
                 padding: 20px 0;

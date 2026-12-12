@@ -296,16 +296,16 @@ export const themedComponents = (palette: Palette): ThemeOptions['components'] =
 export const lightPalette = createPalette({
     mode: 'light',
     primary: {
-        main: legacyColors.primary,
-        dark: legacyColors.primaryDark,
+        main: '#33318F',
+        dark: '#261F7A',
     },
     secondary: {
-        main: legacyColors.secondary,
-        dark: legacyColors.secondaryDark,
+        main: '#1A30FF',
+        dark: '#0524F0',
     },
     color: {
-        primary: legacyColors.mainText,
-        links: legacyColors.secondary,
+        primary: '#1D1B20',
+        links: '#1A30FF',
     },
     neutral: {
         primary: commonColors.white,
@@ -323,16 +323,16 @@ export const lightPalette = createPalette({
 export const darkPalette = createPalette({
     mode: 'dark',
     primary: {
-        main: legacyColors.primary,
-        dark: legacyColors.primaryDark,
+        main: '#33318F',
+        dark: '#261F7A',
     },
     secondary: {
-        main: legacyColors.secondary,
-        dark: legacyColors.secondaryDark,
+        main: '#1A30FF',
+        dark: '#0524F0',
     },
     color: {
         primary: commonColors.white,
-        links: legacyColors.linkDark,
+        links: '#99A3FF',
     },
     neutral: {
         primary: commonColors.dark,

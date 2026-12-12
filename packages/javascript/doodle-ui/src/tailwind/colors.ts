@@ -279,16 +279,8 @@ export const common = {
 
 // Concrete values are also consumed by chart, graph, and MUI renderers.
 export const legacyColors = {
-    primary: '#33318F' as string,
-    primaryDark: '#261F7A',
-    secondary: '#1A30FF',
-    secondaryDark: '#0524F0',
-    linkDark: '#99A3FF',
     surface: '#E4E9EB',
     paper: palette.grey[50],
-    mainText: '#1D1B20',
-    linkText: '#406F8E',
-    border: '#A9A9A9',
     divider: '#A7ADB0',
     muted: '#EEE',
     neutralBorder: '#D9D9D9',
