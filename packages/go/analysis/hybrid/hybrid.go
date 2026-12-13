@@ -222,8 +222,8 @@ func PostHybrid(ctx context.Context, db graph.Database, entraDomainServicesEnabl
 			}
 
 			for kind, edgeMap := range map[graph.Kind]map[graph.ID][]graph.ID{
-				azure.SyncedToEntraDSUser:     reverseRelationshipMap(syncedToEntraDSUserEdgeMap),
-				azure.SyncedToEntraDSGroup:    reverseRelationshipMap(syncedToEntraDSGroupEdgeMap),
+				azure.SyncedToEntraDSUser:     syncedToEntraDSUserEdgeMap,
+				azure.SyncedToEntraDSGroup:    syncedToEntraDSGroupEdgeMap,
 				azure.AddEntraDSGroupMember:   addEntraDSGroupMemberEdgeMap,
 				azure.EntraDSFor:              entraDSForEdgeMap,
 				azure.ManageEntraDSSync:       manageEntraDSSyncEdgeMap,
@@ -266,17 +266,6 @@ func PostHybrid(ctx context.Context, db graph.Database, entraDomainServicesEnabl
 	return sink.Stats(), sink.Done()
 }
 
-func reverseRelationshipMap(edgeMap map[graph.ID][]graph.ID) map[graph.ID][]graph.ID {
-	reversedEdgeMap := make(map[graph.ID][]graph.ID)
-	for sourceNodeID, targetNodeIDs := range edgeMap {
-		for _, targetNodeID := range targetNodeIDs {
-			reversedEdgeMap[targetNodeID] = append(reversedEdgeMap[targetNodeID], sourceNodeID)
-		}
-	}
-
-	return reversedEdgeMap
-}
-
 func submitMappedRelationships(ctx context.Context, sink *post.FilteredRelationshipSink, edgeMap map[graph.ID][]graph.ID, kind graph.Kind) error {
 	for sourceNodeID, targetNodeIDs := range edgeMap {
 		for _, targetNodeID := range targetNodeIDs {
@@ -309,7 +298,9 @@ func addSyncedToEntraDSEdges(edgeMap map[graph.ID][]graph.ID, adNode *graph.Node
 	} else if !hasAADObjectID {
 		return nil
 	} else if azNodeIDs, ok := azNodeMap[aadObjectID]; ok {
-		edgeMap[adNode.ID] = append(edgeMap[adNode.ID], azNodeIDs...)
+		for _, azNodeID := range azNodeIDs {
+			edgeMap[azNodeID] = append(edgeMap[azNodeID], adNode.ID)
+		}
 	}
 
 	return nil
@@ -363,26 +354,29 @@ func addManageEntraDSSyncEdges(tx graph.Transaction, adGroups []*graph.Node, ent
 		}
 	}
 
-	for adAdminGroupID, azGroupIDs := range syncedToEntraDSGroupEdgeMap {
-		adAdminGroup, hasADAdminGroup := adGroupsByID[adAdminGroupID]
-		if !hasADAdminGroup {
+	for azGroupID, adGroupIDs := range syncedToEntraDSGroupEdgeMap {
+		tenantID, isEntraDSAdminGroup := entraDSAdminGroupTenantMap[azGroupID]
+		if !isEntraDSAdminGroup {
 			continue
 		}
 
-		domainSID, hasDomainSID, err := normalizedNodeProperty(adAdminGroup, adSchema.DomainSID.String())
-		if err != nil {
-			return err
-		} else if !hasDomainSID {
-			continue
-		}
-
-		for _, azGroupID := range azGroupIDs {
-			if tenantID, isEntraDSAdminGroup := entraDSAdminGroupTenantMap[azGroupID]; isEntraDSAdminGroup {
-				if _, ok := adminGroupDomainSIDsByTenant[tenantID]; !ok {
-					adminGroupDomainSIDsByTenant[tenantID] = make(map[string]struct{})
-				}
-				adminGroupDomainSIDsByTenant[tenantID][domainSID] = struct{}{}
+		for _, adGroupID := range adGroupIDs {
+			adAdminGroup, hasADAdminGroup := adGroupsByID[adGroupID]
+			if !hasADAdminGroup {
+				continue
 			}
+
+			domainSID, hasDomainSID, err := normalizedNodeProperty(adAdminGroup, adSchema.DomainSID.String())
+			if err != nil {
+				return err
+			} else if !hasDomainSID {
+				continue
+			}
+
+			if adminGroupDomainSIDsByTenant[tenantID] == nil {
+				adminGroupDomainSIDsByTenant[tenantID] = make(map[string]struct{})
+			}
+			adminGroupDomainSIDsByTenant[tenantID][domainSID] = struct{}{}
 		}
 	}
 
@@ -602,29 +596,13 @@ func addMappedRelationship(edgeMap map[graph.ID][]graph.ID, seen map[string]stru
 // (AZOwns / AZAddMembers), and that AZGroup is itself synced to Entra Domain Services. The resulting edge is drawn
 // from the AZUser to the on-prem Group that the AZGroup is synced to.
 func addAddEntraDSGroupMemberEdges(tx graph.Transaction, syncedToEntraDSUserEdgeMap, syncedToEntraDSGroupEdgeMap, addEntraDSGroupMemberEdgeMap map[graph.ID][]graph.ID) error {
-	// Build the set of AZUser node ids that are synced to Entra Domain Services
-	entraDSSyncedAZUsers := make(map[graph.ID]struct{}, len(syncedToEntraDSUserEdgeMap))
-	for _, azUserIDs := range syncedToEntraDSUserEdgeMap {
-		for _, azUserID := range azUserIDs {
-			entraDSSyncedAZUsers[azUserID] = struct{}{}
-		}
-	}
-
-	// Build a reverse mapping of Entra DS-synced AZGroup node ids to the on-prem Group node ids they are synced to
-	azGroupToADGroups := make(map[graph.ID][]graph.ID, len(syncedToEntraDSGroupEdgeMap))
-	for adGroupID, azGroupIDs := range syncedToEntraDSGroupEdgeMap {
-		for _, azGroupID := range azGroupIDs {
-			azGroupToADGroups[azGroupID] = append(azGroupToADGroups[azGroupID], adGroupID)
-		}
-	}
-
 	// No AddEntraDSGroupMember edges are possible unless there is at least one synced AZUser and one synced AZGroup
-	if len(entraDSSyncedAZUsers) == 0 || len(azGroupToADGroups) == 0 {
+	if len(syncedToEntraDSUserEdgeMap) == 0 || len(syncedToEntraDSGroupEdgeMap) == 0 {
 		return nil
 	}
 
-	azGroupIDs := make([]graph.ID, 0, len(azGroupToADGroups))
-	for azGroupID := range azGroupToADGroups {
+	azGroupIDs := make([]graph.ID, 0, len(syncedToEntraDSGroupEdgeMap))
+	for azGroupID := range syncedToEntraDSGroupEdgeMap {
 		azGroupIDs = append(azGroupIDs, azGroupID)
 	}
 
@@ -643,9 +621,9 @@ func addAddEntraDSGroupMemberEdges(tx graph.Transaction, syncedToEntraDSUserEdge
 	// yields a single edge
 	seen := make(map[string]struct{})
 	for _, edge := range memberAddEdges {
-		if _, ok := entraDSSyncedAZUsers[edge.StartID]; !ok {
+		if _, ok := syncedToEntraDSUserEdgeMap[edge.StartID]; !ok {
 			continue
-		} else if adGroupIDs, ok := azGroupToADGroups[edge.EndID]; ok {
+		} else if adGroupIDs, ok := syncedToEntraDSGroupEdgeMap[edge.EndID]; ok {
 			for _, adGroupID := range adGroupIDs {
 				key := edge.StartID.String() + "|" + adGroupID.String()
 				if _, dup := seen[key]; dup {

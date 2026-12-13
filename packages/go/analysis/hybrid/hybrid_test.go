@@ -52,21 +52,18 @@ func TestNormalizeObjectID(t *testing.T) {
 	}
 }
 
-func TestReverseRelationshipMap(t *testing.T) {
-	actual := reverseRelationshipMap(map[graph.ID][]graph.ID{
-		1: {10, 11},
-		2: {11},
-	})
-
-	expected := map[graph.ID][]graph.ID{
-		10: {1},
-		11: {1, 2},
+func TestAddSyncedToEntraDSEdgesPreservesAllMatches(t *testing.T) {
+	entraIDsByObjectID := map[string][]graph.ID{"SHARED": {10, 11}, "OTHER": {11}}
+	synced := make(map[graph.ID][]graph.ID)
+	for adID, objectID := range map[graph.ID]string{1: " shared ", 2: "other", 3: "missing", 4: "shared"} {
+		properties := graph.NewProperties()
+		properties.Set(adSchema.AADObjectID.String(), objectID)
+		require.NoError(t, addSyncedToEntraDSEdges(synced, &graph.Node{ID: adID, Properties: properties}, entraIDsByObjectID))
 	}
 
-	require.Len(t, actual, len(expected))
-	for targetNodeID, sourceNodeIDs := range expected {
-		assert.ElementsMatch(t, sourceNodeIDs, actual[targetNodeID])
-	}
+	require.Len(t, synced, 2)
+	assert.ElementsMatch(t, []graph.ID{1, 4}, synced[10])
+	assert.ElementsMatch(t, []graph.ID{1, 2, 4}, synced[11])
 }
 
 func TestAddNodeToObjectIDMap(t *testing.T) {
