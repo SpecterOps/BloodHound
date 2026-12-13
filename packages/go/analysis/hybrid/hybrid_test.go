@@ -151,3 +151,34 @@ func TestAddEntraDSAdminGroupTenant(t *testing.T) {
 		})
 	}
 }
+
+func TestHostTenantAuthentication(t *testing.T) {
+	const host = `{"issuer":"SPECTER.DEV","signInType":"userPrincipalName"}`
+	const external = `{"issuer":"ExternalAzureAD","signInType":"federated"}`
+	for _, tt := range []struct {
+		name, accountType, state, identities string
+		missingState                         bool
+		want                                 bool
+	}{
+		{name: "tenant-local Guest", accountType: "Guest", identities: "[" + host + "]", want: true},
+		{name: "external Member with host UPN", accountType: "Member", state: "Accepted", identities: "[" + host + "," + external + "]"},
+		{name: "external Guest", accountType: "Guest", state: "Accepted", identities: "[" + external + "]"},
+		{name: "pending invitation", accountType: "Guest", state: "PendingAcceptance", identities: "[" + host + "]"},
+		{name: "host UPN with missing invitation state", identities: "[" + host + "]", missingState: true},
+		{name: "missing identities"},
+		{name: "incomplete identity pair", identities: `[{"issuer":"specter.dev"}]`},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			tenant := &graph.Node{Properties: graph.AsProperties(graph.PropertyMap{})}
+			tenant.Properties.Set("default_domain", "specter.dev")
+			user := &graph.Node{Properties: graph.AsProperties(graph.PropertyMap{azure.UserType: tt.accountType})}
+			if !tt.missingState {
+				user.Properties.Set("externaluserstate", tt.state)
+			}
+			if tt.identities != "" {
+				user.Properties.Set("signinidentities", tt.identities)
+			}
+			assert.Equal(t, tt.want, hasHostTenantAuthentication(user, tenant))
+		})
+	}
+}

@@ -48,7 +48,6 @@ func TestHybridAttackPaths(t *testing.T) {
 				return nil
 			},
 			func(harness integration.HarnessDetails, db graph.Database) {
-				operation := post.NewPostRelationshipOperation(context.Background(), db, "Hybrid Attack Path Post Process Test")
 
 				if _, err := PostHybrid(context.Background(), db, false); err != nil {
 					t.Fatalf("failed post processing for hybrid attack paths: %v", err)
@@ -72,7 +71,6 @@ func TestHybridAttackPaths(t *testing.T) {
 				return nil
 			},
 			func(harness integration.HarnessDetails, db graph.Database) {
-				operation := post.NewPostRelationshipOperation(context.Background(), db, "Hybrid Attack Path Post Process Test")
 
 				if _, err := PostHybrid(context.Background(), db, false); err != nil {
 					t.Fatalf("failed post processing for hybrid attack paths: %v", err)
@@ -95,7 +93,6 @@ func TestHybridAttackPaths(t *testing.T) {
 				return nil
 			},
 			func(harness integration.HarnessDetails, db graph.Database) {
-				operation := post.NewPostRelationshipOperation(context.Background(), db, "Hybrid Attack Path Post Process Test")
 
 				if _, err := PostHybrid(context.Background(), db, false); err != nil {
 					t.Fatalf("failed post processing for hybrid attack paths: %v", err)
@@ -118,7 +115,6 @@ func TestHybridAttackPaths(t *testing.T) {
 				return nil
 			},
 			func(harness integration.HarnessDetails, db graph.Database) {
-				operation := post.NewPostRelationshipOperation(context.Background(), db, "Hybrid Attack Path Post Process Test")
 
 				if _, err := PostHybrid(context.Background(), db, false); err != nil {
 					t.Fatalf("failed post processing for hybrid attack paths: %v", err)
@@ -142,7 +138,6 @@ func TestHybridAttackPaths(t *testing.T) {
 				return nil
 			},
 			func(harness integration.HarnessDetails, db graph.Database) {
-				operation := post.NewPostRelationshipOperation(context.Background(), db, "Hybrid Attack Path Post Process Test")
 
 				if _, err := PostHybrid(context.Background(), db, false); err != nil {
 					t.Fatalf("failed post processing for hybrid attack paths: %v", err)
@@ -165,7 +160,6 @@ func TestHybridAttackPaths(t *testing.T) {
 				return nil
 			},
 			func(harness integration.HarnessDetails, db graph.Database) {
-				operation := post.NewPostRelationshipOperation(context.Background(), db, "Hybrid Attack Path Post Process Test")
 
 				if _, err := PostHybrid(context.Background(), db, false); err != nil {
 					t.Fatalf("failed post processing for hybrid attack paths: %v", err)
@@ -190,6 +184,8 @@ func TestSyncedToEntraDSEdges(t *testing.T) {
 				azUserObjectID := integration.RandomObjectID(t)
 				azGroupObjectID := integration.RandomObjectID(t)
 				azUser := testContext.NewAzureUser("AZ User", "azuser@specter.dev", "", azUserObjectID, "", tenantID, false)
+				azUser.Properties.Set(azure.UserType.String(), "Guest")
+				setHostTenantAuthentication(testContext, tenant, azUser)
 				azGroup := testContext.NewAzureGroup("AZ Group", azGroupObjectID, tenantID)
 				testContext.NewRelationship(tenant, azUser, azure.Contains)
 				testContext.NewRelationship(tenant, azGroup, azure.Contains)
@@ -202,6 +198,24 @@ func TestSyncedToEntraDSEdges(t *testing.T) {
 					ad.DomainSID:    integration.RandomDomainSID(),
 					ad.AADObjectID:  strings.ToLower(azUserObjectID),
 				}))
+				for _, user := range []struct{ name, userType, state, identities string }{
+					{"Pending Guest", "Guest", "PendingAcceptance", `[{"issuer":"specter.dev","signInType":"userPrincipalName"}]`},
+					{"External Member", "Member", "Accepted", `[{"issuer":"specter.dev","signInType":"userPrincipalName"},{"issuer":"external.example","signInType":"federated"}]`},
+				} {
+					objectID := integration.RandomObjectID(t)
+					external := testContext.NewAzureUser(user.name, "external@specter.dev", "", objectID, "", tenantID, false)
+					external.Properties.Set(azure.UserType.String(), user.userType)
+					external.Properties.Set("externaluserstate", user.state)
+					external.Properties.Set("signinidentities", user.identities)
+					testContext.UpdateNode(external)
+					testContext.NewRelationship(tenant, external, azure.Contains)
+					testContext.NewCustomActiveDirectoryUser(graph.AsProperties(graph.PropertyMap{
+						common.Name:     user.name,
+						common.ObjectID: integration.RandomObjectID(t),
+						ad.DomainSID:    integration.RandomDomainSID(),
+						ad.AADObjectID:  strings.ToLower(objectID),
+					}))
+				}
 				testContext.NewNode(graph.AsProperties(graph.PropertyMap{
 					common.Name:     "ad_group",
 					common.ObjectID: adGroupObjectID,
@@ -249,6 +263,7 @@ func TestSyncedToEntraDSEdges(t *testing.T) {
 				azUserObjectID := integration.RandomObjectID(t)
 				azGroupObjectID := integration.RandomObjectID(t)
 				azUser := testContext.NewAzureUser("AZ User", "azuser@specter.dev", "", azUserObjectID, "", tenantID, false)
+				setHostTenantAuthentication(testContext, tenant, azUser)
 				azGroup := testContext.NewAzureGroup("AZ Group", azGroupObjectID, tenantID)
 				testContext.NewRelationship(tenant, azUser, azure.Contains)
 				testContext.NewRelationship(tenant, azGroup, azure.Contains)
@@ -500,6 +515,7 @@ func TestManageEntraDSSyncEdges(t *testing.T) {
 	testCases := []struct {
 		name               string
 		options            manageEntraDSSyncHarnessOptions
+		managerProperties  map[string]string
 		expectCorrelation  bool
 		expectManageSync   bool
 		expectManageFilter bool
@@ -507,7 +523,23 @@ func TestManageEntraDSSyncEdges(t *testing.T) {
 		{
 			name:              "BothEdgesCreatedForCorrelatedDomainAndEnabledFilter",
 			options:           validManageEntraDSSyncOptions(),
+			managerProperties: map[string]string{azure.UserType.String(): "Guest"},
 			expectCorrelation: true, expectManageSync: true, expectManageFilter: true,
+		},
+		{
+			name:              "PendingGuestCannotManageSynchronization",
+			options:           validManageEntraDSSyncOptions(),
+			managerProperties: map[string]string{azure.UserType.String(): "Guest", "externaluserstate": "PendingAcceptance"},
+			expectCorrelation: true, expectManageFilter: true,
+		},
+		{
+			name:    "ExternalMemberCannotManageSynchronization",
+			options: validManageEntraDSSyncOptions(),
+			managerProperties: map[string]string{
+				azure.UserType.String(): "Member", "externaluserstate": "Accepted",
+				"signinidentities": `[{"issuer":"specter.dev","signInType":"userPrincipalName"},{"issuer":"external.example","signInType":"federated"}]`,
+			},
+			expectCorrelation: true, expectManageFilter: true,
 		},
 		{
 			name: "BroadEdgeIgnoresCurrentSynchronizationBoundary",
@@ -633,6 +665,12 @@ func TestManageEntraDSSyncEdges(t *testing.T) {
 			testContext.DatabaseTestWithSetup(
 				func(harness *integration.HarnessDetails) error {
 					syncHarness = setupManageEntraDSSyncHarness(t, testContext, testCase.options)
+					if len(testCase.managerProperties) > 0 {
+						for key, value := range testCase.managerProperties {
+							syncHarness.manager.Properties.Set(key, value)
+						}
+						testContext.UpdateNode(syncHarness.manager)
+					}
 					return nil
 				},
 				func(harness integration.HarnessDetails, db graph.Database) {
@@ -881,7 +919,8 @@ func setupManageEntraDSSyncHarness(t *testing.T, testContext *integration.GraphT
 	}), azure.Entity, azure.EntraDS)
 	application := testContext.NewAzureApplication("Domain Controller Services", options.applicationID, servicePrincipalTenantID)
 	servicePrincipal := testContext.NewAzureServicePrincipal("Domain Controller Services", integration.RandomObjectID(t), servicePrincipalTenantID)
-	manager := testContext.NewAzureGroup("Managed Domain Manager", integration.RandomObjectID(t), tenantID)
+	manager := testContext.NewAzureUser("Managed Domain Manager", "manager@specter.dev", "", integration.RandomObjectID(t), "", tenantID, false)
+	setHostTenantAuthentication(testContext, tenant, manager)
 	azAdminGroupObjectID := integration.RandomObjectID(t)
 	azAdminGroup := testContext.NewAzureGroup(options.adminGroupName, azAdminGroupObjectID, tenantID)
 	if options.includeRunsAs {
@@ -954,6 +993,14 @@ func verifyManageEntraDSSyncEdges(t *testing.T, db graph.Database, syncHarness m
 	})
 }
 
+func setHostTenantAuthentication(testContext *integration.GraphTestContext, tenant, user *graph.Node) {
+	tenant.Properties.Set("default_domain", "specter.dev")
+	testContext.UpdateNode(tenant)
+	user.Properties.Set("signinidentities", `[{"issuer":"specter.dev","signInType":"userPrincipalName"}]`)
+	user.Properties.Set("externaluserstate", "")
+	testContext.UpdateNode(user)
+}
+
 // setupEntraDSGroupMemberHarness builds an AZUser and AZGroup under a tenant with an optional control edge
 // (AZAddMembers / AZOwns) between them. When syncUser/syncGroup are true, matching on-prem AD User/Group nodes are
 // created (via ad.AADObjectID) so the corresponding SyncedToEntraDS edges are produced by PostHybrid. Pass an empty
@@ -972,6 +1019,7 @@ func setupEntraDSGroupMemberHarness(t *testing.T, testContext *integration.Graph
 	azUserObjectID := integration.RandomObjectID(t)
 	azGroupObjectID := integration.RandomObjectID(t)
 	azUser := testContext.NewAzureUser("AZ User", "azuser@specter.dev", "", azUserObjectID, "", tenantID, false)
+	setHostTenantAuthentication(testContext, tenant, azUser)
 	azGroup := testContext.NewAzureGroup("AZ Group", azGroupObjectID, tenantID)
 	testContext.NewRelationship(tenant, azUser, azure.Contains)
 	testContext.NewRelationship(tenant, azGroup, azure.Contains)

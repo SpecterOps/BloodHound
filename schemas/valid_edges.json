@@ -96,22 +96,11 @@
         }
     },
     {
-        "source": "AZGroup",
-        "target": "Group",
-        "edges": {
-            "ingest": [],
-            "post": [
-                "ManageEntraDSSync"
-            ]
-        }
-    },
-    {
         "source": "AZServicePrincipal",
         "target": "Group",
         "edges": {
             "ingest": [],
             "post": [
-                "ManageEntraDSSync",
                 "ManageEntraDSSyncFilter"
             ]
         }

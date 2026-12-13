@@ -18,6 +18,7 @@ package hybrid
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -104,7 +105,8 @@ func PostHybrid(ctx context.Context, db graph.Database, entraDomainServicesEnabl
 	err = db.ReadTransaction(ctx, func(tx graph.Transaction) error {
 		var (
 			// adObjIDMap is used as a reverse mapping of a list of Entra node ids indexed by the AD user objectids
-			adObjIDMap = make(map[string][]graph.ID, 1024)
+			adObjIDMap         = make(map[string][]graph.ID, 1024)
+			qualifiedSyncUsers = make(map[graph.ID]struct{})
 			// entraToADMap is the final mapping between an Entra user node id to an AD user node id
 			entraToADMap                   = make(map[graph.ID]graph.ID, 1024)
 			entraDSUserAADObjectIDMap      = make(map[string][]graph.ID, 1024)
@@ -126,7 +128,8 @@ func PostHybrid(ctx context.Context, db graph.Database, entraDomainServicesEnabl
 			} else {
 				// Loop through each Entra user in this tenant
 				for _, tenantUser := range tenantUsers {
-					if entraDomainServicesEnabled {
+					if entraDomainServicesEnabled && hasHostTenantAuthentication(tenantUser, tenant) {
+						qualifiedSyncUsers[tenantUser.ID] = struct{}{}
 						if err := addNodeToObjectIDMap(entraDSUserAADObjectIDMap, tenantUser); err != nil {
 							return err
 						}
@@ -207,7 +210,7 @@ func PostHybrid(ctx context.Context, db graph.Database, entraDomainServicesEnabl
 			// A qualified AZManageEntraDS principal controls the broad synchronization boundary. The Domain Controller
 			// Services service principal can only add users through filtered group scope when the related managed domain is
 			// currently configured for filtered synchronization across all users.
-			if err := addManageEntraDSSyncEdges(tx, adGroups, entraDSAdminGroupTenantMap, syncedToEntraDSGroupEdgeMap, entraDSForEdgeMap, manageEntraDSSyncEdgeMap, manageEntraDSSyncFilterEdgeMap); err != nil {
+			if err := addManageEntraDSSyncEdges(tx, adGroups, entraDSAdminGroupTenantMap, syncedToEntraDSGroupEdgeMap, entraDSForEdgeMap, manageEntraDSSyncEdgeMap, manageEntraDSSyncFilterEdgeMap, qualifiedSyncUsers); err != nil {
 				if !errors.Is(err, graph.ErrNoResultsFound) {
 					return fmt.Errorf("adding Entra DS synchronization relationships: %w", err)
 				}
@@ -331,7 +334,7 @@ func addEntraDSAdminGroupTenant(entraDSAdminGroupTenantMap map[graph.ID]string, 
 // with AZManageEntraDS receive the broad synchronization edge only when Domain Users is reachable through AD
 // containment. The known Domain Controller Services service principal receives the filter-specific edge only when
 // filtered synchronization is enabled with sync scope All.
-func addManageEntraDSSyncEdges(tx graph.Transaction, adGroups []*graph.Node, entraDSAdminGroupTenantMap map[graph.ID]string, syncedToEntraDSGroupEdgeMap, entraDSForEdgeMap, manageEntraDSSyncEdgeMap, manageEntraDSSyncFilterEdgeMap map[graph.ID][]graph.ID) error {
+func addManageEntraDSSyncEdges(tx graph.Transaction, adGroups []*graph.Node, entraDSAdminGroupTenantMap map[graph.ID]string, syncedToEntraDSGroupEdgeMap, entraDSForEdgeMap, manageEntraDSSyncEdgeMap, manageEntraDSSyncFilterEdgeMap map[graph.ID][]graph.ID, qualifiedSyncUsers map[graph.ID]struct{}) error {
 	var (
 		adGroupsByID                 = make(map[graph.ID]*graph.Node, len(adGroups))
 		domainUsersByDomainSID       = make(map[string][]graph.ID)
@@ -459,6 +462,9 @@ func addManageEntraDSSyncEdges(tx graph.Transaction, adGroups []*graph.Node, ent
 			}
 
 			for _, manager := range managers {
+				if _, qualified := qualifiedSyncUsers[manager.ID]; !qualified {
+					continue
+				}
 				for _, domainUserGroupID := range containedDomainUserGroups {
 					addMappedRelationship(manageEntraDSSyncEdgeMap, manageSyncSeen, manager.ID, domainUserGroupID)
 				}
@@ -682,8 +688,42 @@ func normalizedNodeProperty(node *graph.Node, property string) (string, bool, er
 	return normalizedValue, normalizedValue != "", nil
 }
 
-// hasOnPremUser takes a node and returns the OnPremID as a string, whether the node has an onPrem user defined as a bool
-// and any errors in negotiation of the required properties
+// hasHostTenantAuthentication requires coherent, tenant-issued workforce sign-in evidence.
+// A host UPN can remain on an external user alongside the actual federated identity.
+func hasHostTenantAuthentication(user, tenant *graph.Node) bool {
+	state, err := user.Properties.Get("externaluserstate").String()
+	if err != nil {
+		return false
+	}
+	if state != "" && !strings.EqualFold(strings.TrimSpace(state), "Accepted") {
+		return false
+	}
+
+	issuer, err := tenant.Properties.Get("default_domain").String()
+	if err != nil || strings.TrimSpace(issuer) == "" {
+		return false
+	}
+	raw, err := user.Properties.Get("signinidentities").String()
+	if err != nil {
+		return false
+	}
+	var identities []struct {
+		Issuer     string `json:"issuer"`
+		SignInType string `json:"signInType"`
+	}
+	if err := json.Unmarshal([]byte(raw), &identities); err != nil || len(identities) == 0 {
+		return false
+	}
+	for _, identity := range identities {
+		if !strings.EqualFold(strings.TrimSpace(identity.Issuer), strings.TrimSpace(issuer)) ||
+			!strings.EqualFold(strings.TrimSpace(identity.SignInType), "userPrincipalName") {
+			return false
+		}
+	}
+	return true
+}
+
+// hasOnPremUser returns the synced on-premises user ID when one is present.
 func hasOnPremUser(node *graph.Node) (string, bool, error) {
 	if onPremSyncEnabled, err := node.Properties.Get(azure.OnPremSyncEnabled.String()).Bool(); errors.Is(err, graph.ErrPropertyNotFound) {
 		return "", false, nil
