@@ -259,16 +259,20 @@ func ManageEntraDS(ctx context.Context, db graph.Database, enabled bool) (*post.
 		attr.Scope("process"),
 	)()
 
+	if err := post.MigrationForDCAPostProcessedEdges(ctx, db, manageEntraDSPostProcessedEdges); err != nil {
+		return &post.AtomicPostProcessingStats{}, err
+	}
+
 	tracker, err := post.FetchTracker(ctx, db, manageEntraDSPostProcessedEdges)
 	if err != nil {
 		return &post.AtomicPostProcessingStats{}, err
 	}
 
 	sink := post.NewFilteredRelationshipSink(ctx, "AZManageEntraDS Post Processing", db, tracker)
-	defer sink.Done()
+	defer sink.Abort()
 
 	if !enabled {
-		return sink.Stats(), nil
+		return sink.Stats(), sink.Done()
 	}
 
 	tenants, err := FetchTenants(ctx, db)
@@ -317,7 +321,7 @@ func ManageEntraDS(ctx context.Context, db graph.Database, enabled bool) (*post.
 		}
 	}
 
-	return sink.Stats(), nil
+	return sink.Stats(), sink.Done()
 }
 
 func effectiveEntraDSResourceControllers(tx graph.Transaction, domainService *graph.Node) (graph.NodeSet, error) {

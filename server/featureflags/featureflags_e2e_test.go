@@ -41,6 +41,7 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/model/appcfg"
 	"github.com/specterops/bloodhound/cmd/api/src/test/integration/utils"
 	"github.com/specterops/bloodhound/server/analysis"
+	"github.com/specterops/bloodhound/server/audit"
 	"github.com/specterops/bloodhound/server/featureflags/internal/appdb"
 	"github.com/specterops/bloodhound/server/featureflags/internal/handlers"
 	"github.com/specterops/bloodhound/server/featureflags/internal/services"
@@ -141,7 +142,7 @@ func getFeatureFlagsPostgresConfig(t *testing.T) pgtestdb.Config {
 // and returns its GET handler.
 func newGetAllFlagsHandler(db *database.BloodhoundDB) http.HandlerFunc {
 	store := appdb.NewStore(db.Pool())
-	svc := services.NewService(store, analysis.NewAnalysisRequestSubmitter(db.Pool()))
+	svc := services.NewService(store, analysis.NewAnalysisRequestSubmitter(db.Pool()), audit.NewAuditLogAdapter(db.Pool(), auth.NewIdentityResolver()))
 	return handlers.NewHandlersContainer(svc).GetAllFlags
 }
 
@@ -149,7 +150,7 @@ func newGetAllFlagsHandler(db *database.BloodhoundDB) http.HandlerFunc {
 // by a pgx-backed featureflags stack and wrapped with auth-injecting middleware.
 func newToggleFlagHandler(db *database.BloodhoundDB, userID uuid.UUID) http.HandlerFunc {
 	store := appdb.NewStore(db.Pool())
-	svc := services.NewService(store, analysis.NewAnalysisRequestSubmitter(db.Pool()))
+	svc := services.NewService(store, analysis.NewAnalysisRequestSubmitter(db.Pool()), audit.NewAuditLogAdapter(db.Pool(), auth.NewIdentityResolver()))
 	return injectAuthMiddleware(handlers.NewHandlersContainer(svc).ToggleFlag, userID)
 }
 
@@ -352,15 +353,16 @@ func TestE2E_ToggleFlag(t *testing.T) {
 			},
 		},
 		{
-			name: "Success: does not request analysis when findings prioritization is disabled",
+			name: "Success: requests analysis when findings prioritization is toggled to disabled",
 			seedFlag: func(t *testing.T) int32 {
 				t.Helper()
+				seedFeatureFlag(t, ctx, db.Pool(), appcfg.FeatureVariableAnalysisMode, "Variable Analysis Mode", false, true)
 				return seedFeatureFlag(t, ctx, db.Pool(), services.FeatureFindingsPrioritizationV0, "Findings Prioritization v0", true, true)
 			},
 			expectedStatus: http.StatusOK,
 			assertDB: func(t *testing.T) {
 				t.Helper()
-				assertNoAnalysisRequest(t, ctx, db.Pool())
+				assertAnalysisRequest(t, ctx, db.Pool(), services.PrioritizationFlagRequestSource, int32(model.AnalysisStepsNoPostProcessing().Bits()))
 			},
 		},
 		{

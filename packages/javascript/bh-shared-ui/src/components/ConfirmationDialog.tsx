@@ -24,7 +24,7 @@ import {
     DialogTitle,
     Input,
 } from 'doodle-ui';
-import React, { useCallback, useState } from 'react';
+import React, { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 
 const ConfirmationDialog: React.FC<{
     open: boolean;
@@ -32,41 +32,108 @@ const ConfirmationDialog: React.FC<{
     text: string | JSX.Element;
     onCancel: () => void;
     onConfirm: () => void;
-    challengeTxt?: string;
+    canDismissOnEscape?: boolean;
+    onRestoreFocus?: () => void;
+    'aria-describedby'?: string;
+    challengeText?: string;
     isLoading?: boolean;
+    isConfirmDisabled?: boolean;
     error?: string;
-}> = ({ open, title, text, onCancel, isLoading, error, challengeTxt = '', onConfirm }) => {
-    const [challengeTxtReply, setChallengeTxtReply] = useState<string>('');
+    cancelIcon?: ReactNode;
+    confirmIcon?: ReactNode;
+    iconPosition?: 'left' | 'right';
+    cancelText?: string;
+    confirmText?: string;
+    confirmDataAnalytics?: string;
+}> = ({
+    open,
+    title,
+    text,
+    onCancel,
+    canDismissOnEscape = true,
+    onRestoreFocus,
+    'aria-describedby': describedBy,
+    isLoading,
+    isConfirmDisabled,
+    error,
+    challengeText = '',
+    onConfirm,
+    cancelIcon,
+    confirmIcon,
+    iconPosition = 'left',
+    cancelText = 'Cancel',
+    confirmText = 'Confirm',
+    confirmDataAnalytics,
+}) => {
+    const [challengeTextReply, setChallengeTextReply] = useState<string>('');
+    const resetTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+    useEffect(() => {
+        if (open) {
+            clearTimeout(resetTimeout.current);
+            setChallengeTextReply('');
+        }
+    }, [open]);
+
+    useEffect(() => () => clearTimeout(resetTimeout.current), []);
+
+    const scheduleReset = useCallback(() => {
+        clearTimeout(resetTimeout.current);
+        resetTimeout.current = setTimeout(() => {
+            setChallengeTextReply('');
+            resetTimeout.current = undefined;
+        }, 1000);
+    }, []);
 
     const handleClose = useCallback(() => {
+        scheduleReset();
         onCancel();
-        setTimeout(() => {
-            setChallengeTxtReply('');
-        }, 1000);
-    }, [onCancel]);
+    }, [onCancel, scheduleReset]);
 
     const handleConfirm = useCallback(() => {
+        scheduleReset();
         onConfirm();
-        setTimeout(() => {
-            setChallengeTxtReply('');
-        }, 1000);
-    }, [onConfirm]);
+    }, [onConfirm, scheduleReset]);
+
+    const renderButtonContent = (buttonText: string, icon?: ReactNode) => (
+        <>
+            {iconPosition === 'left' && icon}
+            {buttonText}
+            {iconPosition === 'right' && icon}
+        </>
+    );
+    const describedByProp = describedBy === undefined ? {} : { 'aria-describedby': describedBy };
 
     return (
         <Dialog open={open} data-testid='confirmation-dialog'>
             <DialogPortal>
-                <DialogContent>
+                <DialogContent
+                    {...describedByProp}
+                    onCloseAutoFocus={(event) => {
+                        if (!onRestoreFocus) return;
+                        event.preventDefault();
+                        onRestoreFocus();
+                    }}
+                    onEscapeKeyDown={(event) => {
+                        if (!canDismissOnEscape) return;
+                        event.stopPropagation();
+                        event.preventDefault();
+                        if (!isLoading) handleClose();
+                    }}>
                     <DialogTitle className='text-lg'>{title}</DialogTitle>
-                    <DialogDescription className='text-lg'>{text}</DialogDescription>
-                    {challengeTxt && (
+                    <DialogDescription asChild className='text-lg'>
+                        {/* Description can contain block elements that cannot be nested inside a paragraph, so using a div asChild */}
+                        <div>{text}</div>
+                    </DialogDescription>
+                    {challengeText && (
                         <DialogDescription asChild className='text-sm'>
-                            <div className='pb-1'>
-                                Please input "{challengeTxt}" prior to clicking confirm.
+                            <div className='pb-1 flex flex-col gap-1'>
+                                Please input "{challengeText}" prior to clicking confirm.
                                 <Input
-                                    placeholder={challengeTxt}
+                                    placeholder={challengeText}
                                     variant='outlined'
-                                    onChange={(e) => setChallengeTxtReply(e.target.value)}
-                                    value={challengeTxtReply}
+                                    onChange={(e) => setChallengeTextReply(e.target.value)}
+                                    value={challengeTextReply}
                                     data-testid='confirmation-dialog_challenge-text'
                                 />
                             </div>
@@ -79,13 +146,18 @@ const ConfirmationDialog: React.FC<{
                             onClick={handleClose}
                             disabled={isLoading}
                             data-testid='confirmation-dialog_button-no'>
-                            Cancel
+                            {renderButtonContent(cancelText, cancelIcon)}
                         </Button>
                         <Button
+                            data-analytics={confirmDataAnalytics}
                             onClick={handleConfirm}
-                            disabled={isLoading || challengeTxt.toLowerCase() !== challengeTxtReply.toLowerCase()}
+                            disabled={
+                                isLoading ||
+                                isConfirmDisabled ||
+                                challengeText.toLowerCase() !== challengeTextReply.toLowerCase()
+                            }
                             data-testid='confirmation-dialog_button-yes'>
-                            Confirm
+                            {renderButtonContent(confirmText, confirmIcon)}
                         </Button>
                     </DialogActions>
                 </DialogContent>

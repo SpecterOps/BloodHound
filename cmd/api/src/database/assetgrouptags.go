@@ -18,7 +18,6 @@ package database
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 	"strconv"
@@ -26,10 +25,10 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/specterops/bloodhound/cmd/api/src/database/types/null"
 	"github.com/specterops/bloodhound/cmd/api/src/model"
+	"github.com/specterops/bloodhound/packages/go/pgerrors"
 	"github.com/specterops/dawgs/graph"
 	"gorm.io/gorm"
 )
@@ -41,6 +40,7 @@ type AssetGroupTagData interface {
 	SanitizeUpdateAssetGroupTagRequireCertify(tag *model.AssetGroupTag)
 	DeleteAssetGroupTag(ctx context.Context, user model.User, assetGroupTag model.AssetGroupTag) error
 	GetAssetGroupTag(ctx context.Context, assetGroupTagId int) (model.AssetGroupTag, error)
+	GetAssetGroupTagBySystemKey(ctx context.Context, systemKey string) (model.AssetGroupTag, error)
 	GetAssetGroupTags(ctx context.Context, sqlFilter model.SQLFilter) (model.AssetGroupTags, error)
 	GetOrderedAssetGroupTagTiers(ctx context.Context) ([]model.AssetGroupTag, error)
 	GetAssetGroupTagForSelection(ctx context.Context) ([]model.AssetGroupTag, error)
@@ -67,15 +67,12 @@ func checkAssetGroupTagSelectorMutationError(result *gorm.DB) error {
 		return nil
 	}
 
-	var pgErr *pgconn.PgError
-	if errors.As(result.Error, &pgErr) && pgErr.Code == PostgresUniqueViolationCode {
-		// Prefer structured Postgres fields when available. The switch maps exact constraint names.
-		switch pgErr.ConstraintName {
-		case "asset_group_tag_selectors_unique_name_asset_group_tag":
-			return fmt.Errorf("%w: %v", ErrDuplicateAGTagSelectorName, result.Error)
-		case "idx_asset_group_tag_selectors_rule_key":
-			return fmt.Errorf("%w: %v", ErrDuplicateAGTagSelectorRuleKey, result.Error)
-		}
+	// Prefer structured Postgres fields when available.
+	if pgerrors.IsUniqueViolation(result.Error, "asset_group_tag_selectors_unique_name_asset_group_tag") {
+		return fmt.Errorf("%w: %v", ErrDuplicateAGTagSelectorName, result.Error)
+	}
+	if pgerrors.IsUniqueViolation(result.Error, "idx_asset_group_tag_selectors_rule_key") {
+		return fmt.Errorf("%w: %v", ErrDuplicateAGTagSelectorRuleKey, result.Error)
 	}
 
 	// Fall back to the existing string-match style that only have formatted errors.
@@ -341,9 +338,21 @@ func (s *BloodhoundDB) UpdateOpenGraphAssetGroupTagSelector(ctx context.Context,
 	return selector, nil
 }
 
+// GetAssetGroupTagBySystemKey resolves an active application-owned tag independently
+// of its editable name or database ID.
+func (s *BloodhoundDB) GetAssetGroupTagBySystemKey(ctx context.Context, systemKey string) (model.AssetGroupTag, error) {
+	var (
+		tag model.AssetGroupTag
+	)
+	if result := s.db.WithContext(ctx).Where("system_key = ? AND deleted_at IS NULL", systemKey).First(&tag); result.Error != nil {
+		return model.AssetGroupTag{}, CheckError(result)
+	}
+	return tag, nil
+}
+
 func (s *BloodhoundDB) GetAssetGroupTag(ctx context.Context, assetGroupTagId int) (model.AssetGroupTag, error) {
 	var tag model.AssetGroupTag
-	if result := s.db.WithContext(ctx).Raw(fmt.Sprintf("SELECT id, type, kind_id, name, description, created_at, created_by, updated_at, updated_by, position, require_certify, analysis_enabled, glyph FROM %s WHERE id = ? AND deleted_at IS NULL", tag.TableName()), assetGroupTagId).First(&tag); result.Error != nil {
+	if result := s.db.WithContext(ctx).Raw(fmt.Sprintf("SELECT id, type, kind_id, system_key, name, description, created_at, created_by, updated_at, updated_by, position, require_certify, analysis_enabled, glyph FROM %s WHERE id = ? AND deleted_at IS NULL", tag.TableName()), assetGroupTagId).First(&tag); result.Error != nil {
 		return model.AssetGroupTag{}, CheckError(result)
 	} else {
 		return tag, nil
@@ -354,7 +363,7 @@ func (s *BloodhoundDB) GetOrderedAssetGroupTagTiers(ctx context.Context) ([]mode
 	var tags model.AssetGroupTags
 	if result := s.db.WithContext(ctx).Raw(
 		fmt.Sprintf(
-			"SELECT id, type, kind_id, name, description, created_at, created_by, updated_at, updated_by, position, require_certify, analysis_enabled, glyph FROM %s WHERE type = ? AND deleted_at IS NULL ORDER BY position ASC",
+			"SELECT id, type, kind_id, system_key, name, description, created_at, created_by, updated_at, updated_by, position, require_certify, analysis_enabled, glyph FROM %s WHERE type = ? AND deleted_at IS NULL ORDER BY position ASC",
 			model.AssetGroupTag{}.TableName(),
 		), model.AssetGroupTagTypeTier,
 	).Find(&tags); result.Error != nil {
@@ -372,7 +381,7 @@ func (s *BloodhoundDB) GetAssetGroupTags(ctx context.Context, sqlFilter model.SQ
 
 	if result := s.db.WithContext(ctx).Raw(
 		fmt.Sprintf(
-			"SELECT id, type, kind_id, name, description, created_at, created_by, updated_at, updated_by, position, require_certify, analysis_enabled, glyph FROM %s WHERE deleted_at IS NULL%s ORDER BY name ASC",
+			"SELECT id, type, kind_id, system_key, name, description, created_at, created_by, updated_at, updated_by, position, require_certify, analysis_enabled, glyph FROM %s WHERE deleted_at IS NULL%s ORDER BY name ASC",
 			model.AssetGroupTag{}.TableName(),
 			sqlFilter.SQLString,
 		),
@@ -484,7 +493,7 @@ func (s *BloodhoundDB) CreateAssetGroupTag(ctx context.Context, tagType model.As
 			)
 			INSERT INTO %s (type, kind_id, name, description, created_at, created_by, updated_at, updated_by, position, require_certify, analysis_enabled, glyph)
 			VALUES (?, (SELECT id FROM inserted_kind), ?, ?, NOW(), ?, NOW(), ?, ?, ?, ?, ?)
-			RETURNING id, type, kind_id, name, description, created_at, created_by, updated_at, updated_by, position, require_certify, analysis_enabled, glyph
+			RETURNING id, type, kind_id, system_key, name, description, created_at, created_by, updated_at, updated_by, position, require_certify, analysis_enabled, glyph
 			`, model.Kind{}.TableName(), tag.TableName())
 
 		if result := tx.Raw(query,
@@ -593,10 +602,7 @@ func (s *BloodhoundDB) UpdateAssetGroupTag(ctx context.Context, user model.User,
 			user.ID.String(),
 			tag.ID,
 		); result.Error != nil {
-			var pgErr *pgconn.PgError
-			if errors.As(result.Error, &pgErr) &&
-				pgErr.Code == PostgresUniqueViolationCode &&
-				pgErr.ConstraintName == "agl_name_unique_index" {
+			if pgerrors.IsUniqueViolation(result.Error, "agl_name_unique_index") {
 				return fmt.Errorf("tag name must be unique: %w: %v", ErrDuplicateAGName, result.Error)
 			} else if strings.Contains(result.Error.Error(), "duplicate key value violates unique constraint \"asset_group_tags_glyph_key\"") {
 				return fmt.Errorf("%w: %v", ErrDuplicateGlyph, result.Error)
@@ -859,7 +865,7 @@ func (s *BloodhoundDB) GetAssetGroupTagForSelection(ctx context.Context) ([]mode
 		), owned AS (
 			SELECT id FROM asset_group_tags WHERE type = 3 AND deleted_at IS NULL LIMIT 1
 		)
-		SELECT id, type, kind_id, name, description, created_at, created_by, updated_at, updated_by, position, require_certify, analysis_enabled FROM %s WHERE id IN ((SELECT id FROM tier), (SELECT id FROM owned))`,
+		SELECT id, type, kind_id, system_key, name, description, created_at, created_by, updated_at, updated_by, position, require_certify, analysis_enabled FROM %s WHERE id IN ((SELECT id FROM tier), (SELECT id FROM owned))`,
 		model.AssetGroupTag{}.TableName())).Find(&tags))
 }
 

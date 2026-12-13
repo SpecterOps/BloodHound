@@ -30,26 +30,39 @@ import {
     IconButton,
     Input,
     TextButton,
-    Tooltip,
 } from 'doodle-ui';
-import React, { FC, forwardRef, useEffect, useState } from 'react';
+import React, { FC, forwardRef, useEffect, useRef, useState } from 'react';
 import { FixedSizeList, ListChildComponentProps } from 'react-window';
-import { AppIcon } from '../../../../components';
+import { AppIcon, DebouncedAnnouncement } from '../../../../components';
 import { IconList, freeIconsList } from '../../../../utils';
 
 const InnerElement = forwardRef<HTMLUListElement, any>(({ style, ...rest }, ref) => (
-    <ul ref={ref} style={{ ...style, overflowX: 'hidden', marginTop: 0, overflowY: 'auto' }} {...rest} />
+    <ul
+        aria-label='Glyphs'
+        ref={ref}
+        style={{ ...style, overflowX: 'hidden', marginTop: 0, overflowY: 'auto' }}
+        {...rest}
+    />
 ));
 
 InnerElement.displayName = 'IconListUnorderedList';
 
-const IconCard: FC<{ iconName: IconName | undefined; onClick: (iconName: IconName) => void }> = ({
-    iconName,
-    onClick,
-}) => (
-    <div className='flex h-36 w-40 flex-col items-center justify-start'>
+const IconCard: FC<{
+    iconName: IconName | undefined;
+    isSelected: boolean;
+    onClick: (iconName: IconName) => void;
+    position: number;
+    total: number;
+}> = ({ iconName, isSelected, onClick, position, total }) => (
+    <div
+        role='listitem'
+        aria-hidden={!iconName || undefined}
+        aria-posinset={iconName ? position : undefined}
+        aria-setsize={iconName ? total : undefined}
+        className='flex h-36 w-40 flex-col items-center justify-start'>
         <TextButton
             aria-label={`${iconName}-glyph`}
+            aria-pressed={iconName ? isSelected : undefined}
             className={clsx(
                 ['relative', !iconName && 'invisible'],
                 'flex size-24 shrink-0 flex-col justify-center !p-0 focus-visible:rounded-sm focus-visible:text-primary dark:focus-visible:text-primary'
@@ -67,36 +80,41 @@ const IconCard: FC<{ iconName: IconName | undefined; onClick: (iconName: IconNam
     </div>
 );
 
-const Row = ({
-    data,
-    index: row,
-    style,
-}: ListChildComponentProps<{ filteredList: IconList; onClick: (iconName: IconName) => void }>) => {
-    const { filteredList, onClick } = data;
+type VirtualizedIconListProps = {
+    filteredList: IconList;
+    selectedIcon?: IconName;
+    onClick: (iconName: IconName) => void;
+};
+
+const Row = ({ data, index: row, style }: ListChildComponentProps<VirtualizedIconListProps>) => {
+    const { filteredList, selectedIcon, onClick } = data;
     const length = 5;
 
     return (
-        <li className={'flex justify-evenly items-center'} style={{ ...style }}>
+        <li role='presentation' className={'flex justify-evenly items-center'} style={{ ...style }}>
             {Array.from({ length }, (_, index) => {
                 const icon = filteredList[row * length + index];
-                return <IconCard key={row * length + index} iconName={icon ? icon.id : undefined} onClick={onClick} />;
+                return (
+                    <IconCard
+                        key={row * length + index}
+                        iconName={icon?.id}
+                        isSelected={icon?.id === selectedIcon}
+                        onClick={onClick}
+                        position={row * length + index + 1}
+                        total={filteredList.length}
+                    />
+                );
             })}
         </li>
     );
 };
 
-export const VirtualizedIconList = ({
-    filteredList,
-    onClick,
-}: {
-    filteredList: IconList;
-    onClick: (iconName: IconName) => void;
-}) => {
+export const VirtualizedIconList = ({ filteredList, selectedIcon, onClick }: VirtualizedIconListProps) => {
     return (
         <FixedSizeList
             height={64 * 9}
             itemCount={Math.ceil(filteredList.length / 5)}
-            itemData={{ filteredList, onClick }}
+            itemData={{ filteredList, selectedIcon, onClick }}
             itemSize={64 * 3}
             innerElementType={InnerElement}
             width='100%'
@@ -115,6 +133,10 @@ const GlyphSelectDialog: React.FC<{
 }> = ({ open, onCancel, onSelect, selected }) => {
     const [selectedIcon, setSelectedIcon] = useState<IconName | undefined>(selected);
     const [query, setQuery] = useState('');
+    const searchInputRef = useRef<HTMLInputElement>(null);
+    const filteredList = freeIconsList.filter(
+        (icon) => icon.id.includes(query) || icon.label.toLowerCase().includes(query)
+    );
 
     const handleChange: React.ChangeEventHandler<HTMLInputElement> | undefined = (e) =>
         setQuery(e.target.value.toLowerCase());
@@ -136,7 +158,12 @@ const GlyphSelectDialog: React.FC<{
     return (
         <Dialog open={open} data-testid='confirmation-dialog'>
             <DialogPortal>
-                <DialogContent maxWidth='lg'>
+                <DialogContent
+                    maxWidth='lg'
+                    onOpenAutoFocus={(event) => {
+                        event.preventDefault();
+                        searchInputRef.current?.focus();
+                    }}>
                     <DialogTitle className='text-lg'>Select a Glyph</DialogTitle>
                     <DialogDescription className='text-lg'>
                         The selected glyph will apply to all nodes tagged in this Zone for displaying in the Explore
@@ -150,45 +177,52 @@ const GlyphSelectDialog: React.FC<{
                                     <p>{selectedIcon || 'None Selected'}</p>
                                 </div>
                                 {selectedIcon && (
-                                    // TODO BED-6062
-                                    <Tooltip
-                                        tooltip='Clear selection'
-                                        contentProps={{
-                                            className: 'max-w-80 dark:bg-neutral-dark-5 border-0',
-                                        }}>
-                                        <IconButton
-                                            aria-label='Clear selection'
-                                            onClick={handleClear}
-                                            className='focus-visible:rounded-sm'
-                                            aria-describedby='Clear selection'>
-                                            <Card className='flex items-center justify-center size-16 relative dark:bg-neutral-4'>
-                                                <FontAwesomeIcon icon={faClose} className='absolute top-1 right-1' />
-                                                <CardContent className='first:pt-0 p-0'>
-                                                    <FontAwesomeIcon icon={selectedIcon} size='2xl' />
-                                                </CardContent>
-                                            </Card>
-                                        </IconButton>
-                                    </Tooltip>
+                                    <Card className='flex size-16 items-center justify-center relative'>
+                                        <div className='flex size-full items-center justify-center'>
+                                            <IconButton
+                                                aria-label='Clear selection'
+                                                triggerClassName='absolute inset-0 size-full'
+                                                className='size-full p-0 focus-visible:rounded-lg'
+                                                onClick={handleClear}
+                                                size={64}>
+                                                <span className='relative'>
+                                                    <FontAwesomeIcon
+                                                        icon={faClose}
+                                                        className='absolute right-1 top-1 !size-4'
+                                                    />
+                                                </span>
+                                            </IconButton>
+                                            <FontAwesomeIcon icon={selectedIcon} size='2xl' />
+                                        </div>
+                                    </Card>
                                 )}
                             </div>
 
                             <span className='relative flex items-center w-64 self-end'>
                                 <AppIcon.MagnifyingGlass className='absolute left-2 top-[50%] -mt-[8px] pointer-events-none' />
                                 <Input
+                                    ref={searchInputRef}
+                                    aria-label='Filter glyphs'
                                     placeholder='Search'
                                     variant='outlined'
                                     onChange={handleChange}
-                                    autoFocus
                                     className='pl-8'
                                 />
                             </span>
                         </div>
 
+                        <DebouncedAnnouncement
+                            announcementKey={query}
+                            message={
+                                filteredList.length === 0
+                                    ? 'No results found'
+                                    : `${filteredList.length} matching ${filteredList.length === 1 ? 'result' : 'results'}`
+                            }
+                        />
                         <div className='p-2 size-full bg-neutral-3 rounded-md'>
                             <VirtualizedIconList
-                                filteredList={freeIconsList.filter(
-                                    (icon) => icon.id.includes(query) || icon.label.toLowerCase().includes(query)
-                                )}
+                                filteredList={filteredList}
+                                selectedIcon={selectedIcon}
                                 onClick={(iconName) => {
                                     setSelectedIcon(iconName);
                                 }}

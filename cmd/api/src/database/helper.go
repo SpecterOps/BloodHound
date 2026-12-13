@@ -65,7 +65,7 @@ func buildSQLFilter(filters model.Filters) (sqlFilter, error) {
 		var (
 			formattedName = strings.TrimSpace(strings.ToLower(name))
 
-			columnReference          pgsql.Expression = pgsql.Identifier(formattedName)
+			columnReference          pgsql.Expression = pgsql.AsCompoundIdentifier(strings.Split(formattedName, ".")...)
 			innerWhereClauseFragment pgsql.Expression
 			needsParenthetical       bool
 		)
@@ -163,11 +163,11 @@ func buildSQLFilter(filters model.Filters) (sqlFilter, error) {
 	}
 
 	if whereClauseFragment != nil {
-		if sqlFragment, err := format.SyntaxNode(whereClauseFragment); err != nil {
+		if sqlFragment, err := format.SyntaxNodeWithBuilder(whereClauseFragment, format.NewOutputBuilder().WithMaterializedParameters(map[string]any{})); err != nil {
 			return filter, fmt.Errorf("failed formatting SQL filter: %w", err)
 		} else {
 			filter = sqlFilter{
-				sqlString: sqlFragment,
+				sqlString: sqlFragment.Statement,
 			}
 		}
 	}

@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import {
     Select,
@@ -125,6 +125,20 @@ export const Disabled: Story = {
         <Select disabled>
             <SelectTrigger className='w-60'>
                 <SelectValue placeholder='Placeholder' />
+            </SelectTrigger>
+        </Select>
+    ),
+};
+
+/**
+ * Set `isLoading` on `SelectTrigger` to replace the caret with a spinner and disable the trigger.
+ * Supply the loading message through `SelectValue`.
+ */
+export const Loading: Story = {
+    render: () => (
+        <Select>
+            <SelectTrigger aria-label='Color' isLoading className='w-60'>
+                <SelectValue placeholder={<span role='status'>Loading colors...</span>} />
             </SelectTrigger>
         </Select>
     ),

@@ -35,6 +35,21 @@ func TestBuildSQLFilter(t *testing.T) {
 		wantErr bool
 	}{
 		{
+			name: "qualified column",
+			input: model.Filters{
+				"se.schema_extension_id": {{Operator: model.Equals, Value: "3"}},
+			},
+			output: model.SQLFilter{SQLString: "se.schema_extension_id = 3"},
+		},
+		{
+			name: "explicit alias preserves dots in column name",
+			input: model.Filters{
+				"literal.name": {{Operator: model.Equals, Value: "3"}},
+			},
+			alias:  models.OptionalValue("se"),
+			output: model.SQLFilter{SQLString: `se."literal.name" = 3`},
+		},
+		{
 			name: "greater than",
 			input: model.Filters{
 				"foo": []model.Filter{{
@@ -151,7 +166,7 @@ func TestBuildSQLFilter(t *testing.T) {
 				}},
 			},
 			output: model.SQLFilter{
-				SQLString: "foo = '1notanumber2'",
+				SQLString: "foo = E'1notanumber2'",
 			},
 		},
 		{
@@ -164,7 +179,7 @@ func TestBuildSQLFilter(t *testing.T) {
 				}},
 			},
 			output: model.SQLFilter{
-				SQLString: "foo = '1'",
+				SQLString: "foo = E'1'",
 			},
 		},
 		{
@@ -177,7 +192,7 @@ func TestBuildSQLFilter(t *testing.T) {
 				}},
 			},
 			output: model.SQLFilter{
-				SQLString: "foo = '1.1'",
+				SQLString: "foo = E'1.1'",
 			},
 		},
 		{
@@ -190,7 +205,7 @@ func TestBuildSQLFilter(t *testing.T) {
 				}},
 			},
 			output: model.SQLFilter{
-				SQLString: "foo = 't'",
+				SQLString: "foo = E't'",
 			},
 		},
 		{
@@ -203,7 +218,7 @@ func TestBuildSQLFilter(t *testing.T) {
 				}},
 			},
 			output: model.SQLFilter{
-				SQLString: "foo != 'f'",
+				SQLString: "foo != E'f'",
 			},
 		},
 		{
@@ -294,7 +309,7 @@ func TestBuildSQLFilter(t *testing.T) {
 				}},
 			},
 			output: model.SQLFilter{
-				SQLString: "foo ilike '%12%'",
+				SQLString: "foo ilike E'%12%'",
 			},
 		},
 		{
@@ -332,7 +347,7 @@ func TestBuildSQLFilter(t *testing.T) {
 				}},
 			},
 			output: model.SQLFilter{
-				SQLString: "some_column = '6' and some_column = '7'",
+				SQLString: "some_column = E'6' and some_column = E'7'",
 			},
 		},
 		{
@@ -351,7 +366,7 @@ func TestBuildSQLFilter(t *testing.T) {
 				}},
 			},
 			output: model.SQLFilter{
-				SQLString: "(some_column = 't' or some_column = 'false')",
+				SQLString: "(some_column = E't' or some_column = E'false')",
 			},
 		},
 		{

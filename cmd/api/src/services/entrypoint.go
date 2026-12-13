@@ -43,11 +43,12 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/model/appcfg"
 	"github.com/specterops/bloodhound/cmd/api/src/queries"
 	"github.com/specterops/bloodhound/cmd/api/src/services/dogtags"
+	"github.com/specterops/bloodhound/cmd/api/src/services/graphretention"
 	"github.com/specterops/bloodhound/cmd/api/src/services/opengraphschema"
 	storageService "github.com/specterops/bloodhound/cmd/api/src/services/storage"
-	"github.com/specterops/bloodhound/cmd/api/src/services/upload"
 	"github.com/specterops/bloodhound/packages/go/bhlog/attr"
 	"github.com/specterops/bloodhound/packages/go/cache"
+	"github.com/specterops/bloodhound/packages/go/chow/payload"
 	schema "github.com/specterops/bloodhound/packages/go/graphschema"
 	"github.com/specterops/bloodhound/packages/go/metricsregistration"
 	"github.com/specterops/bloodhound/packages/go/storage"
@@ -167,7 +168,7 @@ func Entrypoint(ctx context.Context, cfg config.Configuration, connections boots
 		return nil, fmt.Errorf("failed to create in-memory cache for graph queries: %w", err)
 	} else if collectorManifests, err := cfg.SaveCollectorManifests(); err != nil {
 		return nil, fmt.Errorf("failed to save collector manifests: %w", err)
-	} else if ingestSchema, err := upload.LoadIngestSchema(); err != nil {
+	} else if ingestSchema, err := payload.LoadSchema(); err != nil {
 		return nil, fmt.Errorf("failed to load OpenGraph schema: %w", err)
 	} else {
 		startDelay := 0 * time.Second
@@ -180,7 +181,7 @@ func Entrypoint(ctx context.Context, cfg config.Configuration, connections boots
 			datapipeDaemon         = datapipe.NewDaemon(pipeline, startDelay, time.Duration(cfg.DatapipeInterval)*time.Second, connections.RDMS)
 			routerInst             = router.NewRouter(cfg, authorizer, fmt.Sprintf(bootstrap.ContentSecurityPolicy, "", "", "", "", "", ""))
 			authenticator          = api.NewAuthenticator(cfg, connections.RDMS, api.NewAuthExtensions(cfg, connections.RDMS))
-			openGraphSchemaService = opengraphschema.NewOpenGraphSchemaService(connections.RDMS, connections.Graph)
+			openGraphSchemaService = opengraphschema.NewOpenGraphSchemaService(connections.RDMS, connections.Graph, connections.RDMS)
 			alertPublisher         = alerts.NewAlertEventPublisher()
 		)
 
@@ -188,13 +189,26 @@ func Entrypoint(ctx context.Context, cfg config.Configuration, connections boots
 		registration.RegisterFossRoutes(&routerInst, cfg, connections.RDMS, connections.Graph, graphQuery, apiCache, collectorManifests, authenticator, authorizer, ingestSchema, dependencies.FileServiceResolver, dogtagsService, openGraphSchemaService, alertPublisher)
 
 		modules.Register(modules.Deps{
-			Router: &routerInst,
-			Pool:   connections.RDMS.Pool(),
-			Graph:  connections.Graph,
+			Router:           &routerInst,
+			Pool:             connections.RDMS.Pool(),
+			Graph:            connections.Graph,
+			DogTags:          dogtagsService,
+			Config:           cfg,
+			GraphQuery:       graphQuery,
+			IdentityResolver: auth.NewIdentityResolver(),
 			RateLimitMiddleware: func() mux.MiddlewareFunc {
-				return middleware.DefaultRateLimitMiddleware(connections.RDMS)
+				return middleware.MatchedRouteRateLimitMiddleware(connections.RDMS, []string{api.UserInterfacePath}, map[string]int64{
+					"/api/v2/login": 1,
+				})
 			},
-			DogTags: dogtagsService,
+
+			// Appcfg onion code has side effects executing a
+			// legacy method on the database. Until we can move this functionality
+			// into onion, we make do with injecting the appropriate method here
+			ConfigUpdateSideEffects: connections.RDMS,
+			// Appcfg onion also for backcompat needs to interact with graph retention
+			// this is only supported in BHE, so BHCE adds an empty adaptor
+			GraphRetentionManager: graphretention.GraphRetentionAdapter{},
 		})
 
 		// Set neo4j batch and flush sizes

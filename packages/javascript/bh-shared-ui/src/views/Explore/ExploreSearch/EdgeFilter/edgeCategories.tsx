@@ -14,7 +14,11 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { ActiveDirectoryRelationshipKind, AzureRelationshipKind } from '../../../../graphSchema';
+import {
+    ActiveDirectoryRelationshipKind,
+    AzureRelationshipKind,
+    CommonRelationshipKind,
+} from '../../../../graphSchema';
 
 export type EdgeCheckboxType = {
     category: string;
@@ -51,6 +55,7 @@ export const BUILTIN_EDGE_CATEGORIES: Category[] = [
                     ActiveDirectoryRelationshipKind.HasSIDHistory,
                     ActiveDirectoryRelationshipKind.MemberOf,
                     ActiveDirectoryRelationshipKind.SameForestTrust,
+                    ActiveDirectoryRelationshipKind.ServerIs,
                 ],
             },
             {
@@ -62,7 +67,6 @@ export const BUILTIN_EDGE_CATEGORIES: Category[] = [
                     ActiveDirectoryRelationshipKind.CanPSRemote,
                     ActiveDirectoryRelationshipKind.CanRDP,
                     ActiveDirectoryRelationshipKind.ExecuteDCOM,
-                    ActiveDirectoryRelationshipKind.SQLAdmin,
                 ],
             },
             {
@@ -88,7 +92,6 @@ export const BUILTIN_EDGE_CATEGORIES: Category[] = [
                     ActiveDirectoryRelationshipKind.GenericAll,
                     ActiveDirectoryRelationshipKind.Owns,
                     ActiveDirectoryRelationshipKind.OwnsLimitedRights,
-                    ActiveDirectoryRelationshipKind.ProtectAdminGroups,
                     ActiveDirectoryRelationshipKind.GenericWrite,
                     ActiveDirectoryRelationshipKind.WriteDACL,
                     ActiveDirectoryRelationshipKind.WriteOwner,
@@ -123,6 +126,7 @@ export const BUILTIN_EDGE_CATEGORIES: Category[] = [
                     ActiveDirectoryRelationshipKind.ADCSESC10a,
                     ActiveDirectoryRelationshipKind.ADCSESC10b,
                     ActiveDirectoryRelationshipKind.ADCSESC13,
+                    ActiveDirectoryRelationshipKind.ADCSESC16,
                 ],
             },
             {
@@ -141,6 +145,7 @@ export const BUILTIN_EDGE_CATEGORIES: Category[] = [
                 edgeTypes: [
                     ActiveDirectoryRelationshipKind.CoerceAndRelayNTLMToSMB,
                     ActiveDirectoryRelationshipKind.CoerceAndRelayNTLMToADCS,
+                    ActiveDirectoryRelationshipKind.CoerceAndRelayNTLMToADCSRPC,
                     ActiveDirectoryRelationshipKind.CoerceAndRelayNTLMToLDAP,
                     ActiveDirectoryRelationshipKind.CoerceAndRelayNTLMToLDAPS,
                 ],
@@ -235,6 +240,18 @@ export const BUILTIN_EDGE_CATEGORIES: Category[] = [
         ],
     },
 ];
+
+// Common-schema edges span platforms. MemberOfZone edges are only created by BloodHound Enterprise, so
+// useEdgeCategories only shows this category there.
+export const COMMON_EDGE_CATEGORY: Category = {
+    categoryName: 'Common',
+    subcategories: [
+        {
+            name: 'Privilege Zones',
+            edgeTypes: [CommonRelationshipKind.MemberOfZone],
+        },
+    ],
+};
 
 export type SelectedEdge = {
     id: string;

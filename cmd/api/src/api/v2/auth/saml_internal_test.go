@@ -17,8 +17,9 @@
 package auth
 
 import (
+	"bytes"
 	"context"
-	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -84,8 +85,7 @@ func TestAuth_CreateSSOSession(t *testing.T) {
 	t.Run("successfully create sso session", func(t *testing.T) {
 		var (
 			response              = httptest.NewRecorder()
-			expires               = time.Now().UTC().Add(appcfg.DefaultSessionTTLHours * time.Hour)
-			expectedCookieContent = fmt.Sprintf("token=.*; Path=/; Expires=%s; Secure; SameSite=Strict", expires.Format(http.TimeFormat))
+			expectedCookiePattern = `token=.*; Path=/; Expires=.*; Secure; SameSite=Strict`
 		)
 
 		mockDB.EXPECT().CreateAuditLog(gomock.Any(), gomock.Any()).Times(2).Do(func(_ context.Context, log model.AuditLog) {
@@ -100,9 +100,17 @@ func TestAuth_CreateSSOSession(t *testing.T) {
 		principalName, err := gothamSAML.GetSAMLUserPrincipalNameFromAssertion(testAssertion)
 		require.Nil(t, err)
 
+		before := time.Now().UTC()
 		testAuthenticator.CreateSSOSession(httpRequest, response, principalName, gothamSSO)
+		after := time.Now().UTC()
 
-		require.Regexp(t, expectedCookieContent, response.Header().Get(headers.SetCookie.String()))
+		cookieHeader := response.Header().Get(headers.SetCookie.String())
+		cookies := (&http.Response{Header: http.Header{"Set-Cookie": {cookieHeader}}}).Cookies()
+		expectedExpiry := before.Add(appcfg.DefaultSessionTTLHours * time.Hour)
+		tolerance := after.Sub(before) + time.Second
+
+		require.Regexp(t, expectedCookiePattern, cookieHeader)
+		require.WithinDuration(t, expectedExpiry, cookies[0].Expires, tolerance)
 		require.Equal(t, "https://example.com/ui", response.Header().Get(headers.Location.String()))
 		require.Equal(t, http.StatusFound, response.Code)
 	})
@@ -194,4 +202,95 @@ func TestAuth_CreateSSOSession(t *testing.T) {
 		_, err := gothamSAML.GetSAMLUserPrincipalNameFromAssertion(testAssertion)
 		require.ErrorIs(t, err, model.ErrSAMLAssertion)
 	})
+}
+
+func TestAuth_SAMLLogging(t *testing.T) {
+	var (
+		testCases = []struct {
+			name                   string
+			principalAttributeName string
+			principalValue         string
+			groupMembership        string
+			employeeID             string
+			expectedPrincipalName  string
+			expectedError          error
+		}{
+			{
+				name:                   "principal found with group and employee attributes",
+				principalAttributeName: "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress",
+				principalValue:         "alice123@example.invalid",
+				groupMembership:        "Finance-Admins",
+				employeeID:             "E10427",
+				expectedPrincipalName:  "alice123@example.invalid",
+			},
+			{
+				name:                   "principal missing with group and employee attributes",
+				principalAttributeName: "uid",
+				principalValue:         "bob123@example.invalid",
+				groupMembership:        "Payroll-Readers",
+				employeeID:             "E20853",
+				expectedError:          model.ErrSAMLAssertion,
+			},
+		}
+	)
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			var (
+				logBuffer      bytes.Buffer
+				previousLogger = slog.Default()
+				samlProvider   = model.SAMLProvider{}
+				testAssertion  = &saml.Assertion{
+					AttributeStatements: []saml.AttributeStatement{{
+						Attributes: []saml.Attribute{
+							{
+								Name:       testCase.principalAttributeName,
+								NameFormat: model.ObjectIDAttributeNameFormat,
+								Values: []saml.AttributeValue{{
+									Type:  model.XMLTypeString,
+									Value: testCase.principalValue,
+								}},
+							},
+							{
+								Name:       "groups",
+								NameFormat: "urn:oasis:names:tc:SAML:2.0:attrname-format:basic",
+								Values: []saml.AttributeValue{{
+									Type:  model.XMLTypeString,
+									Value: testCase.groupMembership,
+								}},
+							},
+							{
+								Name:       "employeeNumber",
+								NameFormat: "urn:oasis:names:tc:SAML:2.0:attrname-format:basic",
+								Values: []saml.AttributeValue{{
+									Type:  model.XMLTypeString,
+									Value: testCase.employeeID,
+								}},
+							},
+						},
+					}},
+				}
+			)
+
+			t.Cleanup(func() { slog.SetDefault(previousLogger) })
+			// enable debug logging so this catches raw values logged at any standard level
+			slog.SetDefault(slog.New(slog.NewJSONHandler(&logBuffer, &slog.HandlerOptions{Level: slog.LevelDebug})))
+
+			principalName, err := samlProvider.GetSAMLUserPrincipalNameFromAssertion(testAssertion)
+			if testCase.expectedError != nil {
+				require.ErrorIs(t, err, testCase.expectedError)
+			} else {
+				require.NoError(t, err)
+			}
+			require.Equal(t, testCase.expectedPrincipalName, principalName)
+			require.Contains(t, logBuffer.String(), `"name":"`+testCase.principalAttributeName+`"`)
+			require.Contains(t, logBuffer.String(), `"name":"groups"`)
+			require.Contains(t, logBuffer.String(), `"name":"employeeNumber"`)
+			require.Contains(t, logBuffer.String(), `"name_format":"`+model.ObjectIDAttributeNameFormat+`"`)
+			require.Contains(t, logBuffer.String(), `"name_format":"urn:oasis:names:tc:SAML:2.0:attrname-format:basic"`)
+			require.NotContains(t, logBuffer.String(), testCase.principalValue)
+			require.NotContains(t, logBuffer.String(), testCase.groupMembership)
+			require.NotContains(t, logBuffer.String(), testCase.employeeID)
+		})
+	}
 }

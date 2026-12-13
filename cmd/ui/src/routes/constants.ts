@@ -14,7 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { ROUTE_PRIVILEGE_ZONES, SubNavSection } from 'bh-shared-ui';
+import { type LoginRedirectOptions, ROUTE_PRIVILEGE_ZONES, SubNavSection } from 'bh-shared-ui';
 import { lazy } from 'react';
 
 export const ROUTE_HOME = '/';
@@ -27,6 +27,7 @@ export const ROUTE_USER_DISABLED = '/user-disabled';
 export const ROUTE_TWO_FACTOR_AUTHENTICATION = '/login-2fa';
 export const ROUTE_EXPIRED_PASSWORD = '/expired-password';
 export const ROUTE_MY_PROFILE = '/my-profile';
+export const ROUTE_MARKETPLACE = '/marketplace';
 export const ROUTE_DOWNLOAD_COLLECTORS = '/download-collectors';
 export const ROUTE_ADMINISTRATION = '/administration/';
 export const ROUTE_ADMINISTRATION_ROOT = ROUTE_ADMINISTRATION + '*';
@@ -67,7 +68,7 @@ export const adminSections: SubNavSection[] = [
                 label: 'Database Management',
                 path: ROUTE_ADMINISTRATION_DB_MANAGEMENT,
                 component: lazy(() => import('src/views/DatabaseManagement')),
-                adminOnly: false,
+                adminOnly: true,
             },
         ],
     },
@@ -118,3 +119,8 @@ export const adminSections: SubNavSection[] = [
         ],
     },
 ];
+
+export const loginRedirectOptions: LoginRedirectOptions = {
+    fallback: ROUTE_EXPLORE,
+    excludedPaths: [ROUTE_HOME, ROUTE_LOGIN, ROUTE_EXPIRED_PASSWORD, ROUTE_USER_DISABLED],
+};

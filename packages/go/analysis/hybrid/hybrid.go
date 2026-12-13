@@ -32,7 +32,6 @@ import (
 	"github.com/specterops/dawgs/graph"
 	"github.com/specterops/dawgs/ops"
 	"github.com/specterops/dawgs/query"
-	"github.com/specterops/dawgs/util/channels"
 )
 
 const (
@@ -42,13 +41,15 @@ const (
 	entraDSSyncScopeAll            = "ALL"
 )
 
-var entraDSPostProcessedEdges = graph.Kinds{
+var hybridPostProcessedEdges = graph.Kinds{
 	azure.SyncedToEntraDSUser,
 	azure.SyncedToEntraDSGroup,
 	azure.AddEntraDSGroupMember,
 	azure.EntraDSFor,
 	azure.ManageEntraDSSync,
 	azure.ManageEntraDSSyncFilter,
+	azure.SyncedToEntraUser,
+	adSchema.SyncedToADUser,
 }
 
 func fetchTenants(ctx context.Context, db graph.Database) (graph.NodeSet, error) {
@@ -80,22 +81,25 @@ func PostHybrid(ctx context.Context, db graph.Database, entraDomainServicesEnabl
 	)()
 
 	emptyStats := post.NewAtomicPostProcessingStats()
-	tracker, err := post.FetchTracker(ctx, db, entraDSPostProcessedEdges)
-	if err != nil {
-		return &emptyStats, err
-	}
-
-	sink := post.NewFilteredRelationshipSink(ctx, "Entra DS Hybrid Attack Paths Post Processing", db, tracker)
-
 	// Fetch all Azure tenants first
 	tenants, err := fetchTenants(ctx, db)
 	if err != nil {
-		sink.Done()
 		return &emptyStats, fmt.Errorf("fetching Entra tenants: %w", err)
 	}
 
-	// Spin up a new parallel operation to speed up processing
-	operation := post.NewPostRelationshipOperation(ctx, db, "Hybrid Attack Paths Post Processing")
+	// Clear old post-processed edges that will not have a `firstseen` property
+	if err := post.MigrationForDCAPostProcessedEdges(ctx, db, hybridPostProcessedEdges); err != nil {
+		return &post.AtomicPostProcessingStats{}, err
+	}
+
+	// Pull a subgraph to compare against for tracking changes
+	hybridTracker, err := post.FetchTracker(ctx, db, hybridPostProcessedEdges)
+	if err != nil {
+		return &post.AtomicPostProcessingStats{}, err
+	}
+
+	sink := post.NewFilteredRelationshipSink(ctx, "Hybrid Attack Paths Post Processing", db, hybridTracker)
+	defer sink.Abort()
 
 	err = db.ReadTransaction(ctx, func(tx graph.Transaction) error {
 		var (
@@ -129,10 +133,10 @@ func PostHybrid(ctx context.Context, db graph.Database, entraDomainServicesEnabl
 					}
 
 					// Check to see if the Entra user has an on prem sync property set
-					if onPremID, hasOnPrem, err := hasOnPremUser(tenantUser); !hasOnPrem {
-						continue
-					} else if err != nil {
+					if onPremID, hasOnPrem, err := hasOnPremUser(tenantUser); err != nil {
 						return err
+					} else if !hasOnPrem {
+						continue
 					} else {
 						// We know this user has an onPrem counterpart, so add the node id and onPremID to our mapping inputs.
 						adObjIDMap[onPremID] = append(adObjIDMap[onPremID], tenantUser.ID)
@@ -228,57 +232,35 @@ func PostHybrid(ctx context.Context, db graph.Database, entraDomainServicesEnabl
 			}
 		}
 
-		if err := operation.Operation.SubmitReader(func(ctx context.Context, _ graph.Transaction, outC chan<- post.EnsureRelationshipJob) error {
-			for azUser, adUser := range entraToADMap {
-				syncedToEntraUserRelationship := post.EnsureRelationshipJob{
-					FromID: adUser,
-					ToID:   azUser,
-					Kind:   azure.SyncedToEntraUser,
-				}
-
-				if !channels.Submit(ctx, outC, syncedToEntraUserRelationship) {
-					return nil
-				}
-
-				syncedToADUserRelationship := post.EnsureRelationshipJob{
-					FromID: azUser,
-					ToID:   adUser,
-					Kind:   adSchema.SyncedToADUser,
-				}
-
-				if !channels.Submit(ctx, outC, syncedToADUserRelationship) {
-					return nil
-				}
+		for azUser, adUser := range entraToADMap {
+			SyncedToEntraUserRelationship := post.EnsureRelationshipJob{
+				FromID: adUser,
+				ToID:   azUser,
+				Kind:   azure.SyncedToEntraUser,
 			}
 
-			return nil
-		}); err != nil {
-			return err
+			if !sink.Submit(ctx, SyncedToEntraUserRelationship) {
+				return fmt.Errorf("unable to submit %s relationship to the sink", azure.SyncedToEntraUser)
+			}
+
+			SyncedToADUserRelationship := post.EnsureRelationshipJob{
+				FromID: azUser,
+				ToID:   adUser,
+				Kind:   adSchema.SyncedToADUser,
+			}
+
+			if !sink.Submit(ctx, SyncedToADUserRelationship) {
+				return fmt.Errorf("unable to submit %s relationship to the sink", adSchema.SyncedToADUser)
+			}
 		}
 
 		return nil
 	})
-
-	// Close both writers even when the read phase failed so in-flight workers cannot leak. Keep the read and write
-	// failures distinct; formatting a nil operation error with %w obscures the actual cause.
-	opErr := operation.Done()
-	sink.Done()
-
-	aggregateStats := post.NewAtomicPostProcessingStats()
-	aggregateStats.Merge(&operation.Stats)
-	aggregateStats.Merge(sink.Stats())
-
-	if opErr != nil {
-		if err != nil {
-			return &aggregateStats, fmt.Errorf("marking hybrid operation as done: %w; read error: %v", opErr, err)
-		}
-
-		return &aggregateStats, fmt.Errorf("marking hybrid operation as done: %w", opErr)
-	} else if err != nil {
-		return &aggregateStats, fmt.Errorf("reading hybrid relationship inputs: %w", err)
+	if err != nil {
+		return &post.AtomicPostProcessingStats{}, errors.Join(fmt.Errorf("hybrid post-processing transaction error: %w", err), sink.Abort())
 	}
 
-	return &aggregateStats, nil
+	return sink.Stats(), sink.Done()
 }
 
 func reverseRelationshipMap(edgeMap map[graph.ID][]graph.ID) map[graph.ID][]graph.ID {

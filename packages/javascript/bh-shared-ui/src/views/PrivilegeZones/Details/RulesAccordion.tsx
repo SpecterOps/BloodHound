@@ -60,7 +60,7 @@ const SelectedCaretRight = () => {
 export const RulesAccordion: React.FC = () => {
     const [openAccordion, setOpenAccordion] = useState<RuleSection | ''>(CustomRulesKey);
     const selectedTag = useSelectedTagPathParams();
-    const { ruleId, tagDetailsLink, tagId, isZonePage } = usePZPathParams();
+    const { ruleId, tagDetailsLink, tagId } = usePZPathParams();
 
     const navigate = useAppNavigate();
     const { setSelectedDetailsTab } = useSelectedDetailsTabsContext();
@@ -115,7 +115,7 @@ export const RulesAccordion: React.FC = () => {
                     isOpen={openAccordion === CustomRulesKey}
                     onOpen={setOpenAccordion}
                 />
-                {isZonePage && (
+                {selectedTag.counts[DefaultRulesKey] > 0 && (
                     <RuleAccordionItem
                         section={DefaultRulesKey}
                         count={selectedTag.counts[DefaultRulesKey]}
@@ -223,11 +223,12 @@ const RuleAccordionItem: React.FC<RuleAccordionItemProps> = ({ section: filterKe
             key={filterKey}
             value={filterKey}
             data-testid={`privilege-zones_details_${filterKey}-accordion-item`}
-            className='[&[data-state=open]>div>div>button>svg]:rotate-180 sticky'>
+            className='sticky'>
             <div className='w-full flex items-center justify-between border-b border-neutral-3'>
                 <div className='w-full flex items-center h-10'>
                     <IconButton
-                        className='mx-2 rounded-sm'
+                        triggerClassName='mx-2'
+                        className={cn('rounded-sm transition-transform', { 'rotate-180': isOpen })}
                         aria-label={isOpen ? 'Collapse' : 'Expand'}
                         disabled={isAccordionDisabled}
                         data-testid={`privilege-zones_details_${filterKey}-accordion_open-toggle-button`}

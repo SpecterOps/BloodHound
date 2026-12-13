@@ -80,8 +80,17 @@ func (s *Resources) ListADUserSessions(response http.ResponseWriter, request *ht
 	s.handleAdRelatedEntityQuery(response, request, "ListADUserSessions", adAnalysis.FetchUserSessionPaths, adAnalysis.FetchUserSessions)
 }
 
+// The deprecated SQLAdmin endpoints preserve their response shapes after the edge is retired.
+func emptySQLAdminPaths(graph.Transaction, *graph.Node) (graph.PathSet, error) {
+	return graph.NewPathSet(), nil
+}
+
+func emptySQLAdminList(graph.Transaction, *graph.Node, int, int) (graph.NodeSet, error) {
+	return graph.NodeSet{}, nil
+}
+
 func (s *Resources) ListADUserSQLAdminRights(response http.ResponseWriter, request *http.Request) {
-	s.handleAdRelatedEntityQuery(response, request, "ListADUserSQLAdminRights", adAnalysis.CreateSQLAdminPathDelegate(graph.DirectionOutbound), adAnalysis.CreateSQLAdminListDelegate(graph.DirectionOutbound))
+	s.handleAdRelatedEntityQuery(response, request, "ListADUserSQLAdminRights", emptySQLAdminPaths, emptySQLAdminList)
 }
 
 func (s *Resources) ListADGroupSessions(response http.ResponseWriter, request *http.Request) {
@@ -117,7 +126,7 @@ func (s *Resources) ListADGroupMembers(response http.ResponseWriter, request *ht
 }
 
 func (s *Resources) ListADComputerSQLAdmins(response http.ResponseWriter, request *http.Request) {
-	s.handleAdRelatedEntityQuery(response, request, "ListADComputerSQLAdmins", adAnalysis.CreateSQLAdminPathDelegate(graph.DirectionInbound), adAnalysis.CreateSQLAdminListDelegate(graph.DirectionInbound))
+	s.handleAdRelatedEntityQuery(response, request, "ListADComputerSQLAdmins", emptySQLAdminPaths, emptySQLAdminList)
 }
 
 func (s *Resources) ListADComputerConstrainedDelegationUsers(response http.ResponseWriter, request *http.Request) {
@@ -206,15 +215,15 @@ func (s *Resources) ListADDomainDCSyncers(response http.ResponseWriter, request 
 }
 
 func (s *Resources) ListADOUContainedUsers(response http.ResponseWriter, request *http.Request) {
-	s.handleAdRelatedEntityQuery(response, request, "ListADOUContainedUsers", adAnalysis.CreateOUContainedPathDelegate(ad.User), adAnalysis.CreateOUContainedListDelegate(ad.User))
+	s.handleAdRelatedEntityQuery(response, request, "ListADOUContainedUsers", adAnalysis.CreateContainedPathDelegate(ad.User), adAnalysis.CreateContainedListDelegate(ad.User))
 }
 
 func (s *Resources) ListADOUContainedGroups(response http.ResponseWriter, request *http.Request) {
-	s.handleAdRelatedEntityQuery(response, request, "ListADOUContainedGroups", adAnalysis.CreateOUContainedPathDelegate(ad.Group), adAnalysis.CreateOUContainedListDelegate(ad.Group))
+	s.handleAdRelatedEntityQuery(response, request, "ListADOUContainedGroups", adAnalysis.CreateContainedPathDelegate(ad.Group), adAnalysis.CreateContainedListDelegate(ad.Group))
 }
 
 func (s *Resources) ListADOUContainedComputers(response http.ResponseWriter, request *http.Request) {
-	s.handleAdRelatedEntityQuery(response, request, "ListADOUContainedComputers", adAnalysis.CreateOUContainedPathDelegate(ad.Computer), adAnalysis.CreateOUContainedListDelegate(ad.Computer))
+	s.handleAdRelatedEntityQuery(response, request, "ListADOUContainedComputers", adAnalysis.CreateContainedPathDelegate(ad.Computer), adAnalysis.CreateContainedListDelegate(ad.Computer))
 }
 
 func (s *Resources) ListADGPOAffectedContainers(response http.ResponseWriter, request *http.Request) {
@@ -223,6 +232,10 @@ func (s *Resources) ListADGPOAffectedContainers(response http.ResponseWriter, re
 
 func (s *Resources) ListADGPOAffectedUsers(response http.ResponseWriter, request *http.Request) {
 	s.handleAdRelatedEntityQuery(response, request, "ListADGPOAffectedUsers", adAnalysis.CreateGPOAffectedIntermediariesPathDelegate(ad.User), adAnalysis.CreateGPOAffectedIntermediariesListDelegate(adAnalysis.SelectUsersCandidateFilter))
+}
+
+func (s *Resources) ListADGPOAffectedSites(response http.ResponseWriter, request *http.Request) {
+	s.handleAdRelatedEntityQuery(response, request, "ListADGPOAffectedSites", adAnalysis.FetchGPOAffectedSitePaths, adAnalysis.FetchGPOAffectedSites)
 }
 
 func (s *Resources) ListADGPOAffectedComputers(response http.ResponseWriter, request *http.Request) {
@@ -259,4 +272,16 @@ func (s *Resources) ListTrustedCAs(response http.ResponseWriter, request *http.R
 
 func (s *Resources) ListADCSEscalations(response http.ResponseWriter, request *http.Request) {
 	s.handleAdRelatedEntityQuery(response, request, "ListADCSEscalations", adAnalysis.CreateADCSEscalationsPathDelegate, adAnalysis.CreateADCSEscalationsListDelegate)
+}
+
+func (s *Resources) ListADSiteLinkedServers(response http.ResponseWriter, request *http.Request) {
+	s.handleAdRelatedEntityQuery(response, request, "ListADSiteLinkedServers", adAnalysis.CreateContainedPathDelegate(ad.SiteServer), adAnalysis.CreateContainedListDelegate(ad.SiteServer))
+}
+
+func (s *Resources) ListADSiteLinkedGPOs(response http.ResponseWriter, request *http.Request) {
+	s.handleAdRelatedEntityQuery(response, request, "ListADSiteLinkedGPOs", adAnalysis.FetchEntityLinkedGPOPaths, adAnalysis.FetchEntityLinkedGPOList)
+}
+
+func (s *Resources) ListADSiteLinkedSubnets(response http.ResponseWriter, request *http.Request) {
+	s.handleAdRelatedEntityQuery(response, request, "ListADSiteLinkedSubnets", adAnalysis.CreateContainedPathDelegate(ad.SiteSubnet), adAnalysis.CreateContainedListDelegate(ad.SiteSubnet))
 }

@@ -28,12 +28,7 @@ RelationshipKinds: [...types.#Kind]
 ACLRelationships: [...types.#Kind]
 IngestACLRelationships: [...types.#Kind]
 PathfindingRelationships: [...types.#Kind]
-PathfindingRelationshipsMatchFrontend: [...types.#Kind]
-InboundRelationshipKinds: [...types.#Kind]
-OutboundRelationshipKinds: [...types.#Kind]
 EdgeCompositionRelationships: [...types.#Kind]
-PostProcessedRelationships: [...types.#Kind]
-DCAPostProcessedRelationships: [...types.#Kind]
 
 // Property name enumerations
 
@@ -856,6 +851,20 @@ DoesAnyInheritedAceGrantOwnerRights: types.#StringEnum & {
  	representation: "doesanyinheritedacegrantownerrights"
 }
 
+CustomExplicitDenyAcesCount: types.#StringEnum & {
+	symbol: "CustomExplicitDenyAcesCount"
+	schema: "ad"
+	name: "Custom Explicit Deny ACEs Count"
+	representation: "customexplicitdenyacescount"
+}
+
+CustomInheritedDenyAcesCount: types.#StringEnum & {
+	symbol: "CustomInheritedDenyAcesCount"
+	schema: "ad"
+	name: "Custom Inherited Deny ACEs Count"
+	representation: "custominheriteddenyacescount"
+}
+
 OwnerSid: types.#StringEnum & {
 	symbol: "OwnerSid"
  	schema: "ad"
@@ -903,13 +912,6 @@ RelayableToDCLDAPS: types.#StringEnum & {
 	schema: "ad"
 	name: "Relayable To DC LDAPS"
 	representation: "replayabletodcldaps"
-}
-
-WebClientRunning: types.#StringEnum & {
-	symbol: "WebClientRunning"
-	schema: "ad"
-	name: "WebClient Running"
-	representation: "webclientrunning"
 }
 
 IsDC: types.#StringEnum & {
@@ -1023,11 +1025,46 @@ NetBIOS: types.#StringEnum & {
 	representation: "netbios"
 }
 
+RPCEncryptionEnforced: types.#StringEnum & {
+	symbol:         "RPCEncryptionEnforced"
+	schema:         "ad"
+	name:           "RPC Encryption Enforced"
+	representation: "rpcencryptionenforced"
+}
+
+RPCEncryptionCollected: types.#StringEnum & {
+	symbol:         "RPCEncryptionCollected"
+	schema:         "ad"
+	name:           "RPC Encryption Collected"
+	representation: "rpcencryptioncollected"
+}
+
 ServicePrincipalNames: types.#StringEnum & {
 	symbol:         "ServicePrincipalNames"
 	schema:         "ad"
 	name:           "Service Principal Names"
 	representation: "serviceprincipalnames"
+}
+
+ServerReference: types.#StringEnum & {
+	symbol:         "ServerReference"
+	schema:         "ad"
+	name:           "Server Reference"
+	representation: "serverreference"
+}
+
+SiteObject: types.#StringEnum & {
+	symbol:         "SiteObject"
+	schema:         "ad"
+	name:           "Site Object"
+	representation: "siteobject"
+}
+
+ObjectClass: types.#StringEnum & {
+	symbol:         "ObjectClass"
+	schema:         "ad"
+	name:           "Object Class"
+	representation: "objectclass"
 }
 
 GPOStatusRaw: types.#StringEnum & {
@@ -1042,6 +1079,20 @@ GPOStatus: types.#StringEnum & {
 	schema:         "ad"
 	name:           "GPO Status"
 	representation: "gpostatus"
+}
+
+DisabledExtensions: types.#StringEnum & {
+	symbol:         "DisabledExtensions"
+	schema:         "ad"
+	name:           "Disabled Extensions"
+	representation: "disabledextensions"
+}
+
+DisabledExtensionsCollected: types.#StringEnum & {
+	symbol:         "DisabledExtensionsCollected"
+	schema:         "ad"
+	name:           "Disabled Extensions Collected"
+	representation: "disabledextensionscollected"
 }
 
 Properties: [
@@ -1159,6 +1210,8 @@ Properties: [
 	MSA,
 	DoesAnyAceGrantOwnerRights,
 	DoesAnyInheritedAceGrantOwnerRights,
+	CustomExplicitDenyAcesCount,
+	CustomInheritedDenyAcesCount,
 	ADCSWebEnrollmentHTTP,
 	ADCSWebEnrollmentHTTPS,
 	ADCSWebEnrollmentHTTPSEPA,
@@ -1182,10 +1235,17 @@ Properties: [
 	Transitive,
 	GroupScope,
 	NetBIOS,
+	RPCEncryptionEnforced,
+	RPCEncryptionCollected,
 	AdminSDHolderProtected,
 	ServicePrincipalNames,
+	ServerReference,
+	SiteObject,
+	ObjectClass,
 	GPOStatusRaw,
 	GPOStatus,
+	DisabledExtensions,
+	DisabledExtensionsCollected,
 ]
 
 // Kinds
@@ -1272,6 +1332,21 @@ IssuancePolicy: types.#Kind & {
 	schema: "active_directory"
 }
 
+Site: types.#Kind & {
+	symbol: "Site"
+	schema: "active_directory"
+}
+
+SiteServer: types.#Kind & {
+	symbol: "SiteServer"
+	schema: "active_directory"
+}
+
+SiteSubnet: types.#Kind & {
+	symbol: "SiteSubnet"
+	schema: "active_directory"
+}
+
 NodeKinds: [
 	Entity,
 	User,
@@ -1289,6 +1364,9 @@ NodeKinds: [
 	NTAuthStore,
 	CertTemplate,
 	IssuancePolicy,
+	Site,
+	SiteServer,
+	SiteSubnet
 ]
 
 Owns: types.#Kind & {
@@ -1354,6 +1432,11 @@ HasSession: types.#Kind & {
 
 Contains: types.#Kind & {
 	symbol: "Contains"
+	schema: "active_directory"
+}
+
+ServerIs: types.#Kind & {
+	symbol: "ServerIs"
 	schema: "active_directory"
 }
 
@@ -1454,11 +1537,6 @@ ReadGMSAPassword: types.#Kind & {
 
 DumpSMSAPassword: types.#Kind & {
 	symbol: "DumpSMSAPassword"
-	schema: "active_directory"
-}
-
-SQLAdmin: types.#Kind & {
-	symbol: "SQLAdmin"
 	schema: "active_directory"
 }
 
@@ -1647,6 +1725,11 @@ ADCSESC13: types.#Kind & {
 	schema: "active_directory"
 }
 
+ADCSESC16: types.#Kind & {
+	symbol: "ADCSESC16"
+	schema: "active_directory"
+}
+
 SyncedToADUser: types.#Kind & {
 	symbol:			"SyncedToADUser"
 	schema:			"active_directory"
@@ -1660,6 +1743,11 @@ CoerceAndRelayNTLMToSMB: types.#Kind & {
 
 CoerceAndRelayNTLMToADCS: types.#Kind & {
 	symbol: "CoerceAndRelayNTLMToADCS"
+	schema: "active_directory"
+}
+
+CoerceAndRelayNTLMToADCSRPC: types.#Kind & {
+	symbol: "CoerceAndRelayNTLMToADCSRPC"
 	schema: "active_directory"
 }
 
@@ -1708,26 +1796,6 @@ ClaimSpecialIdentity: types.#Kind & {
 	schema: "active_directory"
 }
 
-ContainsIdentity: types.#Kind & {
-	symbol: "ContainsIdentity"
-	schema: "active_directory"
-}
-
-PropagatesACEsTo: types.#Kind & {
-	symbol: "PropagatesACEsTo"
-	schema: "active_directory"
-}
-
-GPOAppliesTo: types.#Kind & {
-	symbol: "GPOAppliesTo"
-	schema: "active_directory"
-}
-
-CanApplyGPO: types.#Kind & {
-	symbol: "CanApplyGPO"
-	schema: "active_directory"
-}
-
 WriteAltSecurityIdentities: types.#Kind & {
 	symbol: "WriteAltSecurityIdentities"
 	schema: "active_directory"
@@ -1751,6 +1819,7 @@ RelationshipKinds: [
 	AddMember,
 	HasSession,
 	Contains,
+	ServerIs,
 	GPLink,
 	AllowedToDelegate,
 	CoerceToTGT,
@@ -1772,7 +1841,6 @@ RelationshipKinds: [
 	ReadLAPSPassword,
 	ReadGMSAPassword,
 	DumpSMSAPassword,
-	SQLAdmin,
 	AddAllowedToAct,
 	WriteSPN,
 	AddKeyCredentialLink,
@@ -1810,9 +1878,11 @@ RelationshipKinds: [
 	ADCSESC10a,
 	ADCSESC10b,
 	ADCSESC13,
+	ADCSESC16,
 	SyncedToADUser,
 	CoerceAndRelayNTLMToSMB,
 	CoerceAndRelayNTLMToADCS,
+	CoerceAndRelayNTLMToADCSRPC,
 	WriteOwnerLimitedRights,
 	WriteOwnerRaw,
 	OwnsLimitedRights,
@@ -1820,10 +1890,6 @@ RelationshipKinds: [
 	ClaimSpecialIdentity,
 	CoerceAndRelayNTLMToLDAP,
 	CoerceAndRelayNTLMToLDAPS,
-	ContainsIdentity,
-	PropagatesACEsTo,
-	GPOAppliesTo,
-	CanApplyGPO,
 	HasTrustKeys,
 	WriteAltSecurityIdentities,
 	WritePublicInformation,
@@ -1864,10 +1930,18 @@ ACLRelationships: [
 	WritePublicInformation,
 ]
 
-IngestACLRelationships: [for r in ACLRelationships if !list.Contains(AllPostProcessedRelationships, r) {r}],
+// ACL edges which are created by post-processing rather than ingested from collected data
+PostProcessedACLRelationships: [
+	Owns,
+	WriteOwner,
+	DCSync,
+	SyncLAPSPassword,
+]
 
-// these edges are common to inbound/outbound/pathfinding
-SharedRelationshipKinds: [
+IngestACLRelationships: [for r in ACLRelationships if !list.Contains(PostProcessedACLRelationships, r) {r}],
+
+// Edges that are traversable in pathfinding and analysis
+PathfindingRelationships: [
 	Owns,
 	GenericAll,
 	GenericWrite,
@@ -1892,7 +1966,6 @@ SharedRelationshipKinds: [
 	ReadLAPSPassword,
 	ReadGMSAPassword,
 	DumpSMSAPassword,
-	SQLAdmin,
 	AddAllowedToAct,
 	WriteSPN,
 	AddKeyCredentialLink,
@@ -1910,36 +1983,28 @@ SharedRelationshipKinds: [
 	ADCSESC10a,
 	ADCSESC10b,
 	ADCSESC13,
+	ADCSESC16,
 	SyncedToADUser,
 	CoerceAndRelayNTLMToSMB,
 	CoerceAndRelayNTLMToADCS,
+	CoerceAndRelayNTLMToADCSRPC,
 	WriteOwnerLimitedRights,
 	OwnsLimitedRights,
 	ClaimSpecialIdentity,
 	CoerceAndRelayNTLMToLDAP,
 	CoerceAndRelayNTLMToLDAPS,
-	ContainsIdentity,
-	PropagatesACEsTo,
-	GPOAppliesTo,
-	CanApplyGPO,
 	HasTrustKeys,
 	WriteAltSecurityIdentities,
 	WritePublicInformation,
 	ManageCA,
 	ManageCertificates,
+	ServerIs,
+	Contains,
+	DCFor,
+	SameForestTrust,
+	SpoofSIDHistory,
+	AbuseTGTDelegation,
 ]
-
-// Edges that are used during inbound traversal
-InboundRelationshipKinds: list.Concat([SharedRelationshipKinds, [Contains]])
-
-// Edges that are used during outbound traversal
-OutboundRelationshipKinds: list.Concat([SharedRelationshipKinds,[Contains, DCFor]])
-
-// Edges that are used in pathfinding
-PathfindingRelationships: list.Concat([SharedRelationshipKinds,[Contains, DCFor, SameForestTrust, SpoofSIDHistory, AbuseTGTDelegation]])
-
-// Edges that are used in Shortest Path and match the frontend's list of traversable edges
-PathfindingRelationshipsMatchFrontend: list.Concat([[for r in PathfindingRelationships if !list.Contains([ContainsIdentity, PropagatesACEsTo, GPOAppliesTo, CanApplyGPO], r) {r}], [ProtectAdminGroups]]),
 
 
 EdgeCompositionRelationships: [
@@ -1954,52 +2019,10 @@ EdgeCompositionRelationships: [
 	ADCSESC10a,
 	ADCSESC10b,
 	ADCSESC13,
+	ADCSESC16,
 	CoerceAndRelayNTLMToSMB,
 	CoerceAndRelayNTLMToADCS,
+	CoerceAndRelayNTLMToADCSRPC,
 	CoerceAndRelayNTLMToLDAP,
 	CoerceAndRelayNTLMToLDAPS,
-	GPOAppliesTo,
-	CanApplyGPO,
 ]
-
-PostProcessedRelationships: [
-	DCSync,
-	ProtectAdminGroups,
-	SyncLAPSPassword,
-	CanRDP,
-	AdminTo,
-	CanPSRemote,
-	ExecuteDCOM,
-	TrustedForNTAuth,
-	IssuedSignedBy,
-	EnterpriseCAFor,
-	GoldenCert,
-	ADCSESC1,
-	ADCSESC3,
-	ADCSESC4,
-	ADCSESC6a,
-	ADCSESC6b,
-	ADCSESC10a,
-	ADCSESC10b,
-	ADCSESC9a,
-	ADCSESC9b,
-	ADCSESC13,
-	EnrollOnBehalfOf,
-	SyncedToADUser,
-	ExtendedByPolicy,
-	CoerceAndRelayNTLMToADCS,
-	CoerceAndRelayNTLMToSMB,
-	CoerceAndRelayNTLMToLDAP,
-	CoerceAndRelayNTLMToLDAPS,
-	GPOAppliesTo,
-	CanApplyGPO,
-	HasTrustKeys,
-]
-
-DCAPostProcessedRelationships: [
-	Owns,
-	WriteOwner
-]
-
-// All post-processed edges
-AllPostProcessedRelationships: list.Concat([PostProcessedRelationships,DCAPostProcessedRelationships])

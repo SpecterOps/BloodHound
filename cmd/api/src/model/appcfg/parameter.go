@@ -45,9 +45,10 @@ const (
 	ReconciliationKey        ParameterKey = "analysis.reconciliation"
 	ScheduledAnalysis        ParameterKey = "analysis.scheduled"
 	ClientMetricsKey         ParameterKey = "pipeline.client_metrics"
+	IngestRuntimeKey         ParameterKey = "pipeline.ingest_runtime"
 	APITokenExpiration       ParameterKey = "auth.api_token_expiration"
 
-	// The below keys are not intended to be user updatable, so should not be added to IsValidKey
+	// The below keys are not intended to be user updatable
 	TrustedProxiesConfig                ParameterKey = "http.trusted_proxies"
 	FedEULACustomTextKey                ParameterKey = "eula.custom_text"
 	TierManagementParameterKey          ParameterKey = "analysis.tiering"
@@ -59,6 +60,7 @@ const (
 	EnvironmentTargetedAccessControlKey ParameterKey = "auth.environment_targeted_access_control"
 	SupportAccountProvisioningKey       ParameterKey = "auth.support_account_provisioning"
 	GraphStorageOptimizationKey         ParameterKey = "analysis.graph_storage_optimization"
+	CustomSubClaimKey                   ParameterKey = "auth.custom_sub_claim_key"
 )
 
 const (
@@ -93,26 +95,7 @@ func (s *Parameter) Map(value any) error {
 	return s.Value.Map(value)
 }
 
-func (s *Parameter) IsValidKey(parameterKey ParameterKey) bool {
-	switch parameterKey {
-	case PasswordExpirationWindow, Neo4jConfigs, PruneTTL, CitrixRDPSupportKey, ReconciliationKey, ScheduledAnalysis, ClientMetricsKey, APITokenExpiration:
-		return true
-	default:
-		return false
-	}
-}
-
-// IsProtectedKey These keys should not be updatable by users
-func (s *Parameter) IsProtectedKey(parameterKey ParameterKey) bool {
-	switch parameterKey {
-	case TrustedProxiesConfig, FedEULACustomTextKey, TierManagementParameterKey, SessionTTLHours, StaleClientUpdatedLogicKey, RetainIngestedFilesKey, AGTParameterKey, TimeoutLimit, APITokens, EnvironmentTargetedAccessControlKey, SupportAccountProvisioningKey, GraphStorageOptimizationKey:
-		return true
-	default:
-		return false
-	}
-}
-
-// Validate WARNING - This will not protect the protected keys, use IsValidKey for that, this validates the json payload matches the intended parameter values
+// Validate just validates the json payload matches the intended parameter values
 func (s *Parameter) Validate() utils.Errors {
 	// validate the base parameter
 	var (
@@ -160,10 +143,14 @@ func (s *Parameter) Validate() utils.Errors {
 		v = &SupportAccountProvisioningParameters{}
 	case ClientMetricsKey:
 		v = &ClientMetricsParameter{}
+	case IngestRuntimeKey:
+		v = &IngestRuntimeParameter{}
 	case APITokenExpiration:
 		v = &APITokenExpirationParameter{}
 	case GraphStorageOptimizationKey:
 		v = &GraphStorageOptimizationParameter{}
+	case CustomSubClaimKey:
+		v = &CustomSubClaimKeyParameter{}
 	default:
 		return utils.Errors{errors.New("invalid key")}
 	}
@@ -175,6 +162,10 @@ func (s *Parameter) Validate() utils.Errors {
 		return utils.Errors{err}
 	} else if errs := validation.Validate(v); errs != nil {
 		return errs
+	} else if parameterValidator, ok := v.(interface{ Validate() error }); ok {
+		if err := parameterValidator.Validate(); err != nil {
+			return utils.Errors{err}
+		}
 	}
 
 	return nil
@@ -242,7 +233,6 @@ func (s *PasswordExpiration) UnmarshalJSON(data []byte) error {
 
 		return nil
 	}
-
 }
 
 func GetPasswordExpiration(ctx context.Context, service ParameterService) time.Duration {
@@ -269,7 +259,7 @@ type Neo4jParameters struct {
 }
 
 func GetNeo4jParameters(ctx context.Context, service ParameterService) Neo4jParameters {
-	var result = Neo4jParameters{
+	result := Neo4jParameters{
 		WriteFlushSize: neo4j.DefaultWriteFlushSize,
 		BatchWriteSize: neo4j.DefaultBatchWriteSize,
 	}
@@ -308,29 +298,21 @@ func GetCitrixRDPSupport(ctx context.Context, service ParameterService) bool {
 // PruneTTL
 
 type PruneTTLParameters struct {
-	BaseTTL           time.Duration `json:"base_ttl,omitempty" validate:"duration,min=P4D,max=P30D"`
 	HasSessionEdgeTTL time.Duration `json:"has_session_edge_ttl,omitempty" validate:"duration,min=P2D,max=P7D"`
 }
 
 // Because PruneTTLs are stored as ISO strings, but we want to use them as durations, we override UnmarshalJSON to handle the conversion
 func (s *PruneTTLParameters) UnmarshalJSON(data []byte) error {
 	pTTL := struct {
-		BaseTTL           string `json:"base_ttl,omitempty"`
 		HasSessionEdgeTTL string `json:"has_session_edge_ttl,omitempty"`
 	}{}
 
 	if err := json.Unmarshal(data, &pTTL); err != nil {
 		return fmt.Errorf("error unmarshaling data for PruneTTLParameters: %w", err)
 	} else {
-		if duration, err := iso8601.FromString(pTTL.BaseTTL); err != nil {
-			return errors.New("missing or invalid base_ttl")
-		} else {
-			s.BaseTTL = duration.ToDuration()
-		}
 		if duration, err := iso8601.FromString(pTTL.HasSessionEdgeTTL); err != nil {
 			return errors.New("missing or invalid has_session_edge_ttl")
 		} else {
-
 			s.HasSessionEdgeTTL = duration.ToDuration()
 		}
 
@@ -340,7 +322,6 @@ func (s *PruneTTLParameters) UnmarshalJSON(data []byte) error {
 
 func GetPruneTTLParameters(ctx context.Context, service ParameterService) PruneTTLParameters {
 	result := PruneTTLParameters{
-		BaseTTL:           DefaultPruneBaseTTL,
 		HasSessionEdgeTTL: DefaultPruneHasSessionEdgeTTL,
 	}
 
@@ -397,7 +378,7 @@ type TrustedProxiesParameters struct {
 }
 
 func GetTrustedProxiesParameters(ctx context.Context, service ParameterService) int {
-	var result = TrustedProxiesParameters{
+	result := TrustedProxiesParameters{
 		TrustedProxies: 0,
 	}
 
@@ -479,7 +460,7 @@ type SessionTTLHoursParameter struct {
 }
 
 func GetSessionTTLHours(ctx context.Context, service ParameterService) time.Duration {
-	var result = SessionTTLHoursParameter{
+	result := SessionTTLHoursParameter{
 		Hours: DefaultSessionTTLHours, // Default to a logged in auth session time to live of 8 hours
 	}
 
@@ -635,6 +616,26 @@ func GetSupportAccountProvisioningParameters(ctx context.Context, service Parame
 	return result
 }
 
+// IngestRuntimeParameter controls BHE ingest sessions, not storage byte budgets.
+type IngestRuntimeParameter struct {
+	DownloadWorkers     int `json:"download_workers" validate:"integer,min=1,max=16"`
+	DownloadWindow      int `json:"download_window" validate:"integer,min=1,max=64"`
+	ArchiveReadyEntries int `json:"archive_ready_entries" validate:"integer,min=1,max=16"`
+	CleanupWorkers      int `json:"cleanup_workers" validate:"integer,min=1,max=16"`
+	CleanupQueueSize    int `json:"cleanup_queue_size" validate:"integer,min=1,max=4096"`
+}
+
+// Validate checks the complete value, including the relationship between fields.
+func (s IngestRuntimeParameter) Validate() error {
+	if errs := validation.Validate(s); errs != nil {
+		return errs
+	}
+	if s.DownloadWindow < s.DownloadWorkers {
+		return fmt.Errorf("download_window must be at least download_workers")
+	}
+	return nil
+}
+
 type ClientMetricsParameter struct {
 	Enabled bool `json:"enabled,omitempty"`
 }
@@ -702,6 +703,28 @@ func GetGraphStorageOptimizationParameter(ctx context.Context, service Parameter
 			slog.Int("invalid_min_interval_seconds", result.MinIntervalSeconds),
 			slog.String("parameter_key", string(GraphStorageOptimizationKey)))
 		result.MinIntervalSeconds = 86400
+	}
+
+	return result
+}
+
+type CustomSubClaimKeyParameter struct {
+	ClaimKey string `json:"claim_key"`
+}
+
+func GetCustomSubClaimParameter(ctx context.Context, service ParameterService) CustomSubClaimKeyParameter {
+	result := CustomSubClaimKeyParameter{
+		ClaimKey: "",
+	}
+
+	if cfg, err := service.GetConfigurationParameter(ctx, CustomSubClaimKey); err != nil {
+		slog.WarnContext(ctx, "Failed to fetch Custom sub Claim Key configuration; returning default value")
+	} else if err := cfg.Map(&result); err != nil {
+		slog.WarnContext(
+			ctx, "Invalid Custom sub Claim Key configuration supplied; returning default values",
+			attr.Error(err),
+			slog.String("parameter_key", string(CustomSubClaimKey)),
+		)
 	}
 
 	return result

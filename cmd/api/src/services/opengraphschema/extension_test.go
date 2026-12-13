@@ -24,6 +24,7 @@ import (
 	"testing"
 
 	"github.com/specterops/bloodhound/cmd/api/src/model"
+	"github.com/specterops/bloodhound/cmd/api/src/model/appcfg"
 	"github.com/specterops/bloodhound/cmd/api/src/services/opengraphschema"
 	schemamocks "github.com/specterops/bloodhound/cmd/api/src/services/opengraphschema/mocks"
 	"github.com/specterops/dawgs/graph"
@@ -50,8 +51,7 @@ func TestOpenGraphSchemaService_GetGraphSchemaExtensions(t *testing.T) {
 	t.Parallel()
 
 	type mocks struct {
-		mockRepository     *schemamocks.MockOpenGraphSchemaRepository
-		mockGraphDBKindRep *schemamocks.MockGraphDBKindRepository
+		mockRepository *schemamocks.MockOpenGraphSchemaRepository
 	}
 	type args struct {
 		ctx     context.Context
@@ -185,13 +185,12 @@ func TestOpenGraphSchemaService_GetGraphSchemaExtensions(t *testing.T) {
 			ctrl := gomock.NewController(t)
 
 			mocks := &mocks{
-				mockRepository:     schemamocks.NewMockOpenGraphSchemaRepository(ctrl),
-				mockGraphDBKindRep: schemamocks.NewMockGraphDBKindRepository(ctrl),
+				mockRepository: schemamocks.NewMockOpenGraphSchemaRepository(ctrl),
 			}
 
 			testCase.setupMocks(t, mocks)
 
-			service := opengraphschema.NewOpenGraphSchemaService(mocks.mockRepository, mocks.mockGraphDBKindRep)
+			service := opengraphschema.NewOpenGraphSchemaService(mocks.mockRepository, nil, nil)
 
 			extensions, count, err := service.GetGraphSchemaExtensions(
 				testCase.args.ctx,
@@ -221,11 +220,25 @@ func TestOpenGraphSchemaService_UpsertGraphSchemaExtension(t *testing.T) {
 	type fields struct {
 		setupOpenGraphSchemaRepositoryMock func(t *testing.T, mock *schemamocks.MockOpenGraphSchemaRepository)
 		setupGraphDBKindsRepositoryMock    func(t *testing.T, mock *schemamocks.MockGraphDBKindRepository)
+		setupFeatureFlagReaderMock         func(t *testing.T, mock *schemamocks.MockfeatureFlagReader)
 	}
 	type args struct {
 		ctx            context.Context
 		graphExtension model.GraphExtensionInput
 	}
+	var (
+		featureFlagError          = errors.New("feature flag error")
+		graphExtensionWithPZRules = baseSimpleGraphExtensionInput()
+	)
+
+	graphExtensionWithPZRules.PZRulesInput = model.PZRulesInput{{
+		ExtensionRuleId: "DEFAULT_rule",
+		Name:            "Default Rule",
+		Seeds: []model.SelectorSeedInput{{
+			Type:  model.SelectorTypeCypher,
+			Value: "MATCH (n) RETURN n",
+		}},
+	}}
 
 	tests := []struct {
 		name        string
@@ -248,12 +261,47 @@ func TestOpenGraphSchemaService_UpsertGraphSchemaExtension(t *testing.T) {
 			wantUpdated: false,
 		},
 		{
+			name: "fail - tier management feature flag error",
+			fields: fields{
+				setupOpenGraphSchemaRepositoryMock: func(t *testing.T, mock *schemamocks.MockOpenGraphSchemaRepository) {},
+				setupGraphDBKindsRepositoryMock:    func(t *testing.T, mock *schemamocks.MockGraphDBKindRepository) {},
+				setupFeatureFlagReaderMock: func(t *testing.T, mock *schemamocks.MockfeatureFlagReader) {
+					mock.EXPECT().IsEnabled(gomock.Any(), appcfg.FeatureTierManagement).Return(false, featureFlagError)
+				},
+			},
+			args: args{
+				ctx:            context.Background(),
+				graphExtension: graphExtensionWithPZRules,
+			},
+			wantErr:     model.ErrFeatureFlag,
+			wantUpdated: false,
+		},
+		{
+			name: "success - skips PZ rules when tier management disabled",
+			fields: fields{
+				setupOpenGraphSchemaRepositoryMock: func(t *testing.T, mock *schemamocks.MockOpenGraphSchemaRepository) {
+					mock.EXPECT().UpsertOpenGraphExtension(gomock.Any(), baseSimpleGraphExtensionInput()).Return(model.GraphExtensionUpsertResult{}, nil)
+				},
+				setupGraphDBKindsRepositoryMock: func(t *testing.T, mock *schemamocks.MockGraphDBKindRepository) {
+					mock.EXPECT().RefreshKinds(gomock.Any()).Return(nil)
+				},
+				setupFeatureFlagReaderMock: func(t *testing.T, mock *schemamocks.MockfeatureFlagReader) {
+					mock.EXPECT().IsEnabled(gomock.Any(), appcfg.FeatureTierManagement).Return(false, nil)
+				},
+			},
+			args: args{
+				ctx:            context.Background(),
+				graphExtension: graphExtensionWithPZRules,
+			},
+			wantUpdated: false,
+		},
+		{
 			name: "fail - UpsertOpenGraphExtension error",
 			fields: fields{
-				func(t *testing.T, mock *schemamocks.MockOpenGraphSchemaRepository) {
-					mock.EXPECT().UpsertOpenGraphExtension(gomock.Any(), baseSimpleGraphExtensionInput()).Return(false, fmt.Errorf("test error"))
+				setupOpenGraphSchemaRepositoryMock: func(t *testing.T, mock *schemamocks.MockOpenGraphSchemaRepository) {
+					mock.EXPECT().UpsertOpenGraphExtension(gomock.Any(), baseSimpleGraphExtensionInput()).Return(model.GraphExtensionUpsertResult{ExtensionExisted: false}, fmt.Errorf("test error"))
 				},
-				func(t *testing.T, mock *schemamocks.MockGraphDBKindRepository) {},
+				setupGraphDBKindsRepositoryMock: func(t *testing.T, mock *schemamocks.MockGraphDBKindRepository) {},
 			},
 			args: args{
 				ctx:            context.Background(),
@@ -265,10 +313,10 @@ func TestOpenGraphSchemaService_UpsertGraphSchemaExtension(t *testing.T) {
 		{
 			name: "fail - duplicate namespace", // duplicate namespaces are not caught during validation and will be returned as an error from UpsertOpenGraphExtension
 			fields: fields{
-				func(t *testing.T, mock *schemamocks.MockOpenGraphSchemaRepository) {
-					mock.EXPECT().UpsertOpenGraphExtension(gomock.Any(), baseSimpleGraphExtensionInput()).Return(false, fmt.Errorf("%w: DEFAULT", model.ErrDuplicateGraphSchemaExtensionNamespace))
+				setupOpenGraphSchemaRepositoryMock: func(t *testing.T, mock *schemamocks.MockOpenGraphSchemaRepository) {
+					mock.EXPECT().UpsertOpenGraphExtension(gomock.Any(), baseSimpleGraphExtensionInput()).Return(model.GraphExtensionUpsertResult{}, fmt.Errorf("%w: DEFAULT", model.ErrDuplicateGraphSchemaExtensionNamespace))
 				},
-				func(t *testing.T, mock *schemamocks.MockGraphDBKindRepository) {},
+				setupGraphDBKindsRepositoryMock: func(t *testing.T, mock *schemamocks.MockGraphDBKindRepository) {},
 			},
 			args: args{
 				ctx:            context.Background(),
@@ -280,10 +328,10 @@ func TestOpenGraphSchemaService_UpsertGraphSchemaExtension(t *testing.T) {
 		{
 			name: "fail - graph kinds refresh error",
 			fields: fields{
-				func(t *testing.T, mock *schemamocks.MockOpenGraphSchemaRepository) {
-					mock.EXPECT().UpsertOpenGraphExtension(gomock.Any(), baseSimpleGraphExtensionInput()).Return(false, nil)
+				setupOpenGraphSchemaRepositoryMock: func(t *testing.T, mock *schemamocks.MockOpenGraphSchemaRepository) {
+					mock.EXPECT().UpsertOpenGraphExtension(gomock.Any(), baseSimpleGraphExtensionInput()).Return(model.GraphExtensionUpsertResult{}, nil)
 				},
-				func(t *testing.T, mock *schemamocks.MockGraphDBKindRepository) {
+				setupGraphDBKindsRepositoryMock: func(t *testing.T, mock *schemamocks.MockGraphDBKindRepository) {
 					mock.EXPECT().RefreshKinds(gomock.Any()).Return(fmt.Errorf("test error"))
 				},
 			},
@@ -297,7 +345,7 @@ func TestOpenGraphSchemaService_UpsertGraphSchemaExtension(t *testing.T) {
 		{
 			name: "success - inserted",
 			fields: fields{
-				func(t *testing.T, mock *schemamocks.MockOpenGraphSchemaRepository) {
+				setupOpenGraphSchemaRepositoryMock: func(t *testing.T, mock *schemamocks.MockOpenGraphSchemaRepository) {
 					mock.EXPECT().UpsertOpenGraphExtension(gomock.Any(), model.GraphExtensionInput{
 						ExtensionInput: model.ExtensionInput{
 							Name:        "Test extension",
@@ -346,9 +394,9 @@ func TestOpenGraphSchemaService_UpsertGraphSchemaExtension(t *testing.T) {
 								RemediationInput:     model.RemediationInput{},
 							},
 						},
-					}).Return(false, nil)
+					}).Return(model.GraphExtensionUpsertResult{}, nil)
 				},
-				func(t *testing.T, mock *schemamocks.MockGraphDBKindRepository) {
+				setupGraphDBKindsRepositoryMock: func(t *testing.T, mock *schemamocks.MockGraphDBKindRepository) {
 					mock.EXPECT().RefreshKinds(gomock.Any()).Return(nil)
 				},
 			},
@@ -440,7 +488,7 @@ func TestOpenGraphSchemaService_UpsertGraphSchemaExtension(t *testing.T) {
 			name: "success_-_safe_kind_info_markdown_inserted",
 			fields: fields{
 				setupOpenGraphSchemaRepositoryMock: func(t *testing.T, mock *schemamocks.MockOpenGraphSchemaRepository) {
-					mock.EXPECT().UpsertOpenGraphExtension(gomock.Any(), gomock.Any()).Return(false, nil)
+					mock.EXPECT().UpsertOpenGraphExtension(gomock.Any(), gomock.Any()).Return(model.GraphExtensionUpsertResult{}, nil)
 				},
 				setupGraphDBKindsRepositoryMock: func(t *testing.T, mock *schemamocks.MockGraphDBKindRepository) {
 					mock.EXPECT().RefreshKinds(gomock.Any()).Return(nil)
@@ -506,7 +554,7 @@ func TestOpenGraphSchemaService_UpsertGraphSchemaExtension(t *testing.T) {
 			name: "success - safe remediation markdown inserted",
 			fields: fields{
 				setupOpenGraphSchemaRepositoryMock: func(t *testing.T, mock *schemamocks.MockOpenGraphSchemaRepository) {
-					mock.EXPECT().UpsertOpenGraphExtension(gomock.Any(), gomock.Any()).Return(false, nil)
+					mock.EXPECT().UpsertOpenGraphExtension(gomock.Any(), gomock.Any()).Return(model.GraphExtensionUpsertResult{}, nil)
 				},
 				setupGraphDBKindsRepositoryMock: func(t *testing.T, mock *schemamocks.MockGraphDBKindRepository) {
 					mock.EXPECT().RefreshKinds(gomock.Any()).Return(nil)
@@ -545,7 +593,7 @@ func TestOpenGraphSchemaService_UpsertGraphSchemaExtension(t *testing.T) {
 		{
 			name: "success - updated",
 			fields: fields{
-				func(t *testing.T, mock *schemamocks.MockOpenGraphSchemaRepository) {
+				setupOpenGraphSchemaRepositoryMock: func(t *testing.T, mock *schemamocks.MockOpenGraphSchemaRepository) {
 					mock.EXPECT().UpsertOpenGraphExtension(gomock.Any(), model.GraphExtensionInput{
 						ExtensionInput: model.ExtensionInput{
 							Name:        "Test extension",
@@ -594,9 +642,9 @@ func TestOpenGraphSchemaService_UpsertGraphSchemaExtension(t *testing.T) {
 								RemediationInput:     model.RemediationInput{},
 							},
 						},
-					}).Return(true, nil)
+					}).Return(model.GraphExtensionUpsertResult{ExtensionExisted: true}, nil)
 				},
-				func(t *testing.T, mock *schemamocks.MockGraphDBKindRepository) {
+				setupGraphDBKindsRepositoryMock: func(t *testing.T, mock *schemamocks.MockGraphDBKindRepository) {
 					mock.EXPECT().RefreshKinds(gomock.Any()).Return(nil)
 				},
 			},
@@ -665,170 +713,25 @@ func TestOpenGraphSchemaService_UpsertGraphSchemaExtension(t *testing.T) {
 
 				mockOpenGraphSchemaRepository = schemamocks.NewMockOpenGraphSchemaRepository(mockCtrl)
 				mockGraphDBKindsRepository    = schemamocks.NewMockGraphDBKindRepository(mockCtrl)
+				mockFeatureFlagReader         = schemamocks.NewMockfeatureFlagReader(mockCtrl)
 			)
 
 			defer mockCtrl.Finish()
 
 			tt.fields.setupOpenGraphSchemaRepositoryMock(t, mockOpenGraphSchemaRepository)
 			tt.fields.setupGraphDBKindsRepositoryMock(t, mockGraphDBKindsRepository)
+			if tt.fields.setupFeatureFlagReaderMock != nil {
+				tt.fields.setupFeatureFlagReaderMock(t, mockFeatureFlagReader)
+			}
 
-			o := opengraphschema.NewOpenGraphSchemaService(mockOpenGraphSchemaRepository, mockGraphDBKindsRepository)
+			o := opengraphschema.NewOpenGraphSchemaService(mockOpenGraphSchemaRepository, mockGraphDBKindsRepository, mockFeatureFlagReader)
 			updated, err := o.UpsertOpenGraphExtension(tt.args.ctx, tt.args.graphExtension)
+			assert.Equal(t, tt.wantUpdated, updated)
 			if tt.wantErr != nil {
 				require.ErrorContains(t, err, tt.wantErr.Error(), "UpsertOpenGraphExtension() error = %v, wantErr %v", err, tt.wantErr)
 				return
 			}
 			require.NoError(t, err)
-			if tt.wantUpdated != updated {
-				require.Fail(t, "expected graph schema to be updated")
-			}
-		})
-	}
-}
-
-func TestOpenGraphSchemaService_ListExtensions(t *testing.T) {
-	t.Parallel()
-
-	type mocks struct {
-		mockOpenGraphSchema *schemamocks.MockOpenGraphSchemaRepository
-	}
-	type expected struct {
-		extensions model.GraphSchemaExtensions
-		err        error
-	}
-	tests := []struct {
-		name       string
-		setupMocks func(t *testing.T, m *mocks)
-		expected   expected
-	}{
-		{
-			name: "Error: openGraphSchemaRepository.GetGraphSchemaExtensions error",
-			setupMocks: func(t *testing.T, m *mocks) {
-				t.Helper()
-				m.mockOpenGraphSchema.EXPECT().GetGraphSchemaExtensions(
-					gomock.Any(),
-					model.Filters{},
-					model.Sort{{Column: "display_name", Direction: model.AscendingSortDirection}},
-					0, 0).Return(model.GraphSchemaExtensions{}, 0, errors.New("error"))
-			},
-			expected: expected{
-				extensions: model.GraphSchemaExtensions{},
-				err:        errors.New("error retrieving graph extensions: error"),
-			},
-		},
-		{
-			name: "Success: single extension",
-			setupMocks: func(t *testing.T, m *mocks) {
-				t.Helper()
-				m.mockOpenGraphSchema.EXPECT().GetGraphSchemaExtensions(
-					gomock.Any(),
-					model.Filters{},
-					model.Sort{{Column: "display_name", Direction: model.AscendingSortDirection}},
-					0, 0).Return(model.GraphSchemaExtensions{
-					{
-						Serial: model.Serial{
-							ID: int32(1),
-						},
-						Name:        "Name 1",
-						DisplayName: "Display Name 1",
-						Version:     "v1.0.0",
-						IsBuiltin:   false,
-					},
-				}, 1, nil,
-				)
-			},
-			expected: expected{
-				extensions: model.GraphSchemaExtensions{
-					{
-						Serial: model.Serial{
-							ID: int32(1),
-						},
-						Name:        "Name 1",
-						DisplayName: "Display Name 1",
-						Version:     "v1.0.0",
-						IsBuiltin:   false,
-					},
-				},
-				err: nil,
-			},
-		},
-		{
-			name: "Success: multiple extensions",
-			setupMocks: func(t *testing.T, m *mocks) {
-				t.Helper()
-				m.mockOpenGraphSchema.EXPECT().GetGraphSchemaExtensions(
-					gomock.Any(),
-					model.Filters{},
-					model.Sort{{Column: "display_name", Direction: model.AscendingSortDirection}},
-					0, 0).Return(model.GraphSchemaExtensions{
-					{
-						Serial: model.Serial{
-							ID: int32(1),
-						},
-						Name:        "Name 1",
-						DisplayName: "Display Name 1",
-						Version:     "v1.0.0",
-						IsBuiltin:   false,
-					},
-					{
-						Serial: model.Serial{
-							ID: int32(2),
-						},
-						Name:        "Name 2",
-						DisplayName: "Display Name 2",
-						Version:     "v2.0.0",
-						IsBuiltin:   true,
-					},
-				}, 2, nil,
-				)
-			},
-			expected: expected{
-				extensions: model.GraphSchemaExtensions{
-					{
-						Serial: model.Serial{
-							ID: int32(1),
-						},
-						Name:        "Name 1",
-						DisplayName: "Display Name 1",
-						Version:     "v1.0.0",
-					},
-					{
-						Serial: model.Serial{
-							ID: int32(2),
-						},
-						Name:        "Name 2",
-						DisplayName: "Display Name 2",
-						Version:     "v2.0.0",
-						IsBuiltin:   true,
-					},
-				},
-				err: nil,
-			},
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			ctrl := gomock.NewController(t)
-
-			m := &mocks{
-				mockOpenGraphSchema: schemamocks.NewMockOpenGraphSchemaRepository(ctrl),
-			}
-
-			tt.setupMocks(t, m)
-
-			service := opengraphschema.NewOpenGraphSchemaService(m.mockOpenGraphSchema, nil)
-
-			res, err := service.ListExtensions(context.Background())
-
-			if tt.expected.err != nil {
-				assert.EqualError(t, err, tt.expected.err.Error())
-				assert.Equal(t, tt.expected.extensions, res)
-			} else {
-				assert.NoError(t, err)
-				assert.Equal(t, tt.expected.extensions, res)
-			}
 		})
 	}
 }
@@ -909,7 +812,7 @@ func TestOpenGraphSchemaService_DeleteExtension(t *testing.T) {
 
 			tt.setupMocks(t, m)
 
-			service := opengraphschema.NewOpenGraphSchemaService(m.mockOpenGraphSchema, m.mockGraphDB)
+			service := opengraphschema.NewOpenGraphSchemaService(m.mockOpenGraphSchema, m.mockGraphDB, nil)
 
 			err := service.DeleteExtension(context.Background(), tt.args.extensionID)
 			if tt.expected.err != nil {
@@ -1045,7 +948,7 @@ func TestOpenGraphSchemaService_GetEnvironmentKindsAndSchemaEnvironmentData(t *t
 
 			tt.setupMocks(t, m)
 
-			service := opengraphschema.NewOpenGraphSchemaService(m.mockOpenGraphSchema, m.mockGraphDB)
+			service := opengraphschema.NewOpenGraphSchemaService(m.mockOpenGraphSchema, nil, nil)
 
 			if envKinds, envKindToSchemaEnvironmentData, err := service.GetEnvironmentKindsAndSchemaEnvironmentData(tt.args.ctx, tt.args.onlyBuiltin); tt.expected.err != nil {
 				assert.EqualError(t, err, tt.expected.err.Error())
@@ -1168,7 +1071,7 @@ func TestOpenGraphSchemaService_GetSchemaFindings(t *testing.T) {
 
 			tt.setupMocks(t, m)
 
-			service := opengraphschema.NewOpenGraphSchemaService(m.mockOpenGraphSchema, nil)
+			service := opengraphschema.NewOpenGraphSchemaService(m.mockOpenGraphSchema, nil, nil)
 
 			if findings, count, err := service.GetSchemaFindings(tt.args.ctx, tt.args.filters, tt.args.sort, tt.args.skip, tt.args.limit); tt.expected.err != nil {
 				assert.EqualError(t, err, tt.expected.err.Error())

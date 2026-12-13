@@ -28,23 +28,11 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/serde"
 	"github.com/specterops/bloodhound/cmd/api/src/services/dogtags"
 	"github.com/specterops/bloodhound/cmd/api/src/services/storage"
-	"github.com/specterops/bloodhound/cmd/api/src/services/upload"
 	"github.com/specterops/bloodhound/packages/go/cache"
+	"github.com/specterops/bloodhound/packages/go/chow/payload"
 	"github.com/specterops/bloodhound/server/alerts"
 	"github.com/specterops/dawgs/graph"
 )
-
-type ListPermissionsResponse struct {
-	Permissions model.Permissions `json:"permissions"`
-}
-
-type ListUsersResponse struct {
-	Users model.Users `json:"users"`
-}
-
-type ListTokensResponse struct {
-	Tokens model.AuthTokens `json:"tokens"`
-}
 
 type SAMLSignOnEndpoint struct {
 	Name          string    `json:"name"`
@@ -71,11 +59,6 @@ type UpdateUserRequest struct {
 
 	AllEnvironments                  null.Bool              `json:"all_environments"`
 	EnvironmentTargetedAccessControl *UpdateUserETACRequest `json:"environment_targeted_access_control,omitempty"`
-}
-
-type CreateUserRequest struct {
-	UpdateUserRequest
-	SetUserSecretRequest
 }
 
 type DeleteSAMLProviderResponse struct {
@@ -111,7 +94,7 @@ type Resources struct {
 	CollectorManifests         config.CollectorManifests
 	Authorizer                 auth.Authorizer
 	Authenticator              api.Authenticator
-	IngestSchema               upload.IngestSchema
+	IngestSchema               payload.Schema
 	FileServiceResolver        storage.FileServiceResolver
 	OpenGraphSchemaService     OpenGraphSchemaService
 	DogTags                    dogtags.Service
@@ -127,7 +110,7 @@ func NewResources(
 	collectorManifests config.CollectorManifests,
 	authorizer auth.Authorizer,
 	authenticator api.Authenticator,
-	ingestSchema upload.IngestSchema,
+	ingestSchema payload.Schema,
 	fileServiceResolver storage.FileServiceResolver,
 	dogtagsService dogtags.Service,
 	openGraphSchemaService OpenGraphSchemaService,

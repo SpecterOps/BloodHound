@@ -47,16 +47,17 @@ import {
     UpdateAssetGroupTagRequest,
 } from 'js-client-library';
 import isEmpty from 'lodash/isEmpty';
-import { FC, useCallback, useContext, useEffect, useState } from 'react';
+import { FC, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { SubmitHandler, useForm } from 'react-hook-form';
-import { AppIcon } from '../../../../components';
 import DeleteConfirmationDialog from '../../../../components/DeleteConfirmationDialog';
 import { useTagLimits } from '../../../../hooks';
 import {
+    useAllAssetGroupTagRules,
     useAssetGroupTagInfo,
     useCreateAssetGroupTag,
     useDeleteAssetGroupTag,
     usePatchAssetGroupTag,
+    useSetAllRulesEnabled,
     useTagsQuery,
 } from '../../../../hooks/useAssetGroupTags';
 import { useNotifications } from '../../../../providers';
@@ -68,6 +69,8 @@ import GlyphSelectDialog from './GlyphSelectDialog';
 import { useTagFormUtils } from './utils';
 
 const MAX_NAME_LENGTH = 250;
+
+type TagFormValues = UpdateAssetGroupTagRequest & { enable_all_rules?: boolean };
 
 export const TagForm: FC = () => {
     const [glyphDialogOpen, setGlyphDialogOpen] = useState(false);
@@ -82,6 +85,7 @@ export const TagForm: FC = () => {
         disableNameInput,
         isLabelPage,
         isUpdateZoneLocation,
+        isUpdateLabelLocation,
         isZonePage,
         showAnalysisToggle,
         showDeleteButton,
@@ -96,6 +100,8 @@ export const TagForm: FC = () => {
 
     const tagsQuery = useTagsQuery();
     const tagQuery = useAssetGroupTagInfo(tagId);
+    const rulesQuery = useAllAssetGroupTagRules(tagId, isUpdateLabelLocation);
+    const anyRulesEnabled = rulesQuery.data?.some((rule) => rule.disabled_at === null) ?? false;
 
     const { remainingZonesAvailable, remainingLabelsAvailable } = useTagLimits();
     const { ZoneList, SalesMessage, Certification } = useContext(PrivilegeZonesContext);
@@ -128,7 +134,7 @@ export const TagForm: FC = () => {
         return diffed;
     };
 
-    const form = useForm<UpdateAssetGroupTagRequest>({
+    const form = useForm<TagFormValues>({
         defaultValues: {
             name: '',
             description: '',
@@ -140,9 +146,11 @@ export const TagForm: FC = () => {
     });
 
     const { control, getValues, handleSubmit, reset, setValue } = form;
+    const previousTagId = useRef(tagId);
 
     const createTagMutation = useCreateAssetGroupTag();
     const updateTagMutation = usePatchAssetGroupTag(tagId);
+    const setAllRulesEnabledMutation = useSetAllRulesEnabled(tagId);
     const deleteTagMutation = useDeleteAssetGroupTag();
 
     const handleCreateTag = useCallback(
@@ -174,12 +182,13 @@ export const TagForm: FC = () => {
     );
 
     const handleUpdateTag = useCallback(
-        async (formData: UpdateAssetGroupTagRequest) => {
+        async (formData: TagFormValues) => {
             try {
                 if (!tagId) return;
 
                 const diffedValues = diffValues(tagQuery.data, formData, isLabelPage);
-                if (isEmpty(diffedValues)) {
+                const enableAllRules = isLabelPage ? formData.enable_all_rules : undefined;
+                if (isEmpty(diffedValues) && enableAllRules === undefined) {
                     addNotification('No changes detected', `privilege-zones_update-tag_no-changes-warn_${tagId}`, {
                         anchorOrigin: { vertical: 'top', horizontal: 'right' },
                     });
@@ -190,10 +199,27 @@ export const TagForm: FC = () => {
 
                 if (!privilegeZoneAnalysisEnabled) delete updatedValues.analysis_enabled;
 
-                await updateTagMutation.mutateAsync({
-                    updatedValues,
-                    tagId,
-                });
+                if (!isEmpty(updatedValues)) {
+                    await updateTagMutation.mutateAsync({
+                        updatedValues,
+                        tagId,
+                    });
+                }
+
+                if (enableAllRules !== undefined) {
+                    const { failedCount } = await setAllRulesEnabledMutation.mutateAsync(enableAllRules);
+                    if (failedCount > 0) {
+                        addNotification(
+                            `Failed to ${enableAllRules ? 'enable' : 'disable'} ${failedCount} ${failedCount === 1 ? 'rule' : 'rules'}. Please try again.`,
+                            `privilege-zones_update-label-rules-error_${tagId}`,
+                            {
+                                variant: 'error',
+                                anchorOrigin: { vertical: 'top', horizontal: 'right' },
+                            }
+                        );
+                        return;
+                    }
+                }
 
                 addNotification(
                     `${tagTypeDisplay} was updated successfully!`,
@@ -213,6 +239,7 @@ export const TagForm: FC = () => {
             privilegeZoneAnalysisEnabled,
             isLabelPage,
             updateTagMutation,
+            setAllRulesEnabledMutation,
             tagId,
             addNotification,
             tagTypeDisplay,
@@ -240,7 +267,7 @@ export const TagForm: FC = () => {
         }
     }, [tagId, deleteTagMutation, addNotification, handleDeleteNavigate, tagType, tagTypeDisplay]);
 
-    const onSubmit: SubmitHandler<UpdateAssetGroupTagRequest | CreateAssetGroupTagRequest> = useCallback(
+    const onSubmit: SubmitHandler<TagFormValues | CreateAssetGroupTagRequest> = useCallback(
         (formData) => {
             if (tagId === '') {
                 handleCreateTag(formData as CreateAssetGroupTagRequest);
@@ -265,6 +292,9 @@ export const TagForm: FC = () => {
     );
 
     useEffect(() => {
+        const isSameTag = previousTagId.current === tagId;
+        previousTagId.current = tagId;
+
         if (tagQuery.data) {
             reset({
                 name: tagQuery.data.name,
@@ -273,9 +303,12 @@ export const TagForm: FC = () => {
                 require_certify: tagQuery.data.require_certify || false,
                 analysis_enabled: tagQuery.data.analysis_enabled || false,
                 glyph: tagQuery.data.glyph === null ? '' : tagQuery.data.glyph,
+                enable_all_rules: isSameTag ? getValues('enable_all_rules') : undefined,
             });
+        } else if (!isSameTag) {
+            reset({ ...getValues(), enable_all_rules: undefined });
         }
-    }, [tagQuery.data, reset]);
+    }, [tagId, tagQuery.data, getValues, reset]);
 
     if (tagQuery.isLoading)
         return (
@@ -385,7 +418,7 @@ export const TagForm: FC = () => {
     );
     const labelUpdate = (
         <p>
-            Update this Label's details. You can adjust its name and description.
+            Update this Label's details. You can manage this label’s rules, name, and description.
             <br />
             <LabelsLink />.
         </p>
@@ -424,31 +457,56 @@ export const TagForm: FC = () => {
                                 </CardDescription>
                             )}
                             <CardContent>
+                                {isUpdateLabelLocation && (
+                                    <FormField
+                                        control={control}
+                                        name='enable_all_rules'
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel htmlFor='enable_rules'>Enable Rules</FormLabel>
+                                                <div className='mb-4'>
+                                                    <FormControl>
+                                                        <Switch
+                                                            id='enable_rules'
+                                                            {...field}
+                                                            value={''}
+                                                            label={
+                                                                field.value ?? anyRulesEnabled ? 'Enabled' : 'Disabled'
+                                                            }
+                                                            labelClassName='text-sm'
+                                                            data-testid='privilege-zones_save_tag-form_enable-rules-toggle'
+                                                            checked={field.value ?? anyRulesEnabled}
+                                                            disabled={
+                                                                !rulesQuery.data?.length ||
+                                                                rulesQuery.isError ||
+                                                                setAllRulesEnabledMutation.isLoading
+                                                            }
+                                                            onCheckedChange={field.onChange}
+                                                        />
+                                                    </FormControl>
+                                                </div>
+                                            </FormItem>
+                                        )}
+                                    />
+                                )}
+
                                 {showAnalysisToggle && (
                                     <FormField
                                         control={control}
                                         name='analysis_enabled'
                                         render={({ field }) => (
                                             <FormItem>
-                                                <FormLabel
-                                                    className='flex gap-2 items-center'
-                                                    htmlFor='analysis_enabled'>
-                                                    Enable Analysis
+                                                <div className='flex gap-2 items-center'>
+                                                    <FormLabel htmlFor='analysis_enabled'>Enable Analysis</FormLabel>
                                                     <Tooltip
-                                                        tooltip={
-                                                            'Enables Analysis to produce Attack Path Findings for the Zone.'
-                                                        }
                                                         contentProps={{
-                                                            className:
-                                                                'max-w-80 dark:bg-neutral-dark-5 dark:text-neutral-light-1 border-0',
-                                                            side: 'right',
                                                             align: 'end',
-                                                        }}>
-                                                        <span>
-                                                            <AppIcon.Info />
-                                                        </span>
-                                                    </Tooltip>
-                                                </FormLabel>
+                                                            className: 'max-w-80',
+                                                        }}
+                                                        tooltip='Enables Analysis to produce Attack Path Findings for the Zone.'
+                                                        tooltipPosition='right'
+                                                    />
+                                                </div>
                                                 <div className='mb-4'>
                                                     <FormControl>
                                                         <Switch
@@ -480,8 +538,8 @@ export const TagForm: FC = () => {
                                         }}
                                         render={({ field }) => (
                                             <FormItem>
-                                                <FormLabel>{`${tagTypeDisplay} Information`}</FormLabel>
-                                                <FormControl>
+                                                <FormLabel required>{`${tagTypeDisplay} Information`}</FormLabel>
+                                                <FormControl aria-required='true'>
                                                     <Input
                                                         {...field}
                                                         placeholder='Name'
@@ -521,25 +579,20 @@ export const TagForm: FC = () => {
                                             name='require_certify'
                                             render={({ field }) => (
                                                 <FormItem className='gap-2'>
-                                                    <FormLabel
-                                                        className='flex gap-2 items-center'
-                                                        htmlFor='enable-certification'>
-                                                        Enable Certification
+                                                    <div className='flex gap-2 items-center'>
+                                                        <FormLabel htmlFor='enable-certification'>
+                                                            Enable Certification
+                                                        </FormLabel>
                                                         <Tooltip
-                                                            tooltip={
-                                                                'Require manual review and approval of object membership in the Zone.'
-                                                            }
                                                             contentProps={{
+                                                                align: 'end',
                                                                 className:
                                                                     'max-w-80 dark:bg-neutral-dark-5 dark:text-neutral-light-1 border-0',
-                                                                side: 'right',
-                                                                align: 'end',
-                                                            }}>
-                                                            <span>
-                                                                <AppIcon.Info />
-                                                            </span>
-                                                        </Tooltip>
-                                                    </FormLabel>
+                                                            }}
+                                                            tooltip='Require manual review and approval of object membership in the Zone.'
+                                                            tooltipPosition='right'
+                                                        />
+                                                    </div>
                                                     <div>
                                                         <FormControl>
                                                             <Switch
@@ -563,23 +616,18 @@ export const TagForm: FC = () => {
                                             name='glyph'
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormLabel className='flex gap-2 items-center'>
-                                                        Apply Custom Glyph
+                                                    <div className='flex gap-2 items-center'>
+                                                        <FormLabel>Apply Custom Glyph</FormLabel>
                                                         <Tooltip
-                                                            tooltip={
-                                                                'Custom glyphs visually mark nodes in the graph for quick context.'
-                                                            }
                                                             contentProps={{
+                                                                align: 'end',
                                                                 className:
                                                                     'max-w-80 dark:bg-neutral-dark-5 dark:text-neutral-light-1 border-0',
-                                                                side: 'right',
-                                                                align: 'end',
-                                                            }}>
-                                                            <span>
-                                                                <AppIcon.Info />
-                                                            </span>
-                                                        </Tooltip>
-                                                    </FormLabel>
+                                                            }}
+                                                            tooltip='Custom glyphs visually mark nodes in the graph for quick context.'
+                                                            tooltipPosition='right'
+                                                        />
+                                                    </div>
                                                     <FormControl>
                                                         <Input
                                                             data-testid='privilege-zones_save_tag-form_glyph-input'
@@ -602,7 +650,7 @@ export const TagForm: FC = () => {
                                                                     'flex items-center justify-center size-12',
                                                                     !glyph && 'invisible',
                                                                 ])}>
-                                                                <CardContent className='dark:bg-neutral-4 rounded-sm'>
+                                                                <CardContent className='rounded-sm'>
                                                                     {glyph && (
                                                                         <FontAwesomeIcon
                                                                             icon={glyph as IconName}
@@ -676,6 +724,7 @@ export const TagForm: FC = () => {
                             <Button
                                 data-testid='privilege-zones_save_tag-form_save-button'
                                 variant='primary'
+                                disabled={updateTagMutation.isLoading || setAllRulesEnabledMutation.isLoading}
                                 onClick={handleSubmit(onSubmit)}>
                                 {tagId === '' ? 'Define Rule' : 'Save Edits'}
                             </Button>

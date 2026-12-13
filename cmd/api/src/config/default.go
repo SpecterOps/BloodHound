@@ -91,6 +91,8 @@ func NewDefaultConfiguration() (Configuration, error) {
 			},
 			Database: DatabaseConfiguration{
 				MaxConcurrentSessions: 10,
+				TraversalStateLimit:   5_000_000,
+				TraversalByteLimit:    2 * 1024 * 1024 * 1024, // 2GB
 			},
 			Neo4J: DatabaseConfiguration{
 				MaxConcurrentSessions: 10,
@@ -110,6 +112,10 @@ func NewDefaultConfiguration() (Configuration, error) {
 			Teleport: TeleportConfiguration{
 				DialAddress: "teleport:3080",
 				WebAddress:  "localhost:3080",
+			},
+			SecretStore: SecretStoreConfiguration{
+				Provider: "aws",
+				Prefix:   "bhe/local",
 			},
 		}, nil
 	}

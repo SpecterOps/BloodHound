@@ -29,7 +29,11 @@ get:
   description: |
     Lists detailed data about attack paths for a domain.
 
-    __Note:__ `ImpactCount`, `ImpactPercentage`, `ExposureCount`, `ExposurePercentage` and `Severity` will have a value other than zero when butterfly analysis is enabled.
+    This is the legacy endpoint. The recommended replacement is `GET /api/v2/domains/{domain_id}/finding-details`. The same finding may have a different `id` on the replacement endpoint. After switching, use IDs returned by the replacement endpoint when filtering by `id`.
+
+    `ImpactCount` and `ImpactPercentage` report impact for list and relationship findings. `ExposureCount` and `ExposurePercentage` apply only to relationship findings.
+    A metric of zero can mean either that its measured value is zero or that the metric is unavailable. The response does not distinguish between these cases.
+    In JSON, `Severity` is a string. When it is calculated from a percentage of zero, it is `low`. If severity is not assigned, the field is an empty string.
   tags:
     - Attack Paths
     - Enterprise
@@ -118,55 +122,28 @@ get:
             type: string
             format: binary
           examples:
-            Butterfly Relationship Finding:
+            Relationship finding with nonzero metrics:
               value: |
                 id,finding_type,exposure_count,exposure_percentage,impact_count,impact_percentage,domain_sid,from_principal_name,from_principal,from_principal_kind,to_principal_name,to_principal,to_principal_kind,combo_graph_relation_id,domain,accepted,accepted_until,principals_hash,created_at,updated_at,is_inherited
                 1,Tier Zero Generic Write,500,0.6711,1000,0.9961,5,S-1-5-21-123-123-123,RPATTON@TITANCORP.LOCAL,S-1-5-21-123-123-123,User,RPATTON DELEGATION TEST@TITANCORP.LOCAL,S-1-5-21-124-124-124,User,2,TITANCORP,true,0001-01-01T00:00:00Z,1lQiVG3hOuM=,2022-08-17T23:44:24Z,2024-12-18T15:01:00.176572729Z,Yes
-            Metatree Relationship Finding:
+            Relationship finding with zero metrics:
               value: |
                  id,finding_type,exposure_count,exposure_percentage,impact_count,impact_percentage,domain_sid,from_principal_name,from_principal,from_principal_kind,to_principal_name,to_principal,to_principal_kind,combo_graph_relation_id,domain,accepted,accepted_until,principals_hash,created_at,updated_at,is_inherited
                  1,Tier Zero Generic Write,0,0,0,0,5,S-1-5-21-123-123-123,RPATTON@TITANCORP.LOCAL,S-1-5-21-123-123-123,User,RPATTON DELEGATION TEST@TITANCORP.LOCAL,S-1-5-21-124-124-124,User,0,TITANCORP,true,0001-01-01T00:00:00Z,1lQiVG3hOuM=,2022-08-17T23:44:24Z,2024-12-18T15:01:00.176572729Z,Yes
-            Butterfly List Finding:
+            List finding with nonzero metrics:
               value: |
                 id,finding_type,impact_count,impact_percentage,domain,domain_sid,principal_name,principal_kind,principal,accepted,accepted_until,created_at,updated_at
                 1,Kerberoasting,800,0.9961,TITANCORP,S-1-5-21-123-123-123,RPATTON@TITANCORP.LOCAL,User,S-1-5-21-124-124-124,true,0001-01-01T00:00:00Z,2022-08-17T23:44:24Z,2024-12-18T15:01:00.176572729Z
-            Metatree List Finding:
+            List finding with zero metrics:
               value: |
                 id,finding_type,impact_count,impact_percentage,domain,domain_sid,principal_name,principal_kind,principal,accepted,accepted_until,created_at,updated_at
                 1,Kerberoasting,0,0,TITANCORP,S-1-5-21-123-123-123,RPATTON@TITANCORP.LOCAL,User,S-1-5-21-124-124-124,true,0001-01-01T00:00:00Z,2022-08-17T23:44:24Z,2024-12-18T15:01:00.176572729Z
         application/json:
           schema:
-            anyOf:
-              - allOf: # display relationship finding with pagination
-                  - $ref: './../schemas/api.response.pagination.yaml'
-                  - type: object
-                    properties:
-                      data:
-                        type: array
-                        items:
-                          allOf:
-                            - $ref: './../schemas/model.relationship-finding.yaml'
-                            - type: object
-                              properties:
-                                Accepted:
-                                  type: boolean
-              - allOf: # display list finding with pagination
-                  - $ref: './../schemas/api.response.pagination.yaml'
-                  - type: object
-                    properties:
-                      data:
-                        type: array
-                        items:
-                          allOf:
-                            - $ref: './../schemas/model.list-finding.yaml'
-                            - type: object
-                              properties:
-                                Accepted:
-                                  type: boolean
+            $ref: './../schemas/response.domain-finding-details.yaml'
           examples:
-            Butterfly Relationship Finding:
-              summary: "Butterfly Relationship Finding"
-              description: "When the butterfly analysis feature flag is on, impact count/percentage and exposure count/percentage will have a value other than zero."
+            Relationship finding with nonzero metrics:
+              summary: "Relationship finding with nonzero metrics"
               value:
                 count: 0
                 skip: 0
@@ -215,9 +192,8 @@ get:
                     Accepted: true,
                   }
                   ]
-            Metatree Relationship Finding:
-              summary: "Metatree Relationship Finding"
-              description: "When the butterfly analysis feature flag is off and metatree is running, impact count/percentage and exposure count/percentage will have a value of zero."
+            Relationship finding with zero metrics:
+              summary: "Relationship finding with zero metrics"
               value:
                 count: 0
                 skip: 0
@@ -266,9 +242,8 @@ get:
                     Accepted: true,
                   }
                   ]
-            Butterfly List Finding:
-              summary: "Butterfly List Finding"
-              description: "When the butterfly analysis feature flag is on, impact count/percentage and exposure count/percentage will have a value other than zero."
+            List finding with nonzero metrics:
+              summary: "List finding with nonzero metrics"
               value:
                 count: 0
                 skip: 0
@@ -298,9 +273,8 @@ get:
                     Accepted: true,
                   }
                   ]
-            Metatree List Finding:
-              summary: "Metatree List Finding"
-              description: "When the butterfly analysis feature flag is off and metatree is running, impact count/percentage and exposure count/percentage will have a value of zero."
+            List finding with zero metrics:
+              summary: "List finding with zero metrics"
               value:
                 count: 0
                 skip: 0
@@ -326,7 +300,7 @@ get:
                     AcceptedUntil: "2024-08-28T21:42:18.844Z",
                     ImpactPercentage: 0,
                     ImpactCount: 0,
-                    Severity: '',
+                    Severity: 'low',
                     Accepted: true,
                   }
                   ]

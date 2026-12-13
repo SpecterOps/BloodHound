@@ -18,6 +18,7 @@ package azure
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -26,14 +27,12 @@ import (
 	"github.com/specterops/bloodhound/packages/go/analysis/post"
 	"github.com/specterops/bloodhound/packages/go/bhlog/attr"
 	"github.com/specterops/bloodhound/packages/go/bhlog/measure"
-	"github.com/specterops/bloodhound/packages/go/graphschema/ad"
 	"github.com/specterops/bloodhound/packages/go/graphschema/azure"
 	"github.com/specterops/bloodhound/packages/go/graphschema/common"
 	"github.com/specterops/dawgs/cardinality"
 	"github.com/specterops/dawgs/graph"
 	"github.com/specterops/dawgs/ops"
 	"github.com/specterops/dawgs/query"
-	"github.com/specterops/dawgs/util/channels"
 )
 
 func AddMemberAllGroupsTargetRoles() []string {
@@ -173,27 +172,44 @@ func fetchTenantContainsRelationships(tx graph.Transaction, tenant *graph.Node, 
 	}))
 }
 
-func fetchReadWriteServicePrincipals(tx graph.Transaction, relationship graph.Kind, targetID graph.ID) (graph.NodeSet, error) {
+// fetchReadWriteServicePrincipals returns the service principals that hold the given MS Graph permission against any of
+// the given target service principals.
+func fetchReadWriteServicePrincipals(tx graph.Transaction, relationship graph.Kind, targetIDs []graph.ID) (graph.NodeSet, error) {
 	return ops.FetchStartNodes(tx.Relationships().Filterf(func() graph.Criteria {
 		return query.And(
 			query.Kind(query.Start(), azure.ServicePrincipal),
 			query.Kind(query.Relationship(), relationship),
 			query.Kind(query.End(), azure.ServicePrincipal),
-			query.InIDs(query.EndID(), targetID),
+			query.InIDs(query.EndID(), targetIDs...),
 		)
 	}))
 }
 
+// aggregateSourceReadWriteServicePrincipals returns the service principals that hold the given MS Graph permission
+// against any service principal contained by the tenant. All tenant service principals are matched in a single query
+// rather than one query per service principal, which does not scale for tenants with millions of service principals.
 func aggregateSourceReadWriteServicePrincipals(tx graph.Transaction, tenantContainsServicePrincipalRelationships []*graph.Relationship, relationship graph.Kind) (graph.NodeSet, error) {
-	sourceNodes := graph.NewNodeSet()
-	for _, tenantContainsServicePrincipalRelationship := range tenantContainsServicePrincipalRelationships {
-		if sourceServicePrincipals, err := fetchReadWriteServicePrincipals(tx, relationship, tenantContainsServicePrincipalRelationship.EndID); err != nil {
-			return sourceNodes, err
-		} else {
-			sourceNodes.AddSet(sourceServicePrincipals)
-		}
+	defer measure.LogAndMeasure(
+		slog.LevelInfo,
+		"Fetching source service principals for MS Graph permission",
+		attr.Namespace("analysis"),
+		attr.Function("aggregateSourceReadWriteServicePrincipals"),
+		attr.Scope("routine"),
+		slog.String("permission", relationship.String()),
+		slog.Int("num_target_service_principals", len(tenantContainsServicePrincipalRelationships)),
+	)()
+
+	if len(tenantContainsServicePrincipalRelationships) == 0 {
+		return graph.NewNodeSet(), nil
 	}
-	return sourceNodes, nil
+
+	targetIDs := make([]graph.ID, 0, len(tenantContainsServicePrincipalRelationships))
+
+	for _, tenantContainsServicePrincipalRelationship := range tenantContainsServicePrincipalRelationships {
+		targetIDs = append(targetIDs, tenantContainsServicePrincipalRelationship.EndID)
+	}
+
+	return fetchReadWriteServicePrincipals(tx, relationship, targetIDs)
 }
 
 var appRoleAssignmentPostProcessedEdges = graph.Kinds{
@@ -227,72 +243,196 @@ func AppRoleAssignments(ctx context.Context, db graph.Database) (*post.AtomicPos
 		return &post.AtomicPostProcessingStats{}, err
 	} else {
 		sink := post.NewFilteredRelationshipSink(ctx, "Azure App Role Assignments Post Processing", db, appRoleAssignmentTracker)
-		defer sink.Done()
+		defer sink.Abort()
+
+		slog.InfoContext(
+			ctx,
+			"Post-processing App Role Assignments for tenants",
+			attr.Namespace("analysis"),
+			attr.Function("AppRoleAssignments"),
+			attr.Scope("process"),
+			slog.Int("num_tenants", tenants.Len()),
+		)
 
 		for _, tenant := range tenants {
 			if err := postAppRoleAssignmentsForTenant(ctx, db, sink, tenant); err != nil {
-				return &post.AtomicPostProcessingStats{}, err
+				return &post.AtomicPostProcessingStats{}, errors.Join(err, sink.Abort())
 			}
 		}
 
-		return sink.Stats(), nil
+		return sink.Stats(), sink.Done()
 	}
 }
 
+// tenantReadWriteAllGroupTargets fetches the non-role-assignable groups contained by a tenant at most once. The groups
+// are targeted by the Directory.ReadWrite.All, Group.ReadWrite.All and GroupMember.ReadWrite.All post-processing steps,
+// and are only fetched once a step has source service principals to create edges from.
+type tenantReadWriteAllGroupTargets struct {
+	tenant        *graph.Node
+	relationships []*graph.Relationship
+	fetched       bool
+}
+
+func (s *tenantReadWriteAllGroupTargets) Fetch(ctx context.Context, tx graph.Transaction) ([]*graph.Relationship, error) {
+	if s.fetched {
+		return s.relationships, nil
+	}
+
+	measureDone := measure.ContextLogAndMeasureWithResults(
+		ctx,
+		slog.LevelInfo,
+		"Fetching tenant groups targeted by MS Graph ReadWrite.All permissions",
+		attr.Namespace("analysis"),
+		attr.Function("fetchTenantContainsReadWriteAllGroupRelationships"),
+		attr.Scope("routine"),
+		slog.Int64("tenant_id", s.tenant.ID.Int64()),
+	)
+
+	relationships, err := fetchTenantContainsReadWriteAllGroupRelationships(tx, s.tenant)
+	if err != nil {
+		measureDone(slog.String("outcome", "failed"), attr.Error(err))
+		return nil, err
+	}
+
+	measureDone(slog.Int("num_groups", len(relationships)))
+
+	s.relationships, s.fetched = relationships, true
+	return s.relationships, nil
+}
+
 func postAppRoleAssignmentsForTenant(ctx context.Context, db graph.Database, sink *post.FilteredRelationshipSink, tenant *graph.Node) error {
+	var (
+		numTenantServicePrincipals = 0
+		numTenantApplications      = 0
+		groupTargets               = &tenantReadWriteAllGroupTargets{tenant: tenant}
+		measureDone                = measure.ContextLogAndMeasureWithResults(
+			ctx,
+			slog.LevelInfo,
+			"Post-processing App Role Assignments for tenant",
+			attr.Namespace("analysis"),
+			attr.Function("postAppRoleAssignmentsForTenant"),
+			attr.Scope("routine"),
+			slog.Int64("tenant_id", tenant.ID.Int64()),
+		)
+	)
+
+	defer func() {
+		measureDone(slog.Int("num_service_principals", numTenantServicePrincipals), slog.Int("num_applications", numTenantApplications))
+	}()
+
 	return db.ReadTransaction(ctx, func(tx graph.Transaction) error {
-		if tenantContainsServicePrincipalRelationships, err := fetchTenantContainsRelationships(tx, tenant, azure.ServicePrincipal); err != nil {
+		// Fetch the tenant's service principals and applications once; they are the source lookup and target set for
+		// several of the steps below.
+		fetchMeasureDone := measure.ContextLogAndMeasureWithResults(
+			ctx,
+			slog.LevelInfo,
+			"Fetching tenant service principals and applications",
+			attr.Namespace("analysis"),
+			attr.Function("fetchTenantContainsRelationships"),
+			attr.Scope("routine"),
+			slog.Int64("tenant_id", tenant.ID.Int64()),
+		)
+
+		tenantContainsServicePrincipalRelationships, err := fetchTenantContainsRelationships(tx, tenant, azure.ServicePrincipal)
+		if err != nil {
+			fetchMeasureDone(slog.String("outcome", "failed"), attr.Error(err))
 			return err
-		} else if err := postAZMGApplicationReadWriteAllEdges(ctx, db, sink, tenant, tenantContainsServicePrincipalRelationships); err != nil {
+		}
+
+		tenantContainsAppRelationships, err := fetchTenantContainsRelationships(tx, tenant, azure.App)
+		if err != nil {
+			fetchMeasureDone(slog.String("outcome", "failed"), attr.Error(err), slog.Int("num_service_principals", len(tenantContainsServicePrincipalRelationships)))
 			return err
-		} else if err := postAZMGAppRoleAssignmentReadWriteAllEdges(ctx, db, sink, tenantContainsServicePrincipalRelationships); err != nil {
-			return err
-		} else if err := postAZMGDirectoryReadWriteAllEdges(ctx, db, sink, tenant, tenantContainsServicePrincipalRelationships); err != nil {
-			return err
-		} else if err := postAZMGGroupReadWriteAllEdges(ctx, db, sink, tenant, tenantContainsServicePrincipalRelationships); err != nil {
-			return err
-		} else if err := postAZMGGroupMemberReadWriteAllEdges(ctx, db, sink, tenant, tenantContainsServicePrincipalRelationships); err != nil {
-			return err
-		} else if err := postAZMGRoleManagementReadWriteDirectoryEdgesPart1(ctx, db, sink, tenant, tenantContainsServicePrincipalRelationships); err != nil {
-			return err
-		} else if err := postAZMGRoleManagementReadWriteDirectoryEdgesPart2(ctx, db, sink, tenant, tenantContainsServicePrincipalRelationships); err != nil {
-			return err
-		} else if err := postAZMGRoleManagementReadWriteDirectoryEdgesPart3(ctx, db, sink, tenantContainsServicePrincipalRelationships); err != nil {
-			return err
-		} else if err := postAZMGRoleManagementReadWriteDirectoryEdgesPart4(ctx, db, sink, tenant, tenantContainsServicePrincipalRelationships); err != nil {
-			return err
-		} else if err := postAZMGRoleManagementReadWriteDirectoryEdgesPart5(ctx, db, sink, tenant, tenantContainsServicePrincipalRelationships); err != nil {
-			return err
-		} else if err := postAZMGServicePrincipalEndpointReadWriteAllEdges(ctx, db, sink, tenantContainsServicePrincipalRelationships); err != nil {
-			return err
-		} else if err := postAddSecret(ctx, db, sink, tenant); err != nil {
-			return err
+		}
+
+		numTenantServicePrincipals, numTenantApplications = len(tenantContainsServicePrincipalRelationships), len(tenantContainsAppRelationships)
+		fetchMeasureDone(slog.Int("num_service_principals", numTenantServicePrincipals), slog.Int("num_applications", numTenantApplications))
+
+		steps := []struct {
+			name string
+			run  func() error
+		}{
+			{"postAZMGApplicationReadWriteAllEdges", func() error {
+				return postAZMGApplicationReadWriteAllEdges(ctx, db, sink, tenantContainsServicePrincipalRelationships, tenantContainsAppRelationships)
+			}},
+			{"postAZMGAppRoleAssignmentReadWriteAllEdges", func() error {
+				return postAZMGAppRoleAssignmentReadWriteAllEdges(ctx, db, sink, tenant, tenantContainsServicePrincipalRelationships)
+			}},
+			{"postAZMGDirectoryReadWriteAllEdges", func() error {
+				return postAZMGDirectoryReadWriteAllEdges(ctx, db, sink, groupTargets, tenantContainsServicePrincipalRelationships)
+			}},
+			{"postAZMGGroupReadWriteAllEdges", func() error {
+				return postAZMGGroupReadWriteAllEdges(ctx, db, sink, groupTargets, tenantContainsServicePrincipalRelationships)
+			}},
+			{"postAZMGGroupMemberReadWriteAllEdges", func() error {
+				return postAZMGGroupMemberReadWriteAllEdges(ctx, db, sink, groupTargets, tenantContainsServicePrincipalRelationships)
+			}},
+			{"postAZMGRoleManagementReadWriteDirectoryEdges", func() error {
+				return postAZMGRoleManagementReadWriteDirectoryEdges(ctx, db, sink, tenant, tenantContainsServicePrincipalRelationships)
+			}},
+			{"postAZMGServicePrincipalEndpointReadWriteAllEdges", func() error {
+				return postAZMGServicePrincipalEndpointReadWriteAllEdges(ctx, db, sink, tenantContainsServicePrincipalRelationships)
+			}},
+			{"postAddSecret", func() error {
+				return postAddSecret(ctx, db, sink, tenant, tenantContainsServicePrincipalRelationships, tenantContainsAppRelationships)
+			}},
+		}
+
+		for _, step := range steps {
+			stepMeasureDone := measure.ContextLogAndMeasureWithResults(
+				ctx,
+				slog.LevelInfo,
+				"Post-processing App Role Assignments step",
+				attr.Namespace("analysis"),
+				attr.Function(step.name),
+				attr.Scope("routine"),
+				slog.Int64("tenant_id", tenant.ID.Int64()),
+			)
+
+			if err := step.run(); err != nil {
+				stepMeasureDone(slog.String("outcome", "failed"), attr.Error(err))
+				return err
+			}
+
+			stepMeasureDone()
 		}
 
 		return nil
 	})
 }
 
-func postAZMGApplicationReadWriteAllEdges(ctx context.Context, db graph.Database, sink *post.FilteredRelationshipSink, tenant *graph.Node, tenantContainsServicePrincipalRelationships []*graph.Relationship) error {
+func postAZMGApplicationReadWriteAllEdges(ctx context.Context, db graph.Database, sink *post.FilteredRelationshipSink, tenantContainsServicePrincipalRelationships []*graph.Relationship, tenantContainsAppRelationships []*graph.Relationship) error {
 	return db.ReadTransaction(ctx, func(tx graph.Transaction) error {
-		if tenantContainsAppRelationships, err := fetchTenantContainsRelationships(tx, tenant, azure.App); err != nil {
-			return err
-		} else if sourceNodes, err := aggregateSourceReadWriteServicePrincipals(tx, tenantContainsServicePrincipalRelationships, azure.ApplicationReadWriteAll); err != nil {
+		if sourceNodes, err := aggregateSourceReadWriteServicePrincipals(tx, tenantContainsServicePrincipalRelationships, azure.ApplicationReadWriteAll); err != nil {
 			return err
 		} else {
-			for _, targetRelationship := range append(tenantContainsServicePrincipalRelationships, tenantContainsAppRelationships...) {
-				for _, sourceNode := range sourceNodes {
-					sink.Submit(ctx, post.EnsureRelationshipJob{
-						FromID: sourceNode.ID,
-						ToID:   targetRelationship.EndID,
-						Kind:   azure.AZMGAddSecret,
-					})
+			slog.InfoContext(
+				ctx,
+				"App Role Assignments step inputs",
+				attr.Namespace("analysis"),
+				attr.Function("postAZMGApplicationReadWriteAllEdges"),
+				attr.Scope("routine"),
+				slog.String("permission", azure.ApplicationReadWriteAll.String()),
+				slog.Int("num_sources", sourceNodes.Len()),
+				slog.Int("num_targets", len(tenantContainsServicePrincipalRelationships)+len(tenantContainsAppRelationships)),
+			)
 
-					sink.Submit(ctx, post.EnsureRelationshipJob{
-						FromID: sourceNode.ID,
-						ToID:   targetRelationship.EndID,
-						Kind:   azure.AZMGAddOwner,
-					})
+			// Service principals and applications are both targets
+			for _, targetRelationships := range [][]*graph.Relationship{tenantContainsServicePrincipalRelationships, tenantContainsAppRelationships} {
+				for _, targetRelationship := range targetRelationships {
+					for _, sourceNode := range sourceNodes {
+						sink.Submit(ctx, post.EnsureRelationshipJob{
+							FromID: sourceNode.ID,
+							ToID:   targetRelationship.EndID,
+							Kind:   azure.AZMGAddSecret,
+						})
+
+						sink.Submit(ctx, post.EnsureRelationshipJob{
+							FromID: sourceNode.ID,
+							ToID:   targetRelationship.EndID,
+							Kind:   azure.AZMGAddOwner,
+						})
+					}
 				}
 			}
 		}
@@ -301,19 +441,29 @@ func postAZMGApplicationReadWriteAllEdges(ctx context.Context, db graph.Database
 	})
 }
 
-func postAZMGAppRoleAssignmentReadWriteAllEdges(ctx context.Context, db graph.Database, sink *post.FilteredRelationshipSink, tenantContainsServicePrincipalRelationships []*graph.Relationship) error {
+func postAZMGAppRoleAssignmentReadWriteAllEdges(ctx context.Context, db graph.Database, sink *post.FilteredRelationshipSink, tenant *graph.Node, tenantContainsServicePrincipalRelationships []*graph.Relationship) error {
 	return db.ReadTransaction(ctx, func(tx graph.Transaction) error {
 		if sourceNodes, err := aggregateSourceReadWriteServicePrincipals(tx, tenantContainsServicePrincipalRelationships, azure.AppRoleAssignmentReadWriteAll); err != nil {
 			return err
 		} else {
-			for _, tenantContainsServicePrincipalRelationship := range tenantContainsServicePrincipalRelationships {
-				for _, sourceNode := range sourceNodes {
-					sink.Submit(ctx, post.EnsureRelationshipJob{
-						FromID: sourceNode.ID,
-						ToID:   tenantContainsServicePrincipalRelationship.StartID, // the tenant
-						Kind:   azure.AZMGGrantAppRoles,
-					})
-				}
+			slog.InfoContext(
+				ctx,
+				"App Role Assignments step inputs",
+				attr.Namespace("analysis"),
+				attr.Function("postAZMGAppRoleAssignmentReadWriteAllEdges"),
+				attr.Scope("routine"),
+				slog.String("permission", azure.AppRoleAssignmentReadWriteAll.String()),
+				slog.Int("num_sources", sourceNodes.Len()),
+			)
+
+			// The target is the tenant itself, so each source needs a single edge. Sources are only found when the tenant
+			// contains at least one service principal.
+			for _, sourceNode := range sourceNodes {
+				sink.Submit(ctx, post.EnsureRelationshipJob{
+					FromID: sourceNode.ID,
+					ToID:   tenant.ID,
+					Kind:   azure.AZMGGrantAppRoles,
+				})
 			}
 		}
 
@@ -321,13 +471,37 @@ func postAZMGAppRoleAssignmentReadWriteAllEdges(ctx context.Context, db graph.Da
 	})
 }
 
-func postAZMGDirectoryReadWriteAllEdges(ctx context.Context, db graph.Database, sink *post.FilteredRelationshipSink, tenant *graph.Node, tenantContainsServicePrincipalRelationships []*graph.Relationship) error {
+func postAZMGDirectoryReadWriteAllEdges(ctx context.Context, db graph.Database, sink *post.FilteredRelationshipSink, groupTargets *tenantReadWriteAllGroupTargets, tenantContainsServicePrincipalRelationships []*graph.Relationship) error {
 	return db.ReadTransaction(ctx, func(tx graph.Transaction) error {
 		if sourceNodes, err := aggregateSourceReadWriteServicePrincipals(tx, tenantContainsServicePrincipalRelationships, azure.DirectoryReadWriteAll); err != nil {
 			return err
-		} else if tenantContainsGroupRelationships, err := fetchTenantContainsReadWriteAllGroupRelationships(tx, tenant); err != nil {
+		} else if sourceNodes.Len() == 0 {
+			// Without sources there are no edges to submit, so avoid fetching the tenant's groups.
+			slog.InfoContext(
+				ctx,
+				"App Role Assignments step inputs",
+				attr.Namespace("analysis"),
+				attr.Function("postAZMGDirectoryReadWriteAllEdges"),
+				attr.Scope("routine"),
+				slog.String("permission", azure.DirectoryReadWriteAll.String()),
+				slog.Int("num_sources", 0),
+			)
+
+			return nil
+		} else if tenantContainsGroupRelationships, err := groupTargets.Fetch(ctx, tx); err != nil {
 			return err
 		} else {
+			slog.InfoContext(
+				ctx,
+				"App Role Assignments step inputs",
+				attr.Namespace("analysis"),
+				attr.Function("postAZMGDirectoryReadWriteAllEdges"),
+				attr.Scope("routine"),
+				slog.String("permission", azure.DirectoryReadWriteAll.String()),
+				slog.Int("num_sources", sourceNodes.Len()),
+				slog.Int("num_targets", len(tenantContainsGroupRelationships)),
+			)
+
 			for _, tenantContainsGroupRelationship := range tenantContainsGroupRelationships {
 				for _, sourceNode := range sourceNodes {
 					sink.Submit(ctx, post.EnsureRelationshipJob{
@@ -349,13 +523,37 @@ func postAZMGDirectoryReadWriteAllEdges(ctx context.Context, db graph.Database, 
 	})
 }
 
-func postAZMGGroupReadWriteAllEdges(ctx context.Context, db graph.Database, sink *post.FilteredRelationshipSink, tenant *graph.Node, tenantContainsServicePrincipalRelationships []*graph.Relationship) error {
+func postAZMGGroupReadWriteAllEdges(ctx context.Context, db graph.Database, sink *post.FilteredRelationshipSink, groupTargets *tenantReadWriteAllGroupTargets, tenantContainsServicePrincipalRelationships []*graph.Relationship) error {
 	return db.ReadTransaction(ctx, func(tx graph.Transaction) error {
 		if sourceNodes, err := aggregateSourceReadWriteServicePrincipals(tx, tenantContainsServicePrincipalRelationships, azure.GroupReadWriteAll); err != nil {
 			return err
-		} else if tenantContainsGroupRelationships, err := fetchTenantContainsReadWriteAllGroupRelationships(tx, tenant); err != nil {
+		} else if sourceNodes.Len() == 0 {
+			// Without sources there are no edges to submit, so avoid fetching the tenant's groups.
+			slog.InfoContext(
+				ctx,
+				"App Role Assignments step inputs",
+				attr.Namespace("analysis"),
+				attr.Function("postAZMGGroupReadWriteAllEdges"),
+				attr.Scope("routine"),
+				slog.String("permission", azure.GroupReadWriteAll.String()),
+				slog.Int("num_sources", 0),
+			)
+
+			return nil
+		} else if tenantContainsGroupRelationships, err := groupTargets.Fetch(ctx, tx); err != nil {
 			return err
 		} else {
+			slog.InfoContext(
+				ctx,
+				"App Role Assignments step inputs",
+				attr.Namespace("analysis"),
+				attr.Function("postAZMGGroupReadWriteAllEdges"),
+				attr.Scope("routine"),
+				slog.String("permission", azure.GroupReadWriteAll.String()),
+				slog.Int("num_sources", sourceNodes.Len()),
+				slog.Int("num_targets", len(tenantContainsGroupRelationships)),
+			)
+
 			for _, tenantContainsGroupRelationship := range tenantContainsGroupRelationships {
 				for _, sourceNode := range sourceNodes {
 					sink.Submit(ctx, post.EnsureRelationshipJob{
@@ -377,13 +575,37 @@ func postAZMGGroupReadWriteAllEdges(ctx context.Context, db graph.Database, sink
 	})
 }
 
-func postAZMGGroupMemberReadWriteAllEdges(ctx context.Context, db graph.Database, sink *post.FilteredRelationshipSink, tenant *graph.Node, tenantContainsServicePrincipalRelationships []*graph.Relationship) error {
+func postAZMGGroupMemberReadWriteAllEdges(ctx context.Context, db graph.Database, sink *post.FilteredRelationshipSink, groupTargets *tenantReadWriteAllGroupTargets, tenantContainsServicePrincipalRelationships []*graph.Relationship) error {
 	return db.ReadTransaction(ctx, func(tx graph.Transaction) error {
 		if sourceNodes, err := aggregateSourceReadWriteServicePrincipals(tx, tenantContainsServicePrincipalRelationships, azure.GroupMemberReadWriteAll); err != nil {
 			return err
-		} else if tenantContainsGroupRelationships, err := fetchTenantContainsReadWriteAllGroupRelationships(tx, tenant); err != nil {
+		} else if sourceNodes.Len() == 0 {
+			// Without sources there are no edges to submit, so avoid fetching the tenant's groups.
+			slog.InfoContext(
+				ctx,
+				"App Role Assignments step inputs",
+				attr.Namespace("analysis"),
+				attr.Function("postAZMGGroupMemberReadWriteAllEdges"),
+				attr.Scope("routine"),
+				slog.String("permission", azure.GroupMemberReadWriteAll.String()),
+				slog.Int("num_sources", 0),
+			)
+
+			return nil
+		} else if tenantContainsGroupRelationships, err := groupTargets.Fetch(ctx, tx); err != nil {
 			return err
 		} else {
+			slog.InfoContext(
+				ctx,
+				"App Role Assignments step inputs",
+				attr.Namespace("analysis"),
+				attr.Function("postAZMGGroupMemberReadWriteAllEdges"),
+				attr.Scope("routine"),
+				slog.String("permission", azure.GroupMemberReadWriteAll.String()),
+				slog.Int("num_sources", sourceNodes.Len()),
+				slog.Int("num_targets", len(tenantContainsGroupRelationships)),
+			)
+
 			for _, tenantContainsGroupRelationship := range tenantContainsGroupRelationships {
 				for _, sourceNode := range sourceNodes {
 					sink.Submit(ctx, post.EnsureRelationshipJob{
@@ -399,129 +621,73 @@ func postAZMGGroupMemberReadWriteAllEdges(ctx context.Context, db graph.Database
 	})
 }
 
-func postAZMGRoleManagementReadWriteDirectoryEdgesPart1(ctx context.Context, db graph.Database, sink *post.FilteredRelationshipSink, tenant *graph.Node, tenantContainsServicePrincipalRelationships []*graph.Relationship) error {
+// postAZMGRoleManagementReadWriteDirectoryEdges emits AZMGGrantRole from service
+// principals with RoleManagement.ReadWrite.Directory to directory roles contained
+// in the tenant. Permission grants are scoped to resource service principals
+// contained in the same tenant. This permission authorizes creating directory role
+// assignments:
+// https://learn.microsoft.com/en-us/graph/api/rbacapplication-post-roleassignments?view=graph-rest-1.0#permissions
+func postAZMGRoleManagementReadWriteDirectoryEdges(ctx context.Context, db graph.Database, sink *post.FilteredRelationshipSink, tenant *graph.Node, tenantContainsServicePrincipalRelationships []*graph.Relationship) error {
 	return db.ReadTransaction(ctx, func(tx graph.Transaction) error {
-		if sourceNodes, err := aggregateSourceReadWriteServicePrincipals(tx, tenantContainsServicePrincipalRelationships, azure.RoleManagementReadWriteDirectory); err != nil {
-			return err
-		} else if tenantContainsRoleRelationships, err := fetchTenantContainsRelationships(tx, tenant, azure.Role); err != nil {
-			return err
-		} else {
-			for _, tenantContainsRoleRelationship := range tenantContainsRoleRelationships {
-				for _, sourceNode := range sourceNodes {
-					sink.Submit(ctx, post.EnsureRelationshipJob{
-						FromID: sourceNode.ID,
-						ToID:   tenantContainsRoleRelationship.StartID,
-						Kind:   azure.AZMGGrantAppRoles,
-					})
-				}
-			}
+		var (
+			tenantServicePrincipalIDs = make([]graph.ID, 0, len(tenantContainsServicePrincipalRelationships))
+			roleManagementSources     = cardinality.NewBitmap64()
+		)
+		if len(tenantContainsServicePrincipalRelationships) == 0 {
+			return nil
+		}
+		for _, relationship := range tenantContainsServicePrincipalRelationships {
+			tenantServicePrincipalIDs = append(tenantServicePrincipalIDs, relationship.EndID)
 		}
 
-		return nil
-	})
-}
+		// Deduplicate sources that hold the permission against multiple resource service principals.
+		if err := tx.Relationships().Filter(query.And(
+			query.Kind(query.Start(), azure.ServicePrincipal),
+			query.Kind(query.End(), azure.ServicePrincipal),
+			query.InIDs(query.EndID(), tenantServicePrincipalIDs...),
+			query.Kind(query.Relationship(), azure.RoleManagementReadWriteDirectory),
+		)).FetchKinds(func(cursor graph.Cursor[graph.RelationshipKindsResult]) error {
+			for relationship := range cursor.Chan() {
+				roleManagementSources.Add(relationship.StartID.Uint64())
+			}
+			return cursor.Error()
+		}); err != nil {
+			return err
+		}
 
-func postAZMGRoleManagementReadWriteDirectoryEdgesPart2(ctx context.Context, db graph.Database, sink *post.FilteredRelationshipSink, tenant *graph.Node, tenantContainsServicePrincipalRelationships []*graph.Relationship) error {
-	return db.ReadTransaction(ctx, func(tx graph.Transaction) error {
-		if sourceNodes, err := aggregateSourceReadWriteServicePrincipals(tx, tenantContainsServicePrincipalRelationships, azure.RoleManagementReadWriteDirectory); err != nil {
-			return err
-		} else if tenantContainsRoleRelationships, err := fetchTenantContainsRelationships(tx, tenant, azure.Role); err != nil {
-			return err
-		} else {
-			for _, tenantContainsRoleRelationship := range tenantContainsRoleRelationships {
-				for _, sourceNode := range sourceNodes {
-					sink.Submit(ctx, post.EnsureRelationshipJob{
-						FromID: sourceNode.ID,
-						ToID:   tenantContainsRoleRelationship.EndID,
+		slog.InfoContext(
+			ctx,
+			"App Role Assignments step inputs",
+			attr.Namespace("analysis"),
+			attr.Function("postAZMGRoleManagementReadWriteDirectoryEdges"),
+			attr.Scope("routine"),
+			slog.String("permission", azure.RoleManagementReadWriteDirectory.String()),
+			slog.Uint64("num_sources", roleManagementSources.Cardinality()),
+		)
+
+		if roleManagementSources.Cardinality() == 0 {
+			return ctx.Err()
+		}
+
+		return tx.Relationships().Filter(query.And(
+			query.Equals(query.StartID(), tenant.ID),
+			query.Kind(query.Relationship(), azure.Contains),
+			query.Kind(query.End(), azure.Role),
+		)).FetchKinds(func(cursor graph.Cursor[graph.RelationshipKindsResult]) error {
+			for roleRelationship := range cursor.Chan() {
+				roleManagementSources.Each(func(sourceID uint64) bool {
+					return sink.Submit(ctx, post.EnsureRelationshipJob{
+						FromID: graph.ID(sourceID),
+						ToID:   roleRelationship.EndID,
 						Kind:   azure.AZMGGrantRole,
 					})
+				})
+				if err := ctx.Err(); err != nil {
+					return err
 				}
 			}
-		}
-
-		return nil
-	})
-}
-
-func postAZMGRoleManagementReadWriteDirectoryEdgesPart3(ctx context.Context, db graph.Database, sink *post.FilteredRelationshipSink, tenantContainsServicePrincipalRelationships []*graph.Relationship) error {
-	return db.ReadTransaction(ctx, func(tx graph.Transaction) error {
-		if sourceNodes, err := aggregateSourceReadWriteServicePrincipals(tx, tenantContainsServicePrincipalRelationships, azure.RoleManagementReadWriteDirectory); err != nil {
-			return err
-		} else {
-			for _, tenantContainsServicePrincipalRelationship := range tenantContainsServicePrincipalRelationships {
-				for _, sourceNode := range sourceNodes {
-					sink.Submit(ctx, post.EnsureRelationshipJob{
-						FromID: sourceNode.ID,
-						ToID:   tenantContainsServicePrincipalRelationship.EndID,
-						Kind:   azure.AZMGAddSecret,
-					})
-
-					sink.Submit(ctx, post.EnsureRelationshipJob{
-						FromID: sourceNode.ID,
-						ToID:   tenantContainsServicePrincipalRelationship.EndID,
-						Kind:   azure.AZMGAddOwner,
-					})
-				}
-			}
-		}
-
-		return nil
-	})
-}
-
-func postAZMGRoleManagementReadWriteDirectoryEdgesPart4(ctx context.Context, db graph.Database, sink *post.FilteredRelationshipSink, tenant *graph.Node, tenantContainsServicePrincipalRelationships []*graph.Relationship) error {
-	return db.ReadTransaction(ctx, func(tx graph.Transaction) error {
-		if sourceNodes, err := aggregateSourceReadWriteServicePrincipals(tx, tenantContainsServicePrincipalRelationships, azure.RoleManagementReadWriteDirectory); err != nil {
-			return err
-		} else if tenantContainsAppRelationships, err := fetchTenantContainsRelationships(tx, tenant, azure.App); err != nil {
-			return err
-		} else {
-			for _, tenantContainsAppRelationship := range tenantContainsAppRelationships {
-				for _, sourceNode := range sourceNodes {
-					sink.Submit(ctx, post.EnsureRelationshipJob{
-						FromID: sourceNode.ID,
-						ToID:   tenantContainsAppRelationship.EndID,
-						Kind:   azure.AZMGAddSecret,
-					})
-
-					sink.Submit(ctx, post.EnsureRelationshipJob{
-						FromID: sourceNode.ID,
-						ToID:   tenantContainsAppRelationship.EndID,
-						Kind:   azure.AZMGAddOwner,
-					})
-				}
-			}
-		}
-
-		return nil
-	})
-}
-
-func postAZMGRoleManagementReadWriteDirectoryEdgesPart5(ctx context.Context, db graph.Database, sink *post.FilteredRelationshipSink, tenant *graph.Node, tenantContainsServicePrincipalRelationships []*graph.Relationship) error {
-	return db.ReadTransaction(ctx, func(tx graph.Transaction) error {
-		if sourceNodes, err := aggregateSourceReadWriteServicePrincipals(tx, tenantContainsServicePrincipalRelationships, azure.RoleManagementReadWriteDirectory); err != nil {
-			return err
-		} else if tenantContainsGroupRelationships, err := fetchTenantContainsRelationships(tx, tenant, azure.Group); err != nil {
-			return err
-		} else {
-			for _, tenantContainsGroupRelationship := range tenantContainsGroupRelationships {
-				for _, sourceNode := range sourceNodes {
-					sink.Submit(ctx, post.EnsureRelationshipJob{
-						FromID: sourceNode.ID,
-						ToID:   tenantContainsGroupRelationship.EndID,
-						Kind:   azure.AZMGAddMember,
-					})
-
-					sink.Submit(ctx, post.EnsureRelationshipJob{
-						FromID: sourceNode.ID,
-						ToID:   tenantContainsGroupRelationship.EndID,
-						Kind:   azure.AZMGAddOwner,
-					})
-				}
-			}
-		}
-
-		return nil
+			return cursor.Error()
+		})
 	})
 }
 
@@ -530,6 +696,17 @@ func postAZMGServicePrincipalEndpointReadWriteAllEdges(ctx context.Context, db g
 		if sourceNodes, err := aggregateSourceReadWriteServicePrincipals(tx, tenantContainsServicePrincipalRelationships, azure.ServicePrincipalEndpointReadWriteAll); err != nil {
 			return err
 		} else {
+			slog.InfoContext(
+				ctx,
+				"App Role Assignments step inputs",
+				attr.Namespace("analysis"),
+				attr.Function("postAZMGServicePrincipalEndpointReadWriteAllEdges"),
+				attr.Scope("routine"),
+				slog.String("permission", azure.ServicePrincipalEndpointReadWriteAll.String()),
+				slog.Int("num_sources", sourceNodes.Len()),
+				slog.Int("num_targets", len(tenantContainsServicePrincipalRelationships)),
+			)
+
 			for _, tenantContainsServicePrincipalRelationship := range tenantContainsServicePrincipalRelationships {
 				for _, sourceNode := range sourceNodes {
 					sink.Submit(ctx, post.EnsureRelationshipJob{
@@ -545,29 +722,40 @@ func postAZMGServicePrincipalEndpointReadWriteAllEdges(ctx context.Context, db g
 	})
 }
 
-func postAddSecret(ctx context.Context, db graph.Database, sink *post.FilteredRelationshipSink, tenant *graph.Node) error {
+// postAddSecret creates AZAddSecret edges from the tenant's Application Administrator and Cloud Application Administrator
+// roles to every application and service principal contained by the tenant.
+func postAddSecret(ctx context.Context, db graph.Database, sink *post.FilteredRelationshipSink, tenant *graph.Node, tenantContainsServicePrincipalRelationships []*graph.Relationship, tenantContainsAppRelationships []*graph.Relationship) error {
 	return db.ReadTransaction(ctx, func(tx graph.Transaction) error {
 		if addSecretRoles, err := TenantRoles(tx, tenant, AddSecretRoleIDs()...); err != nil {
 			return err
-		} else if tenantAppsAndSPs, err := TenantApplicationsAndServicePrincipals(tx, tenant); err != nil {
-			return err
 		} else {
-			for _, role := range addSecretRoles {
-				for _, target := range tenantAppsAndSPs {
-					slog.DebugContext(
-						ctx,
-						"Adding AZAddSecret edge from role to target",
-						slog.String("role_id", role.ID.String()),
-						slog.String("target_kinds", strings.Join(target.Kinds.Strings(), ",")),
-						slog.Uint64("target_id", target.ID.Uint64()),
-					)
+			// Deduplicate targets in case a node is both an application and a service principal
+			targetIDs := cardinality.NewBitmap64()
 
-					sink.Submit(ctx, post.EnsureRelationshipJob{
+			for _, targetRelationships := range [][]*graph.Relationship{tenantContainsServicePrincipalRelationships, tenantContainsAppRelationships} {
+				for _, targetRelationship := range targetRelationships {
+					targetIDs.Add(targetRelationship.EndID.Uint64())
+				}
+			}
+
+			slog.InfoContext(
+				ctx,
+				"App Role Assignments step inputs",
+				attr.Namespace("analysis"),
+				attr.Function("postAddSecret"),
+				attr.Scope("routine"),
+				slog.Int("num_sources", addSecretRoles.Len()),
+				slog.Int("num_targets", int(targetIDs.Cardinality())),
+			)
+
+			for _, role := range addSecretRoles {
+				targetIDs.Each(func(targetID uint64) bool {
+					return sink.Submit(ctx, post.EnsureRelationshipJob{
 						FromID: role.ID,
-						ToID:   target.ID,
+						ToID:   graph.ID(targetID),
 						Kind:   azure.AddSecret,
 					})
-				}
+				})
 			}
 		}
 
@@ -601,15 +789,15 @@ func CreateAZAddOwnerEdge(ctx context.Context, db graph.Database) (*post.AtomicP
 		return &post.AtomicPostProcessingStats{}, err
 	} else {
 		sink := post.NewFilteredRelationshipSink(ctx, "Azure Add Owner Post Processing", db, addOwnerTracker)
-		defer sink.Done()
+		defer sink.Abort()
 
 		for _, tenant := range tenantNodes {
 			if err := postAzureAddOwner(ctx, db, sink, tenant); err != nil {
-				return &post.AtomicPostProcessingStats{}, err
+				return &post.AtomicPostProcessingStats{}, errors.Join(err, sink.Abort())
 			}
 		}
 
-		return sink.Stats(), nil
+		return sink.Stats(), sink.Done()
 	}
 }
 
@@ -646,6 +834,10 @@ func postAzureAddOwner(ctx context.Context, db graph.Database, sink *post.Filter
 	})
 }
 
+var executeCommandPostProcessedEdges = graph.Kinds{
+	azure.ExecuteCommand,
+}
+
 func ExecuteCommand(ctx context.Context, db graph.Database) (*post.AtomicPostProcessingStats, error) {
 	defer measure.ContextLogAndMeasure(
 		ctx,
@@ -656,42 +848,44 @@ func ExecuteCommand(ctx context.Context, db graph.Database) (*post.AtomicPostPro
 		attr.Scope("process"),
 	)()
 
-	if tenants, err := FetchTenants(ctx, db); err != nil {
+	// Clear old post-processed edges that will not have a `firstseen` property
+	if err := post.MigrationForDCAPostProcessedEdges(ctx, db, executeCommandPostProcessedEdges); err != nil {
+		return &post.AtomicPostProcessingStats{}, err
+	}
+
+	// Pull a subgraph to compare against for tracking changes
+	if executeCommandTracker, err := post.FetchTracker(ctx, db, executeCommandPostProcessedEdges); err != nil {
+		return &post.AtomicPostProcessingStats{}, err
+	} else if tenants, err := FetchTenants(ctx, db); err != nil {
 		return &post.AtomicPostProcessingStats{}, err
 	} else {
-		operation := post.NewPostRelationshipOperation(ctx, db, "AZExecuteCommand Post Processing")
+		sink := post.NewFilteredRelationshipSink(ctx, "AZExecuteCommand Post Processing", db, executeCommandTracker)
+		defer sink.Abort()
+
 		if err := db.ReadTransaction(ctx, func(tx graph.Transaction) error {
 			for _, tenant := range tenants {
 				if tenantDevices, err := EndNodes(tx, tenant, azure.Contains, azure.Device); err != nil {
 					return err
 				} else if tenantDevices.Len() == 0 {
-					return nil
+					continue
 				} else if intuneAdmins, err := RoleMembers(tx, tenant, azure.IntuneServiceAdministratorRole); err != nil {
 					return err
 				} else {
 					for _, tenantDevice := range tenantDevices {
-						innerTenantDevice := tenantDevice
+						if isWindowsDevice, err := IsWindowsDevice(tenantDevice); err != nil {
+							return err
+						} else if isWindowsDevice {
+							for _, intuneAdmin := range intuneAdmins {
+								nextJob := post.EnsureRelationshipJob{
+									FromID: intuneAdmin.ID,
+									ToID:   tenantDevice.ID,
+									Kind:   azure.ExecuteCommand,
+								}
 
-						if err := operation.Operation.SubmitReader(func(ctx context.Context, _ graph.Transaction, outC chan<- post.EnsureRelationshipJob) error {
-							if isWindowsDevice, err := IsWindowsDevice(innerTenantDevice); err != nil {
-								return err
-							} else if isWindowsDevice {
-								for _, intuneAdmin := range intuneAdmins {
-									nextJob := post.EnsureRelationshipJob{
-										FromID: intuneAdmin.ID,
-										ToID:   innerTenantDevice.ID,
-										Kind:   azure.ExecuteCommand,
-									}
-
-									if !channels.Submit(ctx, outC, nextJob) {
-										return nil
-									}
+								if !sink.Submit(ctx, nextJob) {
+									return fmt.Errorf("unable to submit to channel in ExecuteCommand")
 								}
 							}
-
-							return nil
-						}); err != nil {
-							return err
 						}
 					}
 				}
@@ -699,14 +893,10 @@ func ExecuteCommand(ctx context.Context, db graph.Database) (*post.AtomicPostPro
 
 			return nil
 		}); err != nil {
-			if err := operation.Done(); err != nil {
-				slog.ErrorContext(ctx, "Error caught during azure ExecuteCommand teardown", attr.Error(err))
-			}
-
-			return &operation.Stats, err
+			return &post.AtomicPostProcessingStats{}, errors.Join(err, sink.Abort())
 		}
 
-		return &operation.Stats, operation.Done()
+		return sink.Stats(), sink.Done()
 	}
 }
 
@@ -714,9 +904,32 @@ func postAzureResetPassword(ctx context.Context, db graph.Database, sink *post.F
 	return db.ReadTransaction(ctx, func(tx graph.Transaction) error {
 		if pwResetRoles, err := TenantRoles(tx, tenant, ResetPasswordRoleIDs()...); err != nil {
 			return err
+		} else if pwResetRoles.Len() == 0 {
+			return nil
 		} else {
+			targetsMeasureDone := measure.ContextLogAndMeasureWithResults(
+				ctx,
+				slog.LevelInfo,
+				"Fetching active and eligible role members for AZResetPassword targets",
+				attr.Namespace("analysis"),
+				attr.Function("resetPasswordTargetRoleAssignments"),
+				attr.Scope("routine"),
+				slog.Int64("tenant_id", tenant.ID.Int64()),
+			)
+
+			targetRoleAssignments, err := resetPasswordTargetRoleAssignments(tx, tenant, roleAssignments)
+			if err != nil {
+				targetsMeasureDone(slog.String("outcome", "failed"), attr.Error(err))
+				return err
+			}
+
+			targetsMeasureDone()
+
+			// Use the combined active-and-eligible view to check for resettable targets,
+			// but do not modify the original roleAssignments. This ensures that
+			// the original roleAssignments is passed to other post-processing functions without mutations specific to this operation.
 			for _, role := range pwResetRoles {
-				if targets, err := resetPasswordEndNodeBitmapForRole(role, roleAssignments); err != nil {
+				if targets, err := resetPasswordEndNodeBitmapForRole(role, targetRoleAssignments); err != nil {
 					return fmt.Errorf("unable to continue processing azresetpassword for tenant node %d: %w", tenant.ID, err)
 				} else {
 					targets.Each(func(nextID uint64) bool {
@@ -736,6 +949,73 @@ func postAzureResetPassword(ctx context.Context, db graph.Database, sink *post.F
 	})
 }
 
+func resetPasswordTargetRoleAssignments(tx graph.Transaction, tenant *graph.Node, roleAssignments RoleAssignments) (RoleAssignments, error) {
+	var (
+		roleMap               = make(map[string]cardinality.Duplex[uint64], len(roleAssignments.RoleMap))
+		eligiblePrincipals    = cardinality.NewBitmap64()
+		targetRoleAssignments = roleAssignments
+	)
+
+	for roleTemplateID, members := range roleAssignments.RoleMap {
+		roleMap[roleTemplateID] = members
+	}
+	targetRoleAssignments.RoleMap = roleMap
+
+	// Examine all tenant roles, not just Global Administrator or roles that can reset
+	// passwords. Allowed eligible roles must remain valid targets, and any protected
+	// eligible role must be visible to the source role's allowed-roles-only check.
+	if tenantRoles, err := TenantRoles(tx, tenant); err != nil {
+		return RoleAssignments{}, err
+	} else {
+		for _, role := range tenantRoles {
+			if roleTemplateID, err := role.Properties.Get(azure.RoleTemplateID.String()).String(); err != nil {
+				if !graph.IsErrPropertyNotFound(err) {
+					return RoleAssignments{}, err
+				}
+			} else if members, err := roleMembersByRelationshipKinds(tx, graph.NewNodeSet(role), azure.MemberOf, azure.AZRoleEligible); err != nil {
+				if !graph.IsErrNotFound(err) {
+					return RoleAssignments{}, err
+				}
+			} else {
+				// Traversal aggregates every node along accepted paths, including the
+				// role at the root. Remove it so it is not treated as its own assignee.
+				members.Remove(role.ID)
+				eligibleMembers := members.IDBitmap()
+				if eligibleMembers.Cardinality() == 0 {
+					continue
+				}
+
+				// Collect eligible principals across roles so we can update the cached
+				// user classifications after the traversal finishes.
+				eligiblePrincipals.Or(eligibleMembers)
+				if existingMembers, hasRole := roleMap[roleTemplateID]; hasRole {
+					mergedMembers := existingMembers.Clone()
+					mergedMembers.Or(eligibleMembers)
+					roleMap[roleTemplateID] = mergedMembers
+				} else {
+					// A role with no active members can still protect eligible users.
+					roleMap[roleTemplateID] = eligibleMembers
+				}
+			}
+		}
+	}
+
+	// And intersects sets: restrict the collected IDs to this tenant's users.
+	// Groups and service principals may participate in traversal but cannot be reset
+	// targets. If no users are affected, the original view already gives the same result.
+	eligiblePrincipals.And(roleAssignments.users)
+	if eligiblePrincipals.Cardinality() == 0 {
+		return roleAssignments, nil
+	}
+
+	// Reclassify eligible users in this view only. Or adds them to "with any role".
+	targetRoleAssignments.usersWithAnyRole = roleAssignments.usersWithAnyRole.Clone()
+	targetRoleAssignments.usersWithAnyRole.Or(eligiblePrincipals)
+	targetRoleAssignments.usersWithoutRoles = roleAssignments.usersWithoutRoles.Clone()
+	targetRoleAssignments.usersWithoutRoles.AndNot(eligiblePrincipals)
+	return targetRoleAssignments, nil
+}
+
 func resetPasswordEndNodeBitmapForRole(role *graph.Node, roleAssignments RoleAssignments) (cardinality.Duplex[uint64], error) {
 	if roleTemplateIDProp := role.Properties.Get(azure.RoleTemplateID.String()); roleTemplateIDProp.IsNil() {
 		return nil, fmt.Errorf("role node %d is missing property %s", role.ID, azure.RoleTemplateID)
@@ -745,8 +1025,15 @@ func resetPasswordEndNodeBitmapForRole(role *graph.Node, roleAssignments RoleAss
 		result := cardinality.NewBitmap64()
 		switch roleTemplateID {
 		case azure.CompanyAdministratorRole, azure.PrivilegedAuthenticationAdministratorRole, azure.PartnerTier2SupportRole:
+			// These sources can reset any user, including active or eligible Global
+			// Administrators. Eligibility should not remove their reset edges.
 			result.Or(roleAssignments.Users())
 		case azure.UserAccountAdministratorRole:
+			// User Administrator can reset users with no active or eligible roles,
+			// or users whose active and eligible roles are ALL in its allowed list.
+			// Reports Reader is allowed, but Global Administrator is not. A user with
+			// active Reports Reader and eligible Global Administrator is therefore
+			// excluded: one allowed role does not override another role's protection.
 			result.Or(roleAssignments.UsersWithoutRoles())
 			result.Or(roleAssignments.UsersWithRolesExclusive(UserAdministratorPasswordResetTargetRoles()...))
 			result.AndNot(roleAssignments.UsersWithRoleAssignableGroupMembership())
@@ -913,82 +1200,71 @@ func UserRoleAssignments(ctx context.Context, db graph.Database) (*post.AtomicPo
 		return &post.AtomicPostProcessingStats{}, err
 	} else {
 		sink := post.NewFilteredRelationshipSink(ctx, "Azure User Role Assignments Post Processing", db, userRoleAssignmentTracker)
-		defer sink.Done()
+		defer sink.Abort()
+
+		slog.InfoContext(
+			ctx,
+			"Post-processing User Role Assignments for tenants",
+			attr.Namespace("analysis"),
+			attr.Function("UserRoleAssignments"),
+			attr.Scope("process"),
+			slog.Int("num_tenants", tenantNodes.Len()),
+		)
+
+		// Measurements that end in an error still log their elapsed time, marked as failed
+		failureAttrs := func(err error) []slog.Attr {
+			return []slog.Attr{slog.String("outcome", "failed"), attr.Error(err)}
+		}
 
 		for _, tenant := range tenantNodes {
-			if roleAssignments, err := FetchTenantRoleAssignments(ctx, db, tenant); err != nil {
-				return &post.AtomicPostProcessingStats{}, err
-			} else {
-				if err := postAzureResetPassword(ctx, db, sink, tenant, roleAssignments); err != nil {
-					return &post.AtomicPostProcessingStats{}, err
-				} else {
-					postAzureGlobalAdmins(ctx, sink, roleAssignments, tenant)
-					postAzurePrivilegedRoleAdmins(ctx, sink, roleAssignments, tenant)
-					postAzurePrivilegedAuthAdmins(ctx, sink, roleAssignments, tenant)
+			var (
+				tenantIDAttr         = slog.Int64("tenant_id", tenant.ID.Int64())
+				tenantMeasureDone    = measure.ContextLogAndMeasureWithResults(ctx, slog.LevelInfo, "Post-processing User Role Assignments for tenant", attr.Namespace("analysis"), attr.Function("UserRoleAssignments"), attr.Scope("routine"), tenantIDAttr)
+				fetchMeasureDone     = measure.ContextLogAndMeasureWithResults(ctx, slog.LevelInfo, "Fetching tenant role assignments", attr.Namespace("analysis"), attr.Function("FetchTenantRoleAssignments"), attr.Scope("routine"), tenantIDAttr)
+				roleAssignments, err = FetchTenantRoleAssignments(ctx, db, tenant)
+			)
 
-					if err := postAzureAddMembers(ctx, sink, roleAssignments); err != nil {
-						slog.Error("Azure AddMember Post-Processing Failure", attr.Error(err))
-					}
-				}
+			if err != nil {
+				fetchMeasureDone(failureAttrs(err)...)
+				tenantMeasureDone(failureAttrs(err)...)
+				return &post.AtomicPostProcessingStats{}, errors.Join(err, sink.Abort())
 			}
+
+			fetchMeasureDone()
+
+			resetPasswordMeasureDone := measure.ContextLogAndMeasureWithResults(ctx, slog.LevelInfo, "Post-processing AZResetPassword edges", attr.Namespace("analysis"), attr.Function("postAzureResetPassword"), attr.Scope("routine"), tenantIDAttr)
+
+			if err := postAzureResetPassword(ctx, db, sink, tenant, roleAssignments); err != nil {
+				resetPasswordMeasureDone(failureAttrs(err)...)
+				tenantMeasureDone(failureAttrs(err)...)
+				return &post.AtomicPostProcessingStats{}, errors.Join(err, sink.Abort())
+			}
+
+			resetPasswordMeasureDone()
+
+			adminRolesMeasureDone := measure.ContextLogAndMeasure(ctx, slog.LevelInfo, "Post-processing AZGlobalAdmin, AZPrivilegedRoleAdmin and AZPrivilegedAuthAdmin edges", attr.Namespace("analysis"), attr.Function("postAzureGlobalAdmins"), attr.Scope("routine"), tenantIDAttr)
+			postAzureGlobalAdmins(ctx, sink, roleAssignments, tenant)
+			postAzurePrivilegedRoleAdmins(ctx, sink, roleAssignments, tenant)
+			postAzurePrivilegedAuthAdmins(ctx, sink, roleAssignments, tenant)
+			adminRolesMeasureDone()
+
+			addMembersMeasureDone := measure.ContextLogAndMeasureWithResults(ctx, slog.LevelInfo, "Post-processing AZAddMembers edges", attr.Namespace("analysis"), attr.Function("postAzureAddMembers"), attr.Scope("routine"), tenantIDAttr,
+				slog.Int("num_groups", roleAssignments.TenantPrincipals.Get(azure.Group).Len()),
+			)
+
+			if err := postAzureAddMembers(ctx, sink, roleAssignments); err != nil {
+				addMembersMeasureDone(failureAttrs(err)...)
+				tenantMeasureDone(failureAttrs(err)...)
+				slog.ErrorContext(ctx, "Azure AddMember Post-Processing Failure", attr.Error(err))
+				return &post.AtomicPostProcessingStats{}, errors.Join(err, sink.Abort())
+			}
+
+			addMembersMeasureDone()
+			tenantMeasureDone()
 		}
 
-		return sink.Stats(), nil
+		return sink.Stats(), sink.Done()
 	}
-}
-
-// CreateAZRoleApproverEdge creates AZRoleApprover edges from AZUser/AZGroup nodes to AZRole nodes.
-//
-// This function implements the AZRoleApprover edge creation logic according to the following requirements:
-//
-//  1. Identify each AZTenant labeled node in the database
-//  2. For each AZTenant, find all AZRole nodes where:
-//     - The AZRole's tenantid property matches the AZTenant's objectid property
-//     - The AZRole's isApprovalRequired property is true
-//     - The AZRole has primaryApprovers configured (user or group approvers)
-//  3. For each qualifying AZRole node:
-//     a. If primaryApprovers is empty/null:
-//     - Create AZRoleApprover edges from "Global Administrator" and "Privileged Role Administrator"
-//     roles in the same tenant to this AZRole
-//     b. If primaryApprovers contains GUIDs:
-//     - Create AZRoleApprover edges from each AZUser/AZGroup node matching those GUIDs to this AZRole
-//
-// Note: Groups for approvers can be nested as long as the root groups are not role eligible.
-// Note: If no specific approvers are selected, privileged role administrators/global administrators
-// become the default approvers (primaryApprovers array will be empty in this case).
-//
-// Returns post-processing statistics and any error encountered during processing.
-func CreateAZRoleApproverEdge(
-	ctx context.Context,
-	db graph.Database,
-) (
-	*post.AtomicPostProcessingStats,
-	error,
-) {
-	defer measure.ContextLogAndMeasure(
-		ctx,
-		slog.LevelInfo,
-		"Post-processing Azure Role Approver Edges",
-		attr.Namespace("analysis"),
-		attr.Function("CreateAZRoleApproverEdge"),
-		attr.Scope("process"),
-	)()
-
-	// Step 0: Identify each AZTenant labeled node in the database.
-	operation := post.NewPostRelationshipOperation(ctx, db, "AZRoleApprover Post Processing")
-	tenantNodes, err := FetchTenants(ctx, db)
-	if err != nil {
-		return &operation.Stats, err
-	}
-
-	// Process each tenant to create AZRoleApprover edges for roles requiring approval
-	for _, tenantNode := range tenantNodes {
-		if err := CreateApproverEdge(ctx, db, tenantNode, operation); err != nil {
-			return &operation.Stats, err
-		}
-	}
-
-	return &operation.Stats, operation.Done()
 }
 
 func FixManagementGroupNames(ctx context.Context, db graph.Database, useRawObjectIDs bool) error {
@@ -1093,12 +1369,6 @@ func Post(ctx context.Context, db graph.Database, useRawObjectIDs, entraDomainSe
 		aggregateStats.Merge(appRoleAssignmentStats)
 	}
 
-	if stats, err := post.DeleteTransitEdges(ctx, db, graph.Kinds{ad.Entity, azure.Entity}, azure.PostProcessedRelationships()); err != nil {
-		return &aggregateStats, err
-	} else {
-		aggregateStats.Merge(stats)
-	}
-
 	if executeCommandStats, err := ExecuteCommand(ctx, db); err != nil {
 		return &aggregateStats, err
 	} else if addOwnerStats, err := CreateAZAddOwnerEdge(ctx, db); err != nil {
@@ -1107,14 +1377,11 @@ func Post(ctx context.Context, db graph.Database, useRawObjectIDs, entraDomainSe
 		return &aggregateStats, err
 	} else if hybridStats, err := hybrid.PostHybrid(ctx, db, entraDomainServicesEnabled); err != nil {
 		return &aggregateStats, err
-	} else if pimRolesStats, err := CreateAZRoleApproverEdge(ctx, db); err != nil {
-		return &aggregateStats, err
 	} else {
 		aggregateStats.Merge(executeCommandStats)
 		aggregateStats.Merge(addOwnerStats)
 		aggregateStats.Merge(manageEntraDSStats)
 		aggregateStats.Merge(hybridStats)
-		aggregateStats.Merge(pimRolesStats)
 
 		return &aggregateStats, nil
 	}

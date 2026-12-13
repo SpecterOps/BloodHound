@@ -17,7 +17,7 @@
 import {
     AppIcon,
     isFeatureFlagEnabled,
-    MainNavData,
+    type MainNavData,
     Permission,
     ROUTE_PRIVILEGE_ZONES,
     useFeatureFlags,
@@ -35,18 +35,16 @@ import { adminSections } from 'src/routes/constants';
 import { useAppDispatch, useAppSelector } from 'src/store';
 
 export const useMainNavLogoData = (): MainNavData['logo'] => {
-    const darkMode = useAppSelector((state) => state.global.view.darkMode);
-
     const soImageUrlDarkMode = '/img/banner-so-dark-mode.png';
-    const soImageUrlLightMode = '/img/banner-so-light-mode.png';
+
     return {
         project: {
             route: routes.ROUTE_EXPLORE,
-            icon: <AppIcon.BHCELogoFull height='40' width='155' className='rounded' />,
+            icon: <AppIcon.BHCELogoFull height='30' width='166' className='h-full' />,
         },
         specterOps: {
             image: {
-                imageUrl: `${import.meta.env.BASE_URL}${darkMode ? soImageUrlDarkMode : soImageUrlLightMode}`,
+                imageUrl: `${import.meta.env.BASE_URL}${soImageUrlDarkMode}`,
                 dimensions: { height: 25, width: 110 },
                 altText: 'SpecterOps Text Logo',
             },
@@ -130,6 +128,20 @@ export const useMainNavSecondaryListData = (): MainNavData['secondaryList'] => {
 
     const secondaryList: MainNavData['secondaryList'] = [
         {
+            label: 'Try Bloodhound Enterprise',
+            icon: <AppIcon.BHLogo width={32} height={28} />,
+            route: routes.LINK_BH_ENTERPRISE,
+            target: '_blank',
+            testId: 'global_nav-bhe',
+            variant: 'outline',
+        },
+        {
+            label: 'Marketplace',
+            icon: <AppIcon.Marketplace aria-hidden='true' data-testid='marketplace-icon' focusable='false' size={24} />,
+            route: routes.ROUTE_MARKETPLACE,
+            testId: 'global_nav-marketplace',
+        },
+        {
             label: 'Profile',
             icon: <AppIcon.User size={24} />,
             route: routes.ROUTE_MY_PROFILE,
@@ -161,22 +173,15 @@ export const useMainNavSecondaryListData = (): MainNavData['secondaryList'] => {
             testId: 'global_nav-support',
         },
         {
-            label: 'Try BH Enterprise',
-            icon: <AppIcon.BHLogo size={32} className='-mx-1' />,
-            route: routes.LINK_BH_ENTERPRISE,
-            target: '_blank',
-            testId: 'global_nav-bhe',
-        },
-        {
             label: 'Dark Mode',
             control: (
-                /* 
-                 `inert` is a native property that tells screen readers to 
-                 disregard this non-interactive, presentational button. 
+                /*
+                 `inert` is a native property that tells screen readers to
+                 disregard this non-interactive, presentational button.
                  It is unavailable in React 18 (enabled in v19), so this spread
                  workaround applies the property without triggering type errors
                 */
-                <div ref={(node) => node?.setAttribute('inert', '')}>
+                <div aria-hidden='true' ref={(node) => node?.setAttribute('inert', '')}>
                     <Switch checked={darkMode} />
                 </div>
             ),

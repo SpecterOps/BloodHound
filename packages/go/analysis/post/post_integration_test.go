@@ -24,9 +24,7 @@ import (
 
 	"github.com/specterops/bloodhound/cmd/api/src/test/integration"
 	azureAnalysis "github.com/specterops/bloodhound/packages/go/analysis/azure"
-	"github.com/specterops/bloodhound/packages/go/analysis/post"
 	"github.com/specterops/bloodhound/packages/go/graphschema"
-	"github.com/specterops/bloodhound/packages/go/graphschema/ad"
 	"github.com/specterops/bloodhound/packages/go/graphschema/azure"
 	"github.com/specterops/bloodhound/packages/go/graphschema/common"
 	"github.com/specterops/dawgs/graph"

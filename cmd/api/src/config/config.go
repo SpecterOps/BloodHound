@@ -64,6 +64,8 @@ type DatabaseConfiguration struct {
 	Secret                string `json:"secret"`
 	MaxConcurrentSessions int    `json:"max_concurrent_sessions"`
 	EnableRDSIAMAuth      bool   `json:"enable_rds_iam_auth"`
+	TraversalStateLimit   int64  `json:"traversal_state_limit"`
+	TraversalByteLimit    int64  `json:"traversal_byte_limit"`
 }
 
 // missingRDSIAMAuthFields returns structured database fields required to build an RDS IAM auth token connection string.
@@ -228,9 +230,22 @@ type BucketConfiguration struct {
 	Region string `json:"region"`
 }
 
+type ExperimentsBucket struct {
+	Name   string `json:"name"`
+	Region string `json:"region"`
+	Prefix string `json:"prefix"`
+}
+
 type StorageConfiguration struct {
-	InstanceBucket BucketConfiguration                 `json:"instance_bucket"`
-	FileServices   map[string]FileServiceConfiguration `json:"file_services"`
+	InstanceBucket    BucketConfiguration                 `json:"instance_bucket"`
+	FileServices      map[string]FileServiceConfiguration `json:"file_services"`
+	ExperimentsBucket ExperimentsBucket                   `json:"experiments_bucket"`
+}
+
+type SecretStoreConfiguration struct {
+	Provider string `json:"provider"`
+	Prefix   string `json:"prefix"`
+	Region   string `json:"region"`
 }
 
 type Configuration struct {
@@ -270,6 +285,7 @@ type Configuration struct {
 	EmbeddedExtensionsBasePath      string                    `json:"embedded_extensions_base_path"`
 	Teleport                        TeleportConfiguration     `json:"teleport"`
 	Storage                         StorageConfiguration      `json:"storage"`
+	SecretStore                     SecretStoreConfiguration  `json:"secret_store"`
 }
 
 func (s Configuration) ScratchDirectory() string {

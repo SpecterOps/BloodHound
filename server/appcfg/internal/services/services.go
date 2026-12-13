@@ -18,52 +18,55 @@ package services
 import (
 	"context"
 	"errors"
-	"time"
 
-	"github.com/specterops/bloodhound/cmd/api/src/database/types/null"
+	"github.com/gofrs/uuid"
+	"github.com/specterops/bloodhound/cmd/api/src/database/types"
+	"github.com/specterops/bloodhound/server/audit"
 )
-
-//go:generate go tool mockery
-
-// DatapipeStatusType represents the current status of the datapipe.
-type DatapipeStatusType string
-
-const (
-	DatapipeStatusIdle       DatapipeStatusType = "idle"
-	DatapipeStatusIngesting  DatapipeStatusType = "ingesting"
-	DatapipeStatusAnalyzing  DatapipeStatusType = "analyzing"
-	DatapipeStatusPurging    DatapipeStatusType = "purging"
-	DatapipeStatusPruning    DatapipeStatusType = "pruning"
-	DatapipeStatusStarting   DatapipeStatusType = "starting"
-	DatapipeStatusOptimizing DatapipeStatusType = "optimizing"
-)
-
-// DatapipeStatus represents the current state of the datapipe.
-type DatapipeStatus struct {
-	Status                  DatapipeStatusType
-	UpdatedAt               time.Time
-	LastCompleteAnalysisAt  time.Time
-	LastAnalysisRunAt       time.Time
-	LastCompleteOptimizeAt  time.Time
-	NextScheduledAnalysisAt null.Time
-}
 
 var (
 	ErrNotFound = errors.New("not found")
+	ErrAuditLog = errors.New("audit log operation failed")
 )
 
 type Database interface {
 	GetDatapipeStatus(ctx context.Context) (DatapipeStatus, error)
+	GetConfigurationParameter(ctx context.Context, parameterKey ParameterKey) (Parameter, error)
+	GetAllConfigurationParameters(ctx context.Context) (Parameters, error)
+	UpsertConfigurationParameter(ctx context.Context, parameterKey ParameterKey, value types.JSONBObject) error
 }
 
-type Service struct {
+type Auditor interface {
+	Begin(ctx context.Context, entry audit.Entry) (uuid.UUID, error)
+	Complete(ctx context.Context, commitID uuid.UUID, entry audit.Entry, operationErr error) error
+}
+
+// Reader provides application configuration read operations without requiring
+// dependencies used only by mutating operations.
+type Reader struct {
 	db Database
 }
 
-func NewService(databaseInterface Database) *Service {
-	return &Service{db: databaseInterface}
+type Service struct {
+	*Reader
+	auditor Auditor
 }
 
-func (s *Service) GetDatapipeStatus(ctx context.Context) (DatapipeStatus, error) {
-	return s.db.GetDatapipeStatus(ctx)
+func NewReader(databaseInterface Database) *Reader {
+	if databaseInterface == nil {
+		panic("appcfg: reader requires a non-nil Database")
+	}
+
+	return &Reader{db: databaseInterface}
+}
+
+func NewService(databaseInterface Database, auditor Auditor) *Service {
+	if databaseInterface == nil {
+		panic("appcfg: service requires a non-nil Database")
+	}
+	if auditor == nil {
+		panic("appcfg: service requires a non-nil Auditor")
+	}
+
+	return &Service{Reader: &Reader{db: databaseInterface}, auditor: auditor}
 }

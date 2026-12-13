@@ -23,7 +23,7 @@ import { HelmetProvider } from 'react-helmet-async';
 import { QueryClient, QueryClientProvider } from 'react-query';
 import { BrowserRouter } from 'react-router-dom';
 import { AnnouncementProvider, NotificationsProvider } from './providers';
-import { darkPalette, reactRouterFutureFlags } from './constants';
+import { darkPalette } from './constants';
 import { SnackbarProvider } from 'notistack';
 
 export const defaultTheme = createTheme({ palette: darkPalette });
@@ -58,7 +58,7 @@ const createProviders = ({
                         <NotificationsProvider>
                             <AnnouncementProvider>
                                 <CssBaseline />
-                                <BrowserRouter future={reactRouterFutureFlags}>
+                                <BrowserRouter>
                                     <SnackbarProvider>{children}</SnackbarProvider>
                                 </BrowserRouter>
                             </AnnouncementProvider>

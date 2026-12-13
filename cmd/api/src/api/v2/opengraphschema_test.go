@@ -16,11 +16,13 @@
 package v2_test
 
 import (
+	"archive/zip"
 	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -95,6 +97,15 @@ func TestResources_OpenGraphSchemaIngest(t *testing.T) {
 					},
 				},
 			},
+			SavedQueries: &model.SavedQueriesPayload{
+				{
+					QueryKey:    "test-query",
+					Name:        "Test Query",
+					Query:       "MATCH (n) RETURN n",
+					Description: "Test saved query",
+					Category:    "Test Category",
+				},
+			},
 		}
 		serviceGraphExtension = model.GraphExtensionInput{
 			ExtensionInput: model.ExtensionInput{
@@ -141,6 +152,15 @@ func TestResources_OpenGraphSchemaIngest(t *testing.T) {
 						ShortRemediation: "do x",
 						LongRemediation:  "do x but better",
 					},
+				},
+			},
+			SavedQueriesInput: model.SavedQueriesInput{
+				{
+					QueryKey:    "test-query",
+					Name:        "Test Query",
+					Query:       "MATCH (n) RETURN n",
+					Description: "Test saved query",
+					Category:    "Test Category",
 				},
 			},
 		}
@@ -199,7 +219,7 @@ func TestResources_OpenGraphSchemaIngest(t *testing.T) {
 			},
 			want: want{
 				responseCode: http.StatusUnsupportedMediaType,
-				err:          fmt.Errorf("Code: 415 - errors: invalid content-type: [invalid]; Content type must be application/json"),
+				err:          fmt.Errorf("Code: 415 - errors: invalid content-type: [invalid]; Content type must be application/json or application/zip"),
 			},
 		},
 		{
@@ -364,6 +384,91 @@ func TestResources_OpenGraphSchemaIngest(t *testing.T) {
 				responseCode: http.StatusCreated,
 			},
 		},
+		{
+			name: "success_-_inserted_new_graph_extension_from_zip_bundle",
+			fields: fields{
+				setupOpenGraphServiceMock: func(t *testing.T, mock *schemamocks.MockOpenGraphSchemaService) {
+					var expectedGraphExtension = serviceGraphExtension
+					expectedGraphExtension.PZRulesInput = model.PZRulesInput{{
+						ExtensionRuleId: "tier_zero_admins",
+						Name:            "Tier Zero Admins",
+						Description:     "Seeds for tier zero",
+						Enabled:         true,
+						AllowDisable:    true,
+						Seeds: []model.SelectorSeedInput{{
+							Type:  model.SelectorTypeCypher,
+							Value: "MATCH (n:TEST_GraphSchemaNodeKind_1) RETURN n",
+						}},
+					}}
+
+					mock.EXPECT().UpsertOpenGraphExtension(gomock.Any(), expectedGraphExtension).Return(false, nil)
+				},
+			},
+			args: args{
+				func() *http.Request {
+					var (
+						schemaExtension       = graphExtension
+						savedQueriesComponent = struct {
+							SavedQueries *model.SavedQueriesPayload `json:"queries"`
+						}{SavedQueries: graphExtension.SavedQueries}
+						zipBuffer           bytes.Buffer
+						jsonPayload         []byte
+						savedQueriesPayload []byte
+						zipWriter           *zip.Writer
+						schemaWriter        io.Writer
+						pzRulesWriter       io.Writer
+						savedQueriesWriter  io.Writer
+						request             *http.Request
+						err                 error
+					)
+
+					schemaExtension.SavedQueries = nil
+					schemaExtension.PZRules = nil
+					jsonPayload, err = json.Marshal(schemaExtension)
+					require.NoError(t, err)
+					savedQueriesPayload, err = json.Marshal(savedQueriesComponent)
+					require.NoError(t, err)
+
+					zipWriter = zip.NewWriter(&zipBuffer)
+					schemaWriter, err = zipWriter.Create("schema.json")
+					require.NoError(t, err)
+					_, err = schemaWriter.Write(jsonPayload)
+					require.NoError(t, err)
+					pzRulesWriter, err = zipWriter.Create("pz_rules.json")
+					require.NoError(t, err)
+					_, err = pzRulesWriter.Write([]byte(`{
+						"pz_rules": [
+							{
+							"key": "tier_zero_admins",
+							"name": "Tier Zero Admins",
+							"description": "Seeds for tier zero",
+							"enabled": true,
+							"allow_disable": true,
+							"seeds": [{
+								"type": 2,
+								"value": "MATCH (n:TEST_GraphSchemaNodeKind_1) RETURN n"
+							}]
+							}
+						]
+					}`))
+					require.NoError(t, err)
+					savedQueriesWriter, err = zipWriter.Create("saved_queries.json")
+					require.NoError(t, err)
+					_, err = savedQueriesWriter.Write(savedQueriesPayload)
+					require.NoError(t, err)
+					require.NoError(t, zipWriter.Close())
+
+					request, err = http.NewRequestWithContext(createContextWithAdminOwnerId(userId), http.MethodPut,
+						"/api/v2/extensions", bytes.NewReader(zipBuffer.Bytes()))
+					require.NoError(t, err)
+					request.Header.Set("content-type", mediatypes.ApplicationZip.String())
+					return request
+				},
+			},
+			want: want{
+				responseCode: http.StatusCreated,
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -386,161 +491,6 @@ func TestResources_OpenGraphSchemaIngest(t *testing.T) {
 				require.NoError(t, err)
 				require.EqualErrorf(t, errWrapper, tt.want.err.Error(), "Unexpected error: %v", errWrapper.Error())
 			}
-		})
-	}
-}
-
-func TestResources_ListExtensions(t *testing.T) {
-	t.Parallel()
-	type mock struct {
-		mockOpenGraphSchemaService *schemamocks.MockOpenGraphSchemaService
-	}
-	type expected struct {
-		responseBody   string
-		responseCode   int
-		responseHeader http.Header
-	}
-	type testData struct {
-		name         string
-		buildRequest func() *http.Request
-		setupMocks   func(t *testing.T, mock *mock)
-		expected     expected
-	}
-
-	tt := []testData{
-		{
-			name: "Error: error retrieving graph schema extensions",
-			buildRequest: func() *http.Request {
-				request := &http.Request{
-					URL: &url.URL{
-						Path: "/api/v2/extensions",
-					},
-					Method: http.MethodGet,
-				}
-
-				requestCtx := bhctx.Context{
-					RequestID: "id",
-					AuthCtx: auth.Context{
-						Owner: model.User{
-							Roles: model.Roles{
-								{
-									Name: auth.RoleAdministrator,
-									Permissions: model.Permissions{
-										auth.Permissions().AuthManageSelf,
-									},
-								},
-							},
-						},
-						Session: model.UserSession{},
-					},
-				}
-
-				return request.WithContext(context.WithValue(context.Background(), bhctx.ValueKey, requestCtx.WithRequestID("id")))
-			},
-			setupMocks: func(t *testing.T, mock *mock) {
-				t.Helper()
-				mock.mockOpenGraphSchemaService.EXPECT().ListExtensions(gomock.Any()).Return(model.GraphSchemaExtensions{}, errors.New("error"))
-			},
-			expected: expected{
-				responseCode:   http.StatusInternalServerError,
-				responseHeader: http.Header{"Content-Type": []string{"application/json"}},
-				responseBody:   `{"errors":[{"context":"","message":"an internal error has occurred that is preventing the service from servicing this request"}],"http_status":500,"request_id":"id","timestamp":"0001-01-01T00:00:00Z"}`,
-			},
-		},
-		{
-			name: "Success",
-			buildRequest: func() *http.Request {
-				request := &http.Request{
-					URL: &url.URL{
-						Path: "/api/v2/extensions",
-					},
-					Method: http.MethodGet,
-				}
-
-				requestCtx := bhctx.Context{
-					RequestID: "id",
-					AuthCtx: auth.Context{
-						Owner: model.User{
-							Roles: model.Roles{
-								{
-									Name: auth.RoleAdministrator,
-									Permissions: model.Permissions{
-										auth.Permissions().AuthManageSelf,
-									},
-								},
-							},
-						},
-						Session: model.UserSession{},
-					},
-				}
-
-				return request.WithContext(context.WithValue(context.Background(), bhctx.ValueKey, requestCtx.WithRequestID("id")))
-			},
-			setupMocks: func(t *testing.T, mock *mock) {
-				t.Helper()
-				mock.mockOpenGraphSchemaService.EXPECT().ListExtensions(gomock.Any()).Return(model.GraphSchemaExtensions{
-					{
-						Serial: model.Serial{
-							ID: 1,
-						},
-						DisplayName: "Display 1",
-						Version:     "v1.0.0",
-						IsBuiltin:   true,
-						Namespace:   "Display1",
-					},
-					{
-						Serial: model.Serial{
-							ID: 2,
-						},
-						DisplayName: "Display 2",
-						Version:     "v2.0.0",
-						Namespace:   "Display2",
-					},
-					{
-						Serial: model.Serial{
-							ID: 3,
-						},
-						DisplayName: "Display 3",
-						Version:     "v3.0.0",
-						Namespace:   "Display3",
-					},
-				}, nil)
-			},
-			expected: expected{
-				responseCode:   http.StatusOK,
-				responseHeader: http.Header{"Content-Type": []string{"application/json"}},
-				responseBody:   `{"data": {"extensions":[{"id":1, "name":"Display 1", "version":"v1.0.0", "is_builtin":true, "namespace": "Display1"}, {"id":2, "name":"Display 2", "version":"v2.0.0", "is_builtin":false, "namespace": "Display2"}, {"id":3, "name":"Display 3", "version":"v3.0.0", "is_builtin":false, "namespace": "Display3"}]}}`,
-			},
-		},
-	}
-	for _, testCase := range tt {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-			ctrl := gomock.NewController(t)
-
-			mocks := &mock{
-				mockOpenGraphSchemaService: schemamocks.NewMockOpenGraphSchemaService(ctrl),
-			}
-
-			request := testCase.buildRequest()
-			testCase.setupMocks(t, mocks)
-
-			resources := v2.Resources{
-				OpenGraphSchemaService: mocks.mockOpenGraphSchemaService,
-			}
-
-			response := httptest.NewRecorder()
-
-			router := mux.NewRouter()
-			router.HandleFunc("/api/v2/extensions", resources.ListExtensions).Methods(http.MethodGet)
-
-			router.ServeHTTP(response, request)
-
-			status, header, body := test.ProcessResponse(t, response)
-
-			assert.Equal(t, testCase.expected.responseCode, status)
-			assert.Equal(t, testCase.expected.responseHeader, header)
-			assert.JSONEq(t, testCase.expected.responseBody, body)
 		})
 	}
 }

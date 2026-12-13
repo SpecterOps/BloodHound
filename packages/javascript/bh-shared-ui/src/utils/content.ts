@@ -54,6 +54,7 @@ export const abortEntitySectionRequest = () => {
 
 export const MetaNodeKind = 'Meta' as const;
 export const MetaDetailNodeKind = 'MetaDetail' as const;
+export const ZoneNodeKind = 'Zone' as const;
 export type EntityKinds = ActiveDirectoryNodeKind | AzureNodeKind;
 
 export const entityInformationEndpoints: Record<EntityKinds, (id: string, options?: RequestOptions) => Promise<any>> = {
@@ -173,6 +174,11 @@ export const entityInformationEndpoints: Record<EntityKinds, (id: string, option
     [ActiveDirectoryNodeKind.User]: (id: string, options?: RequestOptions) => apiClient.getUserV2(id, false, options),
     [ActiveDirectoryNodeKind.IssuancePolicy]: (id: string, options?: RequestOptions) =>
         apiClient.getIssuancePolicyV2(id, false, options),
+    [ActiveDirectoryNodeKind.Site]: (id: string, options?: RequestOptions) => apiClient.getSiteV2(id, false, options),
+    [ActiveDirectoryNodeKind.SiteServer]: (id: string, options?: RequestOptions) =>
+        apiClient.getSiteServerV2(id, false, options),
+    [ActiveDirectoryNodeKind.SiteSubnet]: (id: string, options?: RequestOptions) =>
+        apiClient.getSiteSubnetV2(id, false, options),
 };
 
 export const allSections: Partial<Record<EntityKinds, (id: string) => EntityInfoDataTableProps[]>> = {
@@ -785,11 +791,6 @@ export const allSections: Partial<Record<EntityKinds, (id: string) => EntityInfo
                 },
                 {
                     id,
-                    label: 'SQL Admin Users',
-                    queryType: 'computer-sql_admin_users',
-                },
-                {
-                    id,
                     label: 'Constrained Delegation Users',
                     queryType: 'computer-constrained_delegation_users',
                 },
@@ -924,6 +925,11 @@ export const allSections: Partial<Record<EntityKinds, (id: string) => EntityInfo
                 },
                 {
                     id,
+                    label: 'Sites',
+                    queryType: 'gpo-sites',
+                },
+                {
+                    id,
                     label: 'Tier Zero Objects',
                     queryType: 'gpo-tier_zero_objects',
                 },
@@ -1046,6 +1052,28 @@ export const allSections: Partial<Record<EntityKinds, (id: string) => EntityInfo
             queryType: 'issuancepolicy-linked_certificate_templates',
         },
     ],
+    [ActiveDirectoryNodeKind.Site]: (id: string) => [
+        {
+            id,
+            label: 'Inbound Object Control',
+            queryType: 'site-inbound_object_control',
+        },
+        {
+            id,
+            label: 'Linked GPOs',
+            queryType: 'site-linked_gpos',
+        },
+        {
+            id,
+            label: 'Linked Site Servers',
+            queryType: 'site-linked_siteservers',
+        },
+        {
+            id,
+            label: 'Linked Site Subnets',
+            queryType: 'site-linked_sitesubnets',
+        },
+    ],
     [ActiveDirectoryNodeKind.User]: (id: string) => [
         {
             id,
@@ -1080,11 +1108,6 @@ export const allSections: Partial<Record<EntityKinds, (id: string) => EntityInfo
                     id,
                     label: 'DCOM Privileges',
                     queryType: 'user-dcom_privileges',
-                },
-                {
-                    id,
-                    label: 'SQL Admin Rights',
-                    queryType: 'user-sql_admin_rights',
                 },
                 {
                     id,
@@ -1707,8 +1730,6 @@ export const entityRelationshipEndpoints = {
             .then((res) => res.data),
     'computer-dcom_users': ({ id, skip, limit, type }) =>
         apiClient.getComputerDCOMUsersV2(id, skip, limit, type, { signal: controller.signal }).then((res) => res.data),
-    'computer-sql_admin_users': ({ id, skip, limit, type }) =>
-        apiClient.getComputerSQLAdminsV2(id, skip, limit, type, { signal: controller.signal }).then((res) => res.data),
     'computer-constrained_delegation_users': ({ id, skip, limit, type }) =>
         apiClient
             .getComputerConstrainedDelegationRightsV2(id, skip, limit, type, { signal: controller.signal })
@@ -1783,6 +1804,8 @@ export const entityRelationshipEndpoints = {
         apiClient.getGPOComputersV2(id, skip, limit, type, { signal: controller.signal }).then((res) => res.data),
     'gpo-users': ({ id, skip, limit, type }) =>
         apiClient.getGPOUsersV2(id, skip, limit, type, { signal: controller.signal }).then((res) => res.data),
+    'gpo-sites': ({ id, skip, limit, type }) =>
+        apiClient.getGPOSitesV2(id, skip, limit, type, { signal: controller.signal }).then((res) => res.data),
     'gpo-tier_zero_objects': ({ id, skip, limit, type }) =>
         apiClient.getGPOTierZeroV2(id, skip, limit, type, { signal: controller.signal }).then((res) => res.data),
     'gpo-inbound_object_control': ({ id, skip, limit, type }) =>
@@ -1835,6 +1858,14 @@ export const entityRelationshipEndpoints = {
         apiClient
             .getIssuancePolicyLinkedTemplatesV2(id, skip, limit, type, { signal: controller.signal })
             .then((res) => res.data),
+    'site-inbound_object_control': ({ id, skip, limit, type }) =>
+        apiClient.getSiteControllersV2(id, skip, limit, type, { signal: controller.signal }).then((res) => res.data),
+    'site-linked_gpos': ({ id, skip, limit, type }) =>
+        apiClient.getSiteLinkedGPOsV2(id, skip, limit, type, { signal: controller.signal }).then((res) => res.data),
+    'site-linked_siteservers': ({ id, skip, limit, type }) =>
+        apiClient.getSiteLinkedServersV2(id, skip, limit, type, { signal: controller.signal }).then((res) => res.data),
+    'site-linked_sitesubnets': ({ id, skip, limit, type }) =>
+        apiClient.getSiteLinkedSubnetsV2(id, skip, limit, type, { signal: controller.signal }).then((res) => res.data),
     'user-sessions': ({ id, skip, limit, type }) =>
         apiClient.getUserSessionsV2(id, skip, limit, type, { signal: controller.signal }).then((res) => res.data),
     'user-member_of': ({ id, skip, limit, type }) =>
@@ -1847,8 +1878,6 @@ export const entityRelationshipEndpoints = {
         apiClient.getUserPSRemoteRightsV2(id, skip, limit, type, { signal: controller.signal }).then((res) => res.data),
     'user-dcom_privileges': ({ id, skip, limit, type }) =>
         apiClient.getUserDCOMRightsV2(id, skip, limit, type, { signal: controller.signal }).then((res) => res.data),
-    'user-sql_admin_rights': ({ id, skip, limit, type }) =>
-        apiClient.getUserSQLAdminRightsV2(id, skip, limit, type, { signal: controller.signal }).then((res) => res.data),
     'user-constrained_delegation_privileges': ({ id, skip, limit, type }) =>
         apiClient
             .getUserConstrainedDelegationRightsV2(id, skip, limit, type, { signal: controller.signal })

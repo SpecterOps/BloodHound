@@ -18,10 +18,12 @@ package services_test
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"testing"
 	"time"
 
+	"github.com/gofrs/uuid"
 	"github.com/specterops/bloodhound/packages/go/params"
 	"github.com/specterops/bloodhound/server/identity/internal/services"
 	"github.com/specterops/bloodhound/server/identity/internal/services/mocks"
@@ -30,11 +32,26 @@ import (
 )
 
 func TestService_GetPermission(t *testing.T) {
+	type mock struct {
+		database *mocks.MockDatabase
+	}
+
+	type expected struct {
+		permission services.Permission
+		err        error
+	}
+
+	type testData struct {
+		name       string
+		setupMocks func(mock mock)
+		expected   expected
+	}
+
 	var (
-		ctx           = context.Background()
-		permissionID  = 7
-		unexpectedErr = errors.New("connection refused")
-		expected      = services.Permission{
+		ctx                = context.Background()
+		permissionID       = 7
+		unexpectedErr      = errors.New("connection refused")
+		expectedPermission = services.Permission{
 			ID:        7,
 			Authority: "app",
 			Name:      "ManageProviders",
@@ -43,56 +60,73 @@ func TestService_GetPermission(t *testing.T) {
 		}
 	)
 
-	tests := []struct {
-		name       string
-		dbResult   services.Permission
-		dbErr      error
-		wantResult services.Permission
-		wantErr    error
-	}{
+	tt := []testData{
 		{
-			name:       "returns the permission on success",
-			dbResult:   expected,
-			wantResult: expected,
+			name: "Success: permission is returned - 200",
+			setupMocks: func(mock mock) {
+				mock.database.EXPECT().GetPermission(ctx, permissionID).Return(expectedPermission, nil)
+			},
+			expected: expected{permission: expectedPermission},
 		},
 		{
-			name:    "propagates ErrNoPermissionFound",
-			dbErr:   services.ErrNoPermissionFound,
-			wantErr: services.ErrNoPermissionFound,
+			name: "Error: missing permission is propagated - 404",
+			setupMocks: func(mock mock) {
+				mock.database.EXPECT().GetPermission(ctx, permissionID).Return(services.Permission{}, services.ErrNoPermissionFound)
+			},
+			expected: expected{err: services.ErrNoPermissionFound},
 		},
 		{
-			name:    "propagates unexpected database errors",
-			dbErr:   unexpectedErr,
-			wantErr: unexpectedErr,
+			name: "Error: database query fails - 500",
+			setupMocks: func(mock mock) {
+				mock.database.EXPECT().GetPermission(ctx, permissionID).Return(services.Permission{}, unexpectedErr)
+			},
+			expected: expected{err: unexpectedErr},
 		},
 	}
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
+	for _, testCase := range tt {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
 			var (
 				databaseMock = mocks.NewMockDatabase(t)
 				svc          = services.NewService(databaseMock)
 			)
 
-			databaseMock.EXPECT().GetPermission(ctx, permissionID).Return(tt.dbResult, tt.dbErr)
+			testCase.setupMocks(mock{database: databaseMock})
 
 			result, err := svc.GetPermission(ctx, permissionID)
-			if tt.wantErr != nil {
-				assert.ErrorIs(t, err, tt.wantErr)
+			if testCase.expected.err != nil {
+				assert.ErrorIs(t, err, testCase.expected.err)
 			} else {
 				require.NoError(t, err)
-				assert.Equal(t, tt.wantResult, result)
+				assert.Equal(t, testCase.expected.permission, result)
 			}
 		})
 	}
 }
 
 func TestService_GetRole(t *testing.T) {
+	type mock struct {
+		database *mocks.MockDatabase
+	}
+
+	type expected struct {
+		role services.Role
+		err  error
+	}
+
+	type testData struct {
+		name       string
+		setupMocks func(mock mock)
+		expected   expected
+	}
+
 	var (
 		ctx           = context.Background()
 		roleID        = int32(3)
 		unexpectedErr = errors.New("connection refused")
-		expected      = services.Role{
+		expectedRole  = services.Role{
 			ID:          3,
 			Name:        "Administrator",
 			Description: "Can manage the application",
@@ -104,57 +138,74 @@ func TestService_GetRole(t *testing.T) {
 		}
 	)
 
-	tests := []struct {
-		name       string
-		dbResult   services.Role
-		dbErr      error
-		wantResult services.Role
-		wantErr    error
-	}{
+	tt := []testData{
 		{
-			name:       "returns the role on success",
-			dbResult:   expected,
-			wantResult: expected,
+			name: "Success: role is returned - 200",
+			setupMocks: func(mock mock) {
+				mock.database.EXPECT().GetRole(ctx, roleID).Return(expectedRole, nil)
+			},
+			expected: expected{role: expectedRole},
 		},
 		{
-			name:    "propagates ErrNoRoleFound",
-			dbErr:   services.ErrNoRoleFound,
-			wantErr: services.ErrNoRoleFound,
+			name: "Error: missing role is propagated - 404",
+			setupMocks: func(mock mock) {
+				mock.database.EXPECT().GetRole(ctx, roleID).Return(services.Role{}, services.ErrNoRoleFound)
+			},
+			expected: expected{err: services.ErrNoRoleFound},
 		},
 		{
-			name:    "propagates unexpected database errors",
-			dbErr:   unexpectedErr,
-			wantErr: unexpectedErr,
+			name: "Error: database query fails - 500",
+			setupMocks: func(mock mock) {
+				mock.database.EXPECT().GetRole(ctx, roleID).Return(services.Role{}, unexpectedErr)
+			},
+			expected: expected{err: unexpectedErr},
 		},
 	}
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
+	for _, testCase := range tt {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
 			var (
 				databaseMock = mocks.NewMockDatabase(t)
 				svc          = services.NewService(databaseMock)
 			)
 
-			databaseMock.EXPECT().GetRole(ctx, roleID).Return(tt.dbResult, tt.dbErr)
+			testCase.setupMocks(mock{database: databaseMock})
 
 			result, err := svc.GetRole(ctx, roleID)
-			if tt.wantErr != nil {
-				assert.ErrorIs(t, err, tt.wantErr)
+			if testCase.expected.err != nil {
+				assert.ErrorIs(t, err, testCase.expected.err)
 			} else {
 				require.NoError(t, err)
-				assert.Equal(t, tt.wantResult, result)
+				assert.Equal(t, testCase.expected.role, result)
 			}
 		})
 	}
 }
 
 func TestService_ListRoles(t *testing.T) {
+	type mock struct {
+		database *mocks.MockDatabase
+	}
+
+	type expected struct {
+		roles []services.Role
+		err   error
+	}
+
+	type testData struct {
+		name       string
+		setupMocks func(mock mock)
+		expected   expected
+	}
+
 	var (
 		ctx           = context.Background()
 		queryFilters  = params.Filters{"name": {{Operator: params.Equals, Value: "Administrator"}}}
 		sortItems     = params.SortItems{{Field: "name", Direction: params.Ascending}}
 		unexpectedErr = errors.New("connection refused")
-		expected      = []services.Role{
+		expectedRoles = []services.Role{
 			{
 				ID:          3,
 				Name:        "Administrator",
@@ -168,45 +219,443 @@ func TestService_ListRoles(t *testing.T) {
 		}
 	)
 
-	tests := []struct {
-		name       string
-		dbResult   []services.Role
-		dbErr      error
-		wantResult []services.Role
-		wantErr    error
-	}{
+	tt := []testData{
 		{
-			name:       "returns the roles on success",
-			dbResult:   expected,
-			wantResult: expected,
+			name: "Success: roles are returned - 200",
+			setupMocks: func(mock mock) {
+				mock.database.EXPECT().ListRoles(ctx, queryFilters, sortItems).Return(expectedRoles, nil)
+			},
+			expected: expected{roles: expectedRoles},
 		},
 		{
-			name:       "returns an empty slice when no roles match",
-			dbResult:   []services.Role{},
-			wantResult: []services.Role{},
+			name: "Success: no roles match - 200",
+			setupMocks: func(mock mock) {
+				mock.database.EXPECT().ListRoles(ctx, queryFilters, sortItems).Return([]services.Role{}, nil)
+			},
+			expected: expected{roles: []services.Role{}},
 		},
 		{
-			name:    "propagates unexpected database errors",
-			dbErr:   unexpectedErr,
-			wantErr: unexpectedErr,
+			name: "Error: database query fails - 500",
+			setupMocks: func(mock mock) {
+				mock.database.EXPECT().ListRoles(ctx, queryFilters, sortItems).Return(nil, unexpectedErr)
+			},
+			expected: expected{err: unexpectedErr},
 		},
 	}
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
+	for _, testCase := range tt {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
 			var (
 				databaseMock = mocks.NewMockDatabase(t)
 				svc          = services.NewService(databaseMock)
 			)
 
-			databaseMock.EXPECT().ListRoles(ctx, queryFilters, sortItems).Return(tt.dbResult, tt.dbErr)
+			testCase.setupMocks(mock{database: databaseMock})
 
 			result, err := svc.ListRoles(ctx, queryFilters, sortItems)
-			if tt.wantErr != nil {
-				assert.ErrorIs(t, err, tt.wantErr)
+			if testCase.expected.err != nil {
+				assert.ErrorIs(t, err, testCase.expected.err)
 			} else {
 				require.NoError(t, err)
-				assert.Equal(t, tt.wantResult, result)
+				assert.Equal(t, testCase.expected.roles, result)
+			}
+		})
+	}
+}
+
+func TestService_ListPermissions(t *testing.T) {
+	type mock struct {
+		database *mocks.MockDatabase
+	}
+
+	type expected struct {
+		permissions []services.Permission
+		err         error
+	}
+
+	type testData struct {
+		name       string
+		setupMocks func(mock mock)
+		expected   expected
+	}
+
+	var (
+		ctx                 = context.Background()
+		queryFilters        = params.Filters{"authority": {{Operator: params.Equals, Value: "app"}}}
+		sortItems           = params.SortItems{{Field: "name", Direction: params.Ascending}}
+		unexpectedErr       = errors.New("connection refused")
+		expectedPermissions = []services.Permission{{ID: 7, Authority: "app", Name: "ManageProviders"}}
+	)
+
+	tt := []testData{
+		{
+			name: "Success: permissions are returned",
+			setupMocks: func(mock mock) {
+				mock.database.EXPECT().ListPermissions(ctx, queryFilters, sortItems).Return(expectedPermissions, nil)
+			},
+			expected: expected{permissions: expectedPermissions},
+		},
+		{
+			name: "Success: no permissions match",
+			setupMocks: func(mock mock) {
+				mock.database.EXPECT().ListPermissions(ctx, queryFilters, sortItems).Return([]services.Permission{}, nil)
+			},
+			expected: expected{permissions: []services.Permission{}},
+		},
+		{
+			name: "Error: database query fails",
+			setupMocks: func(mock mock) {
+				mock.database.EXPECT().ListPermissions(ctx, queryFilters, sortItems).Return(nil, unexpectedErr)
+			},
+			expected: expected{err: unexpectedErr},
+		},
+	}
+
+	for _, testCase := range tt {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			var (
+				databaseMock = mocks.NewMockDatabase(t)
+				svc          = services.NewService(databaseMock)
+			)
+
+			testCase.setupMocks(mock{database: databaseMock})
+
+			result, err := svc.ListPermissions(ctx, queryFilters, sortItems)
+			if testCase.expected.err != nil {
+				assert.ErrorIs(t, err, testCase.expected.err)
+			} else {
+				require.NoError(t, err)
+				assert.Equal(t, testCase.expected.permissions, result)
+			}
+		})
+	}
+}
+
+func TestService_ListUsers(t *testing.T) {
+	type mock struct {
+		database *mocks.MockDatabase
+	}
+
+	type expected struct {
+		users []services.User
+		err   error
+	}
+
+	type testData struct {
+		name       string
+		setupMocks func(mock mock)
+		expected   expected
+	}
+
+	var (
+		ctx           = context.Background()
+		queryFilters  = params.Filters{"email_address": {{Operator: params.Equals, Value: "ada@example.com"}}}
+		sortItems     = params.SortItems{{Field: "principal_name", Direction: params.Ascending}}
+		unexpectedErr = errors.New("connection refused")
+		expectedUsers = []services.User{
+			{
+				PrincipalName: "ada",
+				EmailAddress:  sql.NullString{String: "ada@example.com", Valid: true},
+				FirstName:     sql.NullString{String: "Ada", Valid: true},
+				Roles: []services.Role{
+					{ID: 3, Name: "Administrator"},
+				},
+				CreatedAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+				UpdatedAt: time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC),
+			},
+		}
+	)
+
+	tt := []testData{
+		{
+			name: "Success: users are returned - 200",
+			setupMocks: func(mock mock) {
+				mock.database.EXPECT().ListUsers(ctx, queryFilters, sortItems).Return(expectedUsers, nil)
+			},
+			expected: expected{users: expectedUsers},
+		},
+		{
+			name: "Success: no users match - 200",
+			setupMocks: func(mock mock) {
+				mock.database.EXPECT().ListUsers(ctx, queryFilters, sortItems).Return([]services.User{}, nil)
+			},
+			expected: expected{users: []services.User{}},
+		},
+		{
+			name: "Error: database query fails - 500",
+			setupMocks: func(mock mock) {
+				mock.database.EXPECT().ListUsers(ctx, queryFilters, sortItems).Return(nil, unexpectedErr)
+			},
+			expected: expected{err: unexpectedErr},
+		},
+	}
+
+	for _, testCase := range tt {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			var (
+				databaseMock = mocks.NewMockDatabase(t)
+				svc          = services.NewService(databaseMock)
+			)
+
+			testCase.setupMocks(mock{database: databaseMock})
+
+			result, err := svc.ListUsers(ctx, queryFilters, sortItems)
+			if testCase.expected.err != nil {
+				assert.ErrorIs(t, err, testCase.expected.err)
+			} else {
+				require.NoError(t, err)
+				assert.Equal(t, testCase.expected.users, result)
+			}
+		})
+	}
+}
+
+func TestService_ListAuthTokens(t *testing.T) {
+	type mock struct {
+		database *mocks.MockDatabase
+	}
+
+	type expected struct {
+		authTokens []services.AuthToken
+		err        error
+	}
+
+	type testData struct {
+		name         string
+		requester    services.AuthTokenRequester
+		queryFilters params.Filters
+		setupMocks   func(mock mock)
+		expected     expected
+	}
+
+	var (
+		ctx                = context.Background()
+		requesterID        = uuid.FromStringOrNil("11111111-1111-1111-1111-111111111111")
+		otherUserID        = uuid.FromStringOrNil("22222222-2222-2222-2222-222222222222")
+		sortItems          = params.SortItems{{Field: "name", Direction: params.Ascending}}
+		unexpectedErr      = errors.New("connection refused")
+		adminRequester     = services.AuthTokenRequester{UserID: requesterID, IsUser: true, CanManageUsers: true}
+		nonAdminRequester  = services.AuthTokenRequester{UserID: requesterID, IsUser: true}
+		nameFilters        = params.Filters{"name": {{Field: "name", Operator: params.Equals, Value: "token", SetOperator: params.FilterAnd, IsStringData: true}}}
+		requesterIDFilters = []params.Filter{{Field: "user_id", Operator: params.Equals, Value: requesterID.String(), SetOperator: params.FilterAnd}}
+		expectedAuthTokens = []services.AuthToken{
+			{
+				ID:         uuid.FromStringOrNil("33333333-3333-3333-3333-333333333333"),
+				UserID:     uuid.NullUUID{UUID: requesterID, Valid: true},
+				Name:       sql.NullString{String: "token", Valid: true},
+				HmacMethod: "hmac-sha2-256",
+				CreatedAt:  time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+			},
+		}
+	)
+
+	tt := []testData{
+		{
+			name:         "Success: admin filters are passed through unchanged - 200",
+			requester:    adminRequester,
+			queryFilters: params.Filters{"user_id": {{Field: "user_id", Operator: params.NotEquals, Value: otherUserID.String(), SetOperator: params.FilterAnd}}},
+			setupMocks: func(mock mock) {
+				mock.database.EXPECT().ListAuthTokens(ctx, params.Filters{"user_id": {{Field: "user_id", Operator: params.NotEquals, Value: otherUserID.String(), SetOperator: params.FilterAnd}}}, sortItems).Return(expectedAuthTokens, nil)
+			},
+			expected: expected{authTokens: expectedAuthTokens},
+		},
+		{
+			name:         "Success: non-user requester filters are passed through unchanged - 200",
+			requester:    services.AuthTokenRequester{},
+			queryFilters: nameFilters,
+			setupMocks: func(mock mock) {
+				mock.database.EXPECT().ListAuthTokens(ctx, nameFilters, sortItems).Return(expectedAuthTokens, nil)
+			},
+			expected: expected{authTokens: expectedAuthTokens},
+		},
+		{
+			name:         "Success: non-admin is scoped to their own user_id - 200",
+			requester:    nonAdminRequester,
+			queryFilters: nameFilters,
+			setupMocks: func(mock mock) {
+				mock.database.EXPECT().ListAuthTokens(ctx, params.Filters{"name": nameFilters["name"], "user_id": requesterIDFilters}, sortItems).Return(expectedAuthTokens, nil)
+			},
+			expected: expected{authTokens: expectedAuthTokens},
+		},
+		{
+			name:         "Success: non-admin filtering by their own user_id - 200",
+			requester:    nonAdminRequester,
+			queryFilters: params.Filters{"user_id": {{Field: "user_id", Operator: params.Equals, Value: requesterID.String(), SetOperator: params.FilterAnd}}},
+			setupMocks: func(mock mock) {
+				mock.database.EXPECT().ListAuthTokens(ctx, params.Filters{"user_id": requesterIDFilters}, sortItems).Return(expectedAuthTokens, nil)
+			},
+			expected: expected{authTokens: expectedAuthTokens},
+		},
+		{
+			name:         "Error: user_id filter is not a UUID - 400",
+			requester:    adminRequester,
+			queryFilters: params.Filters{"user_id": {{Field: "user_id", Operator: params.Equals, Value: "not-a-uuid", SetOperator: params.FilterAnd}}},
+			setupMocks:   func(mock) {},
+			expected:     expected{err: services.ErrInvalidAuthTokenUserID},
+		},
+		{
+			name:         "Error: empty user_id is rejected before querying the database",
+			requester:    nonAdminRequester,
+			queryFilters: params.Filters{"user_id": {{Field: "user_id", Operator: params.Equals, Value: "", SetOperator: params.FilterAnd}}},
+			setupMocks:   func(mock) {},
+			expected:     expected{err: services.ErrInvalidAuthTokenUserID},
+		},
+		{
+			name:         "Error: non-admin filtering by another user's user_id - 403",
+			requester:    nonAdminRequester,
+			queryFilters: params.Filters{"user_id": {{Field: "user_id", Operator: params.Equals, Value: otherUserID.String(), SetOperator: params.FilterAnd}}},
+			setupMocks:   func(mock) {},
+			expected:     expected{err: services.ErrAuthTokenUserIDRequiresAdmin},
+		},
+		{
+			name:         "Error: non-admin filtering by their own user_id with neq - 403",
+			requester:    nonAdminRequester,
+			queryFilters: params.Filters{"user_id": {{Field: "user_id", Operator: params.NotEquals, Value: requesterID.String(), SetOperator: params.FilterAnd}}},
+			setupMocks:   func(mock) {},
+			expected:     expected{err: services.ErrAuthTokenUserIDOperatorNotAllowed},
+		},
+		{
+			name:         "Error: database query fails - 500",
+			requester:    adminRequester,
+			queryFilters: nameFilters,
+			setupMocks: func(mock mock) {
+				mock.database.EXPECT().ListAuthTokens(ctx, nameFilters, sortItems).Return(nil, unexpectedErr)
+			},
+			expected: expected{err: unexpectedErr},
+		},
+	}
+
+	for _, testCase := range tt {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			var (
+				databaseMock = mocks.NewMockDatabase(t)
+				svc          = services.NewService(databaseMock)
+			)
+
+			testCase.setupMocks(mock{database: databaseMock})
+
+			result, err := svc.ListAuthTokens(ctx, testCase.requester, testCase.queryFilters, sortItems)
+			if testCase.expected.err != nil {
+				assert.ErrorIs(t, err, testCase.expected.err)
+			} else {
+				require.NoError(t, err)
+				assert.Equal(t, testCase.expected.authTokens, result)
+			}
+		})
+	}
+}
+
+func TestService_ListActiveUsersMinimal(t *testing.T) {
+	type mock struct {
+		database *mocks.MockDatabase
+	}
+
+	type expected struct {
+		users []services.UserMinimal
+		err   error
+	}
+
+	type testData struct {
+		name       string
+		sortItems  params.SortItems
+		setupMocks func(mock mock)
+		expected   expected
+	}
+
+	var (
+		ctx              = context.Background()
+		queryFilters     = params.Filters{"first_name": {{Operator: params.ApproximatelyEquals, Value: "ada"}}}
+		requestedSort    = params.SortItems{{Field: "first_name", Direction: params.Descending}}
+		tieBrokenSort    = params.SortItems{{Field: "first_name", Direction: params.Descending}, {Field: "email_address", Direction: params.Ascending}}
+		emailSort        = params.SortItems{{Field: "last_name", Direction: params.Ascending}, {Field: "email_address", Direction: params.Descending}}
+		defaultSort      = params.SortItems{{Field: "email_address", Direction: params.Ascending}}
+		unexpectedErr    = errors.New("connection refused")
+		expectedUserList = []services.UserMinimal{
+			{
+				ID:           uuid.Must(uuid.FromString("4b7c3f0e-2f7a-4d8e-9a43-6d1b1a2c3e4f")),
+				EmailAddress: sql.NullString{String: "ada@example.com", Valid: true},
+				FirstName:    sql.NullString{String: "Ada", Valid: true},
+				LastName:     sql.NullString{String: "Lovelace", Valid: true},
+			},
+		}
+	)
+
+	tt := []testData{
+		{
+			name:      "Success: email_address ascending is appended as a tie-breaker to the requested sort - 200",
+			sortItems: requestedSort,
+			setupMocks: func(mock mock) {
+				mock.database.EXPECT().ListActiveUsersMinimal(ctx, queryFilters, tieBrokenSort).Return(expectedUserList, nil)
+			},
+			expected: expected{users: expectedUserList},
+		},
+		{
+			name:      "Success: requested sort already containing email_address is passed through unchanged - 200",
+			sortItems: emailSort,
+			setupMocks: func(mock mock) {
+				mock.database.EXPECT().ListActiveUsersMinimal(ctx, queryFilters, emailSort).Return(expectedUserList, nil)
+			},
+			expected: expected{users: expectedUserList},
+		},
+		{
+			name:      "Success: users are sorted by email_address ascending when no sort is requested - 200",
+			sortItems: params.SortItems{},
+			setupMocks: func(mock mock) {
+				mock.database.EXPECT().ListActiveUsersMinimal(ctx, queryFilters, defaultSort).Return(expectedUserList, nil)
+			},
+			expected: expected{users: expectedUserList},
+		},
+		{
+			name:      "Success: users are sorted by email_address ascending when sort is nil - 200",
+			sortItems: nil,
+			setupMocks: func(mock mock) {
+				mock.database.EXPECT().ListActiveUsersMinimal(ctx, queryFilters, defaultSort).Return(expectedUserList, nil)
+			},
+			expected: expected{users: expectedUserList},
+		},
+		{
+			name:      "Success: no users match - 200",
+			sortItems: requestedSort,
+			setupMocks: func(mock mock) {
+				mock.database.EXPECT().ListActiveUsersMinimal(ctx, queryFilters, tieBrokenSort).Return([]services.UserMinimal{}, nil)
+			},
+			expected: expected{users: []services.UserMinimal{}},
+		},
+		{
+			name:      "Error: database query fails - 500",
+			sortItems: requestedSort,
+			setupMocks: func(mock mock) {
+				mock.database.EXPECT().ListActiveUsersMinimal(ctx, queryFilters, tieBrokenSort).Return(nil, unexpectedErr)
+			},
+			expected: expected{err: unexpectedErr},
+		},
+	}
+
+	for _, testCase := range tt {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			var (
+				databaseMock = mocks.NewMockDatabase(t)
+				svc          = services.NewService(databaseMock)
+			)
+
+			testCase.setupMocks(mock{database: databaseMock})
+
+			result, err := svc.ListActiveUsersMinimal(ctx, queryFilters, testCase.sortItems)
+			if testCase.expected.err != nil {
+				assert.ErrorIs(t, err, testCase.expected.err)
+			} else {
+				require.NoError(t, err)
+				assert.Equal(t, testCase.expected.users, result)
 			}
 		})
 	}

@@ -23,14 +23,22 @@ import (
 	"github.com/gorilla/mux"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/specterops/bloodhound/cmd/api/src/api/router"
+	apiauth "github.com/specterops/bloodhound/cmd/api/src/auth"
+	"github.com/specterops/bloodhound/cmd/api/src/config"
+	"github.com/specterops/bloodhound/cmd/api/src/queries"
 	"github.com/specterops/bloodhound/cmd/api/src/services/dogtags"
-	alerts "github.com/specterops/bloodhound/server/alerts"
+	"github.com/specterops/bloodhound/cmd/api/src/services/graphretention"
+	"github.com/specterops/bloodhound/server/alerts"
 	"github.com/specterops/bloodhound/server/analysis"
 	"github.com/specterops/bloodhound/server/appcfg"
-	"github.com/specterops/bloodhound/server/extensions"
+	"github.com/specterops/bloodhound/server/audit"
+	serverauth "github.com/specterops/bloodhound/server/auth"
+	"github.com/specterops/bloodhound/server/dataquality"
 	"github.com/specterops/bloodhound/server/featureflags"
 	"github.com/specterops/bloodhound/server/graphdb"
 	"github.com/specterops/bloodhound/server/identity"
+	"github.com/specterops/bloodhound/server/opengraphschema"
+	"github.com/specterops/bloodhound/server/savedqueries"
 	"github.com/specterops/dawgs/graph"
 )
 
@@ -39,12 +47,23 @@ import (
 // cutting dependencies (graph database, filesystem, caches, etc.) are added
 // here so that every module has a single, consistent place to pull from.
 type Deps struct {
-	Router              *router.Router
-	Pool                *pgxpool.Pool
-	Graph               graph.Database
+	Router                    *router.Router
+	Pool                      *pgxpool.Pool
+	Graph                     graph.Database
+	DogTags                   dogtags.Service
+	Config                    config.Configuration
+	GraphQuery                queries.Graph
+	IdentityCreateUserOptions identity.CreateUserOptions
+	AlertPublisher            alerts.Publisher
+	IdentityOptions           []identity.Option
+	IdentityResolver          apiauth.IdentityResolver
+	// Included to allow the config module to continue requesting some side effect
+	// legacy DB requests until that functionality can be migrated to onion
+	ConfigUpdateSideEffects appcfg.ConfigUpdateSideEffecter
+	// Included for backwards compatibility for the config onion
+	GraphRetentionManager graphretention.GraphRetentionManager
+	// RateLimitMiddleware is installed once for matched routes before authentication.
 	RateLimitMiddleware func() mux.MiddlewareFunc
-	DogTags             dogtags.Service
-	AlertPublisher      alerts.Publisher
 }
 
 // Register wires up all feature modules with the provided infrastructure.
@@ -60,21 +79,42 @@ func Register(deps Deps) {
 	if deps.Graph == nil {
 		panic("modules: Register requires a non-nil Graph")
 	}
+	if deps.DogTags == nil {
+		panic("modules: Register requires a non-nil DogTags")
+	}
+	if deps.ConfigUpdateSideEffects == nil {
+		panic("modules: Register requires a non-nil ConfigUpdateSideEffects")
+	}
 	if deps.RateLimitMiddleware == nil {
 		panic("modules: Register requires a non-nil RateLimitMiddleware")
 	}
-	if deps.DogTags == nil {
-		panic("modules: Register requires a non-nil DogTags")
+	if deps.IdentityResolver == nil {
+		panic("modules: Register requires a non-nil IdentityResolver")
+	}
+	if err := deps.Router.EnsureMatchedRouteRateLimit(deps.RateLimitMiddleware); err != nil {
+		panic("modules: failed to install RateLimitMiddleware: " + err.Error())
 	}
 
 	if deps.AlertPublisher == nil {
 		deps.AlertPublisher = alerts.NewAlertEventPublisher()
 	}
 
+	auditLogAdapter := audit.NewAuditLogAdapter(deps.Pool, deps.IdentityResolver)
+	featureFlagAdapter := featureflags.NewFeatureFlagRequestAdapter(deps.Pool)
+
 	analysis.Register(deps.Router, deps.Pool)
-	appcfg.Register(deps.Router, deps.Pool)
-	identity.Register(deps.Router, deps.Pool)
-	featureflags.Register(deps.Router, deps.Pool)
-	graphdb.Register(deps.Router, deps.Pool, deps.Graph, deps.RateLimitMiddleware, deps.DogTags)
-	extensions.Register(deps.Router, deps.Pool, deps.RateLimitMiddleware)
+	appcfg.Register(deps.Router, deps.Pool, deps.ConfigUpdateSideEffects, deps.GraphRetentionManager, auditLogAdapter)
+	serverauth.Register(deps.Router, deps.Pool)
+	identity.Register(deps.Router, deps.Pool, identity.CreateUserDependencies{
+		Config:     deps.Config,
+		DogTags:    deps.DogTags,
+		GraphQuery: deps.GraphQuery,
+		Auditor:    auditLogAdapter,
+		Options:    deps.IdentityCreateUserOptions,
+	}, deps.IdentityOptions...)
+	featureflags.Register(deps.Router, deps.Pool, auditLogAdapter)
+	graphdb.Register(deps.Router, deps.Pool, deps.Graph, deps.DogTags)
+	opengraphschema.Register(deps.Router, deps.Pool, featureFlagAdapter)
+	dataquality.Register(deps.Router, deps.Pool)
+	savedqueries.Register(deps.Router, deps.Pool)
 }
