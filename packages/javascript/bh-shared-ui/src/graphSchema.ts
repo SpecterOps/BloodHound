@@ -1361,7 +1361,6 @@ export function AzurePathfindingEdges(): AzureRelationshipKind[] {
         AzureRelationshipKind.SyncedToEntraDSUser,
         AzureRelationshipKind.AddEntraDSGroupMember,
         AzureRelationshipKind.ManageEntraDSSync,
-        AzureRelationshipKind.ManageEntraDSSyncFilter,
         AzureRelationshipKind.AZRoleEligible,
         AzureRelationshipKind.AZRoleApprover,
         AzureRelationshipKind.Contains,

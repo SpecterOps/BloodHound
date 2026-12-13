@@ -1189,7 +1189,6 @@ PathfindingRelationships: [
 	SyncedToEntraDSUser,
 	AddEntraDSGroupMember,
 	ManageEntraDSSync,
-	ManageEntraDSSyncFilter,
 	AZRoleEligible,
 	AZRoleApprover,
 	Contains,

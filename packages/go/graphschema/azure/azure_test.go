@@ -37,7 +37,7 @@ func TestEntraDSRelationshipTraversability(t *testing.T) {
 		{kind: azure.AddEntraDSGroupMember, traversable: true, control: false},
 		{kind: azure.EntraDSFor, traversable: false, control: false},
 		{kind: azure.ManageEntraDSSync, traversable: true, control: false},
-		{kind: azure.ManageEntraDSSyncFilter, traversable: true, control: false},
+		{kind: azure.ManageEntraDSSyncFilter, traversable: false, control: false},
 	} {
 		if !slices.Contains(azure.Relationships(), relationship.kind) {
 			t.Errorf("%s must remain a recognized relationship kind", relationship.kind)
