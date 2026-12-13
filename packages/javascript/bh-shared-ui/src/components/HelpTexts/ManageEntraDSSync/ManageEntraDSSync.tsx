@@ -11,9 +11,10 @@ import Composition from './Composition';
 const General: FC = () => (
     <>
         <Typography variant='body2'>
-            BloodHound emits ManageEntraDSSync from each principal with AZManageEntraDS to a correlated Microsoft Entra
-            Domain Services (Entra DS) resource. The destination is the RID 513 Domain Users group in the Domain
-            identified by EntraDSFor.
+            BloodHound emits ManageEntraDSSync directly from a qualified Entra user with AZManageEntraDS to the
+            correlated RID 513 Domain Users group. The user's identity records must confirm host-tenant authentication.
+            BloodHound excludes external users, pending invitations, and users with inconclusive identity evidence. The
+            AZManageEntraDS edge has independent eligibility.
         </Typography>
         <Typography variant='body2'>
             The relationship is independent of current <code>filteredSync</code> and <code>syncScope</code> values

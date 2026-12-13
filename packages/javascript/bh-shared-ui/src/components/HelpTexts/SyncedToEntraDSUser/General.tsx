@@ -31,9 +31,10 @@ const General: FC = () => {
                 material required for the Entra DS user to authenticate.
             </Typography>
             <Typography variant='body2'>
-                BloodHound does not consider whether the Entra user is a B2B external identity when creating this
-                relationship. A B2B external identity will be synchronized to Entra DS but cannot authenticate to the
-                managed domain by design.
+                BloodHound requires evidence that the user authenticates through the host tenant. It checks the issuer
+                and sign-in type for each identity and excludes invitations pending acceptance. Tenant-local Guests can
+                qualify. External B2B users and users with inconclusive identity evidence have no edge, even if they
+                have a corresponding account in the managed domain.
             </Typography>
             <Typography variant='body2'>
                 For cloud-only users, Entra ID does not generate the NT hash required by Entra DS until a password

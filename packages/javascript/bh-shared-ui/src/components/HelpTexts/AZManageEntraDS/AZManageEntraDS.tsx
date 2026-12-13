@@ -28,9 +28,9 @@ const General: FC = () => (
             <li>Application Administrator in the target tenant.</li>
             <li>Groups Administrator in the target tenant.</li>
         </ol>
-        Post-processing accounts for inherited ARM scope, nested Azure group membership, and effective Entra role
-        assignments. Role scope is matched from <code>AZRole.tenantid</code>; a tenant-to-role AZContains relationship
-        is not required.
+        User authentication source is independent of eligibility for this resource-management edge. Post-processing
+        accounts for inherited ARM scope, nested Azure group membership, and effective Entra role assignments. Role
+        scope is matched from <code>AZRole.tenantid</code>; a tenant-to-role AZContains relationship is not required.
     </Typography>
 );
 

@@ -16,7 +16,11 @@ const General: FC = () => (
             must have <code>filteredSync=Enabled</code> and <code>syncScope=All</code>.
         </Typography>
         <Typography variant='body2'>
-            The destination is the RID 513 Domain Users group in the Domain identified by EntraDSFor.
+            The destination is the RID 513 Domain Users group identified by EntraDSFor. This non-traversable edge
+            records filter control. Managed-domain access also requires the same actor to control a user identity that
+            can enter synchronization scope and authenticate to the correlated domain. That user can be separate from
+            the identity controlling the service principal. Tenant-local Guests can qualify. External B2B Members can
+            lack usable managed-domain credentials.
         </Typography>
     </>
 );

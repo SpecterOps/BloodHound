@@ -28,7 +28,7 @@ const General: FC = () => {
             <Typography variant='body2'>
                 The relationship is composed from three conditions: BloodHound correlates the Entra user with an Entra
                 DS user; the Entra user owns or can add and remove members from an Entra group; and the Entra group is
-                synchronized to an Entra DS group.
+                synchronized to an Entra DS group. The user must have confirmed host-tenant authentication.
             </Typography>
             <Typography variant='body2'>
                 The user can add themselves or another controlled synchronized principal to the Entra group, remove
