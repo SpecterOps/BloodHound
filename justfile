@@ -85,6 +85,7 @@ prepare-for-codereview:
   @just generate
   @just analyze
   @just show
+  @just gh-actions-lockfile-check
 
 # check license is applied to source files
 check-license *ARGS:
@@ -346,3 +347,15 @@ goose-down-all:
 # show migration status
 goose-status:
   @go tool goose postgres "{{goose_db}}" -dir {{goose_migrations_dir}} -allow-missing status
+
+gh-actions-lockfile-check:
+  #!/usr/bin/env bash
+  current_head=$(git rev-parse --short HEAD)
+  previews_head=$(git rev-list --reverse main.. | head -n 1)
+  grepWorkflowDiffs=$(git diff $previews_head $current_head  | grep ".github/workflows" | grep -vw "actions" | wc -l)
+  grepAuditCount=$(git diff $previews_head $current_head | grep .github/workflows/actions | wc -l)
+  echo $grepAuditCount
+  if [[ $grepAuditCount -eq 1 && $grepWorkflowDiffs -gt 1  ]]; then
+    echo "Missing updates for actions.lock"
+    exit 1
+  fi
