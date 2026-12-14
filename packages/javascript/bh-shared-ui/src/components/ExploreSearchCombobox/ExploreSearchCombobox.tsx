@@ -29,6 +29,15 @@ const activeDirectoryKinds = new Set<string>(Object.values(ActiveDirectoryNodeKi
 const azureKinds = new Set<string>(Object.values(AzureNodeKind));
 const bloodHoundKinds = new Set<string>([...Object.values(CommonNodeKind), 'Meta']);
 
+const getPlatformForResult = (kind: string): string => {
+    if (activeDirectoryKinds.has(kind)) return 'Active Directory';
+    if (azureKinds.has(kind)) return 'Azure';
+    if (bloodHoundKinds.has(kind)) return 'BloodHound';
+    if (!kind || kind === 'Unknown') return 'Unknown platform';
+
+    return 'OpenGraph';
+};
+
 const ExploreSearchCombobox: React.FC<{
     labelText: string;
     // Overrides the accessible name when several inputs share one visible label and assistive tech
@@ -165,12 +174,6 @@ const ExploreSearchCombobox: React.FC<{
                             </ListItem>
                         ) : (
                             data?.map((item: SearchResult, index: any) => {
-                                let platform = 'OpenGraph';
-                                if (activeDirectoryKinds.has(item.type)) platform = 'Active Directory';
-                                else if (azureKinds.has(item.type)) platform = 'Azure';
-                                else if (bloodHoundKinds.has(item.type)) platform = 'BloodHound';
-                                else if (!item.type || item.type === 'Unknown') platform = 'Unknown platform';
-
                                 return (
                                     <SearchResultItem
                                         item={{
@@ -178,7 +181,7 @@ const ExploreSearchCombobox: React.FC<{
                                             objectId: item.objectid,
                                             kind: item.type,
                                             distinguishedName: item.distinguishedname,
-                                            platform,
+                                            platform: getPlatformForResult(item.type),
                                         }}
                                         index={index}
                                         key={index}
