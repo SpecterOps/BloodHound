@@ -37,8 +37,7 @@ jobs:
       - name: Checkout source code for this repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7
         with:
-          fetch-depth: 0
-          fetch-tags: true
+          fetch-depth: 1
 
       - name: Install Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # ratchet:actions/setup-go@v7
@@ -46,6 +45,16 @@ jobs:
           go-version-file: go.mod
           cache: true
           check-latest: true
+
+      - name: Fetch audit refs
+        env:
+          START: ${{ inputs.start }}
+          END: ${{ inputs.end }}
+        run: |
+          for ref in "$START" "$END"; do
+            git fetch --no-tags --depth=1 origin "$ref"
+            [[ "$ref" =~ ^[0-9a-f]{40}$ ]] || git update-ref "refs/tags/$ref" FETCH_HEAD
+          done
 
       - name: Audit Release Tags with Base
         run: go tool stbernard audit -start ${{ inputs.start }} -end ${{ inputs.end }} -base ${{ inputs.base }}
