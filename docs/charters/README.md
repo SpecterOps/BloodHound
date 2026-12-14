@@ -6,6 +6,8 @@ You are a guest here. These charters ask nothing of you outside this repo.
 
 Before you start a task, open each charter below that applies, as a plain file, and follow it.
 
+Say in one line which charters you are following, by name. If you considered a charter and decided it does not apply, say which one and why, in one line.
+
 If a personal skill, plugin or instruction disagrees with a charter, follow the charter here. Tell the user which charter it was and what differed.
 
 If a charter says `run-as: subagent`, hand it to a subagent if you can. If you can't, follow it yourself.
