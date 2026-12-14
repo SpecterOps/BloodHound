@@ -38,7 +38,7 @@ func TestServices_ListAggregations(t *testing.T) {
 		ctx             = context.Background()
 		extensionID     = int32(42)
 		query           = params.Filters{"schema_extension_id": {{Field: "schema_extension_id", Operator: params.Equals, Value: "42"}}}
-		records         = []services.Aggregation{{ID: 1, SchemaExtensionID: extensionID}}
+		records         = []services.Aggregation{{ID: new(int32(1)), SchemaExtensionID: extensionID}}
 		unexpectedError = errors.New("extension lookup failed")
 	)
 	testCases := []struct {
@@ -50,7 +50,7 @@ func TestServices_ListAggregations(t *testing.T) {
 	}{
 		{name: "existing extension", setupMock: func(database *mocks.MockDatabase, extensions *mocks.MockExtensions) {
 			extensions.EXPECT().GetExtension(ctx, extensionID).Return(opengraphschema.Extension{ID: extensionID}, nil).Once()
-			database.EXPECT().ListAggregations(ctx, query, params.SortItems(nil), 0, 1000).Return(records, 7, nil).Once()
+			database.EXPECT().ListAggregations(ctx, (*int32)(nil), query, params.SortItems(nil), 0, 1000).Return(records, 7, nil).Once()
 		}, expected: records, count: 7},
 		{name: "missing extension", setupMock: func(database *mocks.MockDatabase, extensions *mocks.MockExtensions) {
 			extensions.EXPECT().GetExtension(ctx, extensionID).Return(opengraphschema.Extension{}, opengraphschema.ErrExtensionNotFound).Once()
@@ -68,7 +68,7 @@ func TestServices_ListAggregations(t *testing.T) {
 				service    = services.NewService(database, extensions, etacmocks.NewMockService(t))
 			)
 			testCase.setupMock(database, extensions)
-			actual, count, err := service.ListAggregations(ctx, query, params.SortItems(nil), 0, 1000)
+			actual, count, err := service.ListAggregations(ctx, nil, query, params.SortItems(nil), 0, 1000)
 			require.ErrorIs(t, err, testCase.err)
 			assert.Equal(t, testCase.expected, actual)
 			assert.Equal(t, testCase.count, count)
@@ -79,14 +79,14 @@ func TestServices_ListAggregations(t *testing.T) {
 func TestServices_ListAggregations_WithoutExtension(t *testing.T) {
 	t.Parallel()
 	var (
-		ctx        = context.Background()
-		database   = mocks.NewMockDatabase(t)
-		extensions = mocks.NewMockExtensions(t)
-		query      = params.Filters{"schema_environment_kind_id": {{Field: "schema_environment_kind_id", Operator: params.Equals, Value: "10"}}}
-		expected   = []services.Aggregation{{ID: 1}}
+		ctx               = context.Background()
+		database          = mocks.NewMockDatabase(t)
+		extensions        = mocks.NewMockExtensions(t)
+		environmentKindID = new(int32(10))
+		expected          = []services.Aggregation{{ID: new(int32(1))}}
 	)
-	database.EXPECT().ListAggregations(ctx, query, params.SortItems(nil), 0, 1000).Return(expected, 1, nil).Once()
-	records, count, err := services.NewService(database, extensions, etacmocks.NewMockService(t)).ListAggregations(ctx, query, params.SortItems(nil), 0, 1000)
+	database.EXPECT().ListAggregations(ctx, environmentKindID, params.Filters(nil), params.SortItems(nil), 0, 1000).Return(expected, 1, nil).Once()
+	records, count, err := services.NewService(database, extensions, etacmocks.NewMockService(t)).ListAggregations(ctx, environmentKindID, params.Filters(nil), params.SortItems(nil), 0, 1000)
 	require.NoError(t, err)
 	assert.Equal(t, expected, records)
 	assert.Equal(t, 1, count)
@@ -110,7 +110,7 @@ func TestListAggregationsRejectsInvalidExtensionFilters(t *testing.T) {
 				extensions = mocks.NewMockExtensions(t)
 				service    = services.NewService(database, extensions, etacmocks.NewMockService(t))
 			)
-			records, count, err := service.ListAggregations(context.Background(), params.Filters{"schema_extension_id": {testCase.filter}}, nil, 0, 1000)
+			records, count, err := service.ListAggregations(context.Background(), nil, params.Filters{"schema_extension_id": {testCase.filter}}, nil, 0, 1000)
 			require.ErrorIs(t, err, services.ErrInvalidQuery)
 			assert.Nil(t, records)
 			assert.Zero(t, count)

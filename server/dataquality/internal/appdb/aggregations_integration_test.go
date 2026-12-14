@@ -41,21 +41,25 @@ func TestStore_ListAggregations_Integration(t *testing.T) {
 		kindID *int32
 	}
 	var (
-		ctx          = context.Background()
-		database     = servertest.NewDatabase(t)
-		pool         = database.Pool()
-		store        = appdb.NewStore(pool)
-		timestamp    = time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC)
-		kindID       int32
-		otherKindID  int32
-		user         = metric{"current", "User", 1.25, nil}
-		group        = metric{"current", "Group", 1.25, &kindID}
-		computer     = metric{"current", "Computer", 2.5, nil}
-		previous     = metric{"previous", "User", 8, nil}
-		relation     = metric{"current", "Group", 9, nil}
-		other        = metric{"current", "Computer", 10, nil}
-		byValue      = params.SortItems{{Field: "metric_value", Direction: params.Descending}}
-		currentNodes = params.Filters{
+		ctx               = context.Background()
+		database          = servertest.NewDatabase(t)
+		pool              = database.Pool()
+		store             = appdb.NewStore(pool)
+		timestamp         = time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC)
+		kindID            int32
+		otherKindID       int32
+		user              = metric{"current", "User", 1.25, nil}
+		group             = metric{"current", "Group", 1.25, &kindID}
+		computer          = metric{"current", "Computer", 2.5, nil}
+		groupTotal        = metric{"current", "Group", 12.25, &kindID}
+		computerTotal     = metric{"current", "Computer", 12.25, nil}
+		previous          = metric{"previous", "User", 8, nil}
+		previousSecondRow = metric{"previous", "User", 0.5, nil}
+		previousTotal     = metric{"previous", "User", 8.5, nil}
+		relation          = metric{"current", "Group", 9, nil}
+		other             = metric{"current", "Computer", 10, nil}
+		byValue           = params.SortItems{{Field: "metric_value", Direction: params.Descending}}
+		currentNodes      = params.Filters{
 			"run_id":      {{Field: "run_id", Operator: params.Equals, Value: "current"}},
 			"metric_type": {{Field: "metric_type", Operator: params.Equals, Value: "node"}},
 		}
@@ -68,9 +72,11 @@ func TestStore_ListAggregations_Integration(t *testing.T) {
  ('current',42,$1,'node','Group',1.25,$1,$3,$3,NULL),
  ('current',42,$1,'node','Computer',2.5,NULL,$3,$3,NULL),
  ('previous',42,$1,'node','User',8,NULL,$3,$3,NULL),
+ ('previous',42,$1,'node','User',0.5,NULL,$3,$3 + interval '1 second',NULL),
  ('current',42,$1,'relationship','Group',9,NULL,$3,$3,NULL),
  ('current',43,$1,'node','Computer',10,NULL,$3,$3,NULL),
- ('current',42,$2,'node','Group',11,NULL,$3,$3,NULL),
+ ('current',42,$2,'node','Group',11,$1,$3,$3,NULL),
+ ('current',42,$2,'node','Computer',9.75,NULL,$3,$3,NULL),
  ('older',42,$1,'count','nodes',5,NULL,$3 - interval '1 second',$3,NULL),
  ('newer',42,$1,'count','nodes',6,NULL,$3 + interval '1 second',$3,NULL),
  ('deleted',42,$1,'count','nodes',7,NULL,$3,$3,$3)`, kindID, otherKindID, timestamp)
@@ -82,40 +88,50 @@ func TestStore_ListAggregations_Integration(t *testing.T) {
 		{Field: "metric_name", Operator: params.Equals, Value: "Group", SetOperator: params.FilterOr},
 	}
 	testCases := []struct {
-		name        string
-		extensionID *int32
-		filters     params.Filters
-		sort        params.SortItems
-		skip        int
-		limit       int
-		expected    []metric
-		count       int
+		name              string
+		extensionID       *int32
+		environmentKindID *int32
+		filters           params.Filters
+		sort              params.SortItems
+		skip              int
+		limit             int
+		expected          []metric
+		count             int
 	}{
-		{name: "inclusive bounds exclude deleted and other kinds", expected: []metric{user, group, computer, previous, relation, other}, count: 6},
-		{name: "extension filter and stable tied timestamps", extensionID: &extensionID, limit: 1, skip: 1, expected: []metric{group}, count: 5},
-		{name: "offset without limit", extensionID: &extensionID, skip: 1, expected: []metric{group, computer, previous, relation}, count: 5},
-		{name: "page beyond end retains total count", limit: 1, skip: 99, count: 6},
-		{name: "updated at sorting keeps id tiebreaker", extensionID: &extensionID, sort: params.SortItems{{Field: "updated_at", Direction: params.Ascending}}, expected: []metric{user, group, computer, previous, relation}, count: 5},
-		{name: "node counts sorted by value then id", extensionID: &extensionID, filters: currentNodes, sort: byValue, limit: 2, expected: []metric{computer, user}, count: 3},
-		{name: "next page resumes within tied values", extensionID: &extensionID, filters: currentNodes, sort: byValue, skip: 2, limit: 2, expected: []metric{group}, count: 3},
-		{name: "either metric name within the selected run type and extension", extensionID: &extensionID, filters: namedNodes, sort: byValue, expected: []metric{user, group}, count: 2},
-		{name: "page beyond matching names retains filtered count", extensionID: &extensionID, filters: namedNodes, sort: byValue, skip: 2, limit: 1, count: 2},
+		{name: "inclusive bounds exclude deleted and other kinds", environmentKindID: &kindID, expected: []metric{user, group, computer, previous, previousSecondRow, relation, other}, count: 7},
+		{name: "extension filter and stable tied timestamps", environmentKindID: &kindID, extensionID: &extensionID, limit: 1, skip: 1, expected: []metric{group}, count: 6},
+		{name: "offset without limit", environmentKindID: &kindID, extensionID: &extensionID, skip: 1, expected: []metric{group, computer, previous, previousSecondRow, relation}, count: 6},
+		{name: "page beyond end retains total count", environmentKindID: &kindID, limit: 1, skip: 99, count: 7},
+		{name: "updated at sorting keeps id tiebreaker", environmentKindID: &kindID, extensionID: &extensionID, sort: params.SortItems{{Field: "updated_at", Direction: params.Ascending}}, expected: []metric{user, group, computer, previous, relation, previousSecondRow}, count: 6},
+		{name: "node counts sorted by value then id", environmentKindID: &kindID, extensionID: &extensionID, filters: currentNodes, sort: byValue, limit: 2, expected: []metric{computer, user}, count: 3},
+		{name: "next page resumes within tied values", environmentKindID: &kindID, extensionID: &extensionID, filters: currentNodes, sort: byValue, skip: 2, limit: 2, expected: []metric{group}, count: 3},
+		{name: "either metric name within the selected run type and extension", environmentKindID: &kindID, extensionID: &extensionID, filters: namedNodes, sort: byValue, expected: []metric{user, group}, count: 2},
+		{name: "page beyond matching names retains filtered count", environmentKindID: &kindID, extensionID: &extensionID, filters: namedNodes, sort: byValue, skip: 2, limit: 1, count: 2},
+		{name: "groups across kinds within each run extension type and name", sort: byValue, expected: []metric{computerTotal, groupTotal, other, relation, previousTotal, user}, count: 6},
+		{name: "pages tied totals by metric identity", extensionID: &extensionID, filters: currentNodes, sort: byValue, skip: 1, limit: 1, expected: []metric{groupTotal}, count: 3},
+		{name: "empty page retains matching group count", extensionID: &extensionID, filters: namedNodes, sort: byValue, skip: 2, limit: 1, count: 2},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			queryFilters := params.Filters{
-				"schema_environment_kind_id": {{Field: "schema_environment_kind_id", Operator: params.Equals, Value: strconv.FormatInt(int64(kindID), 10)}},
-				"created_at":                 {{Field: "created_at", Operator: params.GreaterThanOrEquals, Value: timestamp.Format(time.RFC3339Nano)}, {Field: "created_at", Operator: params.LessThanOrEquals, Value: timestamp.Format(time.RFC3339Nano)}},
+				"created_at": {{Field: "created_at", Operator: params.GreaterThanOrEquals, Value: timestamp.Format(time.RFC3339Nano)}, {Field: "created_at", Operator: params.LessThanOrEquals, Value: timestamp.Format(time.RFC3339Nano)}},
 			}
 			maps.Copy(queryFilters, testCase.filters)
 			if testCase.extensionID != nil {
 				queryFilters["schema_extension_id"] = []params.Filter{{Field: "schema_extension_id", Operator: params.Equals, Value: strconv.FormatInt(int64(*testCase.extensionID), 10)}}
 			}
-			records, count, err := store.ListAggregations(ctx, queryFilters, testCase.sort, testCase.skip, testCase.limit)
+			records, count, err := store.ListAggregations(ctx, testCase.environmentKindID, queryFilters, testCase.sort, testCase.skip, testCase.limit)
 			require.NoError(t, err)
 			assert.Equal(t, testCase.count, count)
 			require.Len(t, records, len(testCase.expected))
 			for index, record := range records {
+				if testCase.environmentKindID == nil {
+					assert.Nil(t, record.ID)
+					assert.Nil(t, record.SchemaEnvironmentKindID)
+				} else {
+					assert.NotNil(t, record.ID)
+					assert.Equal(t, &kindID, record.SchemaEnvironmentKindID)
+				}
 				assert.Equal(t, testCase.expected[index], metric{record.RunID, record.MetricName, record.MetricValue, record.KindID})
 			}
 		})

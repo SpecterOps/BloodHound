@@ -43,12 +43,12 @@ const (
 type AggregationView struct {
 	RunID             string    `json:"run_id"`
 	ExtensionID       int32     `json:"extension_id"`
-	EnvironmentKindID int32     `json:"environment_kind_id"`
+	EnvironmentKindID *int32    `json:"environment_kind_id"`
 	MetricType        string    `json:"metric_type"`
 	MetricName        string    `json:"metric_name"`
 	MetricValue       float64   `json:"metric_value"`
 	KindID            *int32    `json:"kind_id"`
-	ID                int32     `json:"id"`
+	ID                *int32    `json:"id"`
 	CreatedAt         time.Time `json:"created_at"`
 	UpdatedAt         time.Time `json:"updated_at"`
 	// The legacy Serial model exposes sql.NullTime even though deleted rows are excluded.
@@ -176,26 +176,23 @@ func (s AggregationCountsView) IsSortable(field string) bool {
 
 func (s *Handlers) ListAggregations(response http.ResponseWriter, request *http.Request) {
 	var (
-		ctx                        = request.Context()
-		queryParams                = request.URL.Query()
-		bhCtx                      = bhctx.Get(ctx)
-		defaultEnd, defaultStart   = params.DefaultTimeRange()
-		queryFilters               = bhCtx.Filters
-		start, end                 time.Time
-		rawSchemaEnvironmentKindID string
-		schemaEnvironmentKindID    int64
-		err                        error
+		ctx                      = request.Context()
+		queryParams              = request.URL.Query()
+		bhCtx                    = bhctx.Get(ctx)
+		defaultEnd, defaultStart = params.DefaultTimeRange()
+		queryFilters             = bhCtx.Filters
+		environmentKindID        *int32
+		start, end               time.Time
+		err                      error
 	)
-	if rawSchemaEnvironmentKindID = queryParams.Get(queryParamSchemaEnvironmentKindID); rawSchemaEnvironmentKindID == "" {
-		responses.WriteError(ctx, http.StatusBadRequest, "missing required query parameter: schema_environment_kind_id", response)
-		return
+	if queryParams.Has(queryParamSchemaEnvironmentKindID) {
+		if schemaEnvironmentKindID, err := strconv.ParseInt(queryParams.Get(queryParamSchemaEnvironmentKindID), 10, 32); err != nil {
+			responses.WriteError(ctx, http.StatusBadRequest, "query parameter must be an integer: schema_environment_kind_id", response)
+			return
+		} else {
+			environmentKindID = new(int32(schemaEnvironmentKindID))
+		}
 	}
-	if schemaEnvironmentKindID, err = strconv.ParseInt(rawSchemaEnvironmentKindID, 10, 32); err != nil {
-		responses.WriteError(ctx, http.StatusBadRequest, "query parameter must be an integer: schema_environment_kind_id", response)
-		return
-	}
-
-	queryFilters[queryParamSchemaEnvironmentKindID] = []params.Filter{{Field: queryParamSchemaEnvironmentKindID, Operator: params.Equals, Value: strconv.FormatInt(schemaEnvironmentKindID, 10)}}
 
 	if start, err = params.ParseTimeQueryParameter(queryParams, params.QueryParameterStart, defaultStart); err != nil {
 		responses.WriteError(ctx, http.StatusBadRequest, fmt.Sprintf(errorInvalidRFC3339, queryParams[params.QueryParameterStart]), response)
@@ -217,7 +214,7 @@ func (s *Handlers) ListAggregations(response http.ResponseWriter, request *http.
 	}
 
 	queryFilters[filterCreatedAt] = applyCreatedAtFilter(start, end)
-	aggregations, count, err := s.service.ListAggregations(ctx, queryFilters, bhCtx.Sort, bhCtx.Skip, bhCtx.Limit)
+	aggregations, count, err := s.service.ListAggregations(ctx, environmentKindID, queryFilters, bhCtx.Sort, bhCtx.Skip, bhCtx.Limit)
 	if err != nil {
 		handleAggregationError(ctx, err, response)
 		return

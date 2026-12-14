@@ -59,6 +59,7 @@ func TestE2E_GetDataQualityAggregations(t *testing.T) {
 		pool             = databaseInstance.Pool()
 		createdAt        = time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC)
 		kindID           int32
+		otherKindID      int32
 		extensionID      int32
 	)
 	flag, err := databaseInstance.GetFlagByKey(ctx, appcfg.FeatureOpenGraphExtensionManagement)
@@ -66,12 +67,15 @@ func TestE2E_GetDataQualityAggregations(t *testing.T) {
 	flag.Enabled = true
 	require.NoError(t, databaseInstance.SetFlag(ctx, flag))
 	require.NoError(t, pool.QueryRow(ctx, "INSERT INTO kind (name) VALUES ('AggregationTestEnvironment') RETURNING id").Scan(&kindID))
+	require.NoError(t, pool.QueryRow(ctx, "INSERT INTO kind (name) VALUES ('SecondAggregationTestEnvironment') RETURNING id").Scan(&otherKindID))
 	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO schema_extensions (name, display_name, version, is_builtin, namespace) VALUES ('AggregationTest', 'Aggregation Test', '1.0.0', false, 'AGT') RETURNING id`).Scan(&extensionID))
 	for index := range 3 {
 		_, err = pool.Exec(ctx, `INSERT INTO data_quality_aggregations (run_id, schema_extension_id, schema_environment_kind_id, metric_type, metric_name, metric_value, kind_id, created_at, updated_at) VALUES ($1, $2, $3, 'count', 'nodes', $4, $5, $6, $6)`, fmt.Sprintf("run-%d", index), extensionID, kindID, index+10, kindID, createdAt.Add(time.Duration(index)*time.Hour))
 		require.NoError(t, err)
 	}
 	_, err = pool.Exec(ctx, `INSERT INTO data_quality_aggregations (run_id, schema_extension_id, schema_environment_kind_id, metric_type, metric_name, created_at, deleted_at) VALUES ('deleted', $1, $2, 'count', 'nodes', $3, $3)`, extensionID, kindID, createdAt)
+	require.NoError(t, err)
+	_, err = pool.Exec(ctx, `INSERT INTO data_quality_aggregations (run_id, schema_extension_id, schema_environment_kind_id, metric_type, metric_name, metric_value, kind_id, created_at, updated_at) VALUES ('run-0', $1, $2, 'count', 'nodes', 9, $3, $4, $4)`, extensionID, otherKindID, kindID, createdAt.Add(time.Hour))
 	require.NoError(t, err)
 	token := servertest.MintJWT(t, ctx, databaseInstance, harness.Auther, model.User{
 		PrincipalName: "aggregation-admin@example.com", EULAAccepted: true,
@@ -91,7 +95,7 @@ func TestE2E_GetDataQualityAggregations(t *testing.T) {
 	}{
 		{name: "unauthenticated", query: baseQuery, status: 401},
 		{name: "missing permission", query: baseQuery, token: noPermissionToken, status: 403},
-		{name: "missing kind", token: token, status: 400},
+		{name: "omitted kind pages grouped values", query: fmt.Sprintf("?schema_extension_id=%d&start=2026-01-02T00:00:00Z&end=2026-01-02T02:00:00Z&limit=1&sort_by=-metric_value", extensionID), token: token, status: 200, runs: []string{"run-0"}, count: 3, limit: 1},
 		{name: "invalid kind", query: "?schema_environment_kind_id=abc", token: token, status: 400},
 		{name: "kind overflow", query: "?schema_environment_kind_id=2147483648", token: token, status: 400},
 		{name: "invalid extension", query: baseQuery + "&schema_extension_id=abc", token: token, status: 400},
@@ -145,7 +149,21 @@ func TestE2E_GetDataQualityAggregations(t *testing.T) {
 				row := body.Data[index]
 				assert.Equal(t, run, row["run_id"])
 				assert.Equal(t, float64(extensionID), row["extension_id"])
-				assert.Equal(t, float64(kindID), row["environment_kind_id"])
+				if request.URL.Query().Has("schema_environment_kind_id") {
+					assert.Equal(t, float64(kindID), row["environment_kind_id"])
+					assert.NotNil(t, row["id"])
+				} else {
+					assert.Contains(t, row, "environment_kind_id")
+					assert.Nil(t, row["environment_kind_id"])
+					assert.Nil(t, row["id"])
+					assert.Equal(t, 19.0, row["metric_value"])
+					firstCreated, err := time.Parse(time.RFC3339Nano, row["created_at"].(string))
+					require.NoError(t, err)
+					lastUpdated, err := time.Parse(time.RFC3339Nano, row["updated_at"].(string))
+					require.NoError(t, err)
+					assert.True(t, firstCreated.Equal(createdAt))
+					assert.True(t, lastUpdated.Equal(createdAt.Add(time.Hour)))
+				}
 				assert.Equal(t, "nodes", row["metric_name"])
 				assert.Equal(t, "count", row["metric_type"])
 				assert.Equal(t, float64(kindID), row["kind_id"])

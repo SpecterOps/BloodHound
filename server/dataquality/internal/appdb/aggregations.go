@@ -45,24 +45,11 @@ const (
 	aggregationColumnDeletedAt               = "deleted_at"
 )
 
-var aggregationColumns = []string{
-	aggregationColumnID,
-	aggregationColumnRunID,
-	aggregationColumnSchemaExtensionID,
-	aggregationColumnSchemaEnvironmentKindID,
-	aggregationColumnMetricType,
-	aggregationColumnMetricName,
-	aggregationColumnMetricValue,
-	aggregationColumnKindID,
-	aggregationColumnCreatedAt,
-	aggregationColumnUpdatedAt,
-}
-
 type aggregationRow struct {
-	ID                      int32     `db:"id"`
+	ID                      *int32    `db:"id"`
 	RunID                   string    `db:"run_id"`
 	SchemaExtensionID       int32     `db:"schema_extension_id"`
-	SchemaEnvironmentKindID int32     `db:"schema_environment_kind_id"`
+	SchemaEnvironmentKindID *int32    `db:"schema_environment_kind_id"`
 	MetricType              string    `db:"metric_type"`
 	MetricName              string    `db:"metric_name"`
 	MetricValue             float64   `db:"metric_value"`
@@ -80,10 +67,14 @@ func toAggregation(row aggregationRow) services.Aggregation {
 	}
 }
 
-func (s *Store) ListAggregations(ctx context.Context, queryFilters params.Filters, sortItems params.SortItems, skip, limit int) ([]services.Aggregation, int, error) {
+func (s *Store) ListAggregations(ctx context.Context, environmentKindID *int32, queryFilters params.Filters, sortItems params.SortItems, skip, limit int) ([]services.Aggregation, int, error) {
 	var (
-		builder      = sqlbuilder.PostgreSQL.NewSelectBuilder().Select(aggregationColumns...).From(tableAggregations)
+		builder      = sqlbuilder.PostgreSQL.NewSelectBuilder()
+		countBuilder = sqlbuilder.PostgreSQL.NewSelectBuilder().Select("COUNT(*)")
+
 		aggregations []services.Aggregation
+
+		scopedRowID = "CASE WHEN scope.environment_kind_id IS NOT NULL THEN id END"
 	)
 
 	whereClause, err := buildAggregationFilter(queryFilters)
@@ -95,7 +86,34 @@ func (s *Store) ListAggregations(ctx context.Context, queryFilters params.Filter
 		return nil, 0, err
 	}
 
-	builder.AddWhereClause(whereClause).OrderBy(order...)
+	// A supplied environment kind keeps each stored row in its own group. With no kind,
+	// the row ID drops out of the grouping key and each metric is summed across kinds.
+	//
+	// SELECT CASE WHEN scope.environment_kind_id IS NOT NULL THEN id END AS id, ..., SUM(metric_value)
+	// FROM data_quality_aggregations, (VALUES ($1::integer)) AS scope(environment_kind_id)
+	// WHERE (scope.environment_kind_id IS NULL OR schema_environment_kind_id = scope.environment_kind_id) AND ...
+	// GROUP BY CASE WHEN scope.environment_kind_id IS NOT NULL THEN id END, scope.environment_kind_id,
+	//          run_id, schema_extension_id, metric_type, metric_name
+	// ORDER BY ... LIMIT ... OFFSET ...
+	//
+	// SELECT COUNT(*) FROM (SELECT 1 FROM ... WHERE ... GROUP BY ...) AS metric_groups
+	builder.Select(
+		scopedRowID+" AS id",
+		aggregationColumnRunID,
+		aggregationColumnSchemaExtensionID,
+		"scope.environment_kind_id AS schema_environment_kind_id",
+		aggregationColumnMetricType,
+		aggregationColumnMetricName,
+		"SUM(metric_value) AS metric_value",
+		"MIN(kind_id) AS kind_id",
+		"MIN(created_at) AS created_at",
+		"MAX(updated_at) AS updated_at",
+	).From(tableAggregations, "(VALUES ("+builder.Var(environmentKindID)+"::integer)) AS scope(environment_kind_id)").
+		Where("(scope.environment_kind_id IS NULL OR "+aggregationColumnSchemaEnvironmentKindID+" = scope.environment_kind_id)").
+		AddWhereClause(whereClause).
+		GroupBy(scopedRowID, "scope.environment_kind_id", aggregationColumnRunID, aggregationColumnSchemaExtensionID, aggregationColumnMetricType, aggregationColumnMetricName)
+	countBuilder.From(countBuilder.BuilderAs(builder.Clone().Select("1"), "metric_groups"))
+	builder.OrderBy(order...)
 	if skip > 0 {
 		builder.Offset(skip)
 	}
@@ -119,7 +137,6 @@ func (s *Store) ListAggregations(ctx context.Context, queryFilters params.Filter
 	if skip == 0 && limit == 0 {
 		return aggregations, len(aggregations), nil
 	}
-	countBuilder := sqlbuilder.PostgreSQL.NewSelectBuilder().Select("COUNT(*)").From(tableAggregations).AddWhereClause(whereClause)
 	sqlQuery, arguments = countBuilder.Build()
 	rows, err = s.db.Query(ctx, sqlQuery, arguments...)
 	if err != nil {
@@ -155,7 +172,7 @@ func buildAggregationFilter(queryFilters params.Filters) (*sqlbuilder.WhereClaus
 			switch field {
 			case aggregationColumnMetricName, aggregationColumnMetricType, aggregationColumnRunID:
 				clause = condition.Equal(field, filter.Value)
-			case aggregationColumnSchemaEnvironmentKindID, aggregationColumnSchemaExtensionID:
+			case aggregationColumnSchemaExtensionID:
 				id, err := strconv.ParseInt(filter.Value, 10, 32)
 				if err != nil {
 					return nil, fmt.Errorf("%w: %s: %s", services.ErrInvalidQuery, field, err)
@@ -217,7 +234,7 @@ func buildAggregationSort(sortItems params.SortItems) ([]string, error) {
 	if !hasID {
 		order = append(order, aggregationColumnID+" asc")
 	}
-	return order, nil
+	return append(order, aggregationColumnRunID, aggregationColumnSchemaExtensionID, aggregationColumnMetricType, aggregationColumnMetricName), nil
 }
 
 func toAggregationCounts(row dataQualityCountsRow) services.AggregationCounts {
