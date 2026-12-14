@@ -39,11 +39,7 @@ const SearchResultItem: FC<{
     keyword?: string;
     showDistinguishedName?: boolean;
 }> = ({ style, item, index, highlightedIndex, keyword, getItemProps, showDistinguishedName = false }) => {
-    const subtitle = [
-        item.platform,
-        item.platform && item.kind,
-        showDistinguishedName && item.distinguishedName,
-    ]
+    const subtitle = [item.platform, item.platform && item.kind, showDistinguishedName && item.distinguishedName]
         .filter(Boolean)
         .join(' | ');
 
