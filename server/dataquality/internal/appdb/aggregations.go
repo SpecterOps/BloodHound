@@ -189,10 +189,10 @@ func buildAggregationFilter(queryFilters params.Filters) (*sqlbuilder.WhereClaus
 				case params.LessThanOrEquals:
 					clause = condition.LessEqualThan(field, timestamp)
 				default:
-					continue
+					return nil, services.ErrInvalidQuery
 				}
 			default:
-				continue
+				return nil, services.ErrInvalidQuery
 			}
 			if filter.SetOperator == params.FilterOr {
 				orClauses = append(orClauses, clause)

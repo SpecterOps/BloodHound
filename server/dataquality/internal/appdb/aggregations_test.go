@@ -63,6 +63,7 @@ func TestStore_ListAggregations(t *testing.T) {
 		setupMock         func(pgxmock.PgxPoolIface)
 		expected          []services.Aggregation
 		count             int
+		expectedErr       error
 		errText           string
 	}{
 		{name: "default sort and total count", environmentKindID: environmentKindID, query: query, setupMock: func(pool pgxmock.PgxPoolIface) {
@@ -125,11 +126,13 @@ func TestStore_ListAggregations(t *testing.T) {
 					WillReturnRows(pool.NewRows([]string{"count"}).AddRow(0))
 			},
 		},
-		{name: "rejects invalid extension ID", query: params.Filters{"schema_extension_id": {{Field: "schema_extension_id", Operator: params.Equals, Value: "bad"}}}, errText: services.ErrInvalidQuery.Error()},
-		{name: "rejects ID overflow", query: params.Filters{"schema_extension_id": {{Field: "schema_extension_id", Operator: params.Equals, Value: "2147483648"}}}, errText: services.ErrInvalidQuery.Error()},
-		{name: "rejects invalid timestamp", query: params.Filters{"created_at": {{Field: "created_at", Operator: params.GreaterThanOrEquals, Value: "bad"}}}, errText: services.ErrInvalidQuery.Error()},
-		{name: "rejects unsafe sort field", sort: params.SortItems{{Field: "created_at; DROP TABLE data_quality_aggregations", Direction: params.Ascending}}, errText: services.ErrInvalidQuery.Error()},
-		{name: "rejects unsafe sort direction", sort: params.SortItems{{Field: "created_at", Direction: "desc; DROP TABLE data_quality_aggregations"}}, errText: services.ErrInvalidQuery.Error()},
+		{name: "rejects unknown filter field", query: params.Filters{"unknown": {{Field: "unknown", Operator: params.Equals, Value: "value"}}}, expectedErr: services.ErrInvalidQuery},
+		{name: "rejects invalid extension ID", query: params.Filters{"schema_extension_id": {{Field: "schema_extension_id", Operator: params.Equals, Value: "bad"}}}, expectedErr: services.ErrInvalidQuery},
+		{name: "rejects ID overflow", query: params.Filters{"schema_extension_id": {{Field: "schema_extension_id", Operator: params.Equals, Value: "2147483648"}}}, expectedErr: services.ErrInvalidQuery},
+		{name: "rejects invalid timestamp", query: params.Filters{"created_at": {{Field: "created_at", Operator: params.GreaterThanOrEquals, Value: "bad"}}}, expectedErr: services.ErrInvalidQuery},
+		{name: "rejects unsupported timestamp operator", query: params.Filters{"created_at": {{Field: "created_at", Operator: params.Equals, Value: start.Format(time.RFC3339Nano)}}}, expectedErr: services.ErrInvalidQuery},
+		{name: "rejects unsafe sort field", sort: params.SortItems{{Field: "created_at; DROP TABLE data_quality_aggregations", Direction: params.Ascending}}, expectedErr: services.ErrInvalidQuery},
+		{name: "rejects unsafe sort direction", sort: params.SortItems{{Field: "created_at", Direction: "desc; DROP TABLE data_quality_aggregations"}}, expectedErr: services.ErrInvalidQuery},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -141,7 +144,9 @@ func TestStore_ListAggregations(t *testing.T) {
 				testCase.setupMock(pool)
 			}
 			records, count, err := appdb.NewStore(pool).ListAggregations(ctx, testCase.environmentKindID, testCase.query, testCase.sort, 3, 7)
-			if testCase.errText != "" {
+			if testCase.expectedErr != nil {
+				require.ErrorIs(t, err, testCase.expectedErr)
+			} else if testCase.errText != "" {
 				require.ErrorContains(t, err, testCase.errText)
 				assert.NotErrorIs(t, err, driverError)
 				var postgresError *pgconn.PgError
