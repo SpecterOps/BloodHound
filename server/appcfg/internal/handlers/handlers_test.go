@@ -169,7 +169,7 @@ func TestHandlers_GetApplicationConfiguration(t *testing.T) {
 	assert.NoError(t, err)
 	fixtureValue2, err := types.NewJSONBObject(map[string]any{"name": "bestiest pond"})
 	assert.NoError(t, err)
-	fixturePruneTTLValue, err := types.NewJSONBObject(map[string]any{"base_ttl": "P14D", "has_session_edge_ttl": "P4D"})
+	fixturePruneTTLValue, err := types.NewJSONBObject(map[string]any{"has_session_edge_ttl": "P4D"})
 	assert.NoError(t, err)
 
 	var (
@@ -249,10 +249,6 @@ func TestHandlers_GetApplicationConfiguration(t *testing.T) {
 			GetAllApplicationConfigurations(req.Context()).
 			Return(services.Parameters{fixturePruneTTL, fixture1}, nil).
 			Once()
-		mockFFReader.EXPECT().
-			IsEnabled(mock.Anything, "retention_policies").
-			Return(true, nil).
-			Once()
 		mockRetentionManager.EXPECT().GetBaseRetentionPolicyTTL(req.Context()).
 			Return(duration.ISODuration(time.Hour*24*21), nil).
 			Once()
@@ -265,7 +261,7 @@ func TestHandlers_GetApplicationConfiguration(t *testing.T) {
 		require.Len(t, envelope.Data, 2)
 
 		assert.Equal(t, services.PruneTTL, envelope.Data[0].Key)
-		var pruneTTLResult services.PruneTTLParameter
+		var pruneTTLResult services.BackcompatPruneTTLParameter
 		err = envelope.Data[0].Value.Map(&pruneTTLResult)
 		require.NoError(t, err)
 		assert.Equal(t, float64(24*21), time.Duration(pruneTTLResult.BaseTTL).Hours())
@@ -285,10 +281,6 @@ func TestHandlers_GetApplicationConfiguration(t *testing.T) {
 		mockSvc.EXPECT().
 			GetAllApplicationConfigurations(req.Context()).
 			Return(services.Parameters{fixturePruneTTL, fixture1}, nil).
-			Once()
-		mockFFReader.EXPECT().
-			IsEnabled(mock.Anything, "retention_policies").
-			Return(true, nil).
 			Once()
 		mockRetentionManager.EXPECT().GetBaseRetentionPolicyTTL(req.Context()).
 			Return(0, fmt.Errorf("OH NOOOO")).
@@ -381,10 +373,6 @@ func TestHandlers_GetApplicationConfiguration(t *testing.T) {
 			GetApplicationConfiguration(req.Context(), services.ParameterKey(filter.Value)).
 			Return(fixturePruneTTL, nil).
 			Once()
-		mockFFReader.EXPECT().
-			IsEnabled(mock.Anything, "retention_policies").
-			Return(true, nil).
-			Once()
 		mockRetentionManager.EXPECT().GetBaseRetentionPolicyTTL(req.Context()).
 			Return(duration.ISODuration(time.Hour*24*21), nil).
 			Once()
@@ -401,56 +389,10 @@ func TestHandlers_GetApplicationConfiguration(t *testing.T) {
 		require.Len(t, envelope.Data, 1)
 
 		assert.Equal(t, services.PruneTTL, envelope.Data[0].Key)
-		var pruneTTLResult services.PruneTTLParameter
+		var pruneTTLResult services.BackcompatPruneTTLParameter
 		err = envelope.Data[0].Value.Map(&pruneTTLResult)
 		require.NoError(t, err)
 		assert.Equal(t, float64(24*21), time.Duration(pruneTTLResult.BaseTTL).Hours())
-		assert.Equal(t, float64(24*4), time.Duration(pruneTTLResult.HasSessionEdgeTTL).Hours())
-
-	})
-
-	t.Run("querying a single param does not execute backcompat with false feature flag", func(t *testing.T) {
-		var (
-			mockSvc              = mocks.NewMockService(t)
-			mockFFReader         = mocks.NewMockFeatureFlagReader(t)
-			mockRetentionManager = mocks.NewMockGraphRetentionBaseTTLManager(t)
-			h                    = handlers.NewHandlers(mockSvc, mockFFReader, nil, nil, mockRetentionManager)
-			rr                   = httptest.NewRecorder()
-			req                  = newRequest(t)
-		)
-
-		filter := params.Filter{
-			Field:    "parameter",
-			Operator: "eq",
-			Value:    string(fixturePruneTTL.Key),
-		}
-		req = bhctx.SetRequestContext(req, &bhctx.Context{Filters: params.Filters{"parameter": []params.Filter{filter}}})
-
-		mockSvc.EXPECT().
-			GetApplicationConfiguration(req.Context(), services.ParameterKey(filter.Value)).
-			Return(fixturePruneTTL, nil).
-			Once()
-		mockFFReader.EXPECT().
-			IsEnabled(mock.Anything, "retention_policies").
-			Return(false, nil).
-			Once()
-		mockSvc.EXPECT().
-			IsAPIAllowedKey(services.ParameterKey(filter.Value)).
-			Return(true).
-			Once()
-
-		h.GetApplicationConfiguration(rr, req)
-
-		assert.Equal(t, http.StatusOK, rr.Code)
-		var envelope = happyEnvelope{}
-		require.NoError(t, json.Unmarshal(rr.Body.Bytes(), &envelope))
-		require.Len(t, envelope.Data, 1)
-
-		assert.Equal(t, services.PruneTTL, envelope.Data[0].Key)
-		var pruneTTLResult services.PruneTTLParameter
-		err = envelope.Data[0].Value.Map(&pruneTTLResult)
-		require.NoError(t, err)
-		assert.Equal(t, float64(24*14), time.Duration(pruneTTLResult.BaseTTL).Hours())
 		assert.Equal(t, float64(24*4), time.Duration(pruneTTLResult.HasSessionEdgeTTL).Hours())
 
 	})
@@ -624,46 +566,9 @@ func TestHandlers_SetApplicationConfiguration(t *testing.T) {
 			UpsertApplicationConfiguration(req.Context(), services.PruneTTL, mock.Anything).
 			Return(nil).
 			Once()
-		mockFFReader.EXPECT().
-			IsEnabled(mock.Anything, "retention_policies").
-			Return(true, nil).
-			Once()
 		mockRetentionManager.EXPECT().
 			SetBaseRetentionPolicyTTL(req.Context(), duration.ISODuration(time.Hour*24*8)).
 			Return(nil).
-			Once()
-
-		h.SetApplicationConfiguration(rr, req)
-
-		assert.Equal(t, http.StatusOK, rr.Code)
-	})
-
-	t.Run("updating pruneTTL with false feature flag doesn't update retention policy", func(t *testing.T) {
-		var (
-			mockSvc              = mocks.NewMockService(t)
-			mockFFReader         = mocks.NewMockFeatureFlagReader(t)
-			mockRetentionManager = mocks.NewMockGraphRetentionBaseTTLManager(t)
-			h                    = handlers.NewHandlers(mockSvc, mockFFReader, nil, nil, mockRetentionManager)
-			rr                   = httptest.NewRecorder()
-			inputBody            = `{"key":"prune.ttl","value":{"base_ttl":"P8D", "has_session_edge_ttl":"P4D"}}`
-			req                  = newRequest(t, inputBody)
-		)
-
-		mockSvc.EXPECT().
-			IsAPIAllowedKey(services.PruneTTL).
-			Return(true).
-			Once()
-		mockSvc.EXPECT().
-			ValidateValue(services.PruneTTL, mock.Anything).
-			Return(nil).
-			Once()
-		mockSvc.EXPECT().
-			UpsertApplicationConfiguration(req.Context(), services.PruneTTL, mock.Anything).
-			Return(nil).
-			Once()
-		mockFFReader.EXPECT().
-			IsEnabled(mock.Anything, "retention_policies").
-			Return(false, nil).
 			Once()
 
 		h.SetApplicationConfiguration(rr, req)
@@ -689,10 +594,6 @@ func TestHandlers_SetApplicationConfiguration(t *testing.T) {
 		mockSvc.EXPECT().
 			ValidateValue(services.PruneTTL, mock.Anything).
 			Return(nil).
-			Once()
-		mockFFReader.EXPECT().
-			IsEnabled(mock.Anything, "retention_policies").
-			Return(true, nil).
 			Once()
 		mockRetentionManager.EXPECT().
 			SetBaseRetentionPolicyTTL(req.Context(), duration.ISODuration(time.Hour*24*8)).

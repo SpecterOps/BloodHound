@@ -58,7 +58,7 @@ func TestParameters_Validate(t *testing.T) {
 	})
 
 	t.Run("should error for missing field", func(t *testing.T) {
-		val, err := types.NewJSONBObject(map[string]any{"base_ttl": "P7D", "added_field": true})
+		val, err := types.NewJSONBObject(map[string]any{"added_field": true})
 		require.Nil(t, err)
 		parameter := appcfg.Parameter{Value: val, Key: appcfg.PruneTTL}
 		errs := parameter.Validate()
@@ -67,16 +67,16 @@ func TestParameters_Validate(t *testing.T) {
 	})
 
 	t.Run("should error on unmarshal error for incorrect field value", func(t *testing.T) {
-		val, err := types.NewJSONBObject(map[string]any{"base_ttl": true, "has_session_edge_ttl": "P7D"})
+		val, err := types.NewJSONBObject(map[string]any{"has_session_edge_ttl": true})
 		require.Nil(t, err)
 		parameter := appcfg.Parameter{Value: val, Key: appcfg.PruneTTL}
 		errs := parameter.Validate()
 		require.Len(t, errs, 1)
-		require.Contains(t, errs[0].Error(), "base_ttl of type string")
+		require.Contains(t, errs[0].Error(), "has_session_edge_ttl of type string")
 	})
 
 	t.Run("should error on invalid field per validation", func(t *testing.T) {
-		val, err := types.NewJSONBObject(map[string]any{"base_ttl": "P7D", "has_session_edge_ttl": "P14D"})
+		val, err := types.NewJSONBObject(map[string]any{"has_session_edge_ttl": "P14D"})
 		require.Nil(t, err)
 		parameter := appcfg.Parameter{Value: val, Key: appcfg.PruneTTL}
 		errs := parameter.Validate()
@@ -85,7 +85,7 @@ func TestParameters_Validate(t *testing.T) {
 	})
 
 	t.Run("should pass validation", func(t *testing.T) {
-		val, err := types.NewJSONBObject(map[string]any{"base_ttl": "P7D", "has_session_edge_ttl": "P7D"})
+		val, err := types.NewJSONBObject(map[string]any{"has_session_edge_ttl": "P7D"})
 		require.Nil(t, err)
 		parameter := appcfg.Parameter{Value: val, Key: appcfg.PruneTTL}
 		errs := parameter.Validate()
@@ -145,7 +145,6 @@ func TestParameters_GetCitrixRDPSupport(t *testing.T) {
 
 func TestParameters_GetPruneTTLParameters(t *testing.T) {
 	result := appcfg.PruneTTLParameters{
-		BaseTTL:           appcfg.DefaultPruneBaseTTL,
 		HasSessionEdgeTTL: appcfg.DefaultPruneHasSessionEdgeTTL,
 	}
 	require.Equal(t, result, appcfg.GetPruneTTLParameters(context.Background(), integration.SetupDB(t)))

@@ -47,11 +47,7 @@ test.describe('WCAG A/AA violations - Privilege Zones - History tab', () => {
         await installAssetGroupTagsHistoryStub(page);
         await goAndWaitFor(HISTORY_URL, page.getByRole('heading', { name: 'History Log' }));
 
-        // Wait for the populated table, then open the first record's note into the side panel.
-        await page.getByText('Create Tag').waitFor({ state: 'visible' });
-        await page.getByRole('button', { name: 'Show note' }).first().click();
-
-        // Wait for the note contents to render in the side panel before scanning.
+        await page.getByRole('button', { name: 'Note for PLAYWRIGHT_ZONE' }).click();
         await page.getByText('Created the Playwright zone for accessibility testing.').waitFor({ state: 'visible' });
 
         await checkA11y();

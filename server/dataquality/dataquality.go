@@ -23,14 +23,15 @@ import (
 	"github.com/specterops/bloodhound/server/dataquality/internal/handlers"
 	"github.com/specterops/bloodhound/server/dataquality/internal/routes"
 	"github.com/specterops/bloodhound/server/dataquality/internal/services"
+	"github.com/specterops/bloodhound/server/etac"
 	"github.com/specterops/bloodhound/server/featureflags"
 	"github.com/specterops/bloodhound/server/opengraphschema"
 )
 
-func Register(routerInst *router.Router, pool *pgxpool.Pool) {
+func Register(routerInst *router.Router, pool *pgxpool.Pool, etacService etac.Service) {
 	var (
 		store      = appdb.NewStore(pool)
-		service    = services.NewService(store, opengraphschema.NewOpenGraphSchemaRequestAdapter(pool))
+		service    = services.NewService(store, opengraphschema.NewOpenGraphSchemaRequestAdapter(pool), etacService)
 		handlerSet = handlers.NewHandlers(service)
 	)
 	routes.Register(routerInst, handlerSet, featureflags.NewFeatureFlagRequestAdapter(pool))

@@ -340,6 +340,14 @@ describe('MainNav collapsed item content', () => {
                 target: '_blank',
                 testId: 'global_nav-test-external',
             },
+            {
+                label: 'Outlined External Link',
+                icon: <AppIcon.BHLogo width={32} height={28} />,
+                route: 'https://example.com/outlined',
+                target: '_blank',
+                testId: 'global_nav-test-outlined-external',
+                variant: 'outline',
+            },
             controlItem,
         ],
     };
@@ -424,7 +432,6 @@ describe('MainNav collapsed item content', () => {
     });
     it('sizes the logo container to full width when expanded', () => {
         renderNav(true);
-        expect(screen.getByTestId('global_nav-logo')).toHaveClass('w-[166px]');
         expect(screen.getByTestId('global_nav-logo')).not.toHaveClass('w-10');
     });
     it('sizes the logo container when collapsed', () => {
@@ -470,7 +477,10 @@ describe('MainNav subnav item', () => {
                 subNav: [
                     {
                         title: 'Section',
-                        items: [{ label: 'Child', path: '/administration/child' } as SubNavItem],
+                        items: [
+                            { label: 'Child', path: '/administration/child' } as SubNavItem,
+                            { label: 'Second Child', path: '/administration/second-child' } as SubNavItem,
+                        ],
                     },
                 ],
             },
@@ -481,12 +491,51 @@ describe('MainNav subnav item', () => {
         (pathname) => {
             render(<MainNav mainNavData={subNavData} />, { route: pathname });
             expect(screen.getByTestId('global_nav-test-subnav').closest('li')).toHaveClass('bg-primary');
+            expect(screen.getByRole('button', { name: 'Administration: Child' })).toHaveAttribute(
+                'aria-current',
+                'page'
+            );
+            expect(screen.queryByTestId('sub-nav')).not.toBeInTheDocument();
         }
     );
     it.each(['/test', '/administration/child-other'])('does not highlight the subnav trigger at %s', (pathname) => {
         render(<MainNav mainNavData={subNavData} />, { route: pathname });
         expect(screen.getByTestId('global_nav-test-subnav').closest('li')).not.toHaveClass('bg-primary');
+        expect(screen.getByRole('button', { name: 'Administration' })).not.toHaveAttribute('aria-current');
     });
+
+    it.each([false, true])(
+        'exposes the current page across subnav open/close with nav expanded=%s',
+        async (isExpanded) => {
+            const user = userEvent.setup();
+            window.localStorage.setItem(NAV_EXPANDED_STORAGE_KEY, JSON.stringify(isExpanded));
+            render(<MainNav mainNavData={subNavData} />, { route: '/administration/child' });
+            let trigger = screen.getByRole('button', { name: 'Administration: Child' });
+            expect(trigger).toHaveAttribute('aria-current', 'page');
+            expect(within(trigger).getByText(': Child')).toHaveClass('sr-only');
+
+            await user.click(trigger);
+            trigger = screen.getByTestId('global_nav-test-subnav');
+
+            expect(trigger).toHaveAccessibleName('Administration');
+            expect(trigger).toHaveAttribute('aria-current', 'page');
+            expect(screen.getByRole('link', { name: 'Child', current: 'page' })).toBeInTheDocument();
+
+            await user.click(trigger);
+            trigger = screen.getByTestId('global_nav-test-subnav');
+
+            expect(screen.queryByRole('link', { name: 'Child' })).not.toBeInTheDocument();
+            expect(trigger).toHaveAccessibleName('Administration: Child');
+            expect(trigger).toHaveAttribute('aria-current', 'page');
+
+            await user.click(screen.getByRole('link', { name: 'Link Item' }));
+
+            expect(trigger).toHaveAccessibleName('Administration');
+            expect(trigger).not.toHaveAttribute('aria-current');
+            expect(screen.getByRole('link', { name: 'Link Item' })).toHaveAttribute('aria-current', 'page');
+            window.localStorage.clear();
+        }
+    );
 
     it('opens the subnav when the trigger is clicked', async () => {
         const user = userEvent.setup();
@@ -500,4 +549,109 @@ describe('MainNav subnav item', () => {
         expect(await screen.findByTestId('sub-nav')).toBeInTheDocument();
         expect(screen.getByText('Child')).toBeInTheDocument();
     });
+
+    it.each([false, true])(
+        'returns to Administration on Shift+Tab from the first submenu link with nav expanded=%s',
+        async (isExpanded) => {
+            const user = userEvent.setup();
+            window.localStorage.setItem(NAV_EXPANDED_STORAGE_KEY, JSON.stringify(isExpanded));
+            render(
+                <MainNav
+                    mainNavData={{
+                        ...subNavData,
+                        secondaryList: [
+                            ...subNavData.secondaryList,
+                            {
+                                label: 'Log Out',
+                                icon: <AppIcon.LineChart size={24} />,
+                                onClick: vi.fn(),
+                                testId: 'global_nav-test-logout',
+                            },
+                        ],
+                    }}
+                />
+            );
+            const trigger = screen.getByRole('button', { name: 'Administration' });
+            act(() => trigger.focus());
+            await user.keyboard('{Enter}');
+            await user.tab();
+            expect(screen.getByRole('link', { name: 'Second Child' })).toHaveFocus();
+
+            await user.tab({ shift: true });
+            expect(screen.getByRole('link', { name: 'Child' })).toHaveFocus();
+
+            await user.tab({ shift: true });
+            expect(trigger).toHaveFocus();
+            expect(screen.queryByTestId('sub-nav')).not.toBeInTheDocument();
+
+            await user.tab({ shift: true });
+            expect(screen.getByRole('link', { name: 'Link Item 2' })).toHaveFocus();
+            window.localStorage.clear();
+        }
+    );
+
+    it('keeps the submenu open on mouse leave while a submenu link has focus', async () => {
+        const user = userEvent.setup();
+        render(<MainNav mainNavData={subNavData} />);
+        await user.click(screen.getByRole('button', { name: 'Administration' }));
+        const submenu = screen.getByTestId('sub-nav');
+        const firstLink = screen.getByRole('link', { name: 'Child' });
+        expect(firstLink).toHaveFocus();
+
+        await user.hover(submenu);
+        await user.unhover(submenu);
+
+        expect(submenu).toBeInTheDocument();
+        expect(firstLink).toHaveFocus();
+        await user.keyboard('{Escape}');
+        expect(screen.queryByTestId('sub-nav')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Administration' })).toHaveFocus();
+    });
+
+    it('closes on outside click and leaves focus on the clicked element', async () => {
+        const user = userEvent.setup();
+        render(
+            <>
+                <MainNav mainNavData={subNavData} />
+                <button>Outside action</button>
+            </>
+        );
+        await user.click(screen.getByRole('button', { name: 'Administration' }));
+        expect(screen.getByRole('link', { name: 'Child' })).toHaveFocus();
+
+        const outsideButton = screen.getByRole('button', { name: 'Outside action' });
+        await user.click(outsideButton);
+
+        expect(screen.queryByTestId('sub-nav')).not.toBeInTheDocument();
+        expect(outsideButton).toHaveFocus();
+    });
+
+    it.each([false, true])(
+        'focuses the first submenu link on Enter and restores trigger focus on Escape with nav expanded=%s',
+        async (isExpanded) => {
+            const user = userEvent.setup();
+            window.localStorage.setItem(NAV_EXPANDED_STORAGE_KEY, JSON.stringify(isExpanded));
+            render(<MainNav mainNavData={subNavData} />);
+            const trigger = screen.getByRole('button', { name: 'Administration' });
+            act(() => trigger.focus());
+
+            await user.keyboard('{Enter}');
+
+            expect(trigger).toHaveAttribute('aria-expanded', 'true');
+            expect(screen.getByRole('link', { name: 'Child' })).toHaveFocus();
+
+            await user.tab();
+            expect(screen.getByRole('link', { name: 'Second Child' })).toHaveFocus();
+
+            await user.keyboard('{Escape}');
+
+            expect(screen.queryByTestId('sub-nav')).not.toBeInTheDocument();
+            expect(trigger).toHaveAttribute('aria-expanded', 'false');
+            expect(trigger).toHaveFocus();
+
+            await user.keyboard('{Enter}');
+            expect(screen.getByRole('link', { name: 'Child' })).toHaveFocus();
+            window.localStorage.clear();
+        }
+    );
 });

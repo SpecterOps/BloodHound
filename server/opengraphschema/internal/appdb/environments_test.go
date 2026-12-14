@@ -22,6 +22,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/specterops/bloodhound/packages/go/params"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/services"
 
 	"github.com/pashagolub/pgxmock/v6"
@@ -31,78 +32,130 @@ import (
 
 const expectedGetEnvironmentsSQL = `SELECT
  se.id, se.schema_extension_id, ext.display_name AS schema_extension_display_name,
- se.environment_kind_id, k.name AS environment_kind_name, se.source_kind_id,
- se.created_at, se.updated_at, se.deleted_at
- FROM schema_environments se
- INNER JOIN kind k ON se.environment_kind_id = k.id
- INNER JOIN schema_extensions ext ON se.schema_extension_id = ext.id`
+ se.environment_kind_id, k.name AS environment_kind_name,
+ COALESCE(sn.display_name, '') AS environment_kind_display_name,
+ se.source_kind_id, se.created_at, se.updated_at, se.deleted_at
+ FROM schema_environments AS se
+ JOIN kind AS k ON se.environment_kind_id = k.id
+ JOIN schema_extensions AS ext ON se.schema_extension_id = ext.id
+ LEFT JOIN schema_node_kinds AS sn ON se.environment_kind_id = sn.kind_id`
 
-func TestStore_GetEnvironmentsFiltered(t *testing.T) {
+const expectedCountEnvironmentsSQL = `SELECT COUNT(*) FROM schema_environments AS se
+ JOIN kind AS k ON se.environment_kind_id = k.id
+ JOIN schema_extensions AS ext ON se.schema_extension_id = ext.id
+ LEFT JOIN schema_node_kinds AS sn ON se.environment_kind_id = sn.kind_id`
+
+// TestStore_ListEnvironments verifies filter binding, returned rows, and query errors.
+func TestStore_ListEnvironments(t *testing.T) {
 	t.Parallel()
 
 	columns := []string{
 		"id", "schema_extension_id", "schema_extension_display_name",
-		"environment_kind_id", "environment_kind_name", "source_kind_id",
-		"created_at", "updated_at", "deleted_at",
+		"environment_kind_id", "environment_kind_name", "environment_kind_display_name",
+		"source_kind_id", "created_at", "updated_at", "deleted_at",
 	}
 
 	var (
-		unexpectedErr     = errors.New("db unavailable")
-		timestamp         = time.Date(2026, 10, 1, 12, 0, 0, 0, time.UTC)
-		firstEnvironment  = services.Environment{ID: 1, SchemaExtensionID: 10, SchemaExtensionDisplayName: "Ext A", EnvironmentKindID: 100, EnvironmentKindName: "AZBase", SourceKindID: 200, CreatedAt: timestamp, UpdatedAt: timestamp}
-		secondEnvironment = services.Environment{ID: 2, SchemaExtensionID: 11, SchemaExtensionDisplayName: "Ext B", EnvironmentKindID: 101, EnvironmentKindName: "Base", SourceKindID: 201, CreatedAt: timestamp, UpdatedAt: timestamp, DeletedAt: &timestamp}
+		unexpectedErr    = errors.New("db unavailable")
+		timestamp        = time.Date(2026, 10, 1, 12, 0, 0, 0, time.UTC)
+		firstEnvironment = services.Environment{
+			ID: 1, SchemaExtensionID: 10, SchemaExtensionDisplayName: "Ext A",
+			EnvironmentKindID: 100, EnvironmentKindName: "AZBase", EnvironmentKindDisplayName: "Azure Base",
+			SourceKindID: 200, CreatedAt: timestamp, UpdatedAt: timestamp,
+		}
+		secondEnvironment = services.Environment{
+			ID: 2, SchemaExtensionID: 11, SchemaExtensionDisplayName: "Ext B",
+			EnvironmentKindID: 101, EnvironmentKindName: "Base",
+			SourceKindID: 201, CreatedAt: timestamp, UpdatedAt: timestamp, DeletedAt: &timestamp,
+		}
 	)
+
+	setupPage := func(pool pgxmock.PgxPoolIface) {
+		pool.ExpectQuery(expectedGetEnvironmentsSQL + " ORDER BY se.id ASC LIMIT $1").
+			WithArgs(1).
+			WillReturnRows(pool.NewRows(columns).AddRow(
+				int32(1), int32(10), "Ext A", int32(100), "AZBase", "Azure Base", int32(200), timestamp, timestamp, nil,
+			)).RowsWillBeClosed()
+	}
 
 	tests := []struct {
 		name             string
-		onlyBuiltin      bool
+		filters          params.Filters
+		limit            int
 		setupMock        func(pool pgxmock.PgxPoolIface)
 		wantEnvironments []services.Environment
-		errorContext     string
+		wantErr          string
 	}{
 		{
-			name:        "Success: returns all environments when not builtin only",
-			onlyBuiltin: false,
+			name: "Success: returns all environments",
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				pool.ExpectQuery(expectedGetEnvironmentsSQL + " ORDER BY se.id").
+				pool.ExpectQuery(expectedGetEnvironmentsSQL + " ORDER BY se.id ASC").
 					WillReturnRows(pool.NewRows(columns).
-						AddRow(int32(1), int32(10), "Ext A", int32(100), "AZBase", int32(200), timestamp, timestamp, nil).
-						AddRow(int32(2), int32(11), "Ext B", int32(101), "Base", int32(201), timestamp, timestamp, timestamp))
+						AddRow(int32(1), int32(10), "Ext A", int32(100), "AZBase", "Azure Base", int32(200), timestamp, timestamp, nil).
+						AddRow(int32(2), int32(11), "Ext B", int32(101), "Base", "", int32(201), timestamp, timestamp, timestamp))
 			},
 			wantEnvironments: []services.Environment{firstEnvironment, secondEnvironment},
 		},
 		{
-			name:        "Success: applies builtin filter",
-			onlyBuiltin: true,
+			name:    "Success: applies builtin filter",
+			filters: params.Filters{"is_builtin": {{Operator: params.Equals, Value: "true"}}},
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				pool.ExpectQuery(expectedGetEnvironmentsSQL + " WHERE ext.is_builtin = true ORDER BY se.id").
+				pool.ExpectQuery(expectedGetEnvironmentsSQL + " WHERE (ext.is_builtin = $1) ORDER BY se.id ASC").
+					WithArgs("true").
 					WillReturnRows(pool.NewRows(columns).
-						AddRow(int32(1), int32(10), "Ext A", int32(100), "AZBase", int32(200), timestamp, timestamp, nil))
+						AddRow(int32(1), int32(10), "Ext A", int32(100), "AZBase", "Azure Base", int32(200), timestamp, timestamp, nil))
 			},
 			wantEnvironments: []services.Environment{firstEnvironment},
 		},
 		{
-			name:        "Error: isolates query error",
-			onlyBuiltin: false,
+			name: "Error: wraps query error",
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				pool.ExpectQuery(expectedGetEnvironmentsSQL + " ORDER BY se.id").
+				pool.ExpectQuery(expectedGetEnvironmentsSQL + " ORDER BY se.id ASC").
 					WillReturnError(unexpectedErr)
 			},
-			errorContext: "listing schema environments",
+			wantErr: "listing schema environments: " + unexpectedErr.Error(),
 		},
 		{
 			name: "Success: returns initialized empty environments",
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				pool.ExpectQuery(expectedGetEnvironmentsSQL + " ORDER BY se.id").WillReturnRows(pool.NewRows(columns))
+				pool.ExpectQuery(expectedGetEnvironmentsSQL + " ORDER BY se.id ASC").WillReturnRows(pool.NewRows(columns))
 			},
 			wantEnvironments: []services.Environment{},
 		},
 		{
-			name: "Error: isolates row errors",
+			name: "Error: wraps row errors",
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				pool.ExpectQuery(expectedGetEnvironmentsSQL + " ORDER BY se.id").WillReturnRows(pool.NewRows(columns).AddRow(int32(1), int32(10), "Ext A", int32(100), "AZBase", int32(200), timestamp, timestamp, nil).RowError(0, unexpectedErr))
+				pool.ExpectQuery(expectedGetEnvironmentsSQL + " ORDER BY se.id ASC").
+					WillReturnRows(pool.NewRows(columns).
+						AddRow(int32(1), int32(10), "Ext A", int32(100), "AZBase", "Azure Base", int32(200), timestamp, timestamp, nil).
+						RowError(0, unexpectedErr))
 			},
-			errorContext: "reading schema environments",
+			wantErr: "reading schema environments: " + unexpectedErr.Error(),
+		},
+		{
+			name:  "Error: wraps count query error",
+			limit: 1,
+			setupMock: func(pool pgxmock.PgxPoolIface) {
+				setupPage(pool)
+				pool.ExpectQuery(expectedCountEnvironmentsSQL).WillReturnError(unexpectedErr)
+			},
+			wantErr: "counting schema environments: " + unexpectedErr.Error(),
+		},
+		{
+			name:  "Error: wraps count row error",
+			limit: 1,
+			setupMock: func(pool pgxmock.PgxPoolIface) {
+				setupPage(pool)
+				pool.ExpectQuery(expectedCountEnvironmentsSQL).
+					WillReturnRows(pool.NewRows([]string{"count"}).AddRow(1).RowError(0, unexpectedErr)).RowsWillBeClosed()
+			},
+			wantErr: "reading schema environment count: " + unexpectedErr.Error(),
+		},
+		{
+			name:      "Error: rejects an unknown filter before querying",
+			filters:   params.Filters{"unknown": {{Operator: params.Equals, Value: "10"}}},
+			setupMock: func(pgxmock.PgxPoolIface) {},
+			wantErr:   `filter references unknown field "unknown"`,
 		},
 	}
 
@@ -112,17 +165,466 @@ func TestStore_GetEnvironmentsFiltered(t *testing.T) {
 			store, pool := newTestStore(t)
 			test.setupMock(pool)
 
-			environments, err := store.GetEnvironmentsFiltered(context.Background(), test.onlyBuiltin)
+			environments, total, err := store.ListEnvironments(context.Background(), test.filters, nil, 0, test.limit)
 			require.NoError(t, pool.ExpectationsWereMet())
-			if test.errorContext != "" {
-				require.ErrorContains(t, err, test.errorContext)
-				assert.NotErrorIs(t, err, unexpectedErr)
-				assert.Nil(t, errors.Unwrap(err))
-				return
+			if test.wantErr == "" {
+				assert.NoError(t, err)
+			} else {
+				assert.EqualError(t, err, test.wantErr)
 			}
 
-			require.NoError(t, err)
 			assert.Equal(t, test.wantEnvironments, environments)
+			assert.Equal(t, len(test.wantEnvironments), total)
+		})
+	}
+}
+
+const expectedCreateEnvironmentSQL = `WITH inserted_environment AS (INSERT INTO schema_environments (schema_extension_id, environment_kind_id, source_kind_id) ` +
+	`VALUES ($1, $2, $3) RETURNING id, schema_extension_id, environment_kind_id, source_kind_id, created_at, updated_at, deleted_at) ` +
+	`SELECT ie.id, ie.schema_extension_id, ext.display_name AS schema_extension_display_name, ie.environment_kind_id, ` +
+	`k.name AS environment_kind_name, COALESCE(sn.display_name, '') AS environment_kind_display_name, ie.source_kind_id, ` +
+	`ie.created_at, ie.updated_at, ie.deleted_at FROM inserted_environment AS ie JOIN kind AS k ON ie.environment_kind_id = k.id ` +
+	`JOIN schema_extensions AS ext ON ie.schema_extension_id = ext.id LEFT JOIN schema_node_kinds AS sn ON ie.environment_kind_id = sn.kind_id`
+
+// TestStore_CreateEnvironment verifies persistence mapping and database errors.
+func TestStore_CreateEnvironment(t *testing.T) {
+	t.Parallel()
+
+	var (
+		extensionID       = int32(7)
+		environmentKindID = int32(99)
+		sourceKindID      = int32(101)
+		createdAt         = time.Date(2026, 11, 2, 3, 4, 5, 0, time.UTC)
+		updatedAt         = time.Date(2026, 11, 3, 4, 5, 6, 0, time.UTC)
+	)
+	wantEnvironment := services.Environment{
+		ID: 42, SchemaExtensionID: extensionID, SchemaExtensionDisplayName: "Test Extension",
+		EnvironmentKindID:          environmentKindID,
+		EnvironmentKindName:        "TestEnvironment",
+		EnvironmentKindDisplayName: "Test Environment",
+		SourceKindID:               sourceKindID,
+		CreatedAt:                  createdAt,
+		UpdatedAt:                  updatedAt,
+	}
+	columns := []string{
+		"id", "schema_extension_id", "schema_extension_display_name", "environment_kind_id", "environment_kind_name",
+		"environment_kind_display_name", "source_kind_id", "created_at", "updated_at", "deleted_at",
+	}
+	row := func(pool pgxmock.PgxPoolIface) *pgxmock.Rows {
+		return pool.NewRows(columns).AddRow(wantEnvironment.ID, wantEnvironment.SchemaExtensionID,
+			wantEnvironment.SchemaExtensionDisplayName, wantEnvironment.EnvironmentKindID, wantEnvironment.EnvironmentKindName,
+			wantEnvironment.EnvironmentKindDisplayName, wantEnvironment.SourceKindID, createdAt, updatedAt, nil)
+	}
+	databaseError := errors.New("database unavailable")
+	tests := []struct {
+		name      string
+		setupMock func(pgxmock.PgxPoolIface)
+		want      services.Environment
+		wantErr   error
+	}{
+		{
+			name: "success_-_maps_all_fields",
+			setupMock: func(pool pgxmock.PgxPoolIface) {
+				pool.ExpectQuery(expectedCreateEnvironmentSQL).
+					WithArgs(extensionID, environmentKindID, sourceKindID).
+					WillReturnRows(row(pool)).RowsWillBeClosed()
+			},
+			want: wantEnvironment,
+		},
+		{
+			name: "error_-_preserves_database_error",
+			setupMock: func(pool pgxmock.PgxPoolIface) {
+				pool.ExpectQuery(expectedCreateEnvironmentSQL).
+					WithArgs(extensionID, environmentKindID, sourceKindID).
+					WillReturnError(databaseError)
+			},
+			wantErr: databaseError,
+		},
+		{
+			name: "error_-_preserves_row_error",
+			setupMock: func(pool pgxmock.PgxPoolIface) {
+				pool.ExpectQuery(expectedCreateEnvironmentSQL).
+					WithArgs(extensionID, environmentKindID, sourceKindID).
+					WillReturnRows(row(pool).RowError(0, databaseError)).RowsWillBeClosed()
+			},
+			wantErr: databaseError,
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			store, pool := newTestStore(t)
+			test.setupMock(pool)
+			created, err := store.CreateEnvironment(context.Background(), extensionID, environmentKindID, sourceKindID)
+			assert.Equal(t, test.want, created)
+			if test.wantErr == nil {
+				assert.NoError(t, err)
+			} else {
+				assert.ErrorIs(t, err, test.wantErr)
+			}
+			require.NoError(t, pool.ExpectationsWereMet())
+		})
+	}
+}
+
+const expectedUpdateEnvironmentSQL = `WITH updated_environment AS (UPDATE schema_environments SET source_kind_id = $1, updated_at = NOW() WHERE id = $2 ` +
+	`RETURNING id, schema_extension_id, environment_kind_id, source_kind_id, created_at, updated_at, deleted_at) ` +
+	`SELECT ue.id, ue.schema_extension_id, ext.display_name AS schema_extension_display_name, ue.environment_kind_id, ` +
+	`k.name AS environment_kind_name, COALESCE(sn.display_name, '') AS environment_kind_display_name, ue.source_kind_id, ` +
+	`ue.created_at, ue.updated_at, ue.deleted_at FROM updated_environment AS ue JOIN kind AS k ON ue.environment_kind_id = k.id ` +
+	`JOIN schema_extensions AS ext ON ue.schema_extension_id = ext.id LEFT JOIN schema_node_kinds AS sn ON ue.environment_kind_id = sn.kind_id`
+
+// TestStore_UpdateEnvironment verifies returned fields and write-error handling.
+func TestStore_UpdateEnvironment(t *testing.T) {
+	t.Parallel()
+
+	var (
+		environmentID   = int32(42)
+		sourceKindID    = int32(101)
+		createdAt       = time.Date(2026, 11, 2, 3, 4, 5, 0, time.UTC)
+		updatedAt       = time.Date(2026, 11, 3, 4, 5, 6, 0, time.UTC)
+		input           = services.Environment{ID: environmentID, SourceKindID: sourceKindID}
+		wantEnvironment = services.Environment{
+			ID: environmentID, SchemaExtensionID: 7, SchemaExtensionDisplayName: "Test Extension",
+			EnvironmentKindID:          99,
+			EnvironmentKindName:        "TestEnvironment",
+			EnvironmentKindDisplayName: "Test Environment",
+			SourceKindID:               sourceKindID,
+			CreatedAt:                  createdAt,
+			UpdatedAt:                  updatedAt,
+		}
+		columns = []string{
+			"id", "schema_extension_id", "schema_extension_display_name", "environment_kind_id", "environment_kind_name",
+			"environment_kind_display_name", "source_kind_id", "created_at", "updated_at", "deleted_at",
+		}
+		databaseError = errors.New("database unavailable")
+	)
+	row := func(pool pgxmock.PgxPoolIface) *pgxmock.Rows {
+		return pool.NewRows(columns).AddRow(wantEnvironment.ID, wantEnvironment.SchemaExtensionID,
+			wantEnvironment.SchemaExtensionDisplayName, wantEnvironment.EnvironmentKindID, wantEnvironment.EnvironmentKindName,
+			wantEnvironment.EnvironmentKindDisplayName, wantEnvironment.SourceKindID, createdAt, updatedAt, nil)
+	}
+	tests := []struct {
+		name      string
+		setupMock func(pgxmock.PgxPoolIface)
+		want      services.Environment
+		wantErr   error
+	}{
+		{
+			name: "success_-_maps_all_fields",
+			setupMock: func(pool pgxmock.PgxPoolIface) {
+				pool.ExpectQuery(expectedUpdateEnvironmentSQL).
+					WithArgs(sourceKindID, environmentID).
+					WillReturnRows(row(pool)).RowsWillBeClosed()
+			},
+			want: wantEnvironment,
+		},
+		{
+			name: "error_-_environment_not_found",
+			setupMock: func(pool pgxmock.PgxPoolIface) {
+				pool.ExpectQuery(expectedUpdateEnvironmentSQL).
+					WithArgs(sourceKindID, environmentID).
+					WillReturnRows(pool.NewRows(columns)).RowsWillBeClosed()
+			},
+			wantErr: services.ErrEnvironmentNotFound,
+		},
+		{
+			name: "error_-_preserves_query_error",
+			setupMock: func(pool pgxmock.PgxPoolIface) {
+				pool.ExpectQuery(expectedUpdateEnvironmentSQL).
+					WithArgs(sourceKindID, environmentID).
+					WillReturnError(databaseError)
+			},
+			wantErr: databaseError,
+		},
+		{
+			name: "error_-_preserves_row_error",
+			setupMock: func(pool pgxmock.PgxPoolIface) {
+				pool.ExpectQuery(expectedUpdateEnvironmentSQL).
+					WithArgs(sourceKindID, environmentID).
+					WillReturnRows(row(pool).RowError(0, databaseError)).RowsWillBeClosed()
+			},
+			wantErr: databaseError,
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			store, pool := newTestStore(t)
+			test.setupMock(pool)
+			updated, err := store.UpdateEnvironment(context.Background(), input)
+			assert.Equal(t, test.want, updated)
+			if test.wantErr == nil {
+				assert.NoError(t, err)
+			} else {
+				assert.ErrorIs(t, err, test.wantErr)
+			}
+			require.NoError(t, pool.ExpectationsWereMet())
+		})
+	}
+}
+
+const expectedDeleteEnvironmentSQL = `DELETE FROM schema_environments WHERE id = $1`
+
+// TestStore_DeleteEnvironment verifies deletion and missing-row handling.
+func TestStore_DeleteEnvironment(t *testing.T) {
+	t.Parallel()
+
+	environmentID := int32(42)
+	databaseError := errors.New("database unavailable")
+	tests := []struct {
+		name      string
+		setupMock func(pgxmock.PgxPoolIface)
+		wantErr   error
+	}{
+		{
+			name: "success_-_deletes_environment",
+			setupMock: func(pool pgxmock.PgxPoolIface) {
+				pool.ExpectExec(expectedDeleteEnvironmentSQL).
+					WithArgs(environmentID).
+					WillReturnResult(pgxmock.NewResult("DELETE", 1))
+			},
+		},
+		{
+			name: "error_-_environment_not_found",
+			setupMock: func(pool pgxmock.PgxPoolIface) {
+				pool.ExpectExec(expectedDeleteEnvironmentSQL).
+					WithArgs(environmentID).
+					WillReturnResult(pgxmock.NewResult("DELETE", 0))
+			},
+			wantErr: services.ErrEnvironmentNotFound,
+		},
+		{
+			name: "error_-_preserves_database_error",
+			setupMock: func(pool pgxmock.PgxPoolIface) {
+				pool.ExpectExec(expectedDeleteEnvironmentSQL).
+					WithArgs(environmentID).
+					WillReturnError(databaseError)
+			},
+			wantErr: databaseError,
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			store, pool := newTestStore(t)
+			test.setupMock(pool)
+			err := store.DeleteEnvironment(context.Background(), environmentID)
+			if test.wantErr == nil {
+				assert.NoError(t, err)
+			} else {
+				assert.ErrorIs(t, err, test.wantErr)
+			}
+			require.NoError(t, pool.ExpectationsWereMet())
+		})
+	}
+}
+
+const expectedCreatePrincipalKindSQL = `INSERT INTO schema_environments_principal_kinds (environment_id, principal_kind)
+VALUES ($1, $2)
+RETURNING environment_id, principal_kind, created_at`
+
+// TestStore_CreatePrincipalKind verifies environment principal kind creation and row mapping.
+func TestStore_CreatePrincipalKind(t *testing.T) {
+	t.Parallel()
+
+	var (
+		environmentID   = int32(42)
+		principalKindID = int32(99)
+		createdAt       = time.Date(2026, 11, 4, 5, 6, 7, 0, time.UTC)
+		want            = services.EnvironmentPrincipalKind{
+			EnvironmentID:   environmentID,
+			PrincipalKindID: principalKindID,
+			CreatedAt:       createdAt,
+		}
+		databaseError = errors.New("database unavailable")
+	)
+	columns := []string{"environment_id", "principal_kind", "created_at"}
+	row := func(pool pgxmock.PgxPoolIface) *pgxmock.Rows {
+		return pool.NewRows(columns).AddRow(environmentID, principalKindID, createdAt)
+	}
+	tests := []struct {
+		name      string
+		setupMock func(pgxmock.PgxPoolIface)
+		want      services.EnvironmentPrincipalKind
+		wantErr   error
+	}{
+		{
+			name: "success_-_maps_all_fields",
+			setupMock: func(pool pgxmock.PgxPoolIface) {
+				pool.ExpectQuery(expectedCreatePrincipalKindSQL).
+					WithArgs(environmentID, principalKindID).
+					WillReturnRows(row(pool)).RowsWillBeClosed()
+			},
+			want: want,
+		},
+		{
+			name: "error_-_preserves_query_error",
+			setupMock: func(pool pgxmock.PgxPoolIface) {
+				pool.ExpectQuery(expectedCreatePrincipalKindSQL).
+					WithArgs(environmentID, principalKindID).
+					WillReturnError(databaseError)
+			},
+			wantErr: databaseError,
+		},
+		{
+			name: "error_-_preserves_row_error",
+			setupMock: func(pool pgxmock.PgxPoolIface) {
+				pool.ExpectQuery(expectedCreatePrincipalKindSQL).
+					WithArgs(environmentID, principalKindID).
+					WillReturnRows(row(pool).RowError(0, databaseError)).RowsWillBeClosed()
+			},
+			wantErr: databaseError,
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			store, pool := newTestStore(t)
+			test.setupMock(pool)
+			created, err := store.CreatePrincipalKind(context.Background(), environmentID, principalKindID)
+			assert.Equal(t, test.want, created)
+			if test.wantErr == nil {
+				assert.NoError(t, err)
+			} else {
+				assert.ErrorIs(t, err, test.wantErr)
+			}
+			require.NoError(t, pool.ExpectationsWereMet())
+		})
+	}
+}
+
+const expectedGetPrincipalKindsByEnvironmentIDSQL = `SELECT environment_id, principal_kind, created_at ` +
+	`FROM schema_environments_principal_kinds WHERE environment_id = $1`
+
+// TestStore_GetPrincipalKindsByEnvironmentID verifies environment principal kind mapping and empty results.
+func TestStore_GetPrincipalKindsByEnvironmentID(t *testing.T) {
+	t.Parallel()
+
+	environmentID := int32(42)
+	createdAt := time.Date(2026, 11, 5, 6, 7, 8, 0, time.UTC)
+	secondCreatedAt := createdAt.Add(time.Minute)
+	columns := []string{"environment_id", "principal_kind", "created_at"}
+	databaseError := errors.New("database unavailable")
+	expectRows := func(pool pgxmock.PgxPoolIface, rows *pgxmock.Rows) {
+		pool.ExpectQuery(expectedGetPrincipalKindsByEnvironmentIDSQL).
+			WithArgs(environmentID).WillReturnRows(rows).RowsWillBeClosed()
+	}
+	tests := []struct {
+		name      string
+		setupMock func(pgxmock.PgxPoolIface)
+		want      []services.EnvironmentPrincipalKind
+		wantErr   error
+	}{
+		{
+			name: "success_-_maps_all_fields",
+			setupMock: func(pool pgxmock.PgxPoolIface) {
+				rows := pool.NewRows(columns).AddRow(environmentID, int32(99), createdAt).
+					AddRow(environmentID, int32(100), secondCreatedAt)
+				expectRows(pool, rows)
+			},
+			want: []services.EnvironmentPrincipalKind{
+				{EnvironmentID: environmentID, PrincipalKindID: 99, CreatedAt: createdAt},
+				{EnvironmentID: environmentID, PrincipalKindID: 100, CreatedAt: secondCreatedAt},
+			},
+		},
+		{
+			name: "success_-_returns_initialized_empty_slice",
+			setupMock: func(pool pgxmock.PgxPoolIface) {
+				expectRows(pool, pool.NewRows(columns))
+			},
+			want: []services.EnvironmentPrincipalKind{},
+		},
+		{
+			name: "error_-_preserves_query_error",
+			setupMock: func(pool pgxmock.PgxPoolIface) {
+				pool.ExpectQuery(expectedGetPrincipalKindsByEnvironmentIDSQL).
+					WithArgs(environmentID).WillReturnError(databaseError)
+			},
+			wantErr: databaseError,
+		},
+		{
+			name: "error_-_preserves_row_error",
+			setupMock: func(pool pgxmock.PgxPoolIface) {
+				rows := pool.NewRows(columns).AddRow(environmentID, int32(99), createdAt).
+					RowError(0, databaseError)
+				expectRows(pool, rows)
+			},
+			wantErr: databaseError,
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			store, pool := newTestStore(t)
+			test.setupMock(pool)
+			principalKinds, err := store.GetPrincipalKindsByEnvironmentID(context.Background(), environmentID)
+			assert.Equal(t, test.want, principalKinds)
+			if test.wantErr == nil {
+				assert.NoError(t, err)
+			} else {
+				assert.ErrorIs(t, err, test.wantErr)
+			}
+			require.NoError(t, pool.ExpectationsWereMet())
+		})
+	}
+}
+
+const expectedDeletePrincipalKindSQL = `DELETE FROM schema_environments_principal_kinds WHERE environment_id = $1 AND principal_kind = $2`
+
+// TestStore_DeletePrincipalKind verifies environment principal kind deletion and missing-row handling.
+func TestStore_DeletePrincipalKind(t *testing.T) {
+	t.Parallel()
+
+	var (
+		environmentID   = int32(42)
+		principalKindID = int32(99)
+		databaseError   = errors.New("database unavailable")
+	)
+	tests := []struct {
+		name      string
+		setupMock func(pgxmock.PgxPoolIface)
+		wantErr   error
+	}{
+		{
+			name: "success_-_deletes_environment_principal_kind",
+			setupMock: func(pool pgxmock.PgxPoolIface) {
+				pool.ExpectExec(expectedDeletePrincipalKindSQL).
+					WithArgs(environmentID, principalKindID).
+					WillReturnResult(pgxmock.NewResult("DELETE", 1))
+			},
+		},
+		{
+			name: "error_-_environment_principal_kind_not_found",
+			setupMock: func(pool pgxmock.PgxPoolIface) {
+				pool.ExpectExec(expectedDeletePrincipalKindSQL).
+					WithArgs(environmentID, principalKindID).
+					WillReturnResult(pgxmock.NewResult("DELETE", 0))
+			},
+			wantErr: services.ErrEnvironmentPrincipalKindNotFound,
+		},
+		{
+			name: "error_-_preserves_database_error",
+			setupMock: func(pool pgxmock.PgxPoolIface) {
+				pool.ExpectExec(expectedDeletePrincipalKindSQL).
+					WithArgs(environmentID, principalKindID).
+					WillReturnError(databaseError)
+			},
+			wantErr: databaseError,
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			store, pool := newTestStore(t)
+			test.setupMock(pool)
+			err := store.DeletePrincipalKind(context.Background(), environmentID, principalKindID)
+			if test.wantErr == nil {
+				assert.NoError(t, err)
+			} else {
+				assert.ErrorIs(t, err, test.wantErr)
+			}
+			require.NoError(t, pool.ExpectationsWereMet())
 		})
 	}
 }

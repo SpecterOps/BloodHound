@@ -191,7 +191,10 @@ const CreateUserFormInner: React.FC<{
                                     render={({ field }) => (
                                         <FormItem>
                                             <div className='flex row'>
-                                                <FormLabel className='mr-2 font-medium !text-sm' htmlFor='role'>
+                                                <FormLabel
+                                                    required
+                                                    className='mr-2 font-medium !text-sm'
+                                                    htmlFor='role'>
                                                     Role
                                                 </FormLabel>
 
@@ -209,7 +212,7 @@ const CreateUserFormInner: React.FC<{
                                                     form.setValue('roles', Number(field));
                                                 }}
                                                 value={String(selectedRoleId)}>
-                                                <FormControl>
+                                                <FormControl aria-required='true'>
                                                     <SelectTrigger
                                                         data-testid='create-user-dialog_select_role'
                                                         id='role'
@@ -252,10 +255,10 @@ const CreateUserFormInner: React.FC<{
                                     }}
                                     render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel className='font-medium !text-sm' htmlFor='emailAddress'>
+                                            <FormLabel required className='font-medium !text-sm' htmlFor='emailAddress'>
                                                 Email Address
                                             </FormLabel>
-                                            <FormControl>
+                                            <FormControl aria-required='true'>
                                                 <Input
                                                     {...field}
                                                     type='email'
@@ -294,10 +297,10 @@ const CreateUserFormInner: React.FC<{
                                     }}
                                     render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel className='font-medium !text-sm' htmlFor='principal'>
+                                            <FormLabel required className='font-medium !text-sm' htmlFor='principal'>
                                                 Principal Name{' '}
                                             </FormLabel>
-                                            <FormControl>
+                                            <FormControl aria-required='true'>
                                                 <Input
                                                     {...field}
                                                     id='principal'
@@ -335,10 +338,13 @@ const CreateUserFormInner: React.FC<{
                                     render={({ field }) => (
                                         <>
                                             <FormItem>
-                                                <FormLabel className='font-medium !text-sm' htmlFor='firstName'>
+                                                <FormLabel
+                                                    required
+                                                    className='font-medium !text-sm'
+                                                    htmlFor='firstName'>
                                                     First Name
                                                 </FormLabel>
-                                                <FormControl>
+                                                <FormControl aria-required='true'>
                                                     <Input
                                                         {...field}
                                                         id='firstName'
@@ -377,10 +383,10 @@ const CreateUserFormInner: React.FC<{
                                     render={({ field }) => (
                                         <>
                                             <FormItem>
-                                                <FormLabel className='font-medium !text-sm' htmlFor='lastName'>
+                                                <FormLabel required className='font-medium !text-sm' htmlFor='lastName'>
                                                     Last Name
                                                 </FormLabel>
-                                                <FormControl>
+                                                <FormControl aria-required='true'>
                                                     <Input
                                                         {...field}
                                                         id='lastName'
@@ -398,11 +404,14 @@ const CreateUserFormInner: React.FC<{
                             <>
                                 <div className='mb-4'>
                                     <FormItem>
-                                        <FormLabel className='font-medium !text-sm' htmlFor='authenticationMethod'>
+                                        <FormLabel
+                                            required
+                                            className='font-medium !text-sm'
+                                            htmlFor='authenticationMethod'>
                                             Authentication Method
                                         </FormLabel>
                                         <Select onValueChange={setAuthenticationMethod} value={authenticationMethod}>
-                                            <FormControl className='mt-2'>
+                                            <FormControl aria-required='true' className='mt-2'>
                                                 <SelectTrigger
                                                     data-testid='create-user-dialog_select_authentication-method'
                                                     id='authenticationMethod'
@@ -446,10 +455,13 @@ const CreateUserFormInner: React.FC<{
                                                 }}
                                                 render={({ field }) => (
                                                     <FormItem>
-                                                        <FormLabel className='font-medium !text-sm' htmlFor='secret'>
+                                                        <FormLabel
+                                                            required
+                                                            className='font-medium !text-sm'
+                                                            htmlFor='secret'>
                                                             Initial Password
                                                         </FormLabel>
-                                                        <FormControl>
+                                                        <FormControl aria-required='true'>
                                                             <Input
                                                                 {...field}
                                                                 id='secret'
@@ -496,6 +508,7 @@ const CreateUserFormInner: React.FC<{
                                             render={({ field }) => (
                                                 <FormItem>
                                                     <FormLabel
+                                                        required
                                                         className='font-medium !text-sm'
                                                         htmlFor='sso'
                                                         id='SSOProviderId-label'>
@@ -506,7 +519,9 @@ const CreateUserFormInner: React.FC<{
                                                         onValueChange={field.onChange}
                                                         defaultValue={field.value}
                                                         value={field.value}>
-                                                        <FormControl className='pointer-events-auto'>
+                                                        <FormControl
+                                                            aria-required='true'
+                                                            className='pointer-events-auto'>
                                                             <SelectTrigger
                                                                 variant='underlined'
                                                                 className='bg-transparent'

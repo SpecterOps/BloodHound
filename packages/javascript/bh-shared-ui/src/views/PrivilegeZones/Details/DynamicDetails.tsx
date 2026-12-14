@@ -75,6 +75,7 @@ const TagDetails: FC<{ tagData: AssetGroupTag; hasObjectCountPanel: boolean }> =
     const privilegeZoneAnalysisEnabled = usePrivilegeZoneAnalysis();
     const { tagId: topTagId } = useHighestPrivilegeTagId();
     const ownedId = useOwnedTagId();
+    const { isLabelPage } = usePZPathParams();
 
     return (
         <div
@@ -85,7 +86,7 @@ const TagDetails: FC<{ tagData: AssetGroupTag; hasObjectCountPanel: boolean }> =
                     {glyph && <ZoneIcon zone={tagData} persistGlyph size={20} wrapperClasses='shrink-0' />}
                     <span className='min-w-0 flex-1 truncate text-xl font-bold'>{name}</span>
                 </div>
-                {Certification && (
+                {Certification && !isLabelPage && (
                     <div className='mt-4'>
                         <DetailField
                             label='Analysis'

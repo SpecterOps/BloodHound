@@ -19,11 +19,31 @@ package identity
 import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/specterops/bloodhound/cmd/api/src/api/router"
+	"github.com/specterops/bloodhound/cmd/api/src/auth"
+	"github.com/specterops/bloodhound/cmd/api/src/config"
+	"github.com/specterops/bloodhound/cmd/api/src/queries"
+	"github.com/specterops/bloodhound/cmd/api/src/services/dogtags"
+	"github.com/specterops/bloodhound/server/appcfg"
+	"github.com/specterops/bloodhound/server/audit"
 	"github.com/specterops/bloodhound/server/identity/internal/appdb"
 	"github.com/specterops/bloodhound/server/identity/internal/handlers"
 	"github.com/specterops/bloodhound/server/identity/internal/routes"
 	"github.com/specterops/bloodhound/server/identity/internal/services"
 )
+
+// CreateUserOptions configures EULA defaults and route aliases.
+type CreateUserOptions struct {
+	RequireEULAAcceptance bool
+	Aliases               []string
+}
+
+type CreateUserDependencies struct {
+	Config     config.Configuration
+	DogTags    dogtags.Service
+	GraphQuery queries.Graph
+	Auditor    *audit.AuditLogAdapter
+	Options    CreateUserOptions
+}
 
 type AuthToken = services.AuthToken
 
@@ -41,14 +61,28 @@ func WithAuthTokenReader(reader AuthTokenReader) Option {
 
 // Register builds the identity store -> service -> handler chain and attaches
 // the identity routes to the provided router.
-func Register(routerInst *router.Router, pool *pgxpool.Pool, options ...Option) {
+func Register(routerInst *router.Router, pool *pgxpool.Pool, createUserDependencies CreateUserDependencies, options ...Option) {
 	var (
-		store      = appdb.NewStore(pool)
-		svc        = services.NewService(store, options...)
-		handlerSet = handlers.NewHandlersContainer(svc, routerInst.Authorizer())
+		auditor           = resolveAuditor(pool, createUserDependencies.Auditor)
+		auditLogStdout    = createUserDependencies.Config.EnableAuditLogStdout
+		store             = appdb.NewStore(pool)
+		createUserService = services.NewCreateUserService(
+			store,
+			createUserDependencies.Config.Crypto.Argon2.NewDigester(),
+			createUserDependencies.DogTags,
+			createUserDependencies.GraphQuery,
+			createUserDependencies.Options.RequireEULAAcceptance,
+		)
+		serviceOptions = append([]Option{services.WithUserCreator(createUserService), services.WithAuditLogStdout(auditLogStdout)}, options...)
+		svc            = services.NewService(store, appcfg.NewConfigurationReadAdapter(pool), auditor, serviceOptions...)
+		handlerSet     = handlers.NewHandlersContainer(svc, routerInst.Authorizer())
 	)
 
+	store.ConfigureAudit(auditor, auditLogStdout)
 	routes.Register(routerInst, handlerSet)
+	for _, path := range createUserDependencies.Options.Aliases {
+		routes.RegisterCreateUserRoute(routerInst, handlerSet, path)
+	}
 }
 
 // RegisterUserListAlias registers the list-users endpoint at an enterprise
@@ -56,8 +90,18 @@ func Register(routerInst *router.Router, pool *pgxpool.Pool, options ...Option) 
 func RegisterUserListAlias(routerInst *router.Router, pool *pgxpool.Pool, path string) {
 	var (
 		store      = appdb.NewStore(pool)
-		svc        = services.NewService(store)
+		svc        = services.NewService(store, appcfg.NewConfigurationReadAdapter(pool), resolveAuditor(pool, nil))
 		handlerSet = handlers.NewHandlersContainer(svc, routerInst.Authorizer())
 	)
 	routes.RegisterUserListRoute(routerInst, handlerSet, path)
+}
+
+// resolveAuditor returns the supplied audit adapter, or builds one from the pool.
+// It never returns nil: a nil pointer would pass NewService's nil check inside the Auditor interface.
+func resolveAuditor(pool *pgxpool.Pool, auditor *audit.AuditLogAdapter) *audit.AuditLogAdapter {
+	if auditor == nil {
+		return audit.NewAuditLogAdapter(pool, auth.NewIdentityResolver())
+	}
+
+	return auditor
 }

@@ -61,11 +61,6 @@ type UpdateUserRequest struct {
 	EnvironmentTargetedAccessControl *UpdateUserETACRequest `json:"environment_targeted_access_control,omitempty"`
 }
 
-type CreateUserRequest struct {
-	UpdateUserRequest
-	SetUserSecretRequest
-}
-
 type DeleteSAMLProviderResponse struct {
 	AffectedUsers model.Users `json:"affected_users"`
 }
@@ -74,11 +69,6 @@ type SetUserSecretRequest struct {
 	CurrentSecret      string `json:"current_secret"`
 	Secret             string `json:"secret" validate:"password,length=12,lower=1,upper=1,special=1,numeric=1"`
 	NeedsPasswordReset bool   `json:"needs_password_reset"`
-}
-
-type CreateUserToken struct {
-	TokenName string `json:"token_name"`
-	UserID    string `json:"user_id"`
 }
 
 type CreateOIDCProviderRequest struct {

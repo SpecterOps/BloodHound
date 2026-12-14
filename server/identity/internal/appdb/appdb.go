@@ -21,11 +21,14 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
+	"time"
 
 	"github.com/gofrs/uuid"
 	"github.com/huandu/go-sqlbuilder"
 	"github.com/jackc/pgx/v5"
 	"github.com/specterops/bloodhound/packages/go/params"
+	"github.com/specterops/bloodhound/server/audit"
 	"github.com/specterops/bloodhound/server/identity/internal/services"
 )
 
@@ -99,11 +102,18 @@ type role struct {
 }
 
 type Store struct {
-	db pgxQuerier
+	db          pgxQuerier
+	auditor     *audit.AuditLogAdapter
+	auditStdout bool
 }
 
 func NewStore(db pgxQuerier) *Store {
 	return &Store{db: db}
+}
+
+func (s *Store) ConfigureAudit(auditor *audit.AuditLogAdapter, stdout bool) {
+	s.auditor = auditor
+	s.auditStdout = stdout
 }
 
 func toPermission(row permission) services.Permission {
@@ -466,10 +476,7 @@ func buildRoleOrderBy(sortItems params.SortItems) ([]string, error) {
 	return orderBy, nil
 }
 
-// ListRoles retrieves all roles matching the supplied filters, ordered by the
-// supplied sort items, and preloads each role's permissions. It mirrors the
-// legacy GetAllRoles behavior, which returns every matching role without
-// pagination.
+// ListRoles returns all matching roles with their permissions, without pagination.
 func (s *Store) ListRoles(ctx context.Context, queryFilters params.Filters, sortItems params.SortItems) ([]services.Role, error) {
 	var (
 		roleSB            = sqlbuilder.PostgreSQL.NewSelectBuilder()
@@ -819,9 +826,6 @@ func (s *Store) getEnvironmentAccessControlForUsers(ctx context.Context, userIDs
 	return etacByUser, nil
 }
 
-// getAuthSecretsForUsers retrieves the auth secret for every supplied user id in
-// a single query and groups them by user id. SSO users without a secret are
-// absent from the returned map, mirroring the legacy nil AuthSecret.
 func (s *Store) getAuthSecretsForUsers(ctx context.Context, userIDs []string) (map[uuid.UUID]*services.AuthSecret, error) {
 	var (
 		sb             = sqlbuilder.PostgreSQL.NewSelectBuilder()
@@ -854,11 +858,7 @@ func (s *Store) getAuthSecretsForUsers(ctx context.Context, userIDs []string) (m
 	return secretByUser, nil
 }
 
-// ListUsers retrieves all users matching the supplied filters, ordered by the
-// supplied sort items, excluding support accounts, and preloads each user's
-// roles (with permissions), environment-targeted access control entries and auth
-// secret. It mirrors the legacy GetAllUsers behavior, which returns every
-// matching user without pagination.
+// ListUsers returns all matching non-support users and their associations, without pagination.
 func (s *Store) ListUsers(ctx context.Context, queryFilters params.Filters, sortItems params.SortItems) ([]services.User, error) {
 	var (
 		userSB       = sqlbuilder.PostgreSQL.NewSelectBuilder()
@@ -1101,4 +1101,42 @@ func (s *Store) ListActiveUsersMinimal(ctx context.Context, queryFilters params.
 	}
 
 	return result, nil
+}
+
+// CreateAuthToken inserts the auth token. Auditing is handled by the service layer.
+func (s *Store) CreateAuthToken(ctx context.Context, authToken services.CreatedAuthToken) (services.CreatedAuthToken, error) {
+	var (
+		insertBuilder = sqlbuilder.PostgreSQL.NewInsertBuilder()
+		now           = time.Now().UTC()
+		insertedRows  pgx.Rows
+		insertedRow   authTokenRow
+		err           error
+	)
+
+	insertBuilder.InsertInto(tableAuthTokens)
+	insertBuilder.Cols("id", "user_id", "name", "key", "hmac_method", "last_access", "expires_at", "created_by", "created_at", "updated_at")
+	insertBuilder.Values(
+		authToken.ID.String(),
+		authToken.UserID,
+		authToken.Name,
+		authToken.Key,
+		authToken.HmacMethod,
+		authToken.LastAccess,
+		authToken.ExpiresAt,
+		authToken.CreatedBy,
+		now,
+		now,
+	)
+	insertBuilder.SQL("RETURNING " + strings.Join(validAuthTokenColumns, ", "))
+
+	sqlQuery, args := insertBuilder.Build()
+
+	// pgx reports constraint violations when the returned row is read, not on Query.
+	if insertedRows, err = s.db.Query(ctx, sqlQuery, args...); err != nil {
+		return services.CreatedAuthToken{}, fmt.Errorf("inserting auth token: %w", err)
+	} else if insertedRow, err = pgx.CollectExactlyOneRow(insertedRows, pgx.RowToStructByName[authTokenRow]); err != nil {
+		return services.CreatedAuthToken{}, fmt.Errorf("inserting auth token: %w", err)
+	}
+
+	return services.CreatedAuthToken{AuthToken: toAuthToken(insertedRow), Key: authToken.Key}, nil
 }

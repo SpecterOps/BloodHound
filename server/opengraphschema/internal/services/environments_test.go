@@ -21,6 +21,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/specterops/bloodhound/packages/go/params"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/services"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/services/mocks"
 	"github.com/specterops/dawgs/graph"
@@ -28,7 +29,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// TestService_GetEnvironmentKindsAndSchemaEnvironmentData verifies list filters and result mapping.
 func TestService_GetEnvironmentKindsAndSchemaEnvironmentData(t *testing.T) {
+	t.Parallel()
 	var (
 		ctx           = context.Background()
 		unexpectedErr = errors.New("connection refused")
@@ -48,8 +51,8 @@ func TestService_GetEnvironmentKindsAndSchemaEnvironmentData(t *testing.T) {
 			name:        "success_-_maps_environments_to_kinds_and_map",
 			onlyBuiltin: false,
 			setupMock: func(databaseMock *mocks.MockDatabase) {
-				databaseMock.EXPECT().GetEnvironmentsFiltered(ctx, false).
-					Return([]services.Environment{azureEnv, adEnv}, nil)
+				databaseMock.EXPECT().ListEnvironments(ctx, params.Filters(nil), params.SortItems(nil), 0, 0).
+					Return([]services.Environment{azureEnv, adEnv}, 2, nil)
 			},
 			wantKinds: graph.Kinds{graph.StringKind("AZBase"), graph.StringKind("Base")},
 			wantEnvMap: services.EnvironmentByEnvironmentKinds{
@@ -58,11 +61,12 @@ func TestService_GetEnvironmentKindsAndSchemaEnvironmentData(t *testing.T) {
 			},
 		},
 		{
-			name:        "success_-_forwards_only_builtin_flag_and_handles_empty",
+			name:        "success_-_filters_builtin_environments_and_handles_empty",
 			onlyBuiltin: true,
 			setupMock: func(databaseMock *mocks.MockDatabase) {
-				databaseMock.EXPECT().GetEnvironmentsFiltered(ctx, true).
-					Return([]services.Environment{}, nil)
+				filters := params.Filters{"is_builtin": {{Operator: params.Equals, Value: "true"}}}
+				databaseMock.EXPECT().ListEnvironments(ctx, filters, params.SortItems(nil), 0, 0).
+					Return([]services.Environment{}, 0, nil)
 			},
 			wantKinds:  graph.Kinds{},
 			wantEnvMap: services.EnvironmentByEnvironmentKinds{},
@@ -71,8 +75,8 @@ func TestService_GetEnvironmentKindsAndSchemaEnvironmentData(t *testing.T) {
 			name:        "error_-_propagates_database_error",
 			onlyBuiltin: false,
 			setupMock: func(databaseMock *mocks.MockDatabase) {
-				databaseMock.EXPECT().GetEnvironmentsFiltered(ctx, false).
-					Return(nil, unexpectedErr)
+				databaseMock.EXPECT().ListEnvironments(ctx, params.Filters(nil), params.SortItems(nil), 0, 0).
+					Return(nil, 0, unexpectedErr)
 			},
 			wantErr: unexpectedErr,
 		},
@@ -80,6 +84,7 @@ func TestService_GetEnvironmentKindsAndSchemaEnvironmentData(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			var (
 				databaseMock = mocks.NewMockDatabase(t)
 				svc          = services.NewService(databaseMock)

@@ -17,7 +17,7 @@
 import {
     AppIcon,
     isFeatureFlagEnabled,
-    MainNavData,
+    type MainNavData,
     Permission,
     ROUTE_PRIVILEGE_ZONES,
     useFeatureFlags,
@@ -40,7 +40,7 @@ export const useMainNavLogoData = (): MainNavData['logo'] => {
     return {
         project: {
             route: routes.ROUTE_EXPLORE,
-            icon: <AppIcon.BHCELogoFull height='30' width='166' className='rounded h-full' />,
+            icon: <AppIcon.BHCELogoFull height='30' width='166' className='h-full' />,
         },
         specterOps: {
             image: {
@@ -128,6 +128,14 @@ export const useMainNavSecondaryListData = (): MainNavData['secondaryList'] => {
 
     const secondaryList: MainNavData['secondaryList'] = [
         {
+            label: 'Try Bloodhound Enterprise',
+            icon: <AppIcon.BHLogo width={32} height={28} />,
+            route: routes.LINK_BH_ENTERPRISE,
+            target: '_blank',
+            testId: 'global_nav-bhe',
+            variant: 'outline',
+        },
+        {
             label: 'Marketplace',
             icon: <AppIcon.Marketplace aria-hidden='true' data-testid='marketplace-icon' focusable='false' size={24} />,
             route: routes.ROUTE_MARKETPLACE,
@@ -163,13 +171,6 @@ export const useMainNavSecondaryListData = (): MainNavData['secondaryList'] => {
             route: routes.LINK_DOCS_AND_SUPPORT,
             target: '_blank',
             testId: 'global_nav-support',
-        },
-        {
-            label: 'Try BH Enterprise',
-            icon: <AppIcon.BHLogo size={32} className='-mx-1' />,
-            route: routes.LINK_BH_ENTERPRISE,
-            target: '_blank',
-            testId: 'global_nav-bhe',
         },
         {
             label: 'Dark Mode',

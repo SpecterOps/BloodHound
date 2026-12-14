@@ -34,6 +34,7 @@ import { Permission } from '../../utils';
 
 interface UserActionsMenuProps {
     userId: string;
+    username: string;
     onOpen: (e: any, userId: string) => any;
     showPasswordOptions: boolean;
     showAuthMgmtButtons: boolean;
@@ -52,6 +53,7 @@ interface UserActionsMenuProps {
 
 const UserActionsMenu: React.FC<UserActionsMenuProps> = ({
     userId,
+    username,
     onOpen,
     showPasswordOptions,
     showAuthMgmtButtons,
@@ -101,7 +103,7 @@ const UserActionsMenu: React.FC<UserActionsMenuProps> = ({
                 <IconButton
                     disabled={!hasManagePermission}
                     data-testid='manage-users_user-row-action-menu-button'
-                    aria-label='Show user actions'
+                    aria-label={`Show options for ${username}`}
                     onPointerDown={(event) => {
                         // Radix opens on pointer-down, before a click can select the row's user.
                         if (event.button === 0 && !event.ctrlKey) onOpen(event, userId);
