@@ -31,10 +31,11 @@ const General: FC = () => {
                 material required for the Entra DS user to authenticate.
             </Typography>
             <Typography variant='body2'>
-                BloodHound requires evidence that the user authenticates through the host tenant. It checks the issuer
-                and sign-in type for each identity and excludes invitations pending acceptance. Tenant-local Guests can
-                qualify. External B2B users and users with inconclusive identity evidence have no edge, even if they
-                have a corresponding account in the managed domain.
+                BloodHound creates this edge only when the collected data shows that the user has a sign-in identity
+                issued by the Entra tenant hosting the managed domain. A B2B user with an external sign-in identity can
+                still have a synchronized account. BloodHound omits the edge because the user cannot sign in to the
+                managed domain with that identity. BloodHound also omits the edge for pending invitations or
+                inconclusive identity data.
             </Typography>
             <Typography variant='body2'>
                 For cloud-only users, Entra ID does not generate the NT hash required by Entra DS until a password

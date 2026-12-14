@@ -11,10 +11,9 @@ import Composition from './Composition';
 const General: FC = () => (
     <>
         <Typography variant='body2'>
-            BloodHound emits ManageEntraDSSync directly from a qualified Entra user with AZManageEntraDS to the
-            correlated RID 513 Domain Users group. The user's identity records must confirm host-tenant authentication.
-            BloodHound excludes external users, pending invitations, and users with inconclusive identity evidence. The
-            AZManageEntraDS edge has independent eligibility.
+            BloodHound creates ManageEntraDSSync when an Entra user has AZManageEntraDS on a correlated managed-domain
+            resource and the collected data shows a sign-in identity issued by the Entra tenant hosting the managed
+            domain. The edge goes directly from the user to the domain's RID 513 Domain Users group.
         </Typography>
         <Typography variant='body2'>
             The relationship is independent of current <code>filteredSync</code> and <code>syncScope</code> values

@@ -26,9 +26,9 @@ const General: FC = () => {
                 group.
             </Typography>
             <Typography variant='body2'>
-                The relationship is composed from three conditions: BloodHound correlates the Entra user with an Entra
-                DS user; the Entra user owns or can add and remove members from an Entra group; and the Entra group is
-                synchronized to an Entra DS group. The user must have confirmed host-tenant authentication.
+                The Entra user needs a SyncedToEntraDSUser edge to the corresponding managed-domain user. This requires
+                evidence of a sign-in identity issued by the tenant hosting the managed domain. The user must also own
+                or be able to change the membership of an Entra group that syncs to Entra DS.
             </Typography>
             <Typography variant='body2'>
                 The user can add themselves or another controlled synchronized principal to the Entra group, remove
