@@ -8355,7 +8355,7 @@
     },
     "/api/v2/extensions": {
       "put": {
-        "description": "**Experimental** - Upserts the OpenGraph extension.\n\nThe request body may be a JSON extension payload or a ZIP bundle. A ZIP bundle must contain `schema.json`, without embedded optional components, and may contain `pz_rules.json` and `saved_queries.json`. Recognized components may be at the ZIP root or one folder deep. For ZIP bundles, findings require `pz_rules.json` with at least one rule. Duplicate components and unexpected files are rejected.\n\nThe root `__MACOSX` entry and everything under `__MACOSX/`, along with hidden files at the ZIP root, are ignored. Top-level directory entries are ignored; deeper directory entries and files more than one folder deep are rejected. All other files remain subject to normal component validation.\n\nEach recognized ZIP component is limited to 10 MiB after decompression; an oversized component is rejected as a bad request.\n",
+        "description": "**Experimental** - Upserts the OpenGraph extension.\n\nThe request body may be a JSON extension payload or a ZIP bundle. A ZIP bundle must contain `schema.json`, without embedded optional components, and may contain `pz_rules.json` and `saved_queries.json`. Recognized components may be at the ZIP root or one folder deep. For ZIP bundles, findings require `pz_rules.json` with at least one rule. Duplicate components and unexpected files are rejected.\n\nThe root `__MACOSX` entry and everything under `__MACOSX/`, along with hidden files at the ZIP root, are ignored. Top-level directory entries are ignored; deeper directory entries and files more than one folder deep are rejected. All other files remain subject to normal component validation.\n\nEach recognized ZIP component is limited to 10 MiB after decompression; an oversized component is rejected as a bad request.\n\nFor JSON uploads and ZIP `schema.json`, `schema.version` must be a full semantic version with a lowercase `v` prefix and no build metadata (for example `v1.2.0` or `v1.2.0-rc.1`, not `v1.2.0+abc`). A non-null `schema.min_supported_version` must use the same format and must not have greater SemVer precedence than `schema.version`.\n\nAn update must have greater SemVer precedence than the installed release; an older release is rejected with 400 and a release of equal precedence with 409. If the installed version does not parse as a `v`-prefixed semantic version, a valid release can replace it without a precedence comparison. Subsequent updates must be newer.\n",
         "tags": [
           "OpenGraph (Experimental)",
           "Community",
@@ -8629,6 +8629,16 @@
           },
           "404": {
             "$ref": "#/components/responses/not-found"
+          },
+          "409": {
+            "description": "Conflict. A release with the same SemVer precedence is already installed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api.error-wrapper"
+                }
+              }
+            }
           },
           "415": {
             "$ref": "#/components/responses/unsupported-media-type"
@@ -29498,6 +29508,13 @@
               },
               "version": {
                 "type": "string",
+                "description": "Extension release in full SemVer format with a required lowercase `v` prefix. Prereleases are allowed; build metadata is not.",
+                "example": "v1.0.0"
+              },
+              "min_supported_version": {
+                "type": "string",
+                "nullable": true,
+                "description": "Minimum supported collector release in full SemVer format with a required lowercase `v` prefix. Prereleases are allowed; build metadata is not. Must not have greater SemVer precedence than `version`. Community Edition validates this field but does not store it. In Enterprise, installing or updating an extension sets this value on its linked collector job types. Omitting the field or setting it to null clears the value on those job types.",
                 "example": "v1.0.0"
               },
               "namespace": {
@@ -30815,6 +30832,7 @@
           "key",
           "display_name",
           "version",
+          "min_supported_version",
           "params_schema",
           "backoff_strategy",
           "backoff_base",
@@ -30843,6 +30861,11 @@
           },
           "version": {
             "type": "string"
+          },
+          "min_supported_version": {
+            "type": "string",
+            "nullable": true,
+            "description": "Minimum supported collector release. Null indicates unknown compatibility."
           },
           "params_schema": {
             "type": "object",

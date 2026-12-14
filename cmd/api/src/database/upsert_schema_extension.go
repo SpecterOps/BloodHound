@@ -18,6 +18,7 @@ package database
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"time"
@@ -26,21 +27,34 @@ import (
 
 	"github.com/specterops/bloodhound/cmd/api/src/database/types/null"
 	"github.com/specterops/bloodhound/cmd/api/src/model"
+	"github.com/specterops/bloodhound/cmd/api/src/version"
 	"github.com/specterops/bloodhound/packages/go/graphschema"
 )
 
-const CustomNodeIconType = "font-awesome"
+const (
+	CustomNodeIconType = "font-awesome"
 
-// UpsertOpenGraphExtension - upserts the incoming graph extension by checking to see if the extension exists already,
-// if so, deleting it and inserting the new extension.
-//
-// Each entity set is diffed against the input: absent rows are deleted, matching rows are updated
-// in place with their IDs preserved, and new rows are created. All mutations run inside a single
-// transaction that rolls back on any error.
-//
-// Returns the persisted extension and reconciliation results after a successful commit.
-// Returns ErrGraphExtensionBuiltIn if the named extension is a built-in and cannot be modified.
+	// extensionAdvisoryLockPrefix keeps extension locks apart from other hashtext advisory locks,
+	// such as the node kind locks taken by upsert_kind.
+	extensionAdvisoryLockPrefix = "schema_extension:"
+)
+
+// ExtensionTxExecutor runs SQL inside the extension upsert transaction. It is the database/sql
+// surface of that transaction, so callers outside this package need not depend on GORM.
+type ExtensionTxExecutor interface {
+	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+}
+
+// UpsertOpenGraphExtension installs a new extension or updates an existing extension in place.
 func (s *BloodhoundDB) UpsertOpenGraphExtension(ctx context.Context, graphExtensionInput model.GraphExtensionInput) (model.GraphExtensionUpsertResult, error) {
+	return s.UpsertOpenGraphExtensionWithRelatedData(ctx, graphExtensionInput, nil)
+}
+
+// UpsertOpenGraphExtensionWithRelatedData reconciles the extension in a transaction.
+// If supplied, updateRelatedData runs after reconciliation and before commit, using that same
+// transaction, so edition-specific data commits or rolls back with the extension.
+func (s *BloodhoundDB) UpsertOpenGraphExtensionWithRelatedData(ctx context.Context, graphExtensionInput model.GraphExtensionInput, updateRelatedData func(ExtensionTxExecutor, model.GraphSchemaExtension) error) (model.GraphExtensionUpsertResult, error) {
 	var (
 		err                         error
 		schemaExists                bool
@@ -50,6 +64,7 @@ func (s *BloodhoundDB) UpsertOpenGraphExtension(ctx context.Context, graphExtens
 		reconciledEnvironments      model.ReconcileResult[model.SchemaEnvironment]
 		reconciledFindings          model.ReconcileResult[model.SchemaFinding]
 		reconciledSavedQueries      model.ReconcileResult[model.SavedQuery]
+		reconciledPZRules           model.ReconcileResult[model.AssetGroupTagSelector]
 
 		tx                      = s.db.WithContext(ctx).Begin()
 		bloodhoundDBTransaction = BloodhoundDB{db: tx, idResolver: s.idResolver}
@@ -87,43 +102,68 @@ func (s *BloodhoundDB) UpsertOpenGraphExtension(ctx context.Context, graphExtens
 		return model.GraphExtensionUpsertResult{}, fmt.Errorf("failed to reconcile saved queries: %w", err)
 	} else if existingSelectors, err := bloodhoundDBTransaction.GetAssetGroupTagSelectorsByExtensionId(ctx, extension.ID); err != nil {
 		return model.GraphExtensionUpsertResult{}, fmt.Errorf("failed to fetch existing asset group tag selectors: %w", err)
-	} else if reconciledPZRules, err := reconcile(ctx, graphExtensionInput.PZRulesInput, existingSelectors, bloodhoundDBTransaction.pzRulesReconcileConfig(extension.ID)); err != nil {
+	} else if reconciledPZRules, err = reconcile(ctx, graphExtensionInput.PZRulesInput, existingSelectors, bloodhoundDBTransaction.pzRulesReconcileConfig(extension.ID)); err != nil {
 		return model.GraphExtensionUpsertResult{}, fmt.Errorf("failed to reconcile PZ rules: %w", err)
-	} else if err = tx.Commit().Error; err != nil {
-		return model.GraphExtensionUpsertResult{}, err
-	} else {
-		return model.GraphExtensionUpsertResult{
-			ExtensionExisted:           schemaExists,
-			Extension:                  extension,
-			NodeKindsResult:            reconciledNodeKinds.Kinds,
-			RelationshipKindsResult:    reconciledRelationshipKinds.Kinds,
-			KindInfosResult:            mergeReconcileResults(reconciledNodeKinds.KindInfo, reconciledRelationshipKinds.KindInfo),
-			EnvironmentsResult:         reconciledEnvironments,
-			RelationshipFindingsResult: reconciledFindings,
-			SavedQueriesResult:         reconciledSavedQueries,
-			PZRulesResult:              reconciledPZRules,
-		}, nil
 	}
+	if updateRelatedData != nil {
+		// After Begin, the statement's connection pool is the underlying *sql.Tx.
+		if err = updateRelatedData(tx.Statement.ConnPool, extension); err != nil {
+			return model.GraphExtensionUpsertResult{}, fmt.Errorf("failed to update related extension data: %w", err)
+		}
+	}
+	if err = tx.Commit().Error; err != nil {
+		return model.GraphExtensionUpsertResult{}, err
+	}
+
+	return model.GraphExtensionUpsertResult{
+		ExtensionExisted:           schemaExists,
+		Extension:                  extension,
+		NodeKindsResult:            reconciledNodeKinds.Kinds,
+		RelationshipKindsResult:    reconciledRelationshipKinds.Kinds,
+		KindInfosResult:            mergeReconcileResults(reconciledNodeKinds.KindInfo, reconciledRelationshipKinds.KindInfo),
+		EnvironmentsResult:         reconciledEnvironments,
+		RelationshipFindingsResult: reconciledFindings,
+		SavedQueriesResult:         reconciledSavedQueries,
+		PZRulesResult:              reconciledPZRules,
+	}, nil
 }
 
 // findOrCreateExtension looks up an extension by name. If one exists, its mutable metadata is
 // updated and returned with existed=true. Otherwise a new row is created and returned with existed=false.
 func (s *BloodhoundDB) findOrCreateExtension(ctx context.Context, extensionInput model.ExtensionInput) (model.GraphSchemaExtension, bool, error) {
-	if existingExtensions, _, err := s.GetGraphSchemaExtensions(ctx,
-		model.Filters{"name": []model.Filter{{
-			Operator:    model.Equals,
-			Value:       extensionInput.Name,
-			SetOperator: model.FilterAnd,
-		}}}, model.Sort{}, 0, 1); err != nil && !errors.Is(err, ErrNotFound) {
-		return model.GraphSchemaExtension{}, false, err
-	} else if len(existingExtensions) > 0 {
-		if existingExtensions[0].IsBuiltin {
-			return model.GraphSchemaExtension{}, true, model.ErrGraphExtensionBuiltIn
-		}
-		return s.updateExistingExtension(ctx, existingExtensions[0], extensionInput)
-	} else {
-		return s.createNewExtension(ctx, extensionInput)
+	var existing model.GraphSchemaExtension
+
+	// FOR UPDATE only locks a row that already exists. The transaction-scoped advisory lock also
+	// serializes concurrent first installs of the same name, so the second install sees the
+	// committed row and fails the version check (400) instead of the unique constraint (500).
+	if err := s.db.WithContext(ctx).Exec(`SELECT pg_advisory_xact_lock(hashtext(?))`,
+		extensionAdvisoryLockPrefix+extensionInput.Name).Error; err != nil {
+		return model.GraphSchemaExtension{}, false, fmt.Errorf("failed to lock extension %q: %w", extensionInput.Name, err)
 	}
+
+	// Like GetGraphSchemaExtensions, this uses a parameterized GORM query. The list helper
+	// cannot lock a row, so use FOR UPDATE here to serialize the version check with the write.
+	if result := s.db.WithContext(ctx).Raw(`
+		SELECT id, name, display_name, version, is_builtin, namespace, created_at, updated_at, deleted_at
+		FROM schema_extensions WHERE name = ? FOR UPDATE`, extensionInput.Name).Scan(&existing); result.Error != nil {
+		return model.GraphSchemaExtension{}, false, CheckError(result)
+	} else if existing.IsBuiltin {
+		return model.GraphSchemaExtension{}, true, model.ErrGraphExtensionBuiltIn
+	} else if incomingVersion, err := version.ParseSemVer(extensionInput.Version); err != nil {
+		return model.GraphSchemaExtension{}, false, fmt.Errorf("%w: invalid graph schema extension version %q: %w", model.ErrGraphExtensionValidation, extensionInput.Version, err)
+	} else if result.RowsAffected == 0 {
+		return s.createNewExtension(ctx, extensionInput)
+	} else if installedVersion, err := version.ParseSemVer(existing.Version); err == nil {
+		if comparison := incomingVersion.Compare(installedVersion); comparison <= 0 {
+			validationErr := model.ErrGraphExtensionValidation
+			if comparison == 0 {
+				validationErr = model.ErrGraphExtensionSamePrecedence
+			}
+			return model.GraphSchemaExtension{}, true, fmt.Errorf("%w: extension version %q must be newer than installed version %q", validationErr, extensionInput.Version, existing.Version)
+		}
+	}
+
+	return s.updateExistingExtension(ctx, existing, extensionInput)
 }
 
 // updateExistingExtension updates the mutable metadata of an existing extension in place,

@@ -1010,6 +1010,7 @@ export interface CollectorJobType {
     key: string;
     display_name: string;
     version: string;
+    min_supported_version: string | null;
     params_schema: Record<string, unknown>;
     backoff_strategy: 'exponential' | 'fixed';
     backoff_base: string;
