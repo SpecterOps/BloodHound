@@ -1,1 +1,1 @@
-{"id":"86e65f7e4432690db05c6c93f1509492.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/server/users/users_test.go:TestIsAdministrator","name":"TestIsAdministrator","status":"passed","testResultsByEnv":{"default":"873a1ef15ac8a71f1d547391e4e425a7"}}
+{"id":"86e65f7e4432690db05c6c93f1509492.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/server/users/users_test.go:TestIsAdministrator","name":"TestIsAdministrator","status":"passed","testResultsByEnv":{"default":"7007fe8a455a64dab0816effc9ac6dc7"}}

@@ -1,1 +1,1 @@
-{"id":"1e0325d35a86a91170ed0d00cfca8f68.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/cmd/api/src/database/types/null/bool_test.go:TestBoolFromPtr","name":"TestBoolFromPtr","status":"passed","testResultsByEnv":{"default":"85c68a2801d426ef9bbb7cfe1c1dae89"}}
+{"id":"1e0325d35a86a91170ed0d00cfca8f68.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/cmd/api/src/database/types/null/bool_test.go:TestBoolFromPtr","name":"TestBoolFromPtr","status":"passed","testResultsByEnv":{"default":"ba407a77da94c40bf7caea55004f4f16"}}
