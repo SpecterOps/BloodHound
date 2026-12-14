@@ -1,1 +1,1 @@
-{"id":"644183ee5409f9bb423e0c4d788fbd08.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/cmd/api/src/utils/util_test.go:TestIsValidEmail","name":"TestIsValidEmail","status":"passed","testResultsByEnv":{"default":"efbac9dfe0017ac691a21d58962de4f3"}}
+{"id":"644183ee5409f9bb423e0c4d788fbd08.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/cmd/api/src/utils/util_test.go:TestIsValidEmail","name":"TestIsValidEmail","status":"passed","testResultsByEnv":{"default":"4c3ac755e05ba7a1546eb104f1d8f418"}}
