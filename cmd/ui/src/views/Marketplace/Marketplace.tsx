@@ -75,6 +75,16 @@ const matchesAvailability = (item: CatalogItem, availability: MarketplaceAvailab
     availability === 'all' || item.availability === availability;
 
 const catalogNameCollator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+const sortByName = (items: readonly CatalogItem[]) =>
+    [...items].sort((first, second) => catalogNameCollator.compare(first.name, second.name));
+
+const sortedEnterpriseExtensions = sortByName(enterpriseExtensions);
+const sortedCommunityExtensions = sortByName(communityExtensions);
+const sortedEnterpriseIntegrations = sortByName(enterpriseIntegrations);
+const sortedCommunityIntegrations = sortByName(communityIntegrations);
+const sortedDevelopmentExtensions = sortByName(developmentExtensions);
+
+const prereleaseLinkLabel = 'Sign up to learn more';
 
 const formatItemCount = (count: number) => `${count} item${count === 1 ? '' : 's'}`;
 const sectionDividerClasses = 'mt-8 border-t border-neutral-light-4 pt-8 dark:border-neutral-dark-4';
@@ -86,19 +96,17 @@ const Marketplace = () => {
     const [availabilityFilter, setAvailabilityFilter] = useState<MarketplaceAvailabilityFilter>('all');
     const normalizedSearch = search.trim().toLowerCase();
     const getVisibleItems = (items: readonly CatalogItem[]) =>
-        items
-            .filter(
-                (item) =>
-                    matchesSearch(item, normalizedSearch) &&
-                    matchesPublisher(item, publisherFilter) &&
-                    matchesAvailability(item, availabilityFilter)
-            )
-            .sort((first, second) => catalogNameCollator.compare(first.name, second.name));
-    const filteredEnterpriseExtensions = getVisibleItems(enterpriseExtensions);
-    const filteredCommunityExtensions = getVisibleItems(communityExtensions);
-    const filteredEnterpriseIntegrations = getVisibleItems(enterpriseIntegrations);
-    const filteredCommunityIntegrations = getVisibleItems(communityIntegrations);
-    const filteredDevelopmentExtensions = getVisibleItems(developmentExtensions);
+        items.filter(
+            (item) =>
+                matchesSearch(item, normalizedSearch) &&
+                matchesPublisher(item, publisherFilter) &&
+                matchesAvailability(item, availabilityFilter)
+        );
+    const filteredEnterpriseExtensions = getVisibleItems(sortedEnterpriseExtensions);
+    const filteredCommunityExtensions = getVisibleItems(sortedCommunityExtensions);
+    const filteredEnterpriseIntegrations = getVisibleItems(sortedEnterpriseIntegrations);
+    const filteredCommunityIntegrations = getVisibleItems(sortedCommunityIntegrations);
+    const filteredDevelopmentExtensions = getVisibleItems(sortedDevelopmentExtensions);
     const showEnterpriseExtensions = typeFilter !== 'integrations' && filteredEnterpriseExtensions.length > 0;
     const showCommunityExtensions = typeFilter !== 'integrations' && filteredCommunityExtensions.length > 0;
     const showEnterpriseIntegrations = typeFilter !== 'extensions' && filteredEnterpriseIntegrations.length > 0;
@@ -307,7 +315,9 @@ const Marketplace = () => {
                                     key={extension.name}
                                     {...extension}
                                     categoryLabel='Enterprise Extension'
-                                    linkLabel='Learn More'
+                                    linkLabel={
+                                        extension.availability === 'early-access' ? prereleaseLinkLabel : 'Learn More'
+                                    }
                                 />
                             ))}
                         </div>
@@ -338,7 +348,7 @@ const Marketplace = () => {
                                     key={extension.name}
                                     {...extension}
                                     categoryLabel='Enterprise Extension'
-                                    linkLabel='Sign up to learn more'
+                                    linkLabel={prereleaseLinkLabel}
                                 />
                             ))}
                         </div>

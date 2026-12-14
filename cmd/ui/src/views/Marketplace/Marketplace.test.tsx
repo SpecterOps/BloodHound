@@ -169,7 +169,7 @@ describe('Marketplace', () => {
         for (const betaCard of betaCards) {
             const card = within(betaCard);
             expect(card.getByText('Beta')).toBeInTheDocument();
-            expect(card.getByRole('link', { name: /Learn More/ })).toHaveAttribute(
+            expect(card.getByRole('link', { name: /Sign up to learn more/ })).toHaveAttribute(
                 'href',
                 'https://specterops.io/bhe-beta-access/'
             );

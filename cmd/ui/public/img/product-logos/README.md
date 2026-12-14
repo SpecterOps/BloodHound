@@ -17,9 +17,9 @@ to third-party services.
 | `hashicorp-vault.svg` | [HashiCorp product logos](https://brand.hashicorp.com/product_logos)                                                                                             |
 | `jamf.png`            | [Stacked Jamf logo on GetApp](https://www.getapp.com/security-software/a/jamf-pro/)                                                                              |
 | `jira.svg`            | [Simple Icons](https://simpleicons.org/?q=jira)                                                                                                                  |
-| `okta.png`            | User-supplied Okta logo                                                                                                                                          |
+| `okta.png`            | User-supplied PNG. Artwork reference [Okta MFA report, p. 29](https://www.okta.com/sites/default/files/2023-05/Okta_MFA_Report.pdf#page=29).                     |
 | `openai.png`          | [OpenAI website icon](https://openai.com/favicon.svg)                                                                                                            |
-| `ping-identity.png`   | User-supplied Ping Identity square logo                                                                                                                          |
+| `ping-identity.png`   | User-supplied PNG. Artwork reference [Ping Identity Security Guide, cover](https://docs.ping.directory/PingDirectory/6.0.2.9/Security-Guide.pdf#page=1).         |
 | `quest-monogram.svg`  | BHE-created neutral Q monogram; the Quest logo is omitted pending written permission                                                                             |
 | `servicenow.svg`      | [ServiceNow logo](https://www.servicenow.com/company/servicenow-logo.html)                                                                                       |
 | `servicenow-icon.png` | [GSA vendor directory](https://itvmo.gsa.gov/services/oem/)                                                                                                      |
