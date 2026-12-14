@@ -19,6 +19,7 @@ package appdb_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -81,13 +82,47 @@ func TestStore_ListAggregations(t *testing.T) {
 			pool.ExpectQuery(listSQL+" ORDER BY created_at desc, id asc LIMIT $4 OFFSET $5").WithArgs(start, end, int32(10), 7, 3).WillReturnRows(pool.NewRows(columns))
 			pool.ExpectQuery(countSQL).WithArgs(start, end, int32(10)).WillReturnRows(pool.NewRows([]string{"count"}).AddRow(0).RowError(0, driverError))
 		}, errText: "reading data quality aggregation count"},
-		{name: "rejects unknown filter field", query: params.Filters{"metric_name": {{Field: "metric_name", Operator: params.Equals, Value: "nodes"}}}, errText: services.ErrInvalidQuery.Error()},
-		{name: "rejects mismatched filter field", query: params.Filters{"schema_extension_id": {{Field: "created_at", Operator: params.Equals, Value: "42"}}}, errText: services.ErrInvalidQuery.Error()},
+		{
+			name: "pages metrics by value and counts all matching names",
+			query: params.Filters{
+				"metric_name": {
+					{Field: "metric_name", Operator: params.Equals, Value: "User", SetOperator: params.FilterOr},
+					{Field: "metric_name", Operator: params.Equals, Value: "Computer", SetOperator: params.FilterOr},
+				},
+				"metric_type":                {{Field: "metric_type", Operator: params.Equals, Value: "node"}},
+				"run_id":                     {{Field: "run_id", Operator: params.Equals, Value: "run"}},
+				"schema_environment_kind_id": {{Field: "schema_environment_kind_id", Operator: params.Equals, Value: "10"}},
+			},
+			sort: params.SortItems{{Field: "metric_value", Direction: params.Descending}},
+			setupMock: func(pool pgxmock.PgxPoolIface) {
+				const where = " FROM data_quality_aggregations WHERE deleted_at IS NULL AND (metric_name = $1 OR metric_name = $2) AND metric_type = $3 AND run_id = $4 AND schema_environment_kind_id = $5"
+				pool.ExpectQuery("SELECT "+strings.Join(columns, ", ")+where+" ORDER BY metric_value desc, id asc LIMIT $6 OFFSET $7").
+					WithArgs("User", "Computer", "node", "run", int32(10), 7, 3).WillReturnRows(pool.NewRows(columns))
+				pool.ExpectQuery("SELECT COUNT(*)"+where).WithArgs("User", "Computer", "node", "run", int32(10)).
+					WillReturnRows(pool.NewRows([]string{"count"}).AddRow(2))
+			},
+			count: 2,
+		},
+		{
+			name: "groups predicates using the supplied set operators",
+			query: params.Filters{
+				"metric_name": {{Field: "metric_name", Operator: params.Equals, Value: "User", SetOperator: params.FilterAnd}},
+				"run_id": {
+					{Field: "run_id", Operator: params.Equals, Value: "first", SetOperator: params.FilterOr},
+					{Field: "run_id", Operator: params.Equals, Value: "second", SetOperator: params.FilterOr},
+				},
+			},
+			setupMock: func(pool pgxmock.PgxPoolIface) {
+				const where = " FROM data_quality_aggregations WHERE deleted_at IS NULL AND metric_name = $1 AND (run_id = $2 OR run_id = $3)"
+				pool.ExpectQuery("SELECT "+strings.Join(columns, ", ")+where+" ORDER BY created_at desc, id asc LIMIT $4 OFFSET $5").
+					WithArgs("User", "first", "second", 7, 3).WillReturnRows(pool.NewRows(columns))
+				pool.ExpectQuery("SELECT COUNT(*)"+where).WithArgs("User", "first", "second").
+					WillReturnRows(pool.NewRows([]string{"count"}).AddRow(0))
+			},
+		},
 		{name: "rejects invalid ID", query: params.Filters{"schema_environment_kind_id": {{Field: "schema_environment_kind_id", Operator: params.Equals, Value: "bad"}}}, errText: services.ErrInvalidQuery.Error()},
 		{name: "rejects ID overflow", query: params.Filters{"schema_extension_id": {{Field: "schema_extension_id", Operator: params.Equals, Value: "2147483648"}}}, errText: services.ErrInvalidQuery.Error()},
 		{name: "rejects invalid timestamp", query: params.Filters{"created_at": {{Field: "created_at", Operator: params.GreaterThanOrEquals, Value: "bad"}}}, errText: services.ErrInvalidQuery.Error()},
-		{name: "rejects unsupported operator", query: params.Filters{"created_at": {{Field: "created_at", Operator: params.Equals, Value: "2026-01-01T00:00:00Z"}}}, errText: services.ErrInvalidQuery.Error()},
-		{name: "rejects OR filters", query: params.Filters{"schema_extension_id": {{Field: "schema_extension_id", Operator: params.Equals, Value: "42", SetOperator: params.FilterOr}}}, errText: services.ErrInvalidQuery.Error()},
 		{name: "rejects unsafe sort field", sort: params.SortItems{{Field: "created_at; DROP TABLE data_quality_aggregations", Direction: params.Ascending}}, errText: services.ErrInvalidQuery.Error()},
 		{name: "rejects unsafe sort direction", sort: params.SortItems{{Field: "created_at", Direction: "desc; DROP TABLE data_quality_aggregations"}}, errText: services.ErrInvalidQuery.Error()},
 	}

@@ -19,6 +19,7 @@ package handlers_test
 import (
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -59,7 +60,8 @@ func TestHandlers_ListAggregations(t *testing.T) {
 				{Field: "created_at", Operator: params.LessThanOrEquals, Value: end.Format(time.RFC3339Nano)},
 			},
 		}
-		baseURL = "/api/v2/data-quality-stats-aggregations?schema_environment_kind_id=10&schema_extension_id=42&start=2026-01-01T00:00:00Z&end=2026-01-01T01:00:00Z"
+		scopedURL = "/api/v2/data-quality-stats-aggregations?schema_environment_kind_id=10&schema_extension_id=42&start=2026-01-01T00:00:00Z&end=2026-01-01T01:00:00Z"
+		baseURL   = scopedURL + "&sort_by=-updated_at"
 	)
 	testCases := []struct {
 		name      string
@@ -70,6 +72,19 @@ func TestHandlers_ListAggregations(t *testing.T) {
 		{name: "forwards query and builds envelope", url: baseURL, status: 200, setupMock: func(service *mocks.MockDataQuality, request *http.Request) {
 			service.EXPECT().ListAggregations(request.Context(), query, sortItems, 3, 7).Return([]services.Aggregation{{ID: 1, RunID: "run", SchemaExtensionID: 42, SchemaEnvironmentKindID: 10, MetricType: "count", MetricName: "nodes", MetricValue: 1.5, CreatedAt: start, UpdatedAt: end}}, 42, nil).Once()
 		}},
+		{name: "filters node metrics by run and either name", url: scopedURL + "&run_id=eq:run&metric_type=eq:node&metric_name=eq:User&metric_name=eq:Computer&sort_by=-metric_value", status: 200, setupMock: func(service *mocks.MockDataQuality, request *http.Request) {
+			filters := maps.Clone(query)
+			filters["run_id"] = []params.Filter{{Field: "run_id", Operator: params.Equals, Value: "run", SetOperator: params.FilterAnd, IsStringData: true}}
+			filters["metric_type"] = []params.Filter{{Field: "metric_type", Operator: params.Equals, Value: "node", SetOperator: params.FilterAnd, IsStringData: true}}
+			filters["metric_name"] = []params.Filter{
+				{Field: "metric_name", Operator: params.Equals, Value: "User", SetOperator: params.FilterOr, IsStringData: true},
+				{Field: "metric_name", Operator: params.Equals, Value: "Computer", SetOperator: params.FilterOr, IsStringData: true},
+			}
+			service.EXPECT().ListAggregations(request.Context(), filters, params.SortItems{{Field: "metric_value", Direction: params.Descending}}, 3, 7).
+				Return([]services.Aggregation{{RunID: "run", MetricType: "node", MetricName: "User", MetricValue: 1.5}}, 42, nil).Once()
+		}},
+		{name: "rejects unsupported metric name operator", url: baseURL + "&metric_name=neq:User", status: 400},
+		{name: "rejects unknown filter field", url: baseURL + "&unknown=eq:User", status: 400},
 		{name: "missing extension", url: baseURL, status: 404, setupMock: func(service *mocks.MockDataQuality, request *http.Request) {
 			service.EXPECT().ListAggregations(request.Context(), query, sortItems, 3, 7).Return(nil, 0, services.ErrExtensionNotFound).Once()
 		}},
@@ -92,14 +107,16 @@ func TestHandlers_ListAggregations(t *testing.T) {
 			var (
 				service           = mocks.NewMockDataQuality(t)
 				request           = httptest.NewRequest(http.MethodGet, testCase.url, nil)
-				bloodhoundContext = &bhctx.Context{Sort: sortItems, Skip: 3, Limit: 7}
+				bloodhoundContext = &bhctx.Context{Skip: 3, Limit: 7}
 				recorder          = httptest.NewRecorder()
 			)
 			request = request.WithContext(bhctx.Set(request.Context(), bloodhoundContext))
 			if testCase.setupMock != nil {
 				testCase.setupMock(service, request)
 			}
-			handlers.NewHandlers(service).ListAggregations(recorder, request)
+			view := handlers.AggregationsView{}
+			handler := middleware.FilterMiddleware(view, params.QueryParameterStart, params.QueryParameterEnd)(http.HandlerFunc(handlers.NewHandlers(service).ListAggregations))
+			middleware.SortMiddleware(view)(handler).ServeHTTP(recorder, request)
 			require.Equal(t, testCase.status, recorder.Code)
 			if testCase.status == 200 {
 				var view handlers.AggregationsView

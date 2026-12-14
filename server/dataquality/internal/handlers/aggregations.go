@@ -84,9 +84,23 @@ func BuildAggregationsView(aggregations []services.Aggregation, start, end time.
 	return view
 }
 
-func (s AggregationsView) IsSortable(field string) bool {
-	return field == "created_at" || field == "updated_at"
+func (s AggregationsView) ValidFilters() map[string]params.FilterableField {
+	return map[string]params.FilterableField{
+		filterRunID:   {Operators: []params.FilterOperator{params.Equals}, IsStringData: true},
+		"metric_type": {Operators: []params.FilterOperator{params.Equals}, IsStringData: true},
+		"metric_name": {Operators: []params.FilterOperator{params.Equals}, SetOperator: params.FilterOr, IsStringData: true},
+	}
 }
+
+func (s AggregationsView) IsSortable(field string) bool {
+	switch field {
+	case filterCreatedAt, "updated_at", "metric_value":
+		return true
+	default:
+		return false
+	}
+}
+
 func (s AggregationsView) JSONView() ([]byte, error) { return json.Marshal(s) }
 
 type AggregationCountsView struct {
@@ -166,7 +180,7 @@ func (s *Handlers) ListAggregations(response http.ResponseWriter, request *http.
 		queryParams                = request.URL.Query()
 		bhCtx                      = bhctx.Get(ctx)
 		defaultEnd, defaultStart   = params.DefaultTimeRange()
-		queryFilters               = make(params.Filters)
+		queryFilters               = bhCtx.Filters
 		start, end                 time.Time
 		rawSchemaEnvironmentKindID string
 		schemaEnvironmentKindID    int64

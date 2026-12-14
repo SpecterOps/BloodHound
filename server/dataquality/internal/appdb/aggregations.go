@@ -82,29 +82,20 @@ func toAggregation(row aggregationRow) services.Aggregation {
 
 func (s *Store) ListAggregations(ctx context.Context, queryFilters params.Filters, sortItems params.SortItems, skip, limit int) ([]services.Aggregation, int, error) {
 	var (
-		builder      = sqlbuilder.PostgreSQL.NewSelectBuilder()
-		order        = make([]string, 0, len(sortItems)+1)
+		builder      = sqlbuilder.PostgreSQL.NewSelectBuilder().Select(aggregationColumns...).From(tableAggregations)
 		aggregations []services.Aggregation
 	)
 
-	builder.Select(aggregationColumns...).From(tableAggregations)
-	builder.Where(builder.IsNull(aggregationColumnDeletedAt))
-	if err := applyAggregationFilters(builder, queryFilters); err != nil {
+	whereClause, err := buildAggregationFilter(queryFilters)
+	if err != nil {
+		return nil, 0, err
+	}
+	order, err := buildAggregationSort(sortItems)
+	if err != nil {
 		return nil, 0, err
 	}
 
-	sortItems = applyDeterministicDataQualitySort(sortItems)
-
-	for _, item := range sortItems {
-		if (item.Field != aggregationColumnCreatedAt && item.Field != aggregationColumnUpdatedAt && item.Field != aggregationColumnID) ||
-			(item.Direction != params.Ascending && item.Direction != params.Descending) {
-			return nil, 0, services.ErrInvalidQuery
-		}
-		order = append(order, item.Field+" "+string(item.Direction))
-	}
-
-	countBuilder := builder.Clone().Select("COUNT(*)")
-	builder.OrderBy(order...)
+	builder.AddWhereClause(whereClause).OrderBy(order...)
 	if skip > 0 {
 		builder.Offset(skip)
 	}
@@ -128,6 +119,7 @@ func (s *Store) ListAggregations(ctx context.Context, queryFilters params.Filter
 	if skip == 0 && limit == 0 {
 		return aggregations, len(aggregations), nil
 	}
+	countBuilder := sqlbuilder.PostgreSQL.NewSelectBuilder().Select("COUNT(*)").From(tableAggregations).AddWhereClause(whereClause)
 	sqlQuery, arguments = countBuilder.Build()
 	rows, err = s.db.Query(ctx, sqlQuery, arguments...)
 	if err != nil {
@@ -140,81 +132,92 @@ func (s *Store) ListAggregations(ctx context.Context, queryFilters params.Filter
 	return aggregations, count, nil
 }
 
-func applyAggregationFilters(builder *sqlbuilder.SelectBuilder, queryFilters params.Filters) error {
-	var fields = make([]string, 0, len(queryFilters))
+func buildAggregationFilter(queryFilters params.Filters) (*sqlbuilder.WhereClause, error) {
+	var (
+		condition   = sqlbuilder.NewCond()
+		whereClause = sqlbuilder.NewWhereClause()
+		fields      = make([]string, 0, len(queryFilters))
+	)
 
 	for field := range queryFilters {
 		fields = append(fields, field)
 	}
 	sort.Strings(fields)
 
+	whereClause.AddWhereExpr(condition.Args, condition.IsNull(aggregationColumnDeletedAt))
 	for _, field := range fields {
+		var (
+			andClauses []string
+			orClauses  []string
+		)
 		for _, filter := range queryFilters[field] {
-			var (
-				value  any
-				err    error
-				clause string
-			)
-
-			if filter.Field != field || (filter.SetOperator != "" && filter.SetOperator != params.FilterAnd) {
-				return services.ErrInvalidQuery
-			}
-
+			var clause string
 			switch field {
+			case aggregationColumnMetricName, aggregationColumnMetricType, aggregationColumnRunID:
+				clause = condition.Equal(field, filter.Value)
 			case aggregationColumnSchemaEnvironmentKindID, aggregationColumnSchemaExtensionID:
-				var id int64
-				id, err = strconv.ParseInt(filter.Value, 10, 32)
-				value = int32(id)
-				if filter.Operator != params.Equals {
-					return services.ErrInvalidQuery
+				id, err := strconv.ParseInt(filter.Value, 10, 32)
+				if err != nil {
+					return nil, fmt.Errorf("%w: %s: %s", services.ErrInvalidQuery, field, err)
 				}
+				clause = condition.Equal(field, int32(id))
 			case aggregationColumnCreatedAt:
-				value, err = time.Parse(time.RFC3339Nano, filter.Value)
-				if filter.Operator != params.GreaterThanOrEquals && filter.Operator != params.LessThanOrEquals {
-					return services.ErrInvalidQuery
+				timestamp, err := time.Parse(time.RFC3339Nano, filter.Value)
+				if err != nil {
+					return nil, fmt.Errorf("%w: %s: %s", services.ErrInvalidQuery, field, err)
+				}
+				switch filter.Operator {
+				case params.GreaterThanOrEquals:
+					clause = condition.GreaterEqualThan(field, timestamp)
+				case params.LessThanOrEquals:
+					clause = condition.LessEqualThan(field, timestamp)
+				default:
+					continue
 				}
 			default:
-				return services.ErrInvalidQuery
+				continue
 			}
-			if err != nil {
-				return fmt.Errorf("%w: %s: %s", services.ErrInvalidQuery, field, err)
+			if filter.SetOperator == params.FilterOr {
+				orClauses = append(orClauses, clause)
+			} else {
+				andClauses = append(andClauses, clause)
 			}
-
-			switch filter.Operator {
-			case params.Equals:
-				clause = builder.Equal(field, value)
-			case params.GreaterThanOrEquals:
-				clause = builder.GreaterEqualThan(field, value)
-			case params.LessThanOrEquals:
-				clause = builder.LessEqualThan(field, value)
-			default:
-				return services.ErrInvalidQuery
-			}
-			builder.Where(clause)
+		}
+		if len(andClauses) > 0 {
+			whereClause.AddWhereExpr(condition.Args, andClauses...)
+		}
+		if len(orClauses) > 0 {
+			whereClause.AddWhereExpr(condition.Args, condition.Or(orClauses...))
 		}
 	}
-	return nil
+	return whereClause, nil
 }
 
-// applyDeterministicDataQualitySort defaults to created_at DESC when no sort is provided, and appends id ASC as a tiebreaker
-// so pagination stays deterministic when created_at or updated_at values are not unique
-func applyDeterministicDataQualitySort(sortItems params.SortItems) params.SortItems {
-
+func buildAggregationSort(sortItems params.SortItems) ([]string, error) {
+	var (
+		order = make([]string, 0, len(sortItems)+1)
+		hasID bool
+	)
 	if len(sortItems) == 0 {
-		sortItems = params.SortItems{{Field: aggregationColumnCreatedAt, Direction: params.Descending}}
+		order = append(order, aggregationColumnCreatedAt+" desc")
 	}
-	// only apply the ID tiebreaker if sort doesn't already have it
-	sortContainsIDColumn := false
 	for _, item := range sortItems {
-		if item.Field == aggregationColumnID {
-			sortContainsIDColumn = true
-			break
+		if item.Direction != params.Ascending && item.Direction != params.Descending {
+			return nil, services.ErrInvalidQuery
 		}
+		switch item.Field {
+		case aggregationColumnID:
+			hasID = true
+		case aggregationColumnCreatedAt, aggregationColumnUpdatedAt, aggregationColumnMetricValue:
+		default:
+			return nil, services.ErrInvalidQuery
+		}
+		order = append(order, item.Field+" "+string(item.Direction))
 	}
-	if !sortContainsIDColumn {
-		sortItems = append(sortItems, params.SortItem{Field: aggregationColumnID, Direction: params.Ascending})
+	if !hasID {
+		order = append(order, aggregationColumnID+" asc")
 	}
-	return sortItems
+	return order, nil
 }
 
 func toAggregationCounts(row dataQualityCountsRow) services.AggregationCounts {
