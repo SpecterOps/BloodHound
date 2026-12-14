@@ -18,19 +18,29 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 get:
   operationId: GetDataQualityAggregations
-  summary: Get data quality aggregations by environment kind
+  summary: List data quality metrics by collection run
   description: >
-    Returns data quality metric counts aggregated per environment kind, optionally scoped to an
-    OpenGraph schema extension or environment, combined across environment instances for each
-    collection run. Results can be filtered, sorted, and paginated.
+    Returns data quality metric counts aggregated across environment instances for each collection run,
+    optionally scoped to an OpenGraph schema extension or environment kind.
+    Results can be filtered, sorted, and paginated.
   tags:
     - Data Quality
     - Community
     - Enterprise
   parameters:
-    - name: environment_id
-      description: Optional. Scopes the aggregation to a single environment.
+    - name: run_id
       in: query
+      description: Filter to one run using the `eq` predicate.
+      schema:
+        type: string
+    - name: metric_type
+      in: query
+      description: Filter to one metric type using the `eq` predicate. Use `eq:node` for object types.
+      schema:
+        type: string
+    - name: metric_name
+      in: query
+      description: Repeat this parameter to match any of the supplied metric names using the `eq` predicate.
       schema:
         type: string
     - name: schema_environment_kind_id
@@ -50,7 +60,7 @@ get:
         format: int32
     - name: sort_by
       description: >
-        Sortable columns are created_at, updated_at, metric_value.
+        Sort by created_at, updated_at, or metric_value. Defaults to -created_at.
       in: query
       schema:
         $ref: './../schemas/api.params.query.sort-by.yaml'

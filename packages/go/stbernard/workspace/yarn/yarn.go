@@ -52,18 +52,19 @@ type statements struct {
 
 // Workspace contains Yarn-related directories
 type Workspace struct {
-	AssetsDir  string   `json:"assets_dir"`
-	Workspaces []string `json:"workspaces"`
+	AssetsDir       string   `json:"assets_dir"`
+	InstallProjects []string `json:"install_projects"`
+	Workspaces      []string `json:"workspaces"`
 }
 
-// InstallWorkspaceDeps runs yarn install for a given list of jsPaths
-func InstallWorkspaceDeps(cwd string, jsPaths []string, env environment.Environment) error {
+// InstallWorkspaceDeps runs yarn install once per configured Yarn project, in order.
+func InstallWorkspaceDeps(projectPaths []string, env environment.Environment) error {
 	var (
 		command = env[environment.YarnCmdVarName]
 		args    = []string{"install"}
 	)
 
-	for _, path := range jsPaths {
+	for _, path := range projectPaths {
 		executionPlan := cmdrunner.ExecutionPlan{
 			Command: command,
 			Args:    args,
@@ -178,12 +179,16 @@ func GetCombinedCoverage(yarnAbsPaths []string, env environment.Environment) (st
 }
 
 func relWorkspaceToAbsWorkspace(cwd string, relWorkspace Workspace) Workspace {
-	var absWorkspace Workspace
+	if len(relWorkspace.InstallProjects) == 0 {
+		relWorkspace.InstallProjects = relWorkspace.Workspaces
+	}
+	absPath := func(path string) string { return filepath.Join(cwd, path) }
 
-	absWorkspace.AssetsDir = filepath.Join(cwd, relWorkspace.AssetsDir)
-	absWorkspace.Workspaces = slicesext.Map(relWorkspace.Workspaces, func(path string) string { return filepath.Join(cwd, path) })
-
-	return absWorkspace
+	return Workspace{
+		AssetsDir:       absPath(relWorkspace.AssetsDir),
+		InstallProjects: slicesext.Map(relWorkspace.InstallProjects, absPath),
+		Workspaces:      slicesext.Map(relWorkspace.Workspaces, absPath),
+	}
 }
 
 func getCoverage(coverFile string) (coverage, error) {

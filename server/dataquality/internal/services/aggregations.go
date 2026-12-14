@@ -28,10 +28,10 @@ import (
 )
 
 type Aggregation struct {
-	ID                      int32
+	ID                      *int32
 	RunID                   string
 	SchemaExtensionID       int32
-	SchemaEnvironmentKindID int32
+	SchemaEnvironmentKindID *int32
 	MetricType              string
 	MetricName              string
 	MetricValue             float64
@@ -55,15 +55,15 @@ var (
 	ErrInvalidQuery      = errors.New("invalid aggregation query")
 )
 
-func (s *Service) ListAggregations(ctx context.Context, queryFilters params.Filters, sortItems params.SortItems, skip, limit int) ([]Aggregation, int, error) {
-	if err := s.validateExtensionFilters(ctx, queryFilters); err != nil {
+func (s *Service) ListAggregations(ctx context.Context, environmentKindID *int32, queryFilters params.Filters, sortItems params.SortItems, skip, limit int) ([]Aggregation, int, error) {
+	if err := s.validateExtensionFilters(ctx, queryFilters, params.FilterAnd); err != nil {
 		return nil, 0, err
 	}
-	return s.database.ListAggregations(ctx, queryFilters, sortItems, skip, limit)
+	return s.database.ListAggregations(ctx, environmentKindID, queryFilters, sortItems, skip, limit)
 }
 
 func (s *Service) ListAggregationCounts(ctx context.Context, user users.User, queryFilters params.Filters, sortItems params.SortItems, skip, limit int) ([]AggregationCounts, int, error) {
-	if err := s.validateExtensionFilters(ctx, queryFilters); err != nil {
+	if err := s.validateExtensionFilters(ctx, queryFilters, params.FilterOr); err != nil {
 		return nil, 0, err
 	}
 	if environmentIDs, err := s.etac.FilterEnvironmentsByAccess(ctx, user, nil); err != nil {
@@ -75,10 +75,10 @@ func (s *Service) ListAggregationCounts(ctx context.Context, user users.User, qu
 	}
 }
 
-func (s *Service) validateExtensionFilters(ctx context.Context, queryFilters params.Filters) error {
+func (s *Service) validateExtensionFilters(ctx context.Context, queryFilters params.Filters, setOperator params.FilterSetOperator) error {
 	for _, filter := range queryFilters["schema_extension_id"] {
 		extensionID, err := strconv.ParseInt(filter.Value, 10, 32)
-		if err != nil || filter.Operator != params.Equals || (filter.SetOperator != "" && filter.SetOperator != params.FilterAnd) {
+		if err != nil || filter.Operator != params.Equals || (filter.SetOperator != "" && filter.SetOperator != setOperator) {
 			return ErrInvalidQuery
 		}
 		if _, err := s.openGraphSchema.GetExtension(ctx, int32(extensionID)); errors.Is(err, opengraphschema.ErrExtensionNotFound) {

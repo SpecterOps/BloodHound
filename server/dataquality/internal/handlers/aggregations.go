@@ -37,19 +37,18 @@ import (
 const (
 	queryParamSchemaEnvironmentKindID = "schema_environment_kind_id"
 	queryParamSchemaExtensionID       = "schema_extension_id"
-	filterCreatedAt                   = "created_at"
 	errorInvalidRFC3339               = "invalid RFC-3339 datetime format: %v"
 )
 
 type AggregationView struct {
 	RunID             string    `json:"run_id"`
 	ExtensionID       int32     `json:"extension_id"`
-	EnvironmentKindID int32     `json:"environment_kind_id"`
+	EnvironmentKindID *int32    `json:"environment_kind_id"`
 	MetricType        string    `json:"metric_type"`
 	MetricName        string    `json:"metric_name"`
 	MetricValue       float64   `json:"metric_value"`
 	KindID            *int32    `json:"kind_id"`
-	ID                int32     `json:"id"`
+	ID                *int32    `json:"id"`
 	CreatedAt         time.Time `json:"created_at"`
 	UpdatedAt         time.Time `json:"updated_at"`
 	// The legacy Serial model exposes sql.NullTime even though deleted rows are excluded.
@@ -85,9 +84,23 @@ func BuildAggregationsView(aggregations []services.Aggregation, start, end time.
 	return view
 }
 
-func (s AggregationsView) IsSortable(field string) bool {
-	return field == "created_at" || field == "updated_at"
+func (s AggregationsView) ValidFilters() map[string]params.FilterableField {
+	return map[string]params.FilterableField{
+		filterRunID:   {Operators: []params.FilterOperator{params.Equals}, IsStringData: true},
+		"metric_type": {Operators: []params.FilterOperator{params.Equals}, IsStringData: true},
+		"metric_name": {Operators: []params.FilterOperator{params.Equals}, SetOperator: params.FilterOr, IsStringData: true},
+	}
 }
+
+func (s AggregationsView) IsSortable(field string) bool {
+	switch field {
+	case filterCreatedAt, "updated_at", "metric_value":
+		return true
+	default:
+		return false
+	}
+}
+
 func (s AggregationsView) JSONView() ([]byte, error) { return json.Marshal(s) }
 
 type AggregationCountsView struct {
@@ -97,20 +110,13 @@ type AggregationCountsView struct {
 type AggregationCountRunView struct {
 	RunID      string                                  `json:"run_id"`
 	CreatedAt  time.Time                               `json:"created_at"`
-	Metrics    map[string]AggregationCountMetricView   `json:"metrics"`
+	Metrics    map[string]DataQualityCountMetricView   `json:"metrics"`
 	Extensions map[int32]AggregationCountExtensionView `json:"extensions"`
 }
 
 type AggregationCountExtensionView struct {
 	ExtensionID int32                                 `json:"extension_id"`
-	Metrics     map[string]AggregationCountMetricView `json:"metrics"`
-}
-
-type AggregationCountMetricView struct {
-	MetricType  string  `json:"metric_type"`
-	MetricName  string  `json:"metric_name"`
-	MetricValue float64 `json:"metric_value"`
-	KindID      *int32  `json:"kind_id"`
+	Metrics     map[string]DataQualityCountMetricView `json:"metrics"`
 }
 
 func buildAggregationCountsView(aggregations []services.AggregationCounts) AggregationCountsView {
@@ -127,7 +133,7 @@ func buildAggregationCountsView(aggregations []services.AggregationCounts) Aggre
 			result.Runs = append(result.Runs, AggregationCountRunView{
 				RunID:      aggregation.RunID,
 				CreatedAt:  aggregation.CreatedAt,
-				Metrics:    make(map[string]AggregationCountMetricView),
+				Metrics:    make(map[string]DataQualityCountMetricView),
 				Extensions: make(map[int32]AggregationCountExtensionView),
 			})
 		}
@@ -140,14 +146,14 @@ func buildAggregationCountsView(aggregations []services.AggregationCounts) Aggre
 			if !exists {
 				extension = AggregationCountExtensionView{
 					ExtensionID: extensionID,
-					Metrics:     make(map[string]AggregationCountMetricView),
+					Metrics:     make(map[string]DataQualityCountMetricView),
 				}
 				run.Extensions[extensionID] = extension
 			}
 			metrics = extension.Metrics // Redirect the shared write below to this extension's map.
 		}
 
-		metrics[aggregation.MetricName] = AggregationCountMetricView{
+		metrics[aggregation.MetricName] = DataQualityCountMetricView{
 			MetricType:  aggregation.MetricType,
 			MetricName:  aggregation.MetricName,
 			MetricValue: aggregation.MetricValue,
@@ -159,7 +165,8 @@ func buildAggregationCountsView(aggregations []services.AggregationCounts) Aggre
 
 func (s AggregationCountsView) ValidFilters() map[string]params.FilterableField {
 	return map[string]params.FilterableField{
-		queryParamSchemaExtensionID: {Operators: []params.FilterOperator{params.Equals}},
+		queryParamSchemaExtensionID: {Operators: []params.FilterOperator{params.Equals}, SetOperator: params.FilterOr},
+		filterRunID:                 {Operators: []params.FilterOperator{params.Equals}, SetOperator: params.FilterOr, IsStringData: true},
 	}
 }
 
@@ -169,26 +176,23 @@ func (s AggregationCountsView) IsSortable(field string) bool {
 
 func (s *Handlers) ListAggregations(response http.ResponseWriter, request *http.Request) {
 	var (
-		ctx                        = request.Context()
-		queryParams                = request.URL.Query()
-		bhCtx                      = bhctx.Get(ctx)
-		defaultEnd, defaultStart   = params.DefaultTimeRange()
-		queryFilters               = make(params.Filters)
-		start, end                 time.Time
-		rawSchemaEnvironmentKindID string
-		schemaEnvironmentKindID    int64
-		err                        error
+		ctx                      = request.Context()
+		queryParams              = request.URL.Query()
+		bhCtx                    = bhctx.Get(ctx)
+		defaultEnd, defaultStart = params.DefaultTimeRange()
+		queryFilters             = bhCtx.Filters
+		environmentKindID        *int32
+		start, end               time.Time
+		err                      error
 	)
-	if rawSchemaEnvironmentKindID = queryParams.Get(queryParamSchemaEnvironmentKindID); rawSchemaEnvironmentKindID == "" {
-		responses.WriteError(ctx, http.StatusBadRequest, "missing required query parameter: schema_environment_kind_id", response)
-		return
+	if queryParams.Has(queryParamSchemaEnvironmentKindID) {
+		if schemaEnvironmentKindID, err := strconv.ParseInt(queryParams.Get(queryParamSchemaEnvironmentKindID), 10, 32); err != nil {
+			responses.WriteError(ctx, http.StatusBadRequest, "query parameter must be an integer: schema_environment_kind_id", response)
+			return
+		} else {
+			environmentKindID = new(int32(schemaEnvironmentKindID))
+		}
 	}
-	if schemaEnvironmentKindID, err = strconv.ParseInt(rawSchemaEnvironmentKindID, 10, 32); err != nil {
-		responses.WriteError(ctx, http.StatusBadRequest, "query parameter must be an integer: schema_environment_kind_id", response)
-		return
-	}
-
-	queryFilters[queryParamSchemaEnvironmentKindID] = []params.Filter{{Field: queryParamSchemaEnvironmentKindID, Operator: params.Equals, Value: strconv.FormatInt(schemaEnvironmentKindID, 10)}}
 
 	if start, err = params.ParseTimeQueryParameter(queryParams, params.QueryParameterStart, defaultStart); err != nil {
 		responses.WriteError(ctx, http.StatusBadRequest, fmt.Sprintf(errorInvalidRFC3339, queryParams[params.QueryParameterStart]), response)
@@ -210,7 +214,7 @@ func (s *Handlers) ListAggregations(response http.ResponseWriter, request *http.
 	}
 
 	queryFilters[filterCreatedAt] = applyCreatedAtFilter(start, end)
-	aggregations, count, err := s.service.ListAggregations(ctx, queryFilters, bhCtx.Sort, bhCtx.Skip, bhCtx.Limit)
+	aggregations, count, err := s.service.ListAggregations(ctx, environmentKindID, queryFilters, bhCtx.Sort, bhCtx.Skip, bhCtx.Limit)
 	if err != nil {
 		handleAggregationError(ctx, err, response)
 		return
@@ -239,13 +243,6 @@ func (s *Handlers) ListAggregationCounts(response http.ResponseWriter, request *
 		} else {
 			api.WriteResponseWrapperWithTimeWindowAndPagination(ctx, buildAggregationCountsView(aggregations), start, end, bhCtx.Limit, bhCtx.Skip, count, http.StatusOK, response)
 		}
-	}
-}
-
-func applyCreatedAtFilter(start, end time.Time) []params.Filter {
-	return []params.Filter{
-		{Field: filterCreatedAt, Operator: params.GreaterThanOrEquals, Value: start.Format(time.RFC3339Nano)},
-		{Field: filterCreatedAt, Operator: params.LessThanOrEquals, Value: end.Format(time.RFC3339Nano)},
 	}
 }
 
