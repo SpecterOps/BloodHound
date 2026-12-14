@@ -124,14 +124,16 @@ func TestResources_ListAuditLogs_InvalidPredicate(t *testing.T) {
 }
 
 func TestResources_ListAuditLogs_RejectsPartialFilter(t *testing.T) {
-	resources := v2.Resources{DB: mocks.NewMockDatabase(gomock.NewController(t))}
-	request := httptest.NewRequest(http.MethodGet, "/api/v2/audit?actor_name=eq:foo&actor_name=%20eq:bar", nil)
-	response := httptest.NewRecorder()
+	var (
+		resources = v2.Resources{DB: mocks.NewMockDatabase(gomock.NewController(t))}
+		request   = httptest.NewRequest(http.MethodGet, "/api/v2/audit?actor_name=eq:foo&actor_name=%20eq:bar", nil)
+		response  = httptest.NewRecorder()
+	)
 
 	resources.ListAuditLogs(response, request)
 
 	require.Equal(t, http.StatusBadRequest, response.Code)
-	require.Contains(t, response.Body.String(), api.ErrorResponseDetailsBadQueryParameterFilters)
+	require.Contains(t, response.Body.String(), api.ErrorResponseDetailsBadQueryParameterFilters+": actor_name")
 }
 
 func TestResources_ListAuditLogs_PredicateMismatchWithColumn(t *testing.T) {

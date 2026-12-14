@@ -37,11 +37,12 @@ type AuditLogsResponse struct {
 // ListAuditLogs retrieves audit logs
 func (s Resources) ListAuditLogs(response http.ResponseWriter, request *http.Request) {
 	var (
-		order         []string
-		auditLogs     model.AuditLogs
-		queryParams   = request.URL.Query()
-		sortByColumns = queryParams[api.QueryParameterSortBy]
-		skip          int
+		order           []string
+		auditLogs       model.AuditLogs
+		queryParams     = request.URL.Query()
+		sortByColumns   = queryParams[api.QueryParameterSortBy]
+		equalityFilters = model.QueryParameterFilterMap{}
+		skip            int
 	)
 
 	const (
@@ -79,12 +80,11 @@ func (s Resources) ListAuditLogs(response http.ResponseWriter, request *http.Req
 		// The shared parser skips malformed values, including individual values of a repeated filter.
 		for name := range auditLogs.ValidFilters() {
 			if len(queryFilters[name]) != len(queryParams[name]) {
-				api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, api.ErrorResponseDetailsBadQueryParameterFilters, request), response)
+				api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, fmt.Sprintf("%s: %s", api.ErrorResponseDetailsBadQueryParameterFilters, name), request), response)
 				return
 			}
 		}
 
-		var equalityFilters = model.QueryParameterFilterMap{}
 		for name, filters := range queryFilters {
 			if valid := slices.Contains(auditLogs.GetFilterableColumns(), name); !valid {
 				api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, fmt.Sprintf("%s: %s", api.ErrorResponseDetailsColumnNotFilterable, name), request), response)
@@ -133,7 +133,7 @@ func (s Resources) ListAuditLogs(response http.ResponseWriter, request *http.Req
 			}
 		}
 
-		// ignoring the error here as this would've failed at ParseQueryParameterFilters before getting here
+		// Combine the OR'd multi-select equality groups with the remaining AND'd filters
 		if sqlFilter, err := buildAuditLogSQLFilter(equalityFilters, queryFilters); err != nil {
 			api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, "error building SQL for filter", request), response)
 			return
@@ -169,6 +169,6 @@ func buildAuditLogSQLFilter(equalityFilters, otherFilters model.QueryParameterFi
 	}
 	return model.SQLFilter{
 		SQLString: equalityFilter.SQLString + " and " + otherFilter.SQLString,
-		Params:    append(equalityFilter.Params, otherFilter.Params...),
+		Params:    slices.Concat(equalityFilter.Params, otherFilter.Params),
 	}, nil
 }

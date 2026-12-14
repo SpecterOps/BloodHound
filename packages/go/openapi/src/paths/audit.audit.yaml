@@ -22,7 +22,10 @@ get:
   description: >
     Returns a list of audit logs. Filters on different fields are combined
     with AND. Repeated eq filters on action or status use OR within each
-    field. All other predicates are combined with AND.
+    field. All other predicates are combined with AND. Every value supplied
+    for a filterable field must use the `predicate:value` form; a request
+    with a missing predicate or an empty value is rejected with 400 rather
+    than ignored.
   tags:
     - Audit
     - Community
@@ -57,7 +60,7 @@ get:
     - name: id
       in: query
       schema:
-        $ref: './../schemas/api.params.predicate.filter.string.yaml'
+        $ref: './../schemas/api.params.predicate.filter.integer.yaml'
     - name: actor_id
       in: query
       schema:
@@ -80,7 +83,10 @@ get:
       schema:
         type: array
         items:
-          $ref: './../schemas/api.params.predicate.filter.string.yaml'
+          type: string
+          pattern: "^(eq|neq):.+$"
+          description: |
+            Filter value in `predicate:value` form. Valid filter predicates are `eq`, `neq`.
     - name: request_id
       in: query
       schema:
@@ -100,7 +106,10 @@ get:
       schema:
         type: array
         items:
-          $ref: './../schemas/api.params.predicate.filter.string.yaml'
+          type: string
+          pattern: "^(eq|neq):.+$"
+          description: |
+            Filter value in `predicate:value` form. Valid filter predicates are `eq`, `neq`.
   responses:
     200:
       description: OK
