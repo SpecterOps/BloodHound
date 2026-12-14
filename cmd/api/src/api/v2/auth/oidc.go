@@ -499,11 +499,7 @@ func jitOIDCUserCreate(ctx context.Context, ssoProvider model.SSOProvider, claim
 		LastName:      null.StringFrom(claims.LastName),
 	}
 
-	if dogTagsService.GetFlagAsBool(dogtags.ETAC_ENABLED) {
-		user.AllEnvironments = !hasValidRolesForETAC(roles)
-	} else {
-		user.AllEnvironments = true
-	}
+	user.AllEnvironments = allEnvironmentsForSSORoles(roles, dogTagsService)
 
 	if _, err := u.CreateUser(ctx, user); err != nil {
 		return fmt.Errorf("create user: %v", err)

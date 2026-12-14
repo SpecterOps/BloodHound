@@ -13,5 +13,12 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
+export const formItemClasses = 'grid gap-2';
+
 export const formLabelClasses = 'data-[error=true]:text-error';
+
+export const formDescriptionClasses = 'text-sm';
+
+export const formMessageClasses = 'text-error text-sm';
+
 export const formRequiredIndicatorClasses = 'text-status-error-main';

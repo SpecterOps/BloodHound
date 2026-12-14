@@ -65,7 +65,9 @@
     .btn:focus,
     .opblock-tag:focus-visible,
     .opblock-summary-control:focus-visible,
-    .opblock-summary-control:focus {
+    .opblock-summary-control:focus,
+    // Made focusable by FocusableCodePlugin so keyboard users can scroll long code blocks
+    .highlight-code > .microlight:focus-visible {
         outline: 2px solid var(--link-main);
         outline-offset: 2px;
         border-radius: 2px;
@@ -136,6 +138,15 @@
         fill: var(--text-main);
     }
 
+    // swagger-ui fades deprecated operations with `opacity: .6`, which drops their text below WCAG AA
+    // contrast. Deprecated operations are still fully usable, so keep them at full opacity and rely on the
+    // path strikethrough and the "Deprecated" badge (OperationsEditionPlugin) to mark them instead.
+    // The `div` keeps this ahead of swagger-ui's `.swagger-ui .opblock.opblock-deprecated`, whose
+    // stylesheet can load after this one.
+    div.opblock.opblock-deprecated {
+        opacity: 1;
+    }
+
     .opblock-deprecated {
         .opblock-title_normal {
             color: var(--text-main);
@@ -184,6 +195,12 @@
         .models,
         .opblock {
             border-color: var(--neutral-900);
+        }
+
+        // swagger-ui's #9012fe inline code is 3.33:1 on the dark background; this lighter purple is 7.09:1
+        .markdown code,
+        .renderedMarkdown code {
+            color: #b388ff;
         }
     }
 }
