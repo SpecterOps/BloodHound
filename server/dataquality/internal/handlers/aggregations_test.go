@@ -137,7 +137,7 @@ func TestHandlers_ListAggregationCounts(t *testing.T) {
 			},
 		}
 		queryFilters = params.Filters{
-			"schema_extension_id": {{Field: "schema_extension_id", Operator: params.Equals, Value: "42", SetOperator: params.FilterAnd}},
+			"schema_extension_id": {{Field: "schema_extension_id", Operator: params.Equals, Value: "42", SetOperator: params.FilterOr}},
 			"created_at":          timeFilters["created_at"],
 		}
 		firstRunID       = "956c52ee-6676-4515-8b76-0974ed066551"

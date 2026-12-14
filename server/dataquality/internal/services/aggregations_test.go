@@ -124,7 +124,7 @@ func TestService_ListAggregationCounts(t *testing.T) {
 		ctx             = context.Background()
 		user            = users.AuthenticatedUser{PrincipalName: "reader"}
 		extensionID     = int32(42)
-		extensionFilter = params.Filters{"schema_extension_id": {{Field: "schema_extension_id", Operator: params.Equals, Value: "42", SetOperator: params.FilterAnd}}}
+		extensionFilter = params.Filters{"schema_extension_id": {{Field: "schema_extension_id", Operator: params.Equals, Value: "42", SetOperator: params.FilterOr}}}
 		invalidFilter   = params.Filters{"schema_extension_id": {{Field: "schema_extension_id", Operator: params.Equals, Value: "invalid"}}}
 		allowed         = []string{"environment-1", "environment-2"}
 		sortItems       = params.SortItems{{Field: "created_at", Direction: params.Ascending}}

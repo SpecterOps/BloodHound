@@ -54,6 +54,129 @@ func (_m *MockIdentity) EXPECT() *MockIdentity_Expecter {
 	return &MockIdentity_Expecter{mock: &_m.Mock}
 }
 
+// CheckAPITokensEnabled provides a mock function for the type MockIdentity
+func (_mock *MockIdentity) CheckAPITokensEnabled(ctx context.Context) error {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CheckAPITokensEnabled")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) error); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockIdentity_CheckAPITokensEnabled_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CheckAPITokensEnabled'
+type MockIdentity_CheckAPITokensEnabled_Call struct {
+	*mock.Call
+}
+
+// CheckAPITokensEnabled is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *MockIdentity_Expecter) CheckAPITokensEnabled(ctx interface{}) *MockIdentity_CheckAPITokensEnabled_Call {
+	return &MockIdentity_CheckAPITokensEnabled_Call{Call: _e.mock.On("CheckAPITokensEnabled", ctx)}
+}
+
+func (_c *MockIdentity_CheckAPITokensEnabled_Call) Run(run func(ctx context.Context)) *MockIdentity_CheckAPITokensEnabled_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockIdentity_CheckAPITokensEnabled_Call) Return(err error) *MockIdentity_CheckAPITokensEnabled_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockIdentity_CheckAPITokensEnabled_Call) RunAndReturn(run func(ctx context.Context) error) *MockIdentity_CheckAPITokensEnabled_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// CreateAuthToken provides a mock function for the type MockIdentity
+func (_mock *MockIdentity) CreateAuthToken(ctx context.Context, requester services.AuthTokenRequester, request services.CreateAuthTokenRequest) (services.CreatedAuthToken, error) {
+	ret := _mock.Called(ctx, requester, request)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CreateAuthToken")
+	}
+
+	var r0 services.CreatedAuthToken
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, services.AuthTokenRequester, services.CreateAuthTokenRequest) (services.CreatedAuthToken, error)); ok {
+		return returnFunc(ctx, requester, request)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, services.AuthTokenRequester, services.CreateAuthTokenRequest) services.CreatedAuthToken); ok {
+		r0 = returnFunc(ctx, requester, request)
+	} else {
+		r0 = ret.Get(0).(services.CreatedAuthToken)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, services.AuthTokenRequester, services.CreateAuthTokenRequest) error); ok {
+		r1 = returnFunc(ctx, requester, request)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockIdentity_CreateAuthToken_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CreateAuthToken'
+type MockIdentity_CreateAuthToken_Call struct {
+	*mock.Call
+}
+
+// CreateAuthToken is a helper method to define mock.On call
+//   - ctx context.Context
+//   - requester services.AuthTokenRequester
+//   - request services.CreateAuthTokenRequest
+func (_e *MockIdentity_Expecter) CreateAuthToken(ctx interface{}, requester interface{}, request interface{}) *MockIdentity_CreateAuthToken_Call {
+	return &MockIdentity_CreateAuthToken_Call{Call: _e.mock.On("CreateAuthToken", ctx, requester, request)}
+}
+
+func (_c *MockIdentity_CreateAuthToken_Call) Run(run func(ctx context.Context, requester services.AuthTokenRequester, request services.CreateAuthTokenRequest)) *MockIdentity_CreateAuthToken_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 services.AuthTokenRequester
+		if args[1] != nil {
+			arg1 = args[1].(services.AuthTokenRequester)
+		}
+		var arg2 services.CreateAuthTokenRequest
+		if args[2] != nil {
+			arg2 = args[2].(services.CreateAuthTokenRequest)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockIdentity_CreateAuthToken_Call) Return(createdAuthToken services.CreatedAuthToken, err error) *MockIdentity_CreateAuthToken_Call {
+	_c.Call.Return(createdAuthToken, err)
+	return _c
+}
+
+func (_c *MockIdentity_CreateAuthToken_Call) RunAndReturn(run func(ctx context.Context, requester services.AuthTokenRequester, request services.CreateAuthTokenRequest) (services.CreatedAuthToken, error)) *MockIdentity_CreateAuthToken_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // CreateUser provides a mock function for the type MockIdentity
 func (_mock *MockIdentity) CreateUser(ctx context.Context, input services.CreateUserInput) (services.User, error) {
 	ret := _mock.Called(ctx, input)

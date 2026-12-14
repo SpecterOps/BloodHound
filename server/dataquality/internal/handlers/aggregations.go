@@ -37,7 +37,6 @@ import (
 const (
 	queryParamSchemaEnvironmentKindID = "schema_environment_kind_id"
 	queryParamSchemaExtensionID       = "schema_extension_id"
-	filterCreatedAt                   = "created_at"
 	errorInvalidRFC3339               = "invalid RFC-3339 datetime format: %v"
 )
 
@@ -97,20 +96,13 @@ type AggregationCountsView struct {
 type AggregationCountRunView struct {
 	RunID      string                                  `json:"run_id"`
 	CreatedAt  time.Time                               `json:"created_at"`
-	Metrics    map[string]AggregationCountMetricView   `json:"metrics"`
+	Metrics    map[string]DataQualityCountMetricView   `json:"metrics"`
 	Extensions map[int32]AggregationCountExtensionView `json:"extensions"`
 }
 
 type AggregationCountExtensionView struct {
 	ExtensionID int32                                 `json:"extension_id"`
-	Metrics     map[string]AggregationCountMetricView `json:"metrics"`
-}
-
-type AggregationCountMetricView struct {
-	MetricType  string  `json:"metric_type"`
-	MetricName  string  `json:"metric_name"`
-	MetricValue float64 `json:"metric_value"`
-	KindID      *int32  `json:"kind_id"`
+	Metrics     map[string]DataQualityCountMetricView `json:"metrics"`
 }
 
 func buildAggregationCountsView(aggregations []services.AggregationCounts) AggregationCountsView {
@@ -127,7 +119,7 @@ func buildAggregationCountsView(aggregations []services.AggregationCounts) Aggre
 			result.Runs = append(result.Runs, AggregationCountRunView{
 				RunID:      aggregation.RunID,
 				CreatedAt:  aggregation.CreatedAt,
-				Metrics:    make(map[string]AggregationCountMetricView),
+				Metrics:    make(map[string]DataQualityCountMetricView),
 				Extensions: make(map[int32]AggregationCountExtensionView),
 			})
 		}
@@ -140,14 +132,14 @@ func buildAggregationCountsView(aggregations []services.AggregationCounts) Aggre
 			if !exists {
 				extension = AggregationCountExtensionView{
 					ExtensionID: extensionID,
-					Metrics:     make(map[string]AggregationCountMetricView),
+					Metrics:     make(map[string]DataQualityCountMetricView),
 				}
 				run.Extensions[extensionID] = extension
 			}
 			metrics = extension.Metrics // Redirect the shared write below to this extension's map.
 		}
 
-		metrics[aggregation.MetricName] = AggregationCountMetricView{
+		metrics[aggregation.MetricName] = DataQualityCountMetricView{
 			MetricType:  aggregation.MetricType,
 			MetricName:  aggregation.MetricName,
 			MetricValue: aggregation.MetricValue,
@@ -159,7 +151,8 @@ func buildAggregationCountsView(aggregations []services.AggregationCounts) Aggre
 
 func (s AggregationCountsView) ValidFilters() map[string]params.FilterableField {
 	return map[string]params.FilterableField{
-		queryParamSchemaExtensionID: {Operators: []params.FilterOperator{params.Equals}},
+		queryParamSchemaExtensionID: {Operators: []params.FilterOperator{params.Equals}, SetOperator: params.FilterOr},
+		filterRunID:                 {Operators: []params.FilterOperator{params.Equals}, SetOperator: params.FilterOr, IsStringData: true},
 	}
 }
 
@@ -239,13 +232,6 @@ func (s *Handlers) ListAggregationCounts(response http.ResponseWriter, request *
 		} else {
 			api.WriteResponseWrapperWithTimeWindowAndPagination(ctx, buildAggregationCountsView(aggregations), start, end, bhCtx.Limit, bhCtx.Skip, count, http.StatusOK, response)
 		}
-	}
-}
-
-func applyCreatedAtFilter(start, end time.Time) []params.Filter {
-	return []params.Filter{
-		{Field: filterCreatedAt, Operator: params.GreaterThanOrEquals, Value: start.Format(time.RFC3339Nano)},
-		{Field: filterCreatedAt, Operator: params.LessThanOrEquals, Value: end.Format(time.RFC3339Nano)},
 	}
 }
 
