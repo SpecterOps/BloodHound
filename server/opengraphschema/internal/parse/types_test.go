@@ -14,12 +14,13 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package parse
+package parse_test
 
 import (
 	"encoding/json"
 	"testing"
 
+	"github.com/specterops/bloodhound/server/opengraphschema/internal/parse"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/services"
 	"github.com/stretchr/testify/require"
 )
@@ -28,16 +29,16 @@ func TestToGraphExtensionInput(t *testing.T) {
 	var (
 		enabled      = false
 		allowDisable = true
-		payload      = ExtensionPayload{
-			GraphSchemaExtension: GraphSchemaExtensionPayload{
+		payload      = parse.ExtensionPayload{
+			GraphSchemaExtension: parse.GraphSchemaExtensionPayload{
 				Name:        "Test",
 				DisplayName: "Test Extension",
 				Version:     "v1.0.0",
 				Namespace:   "TEST",
 			},
-			GraphSchemaNodeKinds: []GraphSchemaNodeKindsPayload{{
+			GraphSchemaNodeKinds: []parse.GraphSchemaNodeKindsPayload{{
 				Name: "TEST_Node",
-				Info: map[string]KindInfoPayload{
+				Info: map[string]parse.KindInfoPayload{
 					"overview": {
 						Title:    "Overview",
 						Position: 2,
@@ -45,36 +46,36 @@ func TestToGraphExtensionInput(t *testing.T) {
 					},
 				},
 			}},
-			GraphSchemaRelationshipKinds: []GraphSchemaRelationshipKindsPayload{{
+			GraphSchemaRelationshipKinds: []parse.GraphSchemaRelationshipKindsPayload{{
 				Name:          "TEST_Relationship",
 				Description:   "Relationship description",
 				IsTraversable: true,
 			}},
-			GraphEnvironments: []EnvironmentPayload{{
+			GraphEnvironments: []parse.EnvironmentPayload{{
 				EnvironmentKind: "TEST_Environment",
 				SourceKind:      "Base",
 				PrincipalKinds:  []string{"TEST_Node"},
 			}},
-			GraphRelationshipFindings: []RelationshipFindingsPayload{{
+			GraphRelationshipFindings: []parse.RelationshipFindingsPayload{{
 				Name:             "TEST_Finding",
 				DisplayName:      "Test Finding",
 				RelationshipKind: "TEST_Relationship",
 				EnvironmentKind:  "TEST_Environment",
-				Remediation: RemediationPayload{
+				Remediation: parse.RemediationPayload{
 					ShortDescription: "Short description",
 					LongDescription:  "Long description",
 					ShortRemediation: "Short remediation",
 					LongRemediation:  "Long remediation",
 				},
 			}},
-			PZRules: &PZRulesPayload{{
+			PZRules: &parse.PZRulesPayload{{
 				Name:         "Test Rule",
 				RuleKey:      "test-rule",
-				Seeds:        []SelectorSeedPayload{{Type: SelectorType(2), Value: "MATCH (n) RETURN n"}},
+				Seeds:        []parse.SelectorSeedPayload{{Type: parse.SelectorType(2), Value: "MATCH (n) RETURN n"}},
 				Enabled:      &enabled,
 				AllowDisable: &allowDisable,
 			}},
-			SavedQueries: &SavedQueriesPayload{{
+			SavedQueries: &parse.SavedQueriesPayload{{
 				QueryKey:    "test-query",
 				Name:        "Test Query",
 				Query:       "MATCH (n) RETURN n",
