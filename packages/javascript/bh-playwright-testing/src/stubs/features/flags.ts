@@ -45,9 +45,8 @@ const buildEnabledFlag = (key: string): FeatureFlag => ({
  *
  * @example
  * ```
- * test.beforeEach(async ({ page, goAndWaitFor }) => {
- *     await installFeatureFlagEnabledStub(page, 'findings_table');
- *     await goAndWaitFor('/ui/graphview?view=table', page.getByText('Low').first());
+ * test.beforeEach(async ({ page }) => {
+ *     await installFeatureFlagEnabledStub(page, 'alerts');
  * });
  * ```
  */

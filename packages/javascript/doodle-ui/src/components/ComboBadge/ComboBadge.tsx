@@ -16,7 +16,12 @@
 
 import * as React from 'react';
 import { cn } from '../utils';
-import { AdornmentVariants, comboBadgeLabelClasses, ComboBadgeVariants } from './ComboBadge.styles';
+import {
+    AdornmentVariants,
+    comboBadgeLabelClasses,
+    comboBadgePeerClasses,
+    ComboBadgeVariants,
+} from './ComboBadge.styles';
 
 interface ComboBadgeProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'aria-label'> {
     label: string | JSX.Element;
@@ -50,7 +55,7 @@ const ComboBadge = React.forwardRef<HTMLDivElement, ComboBadgeProps>(
             aria-label={ariaLabel}
             className={cn(ComboBadgeVariants({ type }), className)}
             {...rest}>
-            <div className={cn(comboBadgeLabelClasses, { peer: !disableAdornment })}>{label}</div>
+            <div className={cn(comboBadgeLabelClasses, !disableAdornment && comboBadgePeerClasses)}>{label}</div>
             {adornment ? <div className={cn(AdornmentVariants({ type, displayAdornment }))}>{adornment}</div> : null}
         </div>
     )

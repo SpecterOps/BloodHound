@@ -22,6 +22,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"testing"
 	"time"
@@ -35,6 +36,7 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/model"
 	"github.com/specterops/bloodhound/cmd/api/src/model/appcfg"
 	"github.com/specterops/bloodhound/cmd/api/src/services/dogtags"
+	"github.com/specterops/bloodhound/server/featureflags"
 	"github.com/specterops/bloodhound/server/internal/servertest"
 	"github.com/specterops/bloodhound/server/modules"
 	"github.com/specterops/dawgs/graph"
@@ -172,4 +174,364 @@ func TestE2E_GetDataQualityAggregations(t *testing.T) {
 		defer response.Body.Close()
 		assert.Equal(t, http.StatusNotFound, response.StatusCode)
 	})
+}
+
+func TestE2E_GetDataQualityAggregationCounts(t *testing.T) {
+	const (
+		path         = "/api/v2/data-quality-stats-aggregations/counts"
+		olderRunID   = "03e1fcd8-274e-4fb5-9dda-d759a012ecd2"
+		visibleRunID = "fa3c57ae-d0fc-4b0a-b621-c55c92ea01aa"
+		hiddenRunID  = "f2cc5399-d132-437a-a4e5-f49c6172f7f9"
+	)
+	type countMetric struct {
+		MetricType  string  `json:"metric_type"`
+		MetricName  string  `json:"metric_name"`
+		MetricValue float64 `json:"metric_value"`
+		KindID      *int32  `json:"kind_id"`
+	}
+	type countExtension struct {
+		ExtensionID int32                  `json:"extension_id"`
+		Metrics     map[string]countMetric `json:"metrics"`
+	}
+	type countRun struct {
+		RunID      string                   `json:"run_id"`
+		CreatedAt  time.Time                `json:"created_at"`
+		Metrics    map[string]countMetric   `json:"metrics"`
+		Extensions map[int32]countExtension `json:"extensions"`
+	}
+	var (
+		ctx     = t.Context()
+		harness = servertest.NewHarness(t, func(routerInst *router.Router, databaseInstance *database.BloodhoundDB) {
+			modules.Register(modules.Deps{
+				Router: routerInst, Pool: databaseInstance.Pool(), Graph: &graph.DatabaseSwitch{},
+				DogTags:                 dogtags.NewTestService(dogtags.TestOverrides{Bools: map[dogtags.BoolDogTag]bool{dogtags.ETAC_ENABLED: true}}),
+				ConfigUpdateSideEffects: databaseInstance,
+				IdentityResolver:        auth.NewIdentityResolver(),
+				RateLimitMiddleware:     func() mux.MiddlewareFunc { return middleware.DefaultRateLimitMiddleware(databaseInstance) },
+			})
+		})
+		databaseInstance = harness.DB
+		pool             = databaseInstance.Pool()
+		olderCreatedAt   = time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC)
+		visibleCreatedAt = olderCreatedAt.Add(time.Hour)
+		hiddenCreatedAt  = visibleCreatedAt.Add(time.Hour)
+		baseQuery        = fmt.Sprintf("?start=%s&end=%s", olderCreatedAt.Format(time.RFC3339), hiddenCreatedAt.Format(time.RFC3339))
+		kindID           int32
+		extensionID      int32
+		otherExtensionID int32
+	)
+	collectorHealth, err := databaseInstance.GetFlagByKey(ctx, featureflags.FeatureCollectorHealth)
+	require.NoError(t, err)
+	collectorHealth.Enabled = true
+	require.NoError(t, databaseInstance.SetFlag(ctx, collectorHealth))
+	extensionManagement, err := databaseInstance.GetFlagByKey(ctx, appcfg.FeatureOpenGraphExtensionManagement)
+	require.NoError(t, err)
+	extensionManagement.Enabled = false
+	require.NoError(t, databaseInstance.SetFlag(ctx, extensionManagement))
+
+	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO kind (name) VALUES ('AggregationCountsEnvironment') RETURNING id`).Scan(&kindID))
+	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO schema_extensions (name, display_name, version, is_builtin, namespace) VALUES ('CountsPrimary', 'Counts Primary', '1.0.0', false, 'CPR') RETURNING id`).Scan(&extensionID))
+	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO schema_extensions (name, display_name, version, is_builtin, namespace) VALUES ('CountsSecondary', 'Counts Secondary', '1.0.0', false, 'CSC') RETURNING id`).Scan(&otherExtensionID))
+	_, err = pool.Exec(ctx, `INSERT INTO data_quality_stats
+		(run_id, schema_extension_id, schema_environment_kind_id, environment_id, metric_type, metric_name, metric_value, created_at) VALUES
+		($1, $4, $6, 'visible', 'count', 'nodes', 2, $7),
+		($2, $4, $6, 'visible', 'count', 'nodes', 7, $8),
+		($2, $5, $6, 'visible', 'count', 'nodes', 5, $8),
+		($2, $4, $6, 'hidden', 'count', 'nodes', 50, $8),
+		($3, $4, $6, 'hidden', 'count', 'nodes', 100, $9)`,
+		olderRunID, visibleRunID, hiddenRunID, extensionID, otherExtensionID, kindID,
+		olderCreatedAt, visibleCreatedAt, hiddenCreatedAt)
+	require.NoError(t, err)
+
+	roles, err := databaseInstance.GetAllRoles(ctx, "", model.SQLFilter{})
+	require.NoError(t, err)
+	readRole, found := roles.FindByName(auth.RoleUser)
+	require.True(t, found)
+	readerToken := servertest.MintJWT(t, ctx, databaseInstance, harness.Auther, model.User{
+		PrincipalName: "aggregation-counts-reader", EULAAccepted: true, Roles: model.Roles{readRole},
+		EnvironmentTargetedAccessControl: []model.EnvironmentTargetedAccessControl{{EnvironmentID: "visible"}},
+	})
+	noPermissionToken := servertest.MintJWT(t, ctx, databaseInstance, harness.Auther, model.User{
+		PrincipalName: "aggregation-counts-no-role", EULAAccepted: true,
+	})
+	visibleExtension := countExtension{ExtensionID: extensionID, Metrics: map[string]countMetric{
+		"nodes": {MetricType: "count", MetricName: "nodes", MetricValue: 7},
+	}}
+	visibleRun := countRun{
+		RunID: visibleRunID, CreatedAt: visibleCreatedAt,
+		Metrics: map[string]countMetric{"nodes": {MetricType: "count", MetricName: "nodes", MetricValue: 12}},
+		Extensions: map[int32]countExtension{
+			extensionID: visibleExtension,
+			otherExtensionID: {ExtensionID: otherExtensionID, Metrics: map[string]countMetric{
+				"nodes": {MetricType: "count", MetricName: "nodes", MetricValue: 5},
+			}},
+		},
+	}
+
+	for _, testCase := range []struct {
+		name        string
+		query       string
+		token       string
+		setup       func(*testing.T)
+		status      int
+		count       int
+		skip        int
+		expectedRun *countRun
+	}{
+		{name: "unauthenticated", status: http.StatusUnauthorized},
+		{name: "missing graph read permission", token: noPermissionToken, status: http.StatusForbidden},
+		{
+			name: "one requested extension does not exist", token: readerToken, status: http.StatusNotFound,
+			query: fmt.Sprintf("&schema_extension_id=eq:%d&schema_extension_id=eq:2147483647", extensionID),
+		},
+		{
+			name: "Collector Health is disabled", token: readerToken, status: http.StatusNotFound,
+			setup: func(t *testing.T) {
+				disabledFlag := collectorHealth
+				disabledFlag.Enabled = false
+				require.NoError(t, databaseInstance.SetFlag(ctx, disabledFlag))
+				t.Cleanup(func() { require.NoError(t, databaseInstance.SetFlag(ctx, collectorHealth)) })
+			},
+		},
+		{
+			name: "scopes metrics and run count to accessible environments before paging", token: readerToken,
+			query: "&limit=1", status: http.StatusOK, count: 2, expectedRun: &visibleRun,
+		},
+		{
+			name: "matches any requested extension within the ETAC scope", token: readerToken, status: http.StatusOK, count: 2,
+			query:       fmt.Sprintf("&schema_extension_id=eq:%d&schema_extension_id=eq:%d&limit=1", extensionID, otherExtensionID),
+			expectedRun: &visibleRun,
+		},
+		{
+			name: "filters by extension and pages by ascending run timestamp", token: readerToken,
+			query: fmt.Sprintf("&schema_extension_id=eq:%d&sort_by=created_at&skip=1&limit=1", extensionID), status: http.StatusOK, count: 2, skip: 1,
+			expectedRun: &countRun{
+				RunID: visibleRunID, CreatedAt: visibleCreatedAt,
+				Metrics:    visibleExtension.Metrics,
+				Extensions: map[int32]countExtension{extensionID: visibleExtension},
+			},
+		},
+		{
+			name: "filters by run ID before counting", token: readerToken, status: http.StatusOK, count: 1,
+			query: "&run_id=eq:" + visibleRunID + "&limit=1", expectedRun: &visibleRun,
+		},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			if testCase.setup != nil {
+				testCase.setup(t)
+			}
+			request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, harness.Server.URL+path+baseQuery+testCase.query, nil)
+			require.NoError(t, err)
+			if testCase.token != "" {
+				request.Header.Set("Authorization", "Bearer "+testCase.token)
+			}
+			response, err := harness.Server.Client().Do(request)
+			require.NoError(t, err)
+			defer response.Body.Close()
+			body, err := io.ReadAll(response.Body)
+			require.NoError(t, err)
+			require.Equal(t, testCase.status, response.StatusCode, string(body))
+			if testCase.expectedRun == nil {
+				return
+			}
+			var envelope struct {
+				Start time.Time `json:"start"`
+				End   time.Time `json:"end"`
+				Count int       `json:"count"`
+				Limit int       `json:"limit"`
+				Skip  int       `json:"skip"`
+				Data  struct {
+					Runs []countRun `json:"runs"`
+				} `json:"data"`
+			}
+			require.NoError(t, json.Unmarshal(body, &envelope))
+			assert.Equal(t, olderCreatedAt, envelope.Start.UTC())
+			assert.Equal(t, hiddenCreatedAt, envelope.End.UTC())
+			assert.Equal(t, testCase.count, envelope.Count)
+			assert.Equal(t, 1, envelope.Limit)
+			assert.Equal(t, testCase.skip, envelope.Skip)
+			require.Len(t, envelope.Data.Runs, 1)
+			run := envelope.Data.Runs[0]
+			run.CreatedAt = run.CreatedAt.UTC()
+			assert.Equal(t, *testCase.expectedRun, run)
+		})
+	}
+}
+
+func TestE2E_GetDataQualityStatsCounts(t *testing.T) {
+	const (
+		path                = "/api/v2/data-quality-stats/counts"
+		olderRunID          = "03e1fcd8-274e-4fb5-9dda-d759a012ecd2"
+		middleRunID         = "8ab54e3a-38bd-4820-a2f3-01d4844be785"
+		visibleRunID        = "fa3c57ae-d0fc-4b0a-b621-c55c92ea01aa"
+		hiddenRunID         = "f2cc5399-d132-437a-a4e5-f49c6172f7f9"
+		environmentID       = "tenant-1"
+		otherEnvironmentID  = "tenant-2"
+		hiddenEnvironmentID = "hidden"
+		extensionID         = 42
+		otherExtensionID    = 43
+	)
+	type countRun struct {
+		RunID        string          `json:"run_id"`
+		CreatedAt    time.Time       `json:"created_at"`
+		Metrics      json.RawMessage `json:"metrics"`
+		Environments json.RawMessage `json:"environments"`
+	}
+	var (
+		ctx     = t.Context()
+		harness = servertest.NewHarness(t, func(routerInst *router.Router, databaseInstance *database.BloodhoundDB) {
+			modules.Register(modules.Deps{
+				Router: routerInst, Pool: databaseInstance.Pool(), Graph: &graph.DatabaseSwitch{},
+				DogTags:                 dogtags.NewTestService(dogtags.TestOverrides{Bools: map[dogtags.BoolDogTag]bool{dogtags.ETAC_ENABLED: true}}),
+				ConfigUpdateSideEffects: databaseInstance,
+				IdentityResolver:        auth.NewIdentityResolver(),
+				RateLimitMiddleware:     func() mux.MiddlewareFunc { return middleware.DefaultRateLimitMiddleware(databaseInstance) },
+			})
+		})
+		databaseInstance = harness.DB
+		pool             = databaseInstance.Pool()
+		start            = time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC)
+		middleCreatedAt  = start.Add(time.Hour)
+		visibleCreatedAt = middleCreatedAt.Add(time.Hour)
+		end              = visibleCreatedAt.Add(time.Hour)
+		baseQuery        = fmt.Sprintf("?start=%s&end=%s&limit=1", start.Format(time.RFC3339), end.Format(time.RFC3339))
+		kindID           int32
+		otherKindID      int32
+	)
+	collectorHealth, err := databaseInstance.GetFlagByKey(ctx, featureflags.FeatureCollectorHealth)
+	require.NoError(t, err)
+	collectorHealth.Enabled = true
+	require.NoError(t, databaseInstance.SetFlag(ctx, collectorHealth))
+	extensionManagement, err := databaseInstance.GetFlagByKey(ctx, appcfg.FeatureOpenGraphExtensionManagement)
+	require.NoError(t, err)
+	extensionManagement.Enabled = false
+	require.NoError(t, databaseInstance.SetFlag(ctx, extensionManagement))
+
+	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO kind (name) VALUES ('StatsCountsEnvironment') RETURNING id`).Scan(&kindID))
+	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO kind (name) VALUES ('OtherStatsCountsEnvironment') RETURNING id`).Scan(&otherKindID))
+	stat := func(runID, environmentID string, createdAt time.Time, extensionID, kindID int32, value float64) model.DataQualityStat {
+		return model.DataQualityStat{
+			Serial: model.Serial{Basic: model.Basic{CreatedAt: createdAt}}, RunID: runID, EnvironmentID: environmentID,
+			SchemaExtensionID: extensionID, SchemaEnvironmentKindID: kindID,
+			MetricType: model.DataQualityMetricTypeNode, MetricName: "users", MetricValue: value,
+		}
+	}
+	_, err = databaseInstance.CreateDataQualityStats(ctx, model.DataQualityStats{
+		stat(olderRunID, environmentID, start, extensionID, kindID, 2),
+		stat(middleRunID, otherEnvironmentID, middleCreatedAt, otherExtensionID, otherKindID, 3),
+		stat(visibleRunID, environmentID, visibleCreatedAt, extensionID, kindID, 7),
+		stat(visibleRunID, otherEnvironmentID, visibleCreatedAt, otherExtensionID, otherKindID, 5),
+		stat(visibleRunID, hiddenEnvironmentID, visibleCreatedAt, extensionID, kindID, 50),
+		stat(hiddenRunID, hiddenEnvironmentID, end, extensionID, kindID, 100),
+	})
+	require.NoError(t, err)
+
+	roles, err := databaseInstance.GetAllRoles(ctx, "", model.SQLFilter{})
+	require.NoError(t, err)
+	readRole, found := roles.FindByName(auth.RoleUser)
+	require.True(t, found)
+	readerToken := servertest.MintJWT(t, ctx, databaseInstance, harness.Auther, model.User{
+		PrincipalName: "stats-counts-reader", EULAAccepted: true, Roles: model.Roles{readRole},
+		EnvironmentTargetedAccessControl: []model.EnvironmentTargetedAccessControl{{EnvironmentID: environmentID}, {EnvironmentID: otherEnvironmentID}},
+	})
+	noPermissionToken := servertest.MintJWT(t, ctx, databaseInstance, harness.Auther, model.User{
+		PrincipalName: "stats-counts-no-role", EULAAccepted: true,
+	})
+	visibleEnvironmentJSON := fmt.Sprintf(`{"environment_id":%q,"extension_id":%d,"environment_kind_id":%d,
+		"metrics":{"users":{"metric_type":"node","metric_name":"users","metric_value":7,"kind_id":null}}}`, environmentID, extensionID, kindID)
+	otherEnvironmentJSON := fmt.Sprintf(`{"environment_id":%q,"extension_id":%d,"environment_kind_id":%d,
+		"metrics":{"users":{"metric_type":"node","metric_name":"users","metric_value":5,"kind_id":null}}}`, otherEnvironmentID, otherExtensionID, otherKindID)
+	visibleRunMetrics := `{"users":{"metric_type":"node","metric_name":"users","metric_value":12,"kind_id":null}}`
+	visibleRunEnvironments := fmt.Sprintf(`{%q:%s,%q:%s}`, environmentID, visibleEnvironmentJSON, otherEnvironmentID, otherEnvironmentJSON)
+
+	for _, testCase := range []struct {
+		name         string
+		query        string
+		token        string
+		setup        func(*testing.T)
+		status       int
+		count        int
+		skip         int
+		metrics      string
+		environments string
+	}{
+		{name: "unauthenticated", status: http.StatusUnauthorized},
+		{name: "missing graph read permission", token: noPermissionToken, status: http.StatusForbidden},
+		{
+			name: "Collector Health is disabled", token: readerToken, status: http.StatusNotFound,
+			setup: func(t *testing.T) {
+				disabledFlag := collectorHealth
+				disabledFlag.Enabled = false
+				require.NoError(t, databaseInstance.SetFlag(ctx, disabledFlag))
+				t.Cleanup(func() { require.NoError(t, databaseInstance.SetFlag(ctx, collectorHealth)) })
+			},
+		},
+		{
+			name: "scopes totals and pages complete runs", token: readerToken, status: http.StatusOK, count: 3,
+			metrics: visibleRunMetrics, environments: visibleRunEnvironments,
+		},
+		{
+			name: "matches any requested environment within the ETAC scope", token: readerToken, status: http.StatusOK, count: 3,
+			query:   "&environment_id=eq:" + environmentID + "&environment_id=eq:" + otherEnvironmentID + "&environment_id=eq:" + hiddenEnvironmentID,
+			metrics: visibleRunMetrics, environments: visibleRunEnvironments,
+		},
+		{
+			name: "matches any requested run within the ETAC scope", token: readerToken, status: http.StatusOK, count: 2,
+			query:   "&run_id=eq:" + olderRunID + "&run_id=eq:" + visibleRunID + "&run_id=eq:" + hiddenRunID,
+			metrics: visibleRunMetrics, environments: visibleRunEnvironments,
+		},
+		{
+			name: "filters to one allowed environment before counting and paging", token: readerToken, status: http.StatusOK, count: 2, skip: 1,
+			query:        "&environment_id=eq:" + environmentID + "&sort_by=created_at&skip=1",
+			metrics:      `{"users":{"metric_type":"node","metric_name":"users","metric_value":7,"kind_id":null}}`,
+			environments: fmt.Sprintf(`{%q:%s}`, environmentID, visibleEnvironmentJSON),
+		},
+		{name: "an environment outside the ETAC scope returns an empty page", token: readerToken, status: http.StatusOK, query: "&environment_id=eq:" + hiddenEnvironmentID},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			if testCase.setup != nil {
+				testCase.setup(t)
+			}
+			request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, harness.Server.URL+path+baseQuery+testCase.query, nil)
+			require.NoError(t, err)
+			if testCase.token != "" {
+				request.Header.Set("Authorization", "Bearer "+testCase.token)
+			}
+			response, err := harness.Server.Client().Do(request)
+			require.NoError(t, err)
+			defer response.Body.Close()
+			body, err := io.ReadAll(response.Body)
+			require.NoError(t, err)
+			require.Equal(t, testCase.status, response.StatusCode, string(body))
+			if testCase.status != http.StatusOK {
+				return
+			}
+			var envelope struct {
+				Start time.Time `json:"start"`
+				End   time.Time `json:"end"`
+				Count int       `json:"count"`
+				Limit int       `json:"limit"`
+				Skip  int       `json:"skip"`
+				Data  struct {
+					Runs []countRun `json:"runs"`
+				} `json:"data"`
+			}
+			require.NoError(t, json.Unmarshal(body, &envelope))
+			assert.Equal(t, start, envelope.Start.UTC())
+			assert.Equal(t, end, envelope.End.UTC())
+			assert.Equal(t, testCase.count, envelope.Count)
+			assert.Equal(t, 1, envelope.Limit)
+			assert.Equal(t, testCase.skip, envelope.Skip)
+			if testCase.count == 0 {
+				assert.Equal(t, []countRun{}, envelope.Data.Runs)
+				return
+			}
+			require.Len(t, envelope.Data.Runs, 1)
+			run := envelope.Data.Runs[0]
+			assert.Equal(t, visibleRunID, run.RunID)
+			assert.Equal(t, visibleCreatedAt, run.CreatedAt.UTC())
+			assert.JSONEq(t, testCase.metrics, string(run.Metrics))
+			assert.JSONEq(t, testCase.environments, string(run.Environments))
+		})
+	}
 }

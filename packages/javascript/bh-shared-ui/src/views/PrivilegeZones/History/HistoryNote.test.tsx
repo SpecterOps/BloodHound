@@ -13,13 +13,11 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
+import userEvent from '@testing-library/user-event';
 import { render, screen } from '../../../test-utils';
 import HistoryNote from './HistoryNote';
-import { useHistoryTableContext } from './HistoryTableContext';
-
-vi.mock('./HistoryTableContext', () => ({
-    useHistoryTableContext: vi.fn(),
-}));
+import HistoryTableProvider from './HistoryTableProvider';
+import { NoteCell } from './NoteCell';
 
 vi.mock('../../../components', () => ({
     AppIcon: {
@@ -28,46 +26,76 @@ vi.mock('../../../components', () => ({
 }));
 
 describe('HistoryNotes Component', () => {
-    it('renders note header correctly', () => {
-        // Mock with no note
-        (useHistoryTableContext as jest.Mock).mockReturnValue({ selected: null });
+    const originalAnnouncement = Object.getOwnPropertyDescriptor(document, 'ariaNotify');
+    const announce = vi.fn();
 
-        render(<HistoryNote />);
+    afterEach(() => {
+        if (originalAnnouncement) {
+            Object.defineProperty(document, 'ariaNotify', originalAnnouncement);
+        } else {
+            Reflect.deleteProperty(document, 'ariaNotify');
+        }
+        announce.mockClear();
+    });
+
+    it('renders note header correctly', () => {
+        render(<HistoryNote />, { wrapper: HistoryTableProvider });
 
         expect(screen.getByText('Note')).toBeInTheDocument();
         expect(screen.getByTestId('lined-paper-icon')).toBeInTheDocument();
     });
 
-    it('does not render note content when selected is null', () => {
-        (useHistoryTableContext as jest.Mock).mockReturnValue({ selected: null });
+    it('keeps the announcement region empty before a note is selected', () => {
+        render(<HistoryNote />, { wrapper: HistoryTableProvider });
 
-        render(<HistoryNote />);
-
-        // Should only render the header
-        expect(screen.queryByText(/By /)).not.toBeInTheDocument();
+        const panel = screen.getByRole('region', { name: 'History note' });
+        const noteText = panel.querySelector('[aria-live="polite"]');
+        expect(noteText).toBeEmptyDOMElement();
+        expect(noteText).toHaveAttribute('aria-atomic', 'true');
     });
 
-    it('renders note content when currentNote is present', () => {
-        const defaultItem = {
+    it('announces the full note and spoken date on open and exposes them again on refocus', async () => {
+        Object.defineProperty(document, 'ariaNotify', { configurable: true, value: announce });
+
+        const user = userEvent.setup();
+        const noteText = 'Reason for the certification decision.\n\nAdditional review details.';
+        const item = {
             id: 132,
-            created_at: '2025-10-08T11:00:00.000000Z',
+            created_at: '2026-12-07T11:00:00.000000Z',
             actor: 'some-user',
             email: 'spam@example.com',
             action: 'CreateSelector',
             target: '6546',
             asset_group_tag_id: 5,
             environment_id: null,
-            note: 'note',
+            note: noteText,
             tagName: 'foo',
         };
 
-        (useHistoryTableContext as jest.Mock).mockReturnValue({
-            selected: defaultItem,
-        });
+        render(
+            <>
+                <NoteCell row={{ original: item }} />
+                <button>Next control</button>
+                <HistoryNote />
+            </>,
+            { wrapper: HistoryTableProvider }
+        );
 
-        render(<HistoryNote />);
+        const noteButton = screen.getByRole('button', { name: 'Note for 6546' });
+        await user.tab();
+        await user.keyboard('{Enter}');
+        expect(noteButton).toHaveFocus();
 
-        expect(screen.getByText('note')).toBeInTheDocument();
-        expect(screen.getByText(/By spam@example.com on 2025-10-08/)).toBeInTheDocument();
+        expect(announce).toHaveBeenCalledExactlyOnceWith(
+            `${noteText}\n\nBy spam@example.com on December 7th, two thousand twenty six`
+        );
+
+        await user.tab();
+        expect(noteButton).not.toHaveFocus();
+        await user.tab({ shift: true });
+        expect(noteButton).toHaveFocus();
+        expect(noteButton).toHaveAccessibleDescription(
+            `${noteText.replace(/\s+/g, ' ')} By spam@example.com on December 7th, 2026`
+        );
     });
 });

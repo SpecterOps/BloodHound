@@ -216,3 +216,28 @@ func applyDeterministicDataQualitySort(sortItems params.SortItems) params.SortIt
 	}
 	return sortItems
 }
+
+func toAggregationCounts(row dataQualityCountsRow) services.AggregationCounts {
+	return services.AggregationCounts{
+		RunID:             *row.RunID,
+		CreatedAt:         *row.CreatedAt,
+		SchemaExtensionID: row.SchemaExtensionID,
+		MetricType:        *row.MetricType,
+		MetricName:        *row.MetricName,
+		MetricValue:       *row.MetricValue,
+		KindID:            row.KindID,
+	}
+}
+
+func (s *Store) ListAggregationCounts(ctx context.Context, environmentIDs []string, queryFilters params.Filters, sortItems params.SortItems, skip, limit int) ([]services.AggregationCounts, int, error) {
+	var results []services.AggregationCounts
+
+	if records, count, err := s.listDataQualityCounts(ctx, environmentIDs, queryFilters, sortItems, skip, limit, dataQualityStatsColumnSchemaExtensionID); err != nil || len(records) == 0 {
+		return nil, count, err
+	} else {
+		for _, record := range records {
+			results = append(results, toAggregationCounts(record))
+		}
+		return results, count, nil
+	}
+}

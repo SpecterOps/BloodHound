@@ -1,5 +1,6 @@
 {
   "assets_dir": "cmd/api/src/api/static/assets",
+  "install_projects": ["."],
   "workspaces": [
     "cmd/ui",
     "packages/javascript/bh-playwright-testing",

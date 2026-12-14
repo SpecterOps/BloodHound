@@ -16,8 +16,9 @@
 
 import * as React from 'react';
 
-import { useSortable } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
+import { type DragMoveEvent, useDndContext, useDndMonitor } from '@dnd-kit/core';
+import { hasSortableData, useSortable } from '@dnd-kit/sortable';
+import { CSS, useIsomorphicLayoutEffect } from '@dnd-kit/utilities';
 import { faGripVertical } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Cell, Header } from '@tanstack/react-table';
@@ -40,19 +41,57 @@ import {
     tableRowClasses,
 } from './Table.styles';
 
+type TableDragDelta = { x: number; y: number };
+const TableDragContext = React.createContext<{
+    dragDeltas: React.MutableRefObject<Map<string, TableDragDelta>>;
+    columnTransforms: ReadonlyMap<string, string>;
+    setColumnTransform: (columnId: string, transform?: string) => void;
+} | null>(null);
+
+const TableDragMonitor = ({ onMove, onReset }: { onMove: (event: DragMoveEvent) => void; onReset: () => void }) => {
+    useDndMonitor({ onDragMove: onMove, onDragEnd: onReset, onDragCancel: onReset });
+    return null;
+};
+
 const Table = React.forwardRef<
     HTMLTableElement,
     React.HTMLAttributes<HTMLTableElement> & { disableDefaultOverflowAuto?: boolean; tableContainerClassName?: string }
->(({ className, disableDefaultOverflowAuto, tableContainerClassName, ...props }, ref) => (
-    <div
-        className={cn(
-            tableContainerClasses,
-            !disableDefaultOverflowAuto && tableContainerOverflowClasses,
-            tableContainerClassName
-        )}>
-        <table ref={ref} className={cn(tableClasses, className)} {...props} />
-    </div>
-));
+>(({ className, disableDefaultOverflowAuto, tableContainerClassName, ...props }, ref) => {
+    const { active } = useDndContext();
+    const dragDeltas = React.useRef(new Map<string, TableDragDelta>());
+    const [columnTransforms, setColumnTransforms] = React.useState(new Map<string, string>());
+    const setColumnTransform = React.useCallback((columnId: string, transform?: string) => {
+        setColumnTransforms((current) => {
+            if (current.get(columnId) === transform) return current;
+
+            const next = new Map(current);
+            if (transform === undefined) next.delete(columnId);
+            else next.set(columnId, transform);
+            return next;
+        });
+    }, []);
+
+    const recordDragDelta = ({ active, delta }: DragMoveEvent) => {
+        if (typeof active.id === 'string') {
+            dragDeltas.current.set(active.id, delta);
+        }
+    };
+    const resetDragDeltas = () => dragDeltas.current.clear();
+
+    return (
+        <TableDragContext.Provider value={{ dragDeltas, columnTransforms, setColumnTransform }}>
+            {hasSortableData(active) && <TableDragMonitor onMove={recordDragDelta} onReset={resetDragDeltas} />}
+            <div
+                className={cn(
+                    tableContainerClasses,
+                    !disableDefaultOverflowAuto && tableContainerOverflowClasses,
+                    tableContainerClassName
+                )}>
+                <table ref={ref} className={cn(tableClasses, className)} {...props} />
+            </div>
+        </TableDragContext.Provider>
+    );
+});
 Table.displayName = 'Table';
 
 const TableHeader = React.forwardRef<HTMLTableSectionElement, React.HTMLAttributes<HTMLTableSectionElement>>(
@@ -85,15 +124,26 @@ const TableHead = React.forwardRef(function TableHead<TData, TValue>(
     { className, header, enableDragging = true, style: propsStyle, ...props }: TableHeadProps<TData, TValue>,
     ref: React.ForwardedRef<HTMLTableCellElement>
 ) {
+    const columnId = header?.column.id;
+    const setColumnTransform = React.useContext(TableDragContext)?.setColumnTransform;
     const { attributes, isDragging, listeners, setNodeRef, transform } = useSortable({
-        id: header?.column.id ?? '',
+        id: columnId ?? '',
         disabled: !enableDragging,
     });
+    const translation = CSS.Translate.toString(transform);
+
+    // Share the translation resolved by the header's SortableContext without registering cells as sortable nodes.
+    useIsomorphicLayoutEffect(() => {
+        if (!setColumnTransform || columnId === undefined || translation === undefined) return;
+
+        setColumnTransform(columnId, translation);
+        return () => setColumnTransform(columnId);
+    }, [columnId, setColumnTransform, translation]);
 
     const headerStyle: React.CSSProperties = {
         opacity: isDragging ? 0.8 : 1,
         position: 'relative',
-        transform: CSS.Translate.toString(transform),
+        transform: translation,
         borderRadius: isDragging ? '4px 4px 0 0' : '',
     };
 
@@ -134,32 +184,54 @@ TableHead.displayName = 'TableHead';
 
 interface TableCellProps<TData, TValue> extends React.TdHTMLAttributes<HTMLTableCellElement> {
     cell?: Cell<TData, TValue>;
-    // True when table level and column level drag and drop enabled.
+    // Kept for existing callers. The header controls column dragging.
     enableDragging?: boolean;
 }
 
+// Mounted only during a drag, when a DndContext is present. Plain tables do not
+// require a DndContext.
+const TableCellDragMonitor = ({ onMove }: { onMove: (delta: TableDragDelta) => void }) => {
+    useDndMonitor({
+        onDragMove: ({ delta }) => onMove(delta),
+        onDragEnd: () => onMove({ x: 0, y: 0 }),
+        onDragCancel: () => onMove({ x: 0, y: 0 }),
+    });
+    return null;
+};
+
 const TableCell = React.forwardRef(function TableCell<TData, TValue>(
-    { className, cell, enableDragging = true, style: propsStyle, ...props }: TableCellProps<TData, TValue>,
+    { className, cell, style: propsStyle, ...props }: TableCellProps<TData, TValue>,
     ref: React.ForwardedRef<HTMLTableCellElement>
 ) {
-    const { isDragging, setNodeRef, transform } = useSortable({
-        id: cell?.column.id ?? '',
-        disabled: !enableDragging || !cell,
-    });
+    delete props.enableDragging;
+    const { active, over } = useDndContext();
+    const tableDrag = React.useContext(TableDragContext);
+    const columnId = cell?.column.id;
+    const items = hasSortableData(active) ? active.data.current.sortable.items : [];
+    const index = cell ? items.indexOf(cell.column.id) : -1;
+    const activeIndex = active ? items.indexOf(active.id) : -1;
+    const overIndex = over ? items.indexOf(over.id) : -1;
+    const isDragging = activeIndex >= 0 && index === activeIndex;
+    const [dragDelta, setDragDelta] = React.useState<TableDragDelta>(
+        () => (columnId ? tableDrag?.dragDeltas.current.get(columnId) : undefined) ?? { x: 0, y: 0 }
+    );
+    const headerTransform = columnId === undefined ? undefined : tableDrag?.columnTransforms.get(columnId);
+    const dragTransform =
+        isDragging && overIndex >= 0 ? CSS.Translate.toString({ ...dragDelta, scaleX: 1, scaleY: 1 }) : undefined;
     const cellStyle: React.CSSProperties = {
         opacity: isDragging ? 0.8 : 1,
         position: 'relative',
-        transform: CSS.Translate.toString(transform),
+        transform: headerTransform ?? dragTransform,
     };
     const zIndex = isDragging ? 40 : cell?.column.getIsPinned() ? 30 : 1;
     const leftValue = isDragging && cell?.column.getIsPinned() ? 'initial' : '';
     return (
         <td
-            ref={setNodeRef}
             className={cn(tableCellClasses, className, isDragging ? tableDraggingCellClasses : '')}
             {...props}
             style={{ ...cellStyle, ...propsStyle, zIndex: zIndex, left: leftValue }}>
             <div ref={ref}>{props.children}</div>
+            {isDragging && <TableCellDragMonitor onMove={setDragDelta} />}
         </td>
     );
 }) as (<TData, TValue>(

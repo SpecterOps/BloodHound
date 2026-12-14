@@ -30,7 +30,7 @@ import (
 )
 
 // SupportsETACMiddleware will check a user's environment access control to determine if they have access to the environment provided in the url
-// If a user has the AllEnvironments flag set to true, they will be given access to all environments
+// If a user has effective access to all environments, they will be given access to all environments
 func SupportsETACMiddleware(db database.Database, dogTagsService dogtags.Service) mux.MiddlewareFunc {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
@@ -40,7 +40,7 @@ func SupportsETACMiddleware(db database.Database, dogTagsService dogtags.Service
 				api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusUnauthorized, "not authenticated", request), response)
 			} else if currentUser, found := auth.GetUserFromAuthCtx(bhCtx.AuthCtx); !found {
 				api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, "no associated user found with request", request), response)
-			} else if currentUser.AllEnvironments {
+			} else if currentUser.HasAllEnvironments() {
 				next.ServeHTTP(response, request)
 			} else if environmentID, err := getEnvironmentIdFromRequest(request); err != nil {
 				api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, "no environment id specified in the url", request), response)
@@ -55,7 +55,7 @@ func SupportsETACMiddleware(db database.Database, dogTagsService dogtags.Service
 	}
 }
 
-// RequireAllEnvironmentAccessMiddleware will check if a user's all environments flag is true and return a forbidden response code if set to false
+// RequireAllEnvironmentAccessMiddleware will check if a user has effective access to all environments and return a forbidden response code if not
 func RequireAllEnvironmentAccessMiddleware(dogTagsService dogtags.Service) mux.MiddlewareFunc {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
@@ -65,7 +65,7 @@ func RequireAllEnvironmentAccessMiddleware(dogTagsService dogtags.Service) mux.M
 				api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusUnauthorized, "not authenticated", request), response)
 			} else if currentUser, found := auth.GetUserFromAuthCtx(bhCtx.AuthCtx); !found {
 				api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, "no associated user found with request", request), response)
-			} else if currentUser.AllEnvironments {
+			} else if currentUser.HasAllEnvironments() {
 				next.ServeHTTP(response, request)
 			} else {
 				api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusForbidden, "user does not have access to this resource", request), response)

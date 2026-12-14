@@ -31,8 +31,10 @@ type Entry = services.AuditLogEntry
 type Action = services.Action
 
 const (
+	ActionCreateUser                   Action = "CreateUser"
 	ActionUpdateParameter              Action = "UpdateParameter"
 	ActionToggleEarlyAccessFeatureFlag Action = "ToggleEarlyAccessFeatureFlag"
+	ActionCreateAuthToken              Action = "CreateAuthToken"
 
 	ActionUpdateGraphRetentionPolicy Action = "UpdateGraphRetentionPolicy"
 	ActionDeleteGraphRetentionPolicy Action = "DeleteGraphRetentionPolicy"

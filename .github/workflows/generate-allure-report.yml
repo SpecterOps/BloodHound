@@ -16,10 +16,20 @@
 name: Generate Allure Report
 
 on:
-  push:
-    branches:
-      - main
+  workflow_call:
+    outputs:
+      run_id:
+        description: "workflow run_id"
+        value: ${{ jobs.provide.outputs.run_id }}
+
 jobs:
+  provide:
+    runs-on: ubuntu-latest
+    outputs:
+      run_id: ${{ steps.set_run_id.outputs.run_id }}
+    steps:
+      - id: set_run_id
+        run: echo "run_id=${{ github.run_id }}" >> $GITHUB_OUTPUT
   call-run-go-unit-tests:
     uses: ./.github/workflows/run-go-unit-tests.yml
   call-run-ui-unit-tests:
@@ -28,9 +38,21 @@ jobs:
     needs:
       - call-run-go-unit-tests
       - call-run-ui-unit-tests
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
 
     steps:
+      - name: Checkout source code for this repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # ratchet:actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install Allure 3
+        run: npm install -g allure@3.34.1
+
       - name: Get Allure history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7
         continue-on-error: true
@@ -40,6 +62,7 @@ jobs:
 
       - name: Download Go Allure Results
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # ratchet:actions/download-artifact@v4
+        continue-on-error: true
         with:
           merge-multiple: true
           name: allure-results-go
@@ -49,6 +72,7 @@ jobs:
 
       - name: Download UI Allure Results
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # ratchet:actions/download-artifact@v4
+        continue-on-error: true
         with:
           merge-multiple: true
           name: allure-results-ui
@@ -56,17 +80,26 @@ jobs:
           run-id: ${{ needs.call-run-ui-unit-tests.outputs.run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build test report
-        uses: simple-elf/allure-report-action@385367cde61ac68c2568a117f7579f7f148dc459 # ratchet:simple-elf/allure-report-action@v1.15
-        with:
-          gh_pages: gh-pages
-          allure_history: allure-history
-          allure_results: allure-results
+      - name: Restore Allure history
+        run: |
+          mkdir -p .allure-history
+          if [ -f gh-pages/.allure-history/allure-history.jsonl ]; then
+            cp gh-pages/.allure-history/allure-history.jsonl .allure-history/
+          fi
 
-      - name: Deploy report to Github Pages
-        if: always()
-        uses: peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e #v4
+      - name: Generate new report
+        run: allure generate --config allurerc.json
+
+      - name: Attach updated history to the report
+        run: |
+          mkdir -p allure-report/.allure-history
+          if [ -f .allure-history/allure-history.jsonl ]; then
+            cp .allure-history/allure-history.jsonl allure-report/.allure-history/
+          fi
+
+      - name: Upload Allure Report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # ratchet:actions/upload-artifact@v7
         with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_branch: gh-pages
-          publish_dir: allure-history
+          name: allure-report
+          path: allure-report
+          include-hidden-files: true

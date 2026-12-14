@@ -139,7 +139,7 @@ const SaveQueryDialog: React.FC<{
         <>
             <Dialog open={open} onOpenChange={(open) => !open && onClose()}>
                 <DialogPortal>
-                    <DialogContent className='p-0 shadow-none bg-transparent' maxWidth='lg'>
+                    <DialogContent className='p-0 shadow-none bg-transparent dark:bg-transparent' maxWidth='lg'>
                         <VisuallyHidden>
                             <DialogTitle>{cardTitle}</DialogTitle>
                             <DialogDescription>{dialogDescription}</DialogDescription>

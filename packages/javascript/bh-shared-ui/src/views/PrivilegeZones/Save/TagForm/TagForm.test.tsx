@@ -330,7 +330,9 @@ describe('Tag Form', () => {
         vi.mocked(useLocation).mockReturnValue({ pathname: deletionTestsPath } as Location);
         rerender(<TagForm />);
 
-        await waitFor(() => expect(screen.getByPlaceholderText('Name')).toHaveValue('myTestLabel'));
+        await waitFor(() =>
+            expect(screen.getByRole('textbox', { name: 'Label Information' })).toHaveValue('myTestLabel')
+        );
         await waitFor(() => expect(screen.getByLabelText('Enable Rules')).toBeEnabled());
         expect(screen.getByLabelText('Enable Rules')).toHaveAttribute('aria-checked', 'true');
     });
@@ -458,9 +460,12 @@ describe('Tag Form', () => {
 
         expect(await screen.findByText('Create new Zone')).toBeInTheDocument();
 
-        const nameInput = screen.getByLabelText('Zone Information');
+        const nameInput = screen.getByRole('textbox', { name: 'Zone Information' });
         expect(nameInput).toBeInTheDocument();
         expect(nameInput).toHaveValue('');
+        expect(nameInput).toBeRequired();
+        expect(nameInput).toHaveAttribute('placeholder', 'Name');
+        expect(nameInput.closest('div')?.querySelector('label')).toHaveTextContent(/Information\s*\*/);
 
         const descriptionInput = screen.getByLabelText('Description');
         expect(descriptionInput).toBeInTheDocument();
@@ -496,9 +501,12 @@ describe('Tag Form', () => {
 
         expect(await screen.findByText('Create new Label')).toBeInTheDocument();
 
-        const nameInput = screen.getByLabelText('Label Information');
+        const nameInput = screen.getByRole('textbox', { name: 'Label Information' });
         expect(nameInput).toBeInTheDocument();
         expect(nameInput).toHaveValue('');
+        expect(nameInput).toBeRequired();
+        expect(nameInput).toHaveAttribute('placeholder', 'Name');
+        expect(nameInput.closest('div')?.querySelector('label')).toHaveTextContent(/Information\s*\*/);
 
         const descriptionInput = screen.getByLabelText('Description');
         expect(descriptionInput).toBeInTheDocument();
@@ -535,10 +543,11 @@ describe('Tag Form', () => {
             expect(screen.getByText('Edit Zone Details')).toBeInTheDocument();
         });
 
-        const nameInput = await screen.findByLabelText('Zone Information');
+        const nameInput = await screen.findByRole('textbox', { name: 'Zone Information' });
         expect(nameInput).toBeInTheDocument();
         await waitFor(() => {
             expect(nameInput).toHaveValue('Tier Zero');
+            expect(nameInput.closest('div')?.querySelector('label')).toHaveTextContent(/Information\s*\*/);
         });
 
         const descriptionInput = screen.getByLabelText('Description');
@@ -577,7 +586,7 @@ describe('Tag Form', () => {
             expect(screen.getByText('Edit Label Details')).toBeInTheDocument();
         });
 
-        const nameInput = await screen.findByLabelText('Label Information');
+        const nameInput = await screen.findByRole('textbox', { name: 'Label Information' });
         expect(nameInput).toBeInTheDocument();
         await waitFor(() => {
             expect(nameInput).toHaveValue('Owned');
@@ -699,7 +708,7 @@ describe('Tag Form', () => {
         vi.mocked(useLocation).mockReturnValue({ pathname: createNewLabelPath } as Location);
         render(<TagForm />, { route: createNewLabelPath });
 
-        const nameInput = await screen.findByLabelText('Label Information');
+        const nameInput = await screen.findByRole('textbox', { name: 'Label Information' });
 
         await user.click(nameInput);
         await user.paste('f'.repeat(251));
@@ -724,7 +733,7 @@ describe('Tag Form', () => {
             { route: createNewZonePath }
         );
 
-        const nameInput = await screen.findByLabelText('Zone Information');
+        const nameInput = await screen.findByRole('textbox', { name: 'Zone Information' });
 
         await user.click(nameInput);
         await user.paste('foo');
@@ -745,7 +754,7 @@ describe('Tag Form', () => {
             { route: createNewZonePath }
         );
 
-        const nameInput = await screen.findByLabelText('Zone Information');
+        const nameInput = await screen.findByRole('textbox', { name: 'Zone Information' });
 
         await user.click(nameInput);
         await user.paste('foo');
@@ -771,7 +780,7 @@ describe('Tag Form', () => {
             { route: createNewZonePath }
         );
 
-        const nameInput = await screen.findByLabelText('Zone Information');
+        const nameInput = await screen.findByRole('textbox', { name: 'Zone Information' });
 
         await user.click(nameInput);
         await user.paste('foo');
@@ -795,7 +804,7 @@ describe('Tag Form', () => {
             { route: createNewLabelPath }
         );
 
-        const nameInput = await screen.findByLabelText('Label Information');
+        const nameInput = await screen.findByRole('textbox', { name: 'Label Information' });
 
         await user.click(nameInput);
         await user.paste('foo');
@@ -822,9 +831,10 @@ describe('Tag Form', () => {
             { route: editHighestPrivilegeZonePath, queryClient }
         );
 
-        const nameInput = await screen.findByLabelText('Zone Information');
+        const nameInput = await screen.findByRole('textbox', { name: 'Zone Information' });
         expect(nameInput).toBeInTheDocument();
         expect(nameInput).toHaveValue('Tier Zero');
+        expect(nameInput.closest('div')?.querySelector('label')).toHaveTextContent(/Information\s*\*/);
 
         const descriptionInput = await screen.findByLabelText('Description');
 
@@ -845,7 +855,7 @@ describe('Tag Form', () => {
 
         render(<TagForm />);
 
-        await screen.findByLabelText('Label Information');
+        await screen.findByRole('textbox', { name: 'Label Information' });
 
         const deleteButton = screen.getByTestId('privilege-zones_save_tag-form_delete-button');
 
@@ -877,7 +887,7 @@ describe('Tag Form', () => {
 
         render(<TagForm />);
 
-        await screen.findByLabelText('Label Information');
+        await screen.findByRole('textbox', { name: 'Label Information' });
 
         const deleteButton = screen.getByTestId('privilege-zones_save_tag-form_delete-button');
 
@@ -916,7 +926,7 @@ describe('Tag Form', () => {
             { route: deletionTestsPath }
         );
 
-        await screen.findByLabelText('Label Information');
+        await screen.findByRole('textbox', { name: 'Label Information' });
 
         const deleteButton = screen.getByRole('button', { name: /Delete Label/i });
         await act(async () => {

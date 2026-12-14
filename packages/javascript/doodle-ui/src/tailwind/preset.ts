@@ -126,6 +126,15 @@ export default {
                 'status-info-fill': 'var(--status-info-fill)',
                 'status-indeterminate-fill': 'var(--status-indeterminate-fill)',
 
+                'chart-indigo': 'var(--chart-indigo)',
+                'chart-green': 'var(--chart-green)',
+                'chart-magenta': 'var(--chart-magenta)',
+                'chart-brown': 'var(--chart-brown)',
+                'chart-blue': 'var(--chart-blue)',
+                'chart-teal': 'var(--chart-teal)',
+                'chart-olive': 'var(--chart-olive)',
+                'chart-slate': 'var(--chart-slate)',
+
                 'bhe-main': 'var(--bhe-main)',
                 'brand-orange': 'var(--brand-orange)',
                 // 'sp-main': 'var(--sp-main)',
@@ -167,7 +176,7 @@ export default {
                 // 'edge-label-bg': 'var(--edge-label-bg)',
                 // 'edge-label-text': 'var(--edge-label-text)',
 
-                // icon: 'var(--icon)',
+                icon: 'var(--icon)',
                 // 'icon-contrast': 'var(--icon-contrast)',
                 'icon-disabled': 'var(--icon-disabled)',
                 // divider: 'var(--divider)',

@@ -20,6 +20,7 @@ package identity_test
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -30,6 +31,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gofrs/uuid"
 	"github.com/gorilla/mux"
@@ -44,13 +46,21 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/database"
 	"github.com/specterops/bloodhound/cmd/api/src/database/types/null"
 	"github.com/specterops/bloodhound/cmd/api/src/model"
+	"github.com/specterops/bloodhound/cmd/api/src/queries"
+	"github.com/specterops/bloodhound/cmd/api/src/services/dogtags"
 	"github.com/specterops/bloodhound/cmd/api/src/test/integration/utils"
+	"github.com/specterops/bloodhound/packages/go/graphschema/common"
 	"github.com/specterops/bloodhound/packages/go/params"
+	"github.com/specterops/bloodhound/server/appcfg"
+	"github.com/specterops/bloodhound/server/audit"
 	"github.com/specterops/bloodhound/server/identity"
 	"github.com/specterops/bloodhound/server/identity/internal/appdb"
 	"github.com/specterops/bloodhound/server/identity/internal/handlers"
 	"github.com/specterops/bloodhound/server/identity/internal/services"
 	"github.com/specterops/bloodhound/server/internal/servertest"
+	"github.com/specterops/bloodhound/server/modules"
+	"github.com/specterops/dawgs/graph"
+	"github.com/specterops/dawgs/query"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -126,7 +136,7 @@ func getIdentityPostgresConfig(t *testing.T) pgtestdb.Config {
 func newIdentityHandlers(db *database.BloodhoundDB) *handlers.Handlers {
 	var (
 		store      = appdb.NewStore(db.Pool())
-		svc        = services.NewService(store)
+		svc        = services.NewService(store, appcfg.NewConfigurationReadAdapter(db.Pool()), audit.NewAuditLogAdapter(db.Pool(), auth.NewIdentityResolver()))
 		handlerSet = handlers.NewHandlersContainer(svc, auth.NewAuthorizer(nil))
 	)
 	return handlerSet
@@ -230,7 +240,7 @@ func newListPermissionsHandler(db *database.BloodhoundDB) http.HandlerFunc {
 
 // newListUsersHandler wires the identity slice's ListUsers handler through the
 // production sort and filter middleware. Sort is the outer middleware so that an
-// invalid sort is rejected before filter validation, matching the legacy handler.
+// invalid sort is rejected before filter validation.
 func newListUsersHandler(db *database.BloodhoundDB) http.HandlerFunc {
 	var (
 		handlerSet = newIdentityHandlers(db)
@@ -246,7 +256,7 @@ func newListUsersHandler(db *database.BloodhoundDB) http.HandlerFunc {
 // registerIdentityRoutes registers the identity slice's production routes on the
 // harness router.
 func registerIdentityRoutes(routerInst *router.Router, db *database.BloodhoundDB) {
-	identity.Register(routerInst, db.Pool())
+	identity.Register(routerInst, db.Pool(), identity.CreateUserDependencies{})
 }
 
 // seedUser inserts a user row directly via the pool with every non-defaulted
@@ -747,9 +757,6 @@ func TestIdentity_ListUsers(t *testing.T) {
 		handler = newListUsersHandler(db)
 	)
 
-	// Seed two regular users and one support account. The support account must
-	// never appear in the response, mirroring the legacy support_account = false
-	// filter the migrated handler applies.
 	userA := seedUser(t, ctx, db.Pool(), "user-a", false)
 	userB := seedUser(t, ctx, db.Pool(), "user-b", false)
 	supportUser := seedUser(t, ctx, db.Pool(), "support", true)
@@ -1253,6 +1260,162 @@ func TestIdentity_ListActiveUsersMinimal(t *testing.T) {
 	}
 }
 
+type createUserGraph struct {
+	queries.Graph
+}
+
+func (s createUserGraph) GetFilteredAndSortedNodes(_ query.SortItems, _ graph.Criteria) ([]*graph.Node, error) {
+	return []*graph.Node{graph.NewNode(1, graph.AsProperties(map[string]any{common.ObjectID.String(): "test-environment"}))}, nil
+}
+
+func TestIdentity_CreateUser(t *testing.T) {
+
+	var (
+		ctx     = t.Context()
+		cfg     = config.Configuration{Crypto: config.CryptoConfiguration{Argon2: config.Argon2Configuration{MemoryKibibytes: 64, NumIterations: 1, NumThreads: 1}}}
+		harness = servertest.NewHarness(t, func(routerInst *router.Router, databaseInterface *database.BloodhoundDB) {
+			modules.Register(modules.Deps{
+				Router: routerInst, Pool: databaseInterface.Pool(), Graph: &graph.DatabaseSwitch{},
+				Config: cfg, GraphQuery: createUserGraph{},
+				DogTags:                 dogtags.NewTestService(dogtags.TestOverrides{Bools: map[dogtags.BoolDogTag]bool{dogtags.ETAC_ENABLED: true}}),
+				ConfigUpdateSideEffects: databaseInterface,
+				IdentityResolver:        auth.NewIdentityResolver(),
+				RateLimitMiddleware:     func() mux.MiddlewareFunc { return middleware.DefaultRateLimitMiddleware(databaseInterface) },
+			})
+		})
+		adminRole  = servertest.AdminRole(t, ctx, harness.DB)
+		adminToken = servertest.MintJWT(t, ctx, harness.DB, harness.Auther, model.User{
+			PrincipalName: "create-admin", EmailAddress: null.StringFrom("create-admin@example.com"), Roles: model.Roles{adminRole}, EULAAccepted: true,
+		})
+		readerToken = servertest.MintJWT(t, ctx, harness.DB, harness.Auther, model.User{
+			PrincipalName: "create-reader", EmailAddress: null.StringFrom("create-reader@example.com"), EULAAccepted: true,
+		})
+	)
+
+	post := func(t *testing.T, token, body string, status int) []byte {
+		t.Helper()
+		request, err := http.NewRequestWithContext(t.Context(), http.MethodPost, harness.Server.URL+"/api/v2/bloodhound-users", strings.NewReader(body))
+		require.NoError(t, err)
+		request.Header.Set("Content-Type", "application/json")
+		if token != "" {
+			request.Header.Set("Authorization", "Bearer "+token)
+		}
+		response, err := harness.Server.Client().Do(request)
+		require.NoError(t, err)
+		defer response.Body.Close()
+		encoded, err := io.ReadAll(response.Body)
+		require.NoError(t, err)
+		require.Equal(t, status, response.StatusCode, string(encoded))
+		return encoded
+	}
+
+	for _, testCase := range []struct {
+		name, token, body string
+		status            int
+	}{
+		{"Error: unauthenticated - 401", "", `{}`, http.StatusUnauthorized},
+		{"Error: invalid token - 401", "invalid-token", `{}`, http.StatusUnauthorized},
+		{"Error: insufficient permission - 403", readerToken, `{}`, http.StatusForbidden},
+		{"Error: malformed JSON - 400", adminToken, `{`, http.StatusBadRequest},
+		{"Error: multiple roles - 400", adminToken, `{"roles":[1,2]}`, http.StatusBadRequest},
+		{"Error: weak password - 400", adminToken, `{"secret":"weak"}`, http.StatusBadRequest},
+		{"Error: malformed SAML provider - 400", adminToken, `{"saml_provider_id":"invalid"}`, http.StatusBadRequest},
+		{"Error: missing SAML provider - 404", adminToken, `{"saml_provider_id":"-1"}`, http.StatusNotFound},
+		{"Error: missing SSO provider - 404", adminToken, `{"sso_provider_id":-1}`, http.StatusNotFound},
+		{"Error: unknown environment - 400", adminToken, `{"environment_targeted_access_control":{"environments":[{"environment_id":"missing"}]}}`, http.StatusBadRequest},
+		{"Error: conflicting ETAC options - 400", adminToken, `{"all_environments":true,"environment_targeted_access_control":{"environments":[{"environment_id":"test-environment"}]}}`, http.StatusBadRequest},
+		{"Error: restricted administrator - 400", adminToken, fmt.Sprintf(`{"roles":[%d],"all_environments":false}`, adminRole.ID), http.StatusBadRequest},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+
+			post(t, testCase.token, testCase.body, testCase.status)
+		})
+	}
+
+	_, err := harness.DB.Pool().Exec(ctx, `UPDATE parameters SET value = '{"duration":"P7D"}' WHERE key = 'auth.password_expiration_window'`)
+	require.NoError(t, err)
+	for _, reset := range []bool{false, true} {
+		t.Run(fmt.Sprintf("Success: password reset=%t - 200", reset), func(t *testing.T) {
+
+			var (
+				principal = fmt.Sprintf("password-reset-%t", reset)
+				body      = fmt.Sprintf(`{"principal":%q,"email_address":%q,"first_name":"First","last_name":"Last","secret":"ValidPassword123!","needs_password_reset":%t,"roles":[%d],"is_disabled":true}`, principal, principal+"@example.com", reset, adminRole.ID)
+				envelope  struct {
+					Data struct {
+						model.User
+						EnvironmentTargetedAccessControl json.RawMessage `json:"environment_targeted_access_control"`
+					} `json:"data"`
+				}
+			)
+			require.NoError(t, json.Unmarshal(post(t, adminToken, body, http.StatusOK), &envelope))
+			require.JSONEq(t, "[]", string(envelope.Data.EnvironmentTargetedAccessControl))
+			stored, err := harness.DB.GetUser(ctx, envelope.Data.ID)
+			require.NoError(t, err)
+			require.True(t, stored.EULAAccepted)
+			require.True(t, stored.AllEnvironments)
+			require.False(t, stored.IsDisabled, "creation ignores is_disabled")
+			require.Equal(t, "First", stored.FirstName.String)
+			require.Len(t, stored.Roles, 1)
+			require.Equal(t, adminRole.ID, stored.Roles[0].ID)
+			require.NotNil(t, stored.AuthSecret)
+			require.NotNil(t, envelope.Data.AuthSecret)
+			require.NotZero(t, envelope.Data.AuthSecret.ID)
+			digest, err := cfg.Crypto.Argon2.NewDigester().ParseDigest(stored.AuthSecret.Digest)
+			require.NoError(t, err)
+			require.True(t, digest.Validate("ValidPassword123!"))
+			if reset {
+				require.True(t, stored.AuthSecret.ExpiresAt.IsZero())
+			} else {
+				require.WithinDuration(t, time.Now().Add(7*24*time.Hour), stored.AuthSecret.ExpiresAt, time.Minute)
+			}
+			require.Empty(t, envelope.Data.AuthSecret.Digest)
+			post(t, adminToken, body, http.StatusConflict)
+			post(t, adminToken, fmt.Sprintf(`{"principal":%q,"email_address":%q}`, principal+"-duplicate-email", principal+"@example.com"), http.StatusConflict)
+		})
+	}
+
+	t.Run("Success: environment access is persisted - 200", func(t *testing.T) {
+
+		var envelope struct {
+			Data model.User `json:"data"`
+		}
+		require.NoError(t, json.Unmarshal(post(t, adminToken, `{"principal":"etac-user","email_address":"etac@example.com","environment_targeted_access_control":{"environments":[{"environment_id":"test-environment"}]}}`, http.StatusOK), &envelope))
+		stored, err := harness.DB.GetUser(ctx, envelope.Data.ID)
+		require.NoError(t, err)
+		require.False(t, stored.AllEnvironments)
+		require.Len(t, stored.EnvironmentTargetedAccessControl, 1)
+		require.Equal(t, stored.ID.String(), stored.EnvironmentTargetedAccessControl[0].UserID)
+	})
+
+	t.Run("provider lookup", func(t *testing.T) {
+
+		var ssoID, samlID int32
+		require.NoError(t, harness.DB.Pool().QueryRow(ctx, `INSERT INTO sso_providers (name, slug, type) VALUES ('create-provider','create-provider',1) RETURNING id`).Scan(&ssoID))
+		require.NoError(t, harness.DB.Pool().QueryRow(ctx, `INSERT INTO saml_providers (name, sso_provider_id) VALUES ('create-saml',$1) RETURNING id`, ssoID).Scan(&samlID))
+		for _, testCase := range []struct {
+			name      string
+			principal string
+			provider  string
+		}{
+			{"Success: direct SSO provider - 200", "sso-user", fmt.Sprintf(`"sso_provider_id":%d`, ssoID)},
+			{"Success: SAML provider takes precedence - 200", "saml-user", fmt.Sprintf(`"saml_provider_id":"%d","sso_provider_id":-1`, samlID)},
+		} {
+			t.Run(testCase.name, func(t *testing.T) {
+
+				var envelope struct {
+					Data model.User `json:"data"`
+				}
+				body := fmt.Sprintf(`{"principal":%q,"email_address":%q,%s}`, testCase.principal, strings.ToUpper(testCase.principal)+"@EXAMPLE.COM", testCase.provider)
+				require.NoError(t, json.Unmarshal(post(t, adminToken, body, http.StatusOK), &envelope))
+				require.True(t, envelope.Data.SSOProviderID.Valid)
+				require.Equal(t, ssoID, envelope.Data.SSOProviderID.Int32)
+				require.Equal(t, testCase.principal+"@example.com", envelope.Data.EmailAddress.String)
+				require.Nil(t, envelope.Data.AuthSecret)
+			})
+		}
+	})
+}
+
 func TestIdentity_ListAuthTokens(t *testing.T) {
 	type expected struct {
 		responseCode int
@@ -1282,7 +1445,7 @@ func TestIdentity_ListAuthTokens(t *testing.T) {
 		noCreateTokenUser = model.User{Unique: model.Unique{ID: ownerID}, Roles: model.Roles{{Permissions: model.Permissions{permissions.AuthManageSelf}}}}
 		noManageSelfUser  = model.User{Unique: model.Unique{ID: ownerID}, Roles: model.Roles{{Permissions: model.Permissions{permissions.AuthCreateToken}}}}
 	)
-	identity.Register(&routerInst, pool)
+	identity.Register(&routerInst, pool, identity.CreateUserDependencies{})
 	handler := routerInst.Handler()
 	tokenIDsIn := func(t *testing.T, body []byte) []uuid.UUID {
 		t.Helper()
@@ -1403,6 +1566,326 @@ func TestIdentity_ListAuthTokens(t *testing.T) {
 				request  = httptest.NewRequest(http.MethodGet, "/api/v2/tokens", nil)
 			)
 			request.URL.RawQuery = testCase.query.Encode()
+			request = bhctx.SetRequestContext(request, &bhctx.Context{AuthCtx: auth.Context{Owner: testCase.owner}})
+
+			handler.ServeHTTP(recorder, request)
+			assert.Equal(t, testCase.expected.responseCode, recorder.Code, recorder.Body.String())
+			assert.Equal(t, "application/json", recorder.Header().Get("Content-Type"))
+			if testCase.expected.assertBody != nil {
+				testCase.expected.assertBody(t, recorder.Body.Bytes())
+			}
+		})
+	}
+}
+
+// createAuthTokenResponseEnvelope is the JSON envelope shape returned by the
+// POST /api/v2/tokens handler.
+type createAuthTokenResponseEnvelope struct {
+	Data struct {
+		ID         uuid.UUID       `json:"id"`
+		UserID     uuid.NullUUID   `json:"user_id"`
+		Name       *string         `json:"name"`
+		Key        string          `json:"key"`
+		HmacMethod string          `json:"hmac_method"`
+		CreatedBy  uuid.NullUUID   `json:"created_by"`
+		ExpiresAt  json.RawMessage `json:"expires_at"`
+	} `json:"data"`
+}
+
+type legacyNullTime struct {
+	Time  time.Time `json:"Time"`
+	Valid bool      `json:"Valid"`
+}
+
+// setIdentityParameter overwrites a parameter for the calling test and restores it on cleanup.
+func setIdentityParameter(t *testing.T, ctx context.Context, pool *pgxpool.Pool, parameterKey string, parameterValue string) {
+	t.Helper()
+
+	var (
+		originalValue string
+		err           error
+	)
+
+	require.NoError(t, pool.QueryRow(ctx, `SELECT value::text FROM parameters WHERE key = $1`, parameterKey).Scan(&originalValue))
+	_, err = pool.Exec(ctx, `UPDATE parameters SET value = $2::jsonb, updated_at = now() WHERE key = $1`, parameterKey, parameterValue)
+	require.NoError(t, err)
+
+	t.Cleanup(func() {
+		_, restoreErr := pool.Exec(context.Background(), `UPDATE parameters SET value = $2::jsonb, updated_at = now() WHERE key = $1`, parameterKey, originalValue)
+		require.NoError(t, restoreErr)
+	})
+}
+
+func TestIdentity_CreateAuthToken(t *testing.T) {
+	type expected struct {
+		responseCode int
+		assertBody   func(t *testing.T, body []byte)
+	}
+	type testData struct {
+		name        string
+		owner       any
+		body        string
+		contentType string
+		setup       func(t *testing.T)
+		expected    expected
+	}
+
+	var (
+		db          = setupIdentityDB(t)
+		ctx         = context.Background()
+		pool        = db.Pool()
+		permissions = auth.Permissions()
+		// Denied non-GET requests write an audit log, so the authorizer needs a real audit logger.
+		routerInst        = router.NewRouter(config.Configuration{}, auth.NewAuthorizer(db), "")
+		adminID           = lookupUserID(t, ctx, pool, seedUser(t, ctx, pool, "create-tokens-admin", false))
+		ownerID           = lookupUserID(t, ctx, pool, seedUser(t, ctx, pool, "create-tokens-owner", false))
+		otherID           = lookupUserID(t, ctx, pool, seedUser(t, ctx, pool, "create-tokens-other", false))
+		nonexistentUserID = uuid.Must(uuid.NewV4())
+		adminUser         = model.User{Unique: model.Unique{ID: adminID}, Roles: model.Roles{{Permissions: model.Permissions{permissions.AuthCreateToken, permissions.AuthManageSelf, permissions.AuthManageUsers}}}}
+		ownerUser         = model.User{Unique: model.Unique{ID: ownerID}, Roles: model.Roles{{Permissions: model.Permissions{permissions.AuthCreateToken, permissions.AuthManageSelf}}}}
+		noCreateTokenUser = model.User{Unique: model.Unique{ID: ownerID}, Roles: model.Roles{{Permissions: model.Permissions{permissions.AuthManageSelf}}}}
+		noManageSelfUser  = model.User{Unique: model.Unique{ID: ownerID}, Roles: model.Roles{{Permissions: model.Permissions{permissions.AuthCreateToken}}}}
+		legacyFieldNames  = []string{"id", "user_id", "name", "key", "hmac_method", "last_access", "expires_at", "created_by", "created_at", "updated_at", "deleted_at"}
+	)
+	identity.Register(&routerInst, pool, identity.CreateUserDependencies{})
+	handler := routerInst.Handler()
+
+	// assertAuditStatuses checks the CreateAuthToken audit rows written for the token with
+	// the given name: the expected statuses in order, all sharing a single commit id.
+	assertAuditStatuses := func(t *testing.T, tokenName string, expectedStatuses []string) {
+		t.Helper()
+		rows, err := pool.Query(ctx,
+			`SELECT status, commit_id FROM audit_logs WHERE action = $1 AND fields->>'name' = $2 ORDER BY created_at`,
+			string(model.AuditLogActionCreateAuthToken), tokenName,
+		)
+		require.NoError(t, err)
+		defer rows.Close()
+
+		var (
+			statuses  []string
+			commitIDs = map[string]struct{}{}
+		)
+		for rows.Next() {
+			var status, commitID string
+			require.NoError(t, rows.Scan(&status, &commitID))
+			statuses = append(statuses, status)
+			commitIDs[commitID] = struct{}{}
+		}
+		require.NoError(t, rows.Err())
+		assert.Equal(t, expectedStatuses, statuses)
+		assert.Len(t, commitIDs, 1, "all audit rows for one attempt must share a commit id")
+	}
+	decodeCreatedToken := func(t *testing.T, body []byte) createAuthTokenResponseEnvelope {
+		t.Helper()
+		var envelope createAuthTokenResponseEnvelope
+		require.NoError(t, json.Unmarshal(body, &envelope))
+		return envelope
+	}
+	decodeExpiresAt := func(t *testing.T, envelope createAuthTokenResponseEnvelope) legacyNullTime {
+		t.Helper()
+		var expiresAt legacyNullTime
+		require.NoError(t, json.Unmarshal(envelope.Data.ExpiresAt, &expiresAt), "expires_at must keep the legacy sql.NullTime object encoding")
+		return expiresAt
+	}
+	assertCreatedToken := func(t *testing.T, body []byte, expectedUserID uuid.UUID, expectedCreatedBy uuid.UUID, expectedName string) createAuthTokenResponseEnvelope {
+		t.Helper()
+		var (
+			envelope    = decodeCreatedToken(t, body)
+			rawEnvelope struct {
+				Data map[string]json.RawMessage `json:"data"`
+			}
+		)
+		require.NoError(t, json.Unmarshal(body, &rawEnvelope))
+		assert.ElementsMatch(t, legacyFieldNames, slices.Collect(maps.Keys(rawEnvelope.Data)))
+
+		assert.NotEqual(t, uuid.Nil, envelope.Data.ID)
+		assert.Equal(t, uuid.NullUUID{UUID: expectedUserID, Valid: true}, envelope.Data.UserID)
+		assert.Equal(t, uuid.NullUUID{UUID: expectedCreatedBy, Valid: true}, envelope.Data.CreatedBy)
+		require.NotNil(t, envelope.Data.Name)
+		assert.Equal(t, expectedName, *envelope.Data.Name)
+		assert.Equal(t, auth.HMAC_SHA2_256, envelope.Data.HmacMethod)
+
+		decodedKey, err := base64.StdEncoding.DecodeString(envelope.Data.Key)
+		require.NoError(t, err)
+		assert.Len(t, decodedKey, 40)
+
+		return envelope
+	}
+	bodyContains := func(message string) func(t *testing.T, body []byte) {
+		return func(t *testing.T, body []byte) { assert.Contains(t, string(body), message) }
+	}
+
+	tt := []testData{
+		{
+			name:  "Success: user creates own token without user_id - 200",
+			owner: ownerUser,
+			body:  `{"token_name":"mine"}`,
+			expected: expected{responseCode: http.StatusOK, assertBody: func(t *testing.T, body []byte) {
+				envelope := assertCreatedToken(t, body, ownerID, ownerID, "mine")
+				assert.False(t, decodeExpiresAt(t, envelope).Valid)
+			}},
+		},
+		{
+			name:  "Success: user creates own token with explicit user_id - 200",
+			owner: ownerUser,
+			body:  fmt.Sprintf(`{"token_name":"mine-explicit","user_id":%q}`, ownerID.String()),
+			expected: expected{responseCode: http.StatusOK, assertBody: func(t *testing.T, body []byte) {
+				assertCreatedToken(t, body, ownerID, ownerID, "mine-explicit")
+			}},
+		},
+		{
+			name:  "Success: admin creates token for another user - 200",
+			owner: adminUser,
+			body:  fmt.Sprintf(`{"token_name":"for-other","user_id":%q}`, otherID.String()),
+			expected: expected{responseCode: http.StatusOK, assertBody: func(t *testing.T, body []byte) {
+				assertCreatedToken(t, body, otherID, adminID, "for-other")
+			}},
+		},
+		{
+			name:  "Success: expiration enforced sets expires_at - 200",
+			owner: ownerUser,
+			body:  `{"token_name":"expiring"}`,
+			setup: func(t *testing.T) {
+				setIdentityParameter(t, ctx, pool, "auth.api_token_expiration", `{"enabled": true, "expiration_period": 30}`)
+			},
+			expected: expected{responseCode: http.StatusOK, assertBody: func(t *testing.T, body []byte) {
+				var (
+					envelope  = assertCreatedToken(t, body, ownerID, ownerID, "expiring")
+					expiresAt = decodeExpiresAt(t, envelope)
+				)
+				assert.True(t, expiresAt.Valid)
+				assert.WithinDuration(t, time.Now().AddDate(0, 0, 30), expiresAt.Time, time.Minute)
+			}},
+		},
+		{
+			name:  "Success: token row is persisted with the returned key - 200",
+			owner: ownerUser,
+			body:  `{"token_name":"persisted"}`,
+			expected: expected{responseCode: http.StatusOK, assertBody: func(t *testing.T, body []byte) {
+				var (
+					envelope     = assertCreatedToken(t, body, ownerID, ownerID, "persisted")
+					storedKey    string
+					storedUserID string
+				)
+				require.NoError(t, pool.QueryRow(ctx, `SELECT key, user_id FROM auth_tokens WHERE id = $1`, envelope.Data.ID.String()).Scan(&storedKey, &storedUserID))
+				assert.Equal(t, envelope.Data.Key, storedKey)
+				assert.Equal(t, ownerID.String(), storedUserID)
+			}},
+		},
+		{
+			name:  "Success: audit log records intent then success under one commit id without the key - 200",
+			owner: ownerUser,
+			body:  `{"token_name":"audited"}`,
+			expected: expected{responseCode: http.StatusOK, assertBody: func(t *testing.T, body []byte) {
+				var (
+					envelope    = assertCreatedToken(t, body, ownerID, ownerID, "audited")
+					keyRowCount int
+				)
+				assertAuditStatuses(t, "audited", []string{"intent", "success"})
+				require.NoError(t, pool.QueryRow(ctx,
+					`SELECT count(*) FROM audit_logs WHERE action = $1 AND fields->>'id' = $2 AND fields ? 'key'`,
+					string(model.AuditLogActionCreateAuthToken), envelope.Data.ID.String(),
+				).Scan(&keyRowCount))
+				assert.Zero(t, keyRowCount)
+			}},
+		},
+		{
+			name:  "Error: API tokens are disabled - 403",
+			owner: ownerUser,
+			body:  `{"token_name":"disabled"}`,
+			setup: func(t *testing.T) {
+				setIdentityParameter(t, ctx, pool, "auth.api_tokens", `{"enabled": false}`)
+			},
+			expected: expected{responseCode: http.StatusForbidden, assertBody: bodyContains("API key creation is disabled")},
+		},
+		{
+			name:     "Error: non-admin creates token for another user - 403",
+			owner:    ownerUser,
+			body:     fmt.Sprintf(`{"token_name":"not-mine","user_id":%q}`, otherID.String()),
+			expected: expected{responseCode: http.StatusForbidden, assertBody: bodyContains("missing permission to create tokens for other users")},
+		},
+		{
+			name:  "Error: API tokens are disabled wins over a malformed body - 403",
+			owner: ownerUser,
+			body:  `{`,
+			setup: func(t *testing.T) {
+				setIdentityParameter(t, ctx, pool, "auth.api_tokens", `{"enabled": false}`)
+			},
+			expected: expected{responseCode: http.StatusForbidden, assertBody: bodyContains("API key creation is disabled")},
+		},
+		{
+			name:     "Error: non-admin sends user_id that is not a UUID - 403",
+			owner:    ownerUser,
+			body:     `{"token_name":"bad-uuid","user_id":"not-a-uuid"}`,
+			expected: expected{responseCode: http.StatusForbidden, assertBody: bodyContains("missing permission to create tokens for other users")},
+		},
+		{
+			name:     "Error: non-admin sends own user_id in upper case - 403",
+			owner:    ownerUser,
+			body:     fmt.Sprintf(`{"token_name":"upper","user_id":%q}`, strings.ToUpper(ownerID.String())),
+			expected: expected{responseCode: http.StatusForbidden, assertBody: bodyContains("missing permission to create tokens for other users")},
+		},
+		{
+			name:     "Error: admin sends user_id that is not a UUID - 500",
+			owner:    adminUser,
+			body:     `{"token_name":"bad-uuid","user_id":"not-a-uuid"}`,
+			expected: expected{responseCode: http.StatusInternalServerError, assertBody: bodyContains(api.ErrorResponseDetailsInternalServerError)},
+		},
+		{
+			name:  "Error: user_id does not exist - 500",
+			owner: adminUser,
+			body:  fmt.Sprintf(`{"token_name":"nobody","user_id":%q}`, nonexistentUserID.String()),
+			expected: expected{responseCode: http.StatusInternalServerError, assertBody: func(t *testing.T, body []byte) {
+				bodyContains(api.ErrorResponseDetailsInternalServerError)(t, body)
+				assertAuditStatuses(t, "nobody", []string{"intent", "failure"})
+			}},
+		},
+		{
+			name:     "Error: malformed JSON body - 400",
+			owner:    ownerUser,
+			body:     `{`,
+			expected: expected{responseCode: http.StatusBadRequest, assertBody: bodyContains(api.ErrorResponsePayloadUnmarshalError)},
+		},
+		{
+			name:        "Error: non-JSON Content-Type - 400",
+			owner:       ownerUser,
+			body:        `{"token_name":"wrong-content-type"}`,
+			contentType: "text/plain",
+			expected:    expected{responseCode: http.StatusBadRequest, assertBody: bodyContains(api.ErrorResponsePayloadUnmarshalError)},
+		},
+		{
+			name:     "Error: unauthenticated request - 401",
+			owner:    nil,
+			body:     `{"token_name":"anonymous"}`,
+			expected: expected{responseCode: http.StatusUnauthorized},
+		},
+		{
+			name:     "Error: user lacks AuthCreateToken permission - 403",
+			owner:    noCreateTokenUser,
+			body:     `{"token_name":"no-permission"}`,
+			expected: expected{responseCode: http.StatusForbidden},
+		},
+		{
+			name:     "Error: user lacks AuthManageSelf permission - 401",
+			owner:    noManageSelfUser,
+			body:     `{"token_name":"no-manage-self"}`,
+			expected: expected{responseCode: http.StatusUnauthorized},
+		},
+	}
+	for _, testCase := range tt {
+		t.Run(testCase.name, func(t *testing.T) {
+			var (
+				recorder    = httptest.NewRecorder()
+				request     = httptest.NewRequest(http.MethodPost, "/api/v2/tokens", strings.NewReader(testCase.body))
+				contentType = testCase.contentType
+			)
+			if testCase.setup != nil {
+				testCase.setup(t)
+			}
+			if contentType == "" {
+				contentType = "application/json"
+			}
+			request.Header.Set("Content-Type", contentType)
 			request = bhctx.SetRequestContext(request, &bhctx.Context{AuthCtx: auth.Context{Owner: testCase.owner}})
 
 			handler.ServeHTTP(recorder, request)

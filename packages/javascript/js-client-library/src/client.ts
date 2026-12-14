@@ -91,6 +91,7 @@ import {
     CreateWebhookResponse,
     DatapipeStatusResponse,
     EndFileIngestResponse,
+    EnterpriseViewGraphResponse,
     Environment,
     FileIngestCompletedTasksResponse,
     FindingSchemaResponse,
@@ -637,6 +638,10 @@ class BHEAPIClient {
             Object.assign({ params: { skip } }, options)
         );
 
+    getEnterpriseViewGraph = (options?: RequestOptions) => {
+        return this.baseClient.get<EnterpriseViewGraphResponse>('/api/v2/enterprise-view/graph', options);
+    };
+
     exportRiskFindings = (environmentId: string, findingName: string, accepted?: boolean, options?: RequestOptions) =>
         this.baseClient.get(
             `/api/v2/domains/${environmentId}/attack-path-findings`,
@@ -875,6 +880,9 @@ class BHEAPIClient {
             request,
             options
         );
+
+    deleteCollectorJobSchedule = (scheduleId: string, options?: RequestOptions) =>
+        this.baseClient.delete<void>(`/api/v2/collie-job-schedules/${scheduleId}`, options);
 
     deleteCollectorJobProfile = (profileId: string, options?: RequestOptions) =>
         this.baseClient.delete<void>(`/api/v2/collie-job-profiles/${profileId}`, options);
