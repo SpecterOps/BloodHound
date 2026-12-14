@@ -24,10 +24,12 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"testing"
 	"time"
 
 	"github.com/gorilla/mux"
+	"github.com/jackc/pgx/v5"
 	"github.com/specterops/bloodhound/cmd/api/src/api/middleware"
 	"github.com/specterops/bloodhound/cmd/api/src/api/router"
 	"github.com/specterops/bloodhound/cmd/api/src/auth"
@@ -59,6 +61,7 @@ func TestE2E_GetDataQualityAggregations(t *testing.T) {
 		pool             = databaseInstance.Pool()
 		createdAt        = time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC)
 		kindID           int32
+		otherKindID      int32
 		extensionID      int32
 	)
 	flag, err := databaseInstance.GetFlagByKey(ctx, appcfg.FeatureOpenGraphExtensionManagement)
@@ -66,12 +69,15 @@ func TestE2E_GetDataQualityAggregations(t *testing.T) {
 	flag.Enabled = true
 	require.NoError(t, databaseInstance.SetFlag(ctx, flag))
 	require.NoError(t, pool.QueryRow(ctx, "INSERT INTO kind (name) VALUES ('AggregationTestEnvironment') RETURNING id").Scan(&kindID))
+	require.NoError(t, pool.QueryRow(ctx, "INSERT INTO kind (name) VALUES ('SecondAggregationTestEnvironment') RETURNING id").Scan(&otherKindID))
 	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO schema_extensions (name, display_name, version, is_builtin, namespace) VALUES ('AggregationTest', 'Aggregation Test', '1.0.0', false, 'AGT') RETURNING id`).Scan(&extensionID))
 	for index := range 3 {
 		_, err = pool.Exec(ctx, `INSERT INTO data_quality_aggregations (run_id, schema_extension_id, schema_environment_kind_id, metric_type, metric_name, metric_value, kind_id, created_at, updated_at) VALUES ($1, $2, $3, 'count', 'nodes', $4, $5, $6, $6)`, fmt.Sprintf("run-%d", index), extensionID, kindID, index+10, kindID, createdAt.Add(time.Duration(index)*time.Hour))
 		require.NoError(t, err)
 	}
 	_, err = pool.Exec(ctx, `INSERT INTO data_quality_aggregations (run_id, schema_extension_id, schema_environment_kind_id, metric_type, metric_name, created_at, deleted_at) VALUES ('deleted', $1, $2, 'count', 'nodes', $3, $3)`, extensionID, kindID, createdAt)
+	require.NoError(t, err)
+	_, err = pool.Exec(ctx, `INSERT INTO data_quality_aggregations (run_id, schema_extension_id, schema_environment_kind_id, metric_type, metric_name, metric_value, kind_id, created_at, updated_at) VALUES ('run-0', $1, $2, 'count', 'nodes', 9, $3, $4, $4)`, extensionID, otherKindID, kindID, createdAt.Add(time.Hour))
 	require.NoError(t, err)
 	token := servertest.MintJWT(t, ctx, databaseInstance, harness.Auther, model.User{
 		PrincipalName: "aggregation-admin@example.com", EULAAccepted: true,
@@ -91,7 +97,7 @@ func TestE2E_GetDataQualityAggregations(t *testing.T) {
 	}{
 		{name: "unauthenticated", query: baseQuery, status: 401},
 		{name: "missing permission", query: baseQuery, token: noPermissionToken, status: 403},
-		{name: "missing kind", token: token, status: 400},
+		{name: "omitted kind pages grouped values", query: fmt.Sprintf("?schema_extension_id=%d&start=2026-01-02T00:00:00Z&end=2026-01-02T02:00:00Z&limit=1&sort_by=-metric_value", extensionID), token: token, status: 200, runs: []string{"run-0"}, count: 3, limit: 1},
 		{name: "invalid kind", query: "?schema_environment_kind_id=abc", token: token, status: 400},
 		{name: "kind overflow", query: "?schema_environment_kind_id=2147483648", token: token, status: 400},
 		{name: "invalid extension", query: baseQuery + "&schema_extension_id=abc", token: token, status: 400},
@@ -145,7 +151,21 @@ func TestE2E_GetDataQualityAggregations(t *testing.T) {
 				row := body.Data[index]
 				assert.Equal(t, run, row["run_id"])
 				assert.Equal(t, float64(extensionID), row["extension_id"])
-				assert.Equal(t, float64(kindID), row["environment_kind_id"])
+				if request.URL.Query().Has("schema_environment_kind_id") {
+					assert.Equal(t, float64(kindID), row["environment_kind_id"])
+					assert.NotNil(t, row["id"])
+				} else {
+					assert.Contains(t, row, "environment_kind_id")
+					assert.Nil(t, row["environment_kind_id"])
+					assert.Nil(t, row["id"])
+					assert.Equal(t, 19.0, row["metric_value"])
+					firstCreated, err := time.Parse(time.RFC3339Nano, row["created_at"].(string))
+					require.NoError(t, err)
+					lastUpdated, err := time.Parse(time.RFC3339Nano, row["updated_at"].(string))
+					require.NoError(t, err)
+					assert.True(t, firstCreated.Equal(createdAt))
+					assert.True(t, lastUpdated.Equal(createdAt.Add(time.Hour)))
+				}
 				assert.Equal(t, "nodes", row["metric_name"])
 				assert.Equal(t, "count", row["metric_type"])
 				assert.Equal(t, float64(kindID), row["kind_id"])
@@ -163,6 +183,103 @@ func TestE2E_GetDataQualityAggregations(t *testing.T) {
 			}
 		})
 	}
+	t.Run("compares a page of current node counts with a previous run", func(t *testing.T) {
+		type metric struct {
+			RunID       string  `json:"run_id"`
+			ExtensionID int32   `json:"extension_id"`
+			Type        string  `json:"metric_type"`
+			Name        string  `json:"metric_name"`
+			Value       float64 `json:"metric_value"`
+		}
+		type page struct {
+			Count int      `json:"count"`
+			Data  []metric `json:"data"`
+		}
+		var (
+			currentTime      = time.Now().UTC().Add(-time.Hour)
+			comparisonTime   = currentTime.Add(-24 * time.Hour)
+			otherExtensionID int32
+			query            = url.Values{
+				"schema_extension_id": {fmt.Sprint(extensionID)},
+				"metric_type":         {"eq:node"},
+				"run_id":              {"eq:current"},
+				"sort_by":             {"-metric_value"},
+				"limit":               {"3"},
+			}
+		)
+		require.NoError(t, pool.QueryRow(ctx, `INSERT INTO schema_extensions (name, display_name, version, is_builtin, namespace)
+			VALUES ('ComparisonTest', 'Comparison Test', '1.0.0', false, 'CMP') RETURNING id`).Scan(&otherExtensionID))
+		_, err := pool.Exec(ctx, `INSERT INTO data_quality_aggregations
+			(run_id, schema_extension_id, schema_environment_kind_id, metric_type, metric_name, metric_value, created_at) VALUES
+			('current',  @extensionID, @kindID, 'node', 'User', 6, @currentTime),
+			('current',  @extensionID, @otherKindID, 'node', 'User', 8, @currentTime),
+			('current',  @extensionID, @kindID, 'node', 'Computer', 12, @currentTime),
+			('current',  @extensionID, @kindID, 'node', 'Site', 7, @currentTime),
+			('current',  @extensionID, @kindID, 'node', 'Group', 7, @currentTime),
+			('current',  @extensionID, @kindID, 'relationship', 'MemberOf', 99, @currentTime),
+			('current',  @otherExtensionID, @kindID, 'node', 'Group', 90, @currentTime),
+			('previous', @extensionID, @kindID, 'node', 'User', 10, @comparisonTime),
+			('previous', @extensionID, @otherKindID, 'node', 'User', 6, @comparisonTime),
+			('previous', @extensionID, @kindID, 'node', 'Computer', 0, @comparisonTime),
+			('previous', @extensionID, @kindID, 'node', 'Site', 50, @comparisonTime),
+			('previous', @extensionID, @kindID, 'relationship', 'Group', 80, @comparisonTime),
+			('previous', @otherExtensionID, @kindID, 'node', 'Group', 90, @comparisonTime)`, pgx.NamedArgs{
+			"extensionID":      extensionID,
+			"otherExtensionID": otherExtensionID,
+			"kindID":           kindID,
+			"otherKindID":      otherKindID,
+			"currentTime":      currentTime,
+			"comparisonTime":   comparisonTime,
+		})
+		require.NoError(t, err)
+
+		fetch := func(query url.Values) page {
+			t.Helper()
+			request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, harness.Server.URL+"/api/v2/data-quality-stats-aggregations?"+query.Encode(), nil)
+			require.NoError(t, err)
+			request.Header.Set("Authorization", "Bearer "+token)
+			response, err := harness.Server.Client().Do(request)
+			require.NoError(t, err)
+			defer response.Body.Close()
+			var result page
+			require.Equal(t, http.StatusOK, response.StatusCode)
+			require.NoError(t, json.NewDecoder(response.Body).Decode(&result))
+			return result
+		}
+
+		current := fetch(query)
+		require.Equal(t, 4, current.Count)
+		require.Equal(t, []metric{
+			{"current", extensionID, "node", "User", 14},
+			{"current", extensionID, "node", "Computer", 12},
+			{"current", extensionID, "node", "Group", 7},
+		}, current.Data)
+
+		query.Set("run_id", "eq:previous")
+		query.Set("limit", "0")
+		query.Del("sort_by")
+		for _, row := range current.Data {
+			query.Add("metric_name", "eq:"+row.Name)
+		}
+		previous := fetch(query)
+		require.Equal(t, 2, previous.Count)
+		require.ElementsMatch(t, []metric{
+			{"previous", extensionID, "node", "Computer", 0},
+			{"previous", extensionID, "node", "User", 16},
+		}, previous.Data)
+
+		historicalValues := make(map[string]float64)
+		for _, row := range previous.Data {
+			historicalValues[row.Name] = row.Value
+		}
+		differences := make(map[string]float64)
+		for _, row := range current.Data {
+			if historical, found := historicalValues[row.Name]; found {
+				differences[row.Name] = row.Value - historical
+			}
+		}
+		assert.Equal(t, map[string]float64{"User": -2, "Computer": 12}, differences)
+	})
 	t.Run("disabled feature flag", func(t *testing.T) {
 		flag.Enabled = false
 		require.NoError(t, databaseInstance.SetFlag(ctx, flag))
