@@ -21,14 +21,11 @@ const spacing = (value: number = 1) => value * spacingScalar;
 
 const shape = { borderRadius: 8 };
 
-// BED-10952 sources the theme defaults from Doodle and removes the unused tertiary fallback.
-const fallbackTertiary = '#5CC791';
-
+// BED-10952 sources the remaining primary, secondary, and link defaults from Doodle.
 export const lightTheme = {
     primary: '#33318F',
     primaryVariant: lightThemeColors.primary.variant,
     secondary: '#1A300F',
-    tertiary: fallbackTertiary,
     link: '#1A300F',
     error: lightThemeColors.status.error.main,
     contrast: commonColors.black,
@@ -47,7 +44,6 @@ export const darkTheme = {
     primary: '#33318F',
     primaryVariant: darkThemeColors.primary.variant,
     secondary: '#1A300F',
-    tertiary: fallbackTertiary,
     link: '#99A3FF',
     error: darkThemeColors.legacyErrorText,
     contrast: commonColors.white,
@@ -68,7 +64,6 @@ const ThemeCSSVars = {
     primary: '--primary',
     primaryVariant: '--primary-variant',
     secondary: '--secondary',
-    tertiary: '--tertiary',
     link: '--link',
     error: '--error',
     contrast: '--contrast',
@@ -116,7 +111,6 @@ export const useTheme = () => {
         const primary = computedStyles.getPropertyValue(ThemeCSSVars.primary);
         const primaryVariant = computedStyles.getPropertyValue(ThemeCSSVars.primaryVariant);
         const secondary = computedStyles.getPropertyValue(ThemeCSSVars.secondary);
-        const tertiary = computedStyles.getPropertyValue(ThemeCSSVars.tertiary);
 
         const link = computedStyles.getPropertyValue(ThemeCSSVars.link);
         const error = computedStyles.getPropertyValue(ThemeCSSVars.error);
@@ -127,7 +121,6 @@ export const useTheme = () => {
             primary,
             primaryVariant,
             secondary,
-            tertiary,
             link,
             error,
             contrast,
