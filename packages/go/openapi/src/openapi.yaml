@@ -908,8 +908,8 @@ paths:
   # marketplace
   # /api/v2/marketplace/platforms:
   #   $ref: './paths/marketplace.platforms.yaml'
-  # /api/v2/marketplace/items:
-  #   $ref: paths/marketplace.marketplace-items.yaml
+  /api/v2/marketplace/items:
+    $ref: './paths/marketplace.marketplace-items.yaml'
   # /api/v2/marketplace/install:
   #   $ref: paths/marketplace.install-extension.yaml
 

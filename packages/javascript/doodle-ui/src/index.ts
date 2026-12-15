@@ -13,6 +13,6 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
+export * from './accessibility';
 export * from './components';
-export { formatSpokenDate } from './formatSpokenDate';
 export * from './tailwind';
