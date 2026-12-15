@@ -18,6 +18,7 @@ import { faAngleDown } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import clsx from 'clsx';
 import { Accordion, AccordionContent, AccordionHeader, AccordionItem } from 'doodle-ui';
+import { accordionAccentClasses } from './DetailsAccordion.styles';
 
 import React, { ComponentType } from 'react';
 
@@ -121,7 +122,7 @@ export const DetailsAccordion = <T extends Record<string, unknown>>({
                                 !isDisabled && 'cursor-pointer',
                                 isDisabled && 'hover:no-underline',
                                 !accent && 'ml-2',
-                                accent && 'bg-[#e0e0e0] dark:bg-[#202020] border-l-8 border-primary'
+                                accent && accordionAccentClasses
                             )}>
                             <FontAwesomeIcon
                                 aria-hidden

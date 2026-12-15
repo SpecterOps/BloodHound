@@ -13,6 +13,13 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
-export { light as lightThemeColors } from './colors';
+export {
+    common as commonColors,
+    dark as darkThemeColors,
+    legacyColors,
+    light as lightThemeColors,
+    neutralColors,
+    riskColors,
+} from './colors';
 export { default as DoodleUIPlugin } from './plugin';
 export { default as DoodleUIPreset } from './preset';

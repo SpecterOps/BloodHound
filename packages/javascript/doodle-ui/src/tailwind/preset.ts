@@ -92,7 +92,6 @@ export default {
 
                 'common-dark': 'var(--common-dark)',
                 'common-white': 'var(--common-white)',
-                // contrast: 'var(--common-dark)',
 
                 'neutral-50': 'var(--neutral-50)',
                 'neutral-100': 'var(--neutral-100)',
