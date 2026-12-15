@@ -241,7 +241,7 @@ export const palette = {
         light: {
             50: '#F2F2F2',
             100: '#F4F4F4',
-            200: '#E3EAF0',
+            200: '#E3E7EA',
             300: '#DADEE1',
             400: '#CACFD3',
             500: '#C0C6CB',
@@ -274,7 +274,8 @@ export const common = {
     orange: '#F46036',
     'medium-purple': '#8E92EB',
     'light-purple': '#D7D6E6',
-    'light-blue-gray': palette.neutral.light[200],
+    // TODO should below and palette.neutral.light[200] be the same?
+    'light-blue-gray': '#E3EAF0',
 };
 
 // Concrete values are also consumed by chart, graph, and MUI renderers.

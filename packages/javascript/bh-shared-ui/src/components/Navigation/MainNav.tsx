@@ -222,6 +222,7 @@ const MainNavFooter: FC<{
             )}
             data-testid='global_nav-footer'>
             {/* App version */}
+            {/* BED-10952 follow-up. No exact palette match. */}
             <Typography className='!text-[#BCB8E1]' data-testid='global_nav-version-number' variant='subtitle2'>
                 BloodHound: {apiVersion}
             </Typography>

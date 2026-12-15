@@ -50,6 +50,7 @@ import {
     IconDefinition,
 } from '@fortawesome/free-solid-svg-icons';
 import { commonColors } from 'doodle-ui';
+import tailwindColors from 'tailwindcss/colors.js';
 import { ActiveDirectoryNodeKind, AzureNodeKind } from '../graphSchema';
 
 library.add(fas);
@@ -76,179 +77,212 @@ export const DEFAULT_GLYPH_COLOR = DEFAULT_ICON_BACKGROUND_COLOR;
 export const NODE_ICONS: IconDictionary = {
     [ActiveDirectoryNodeKind.User]: {
         icon: faUser,
+        // BED-10952 follow-up. No exact palette match.
         color: '#17E625',
     },
 
     [ActiveDirectoryNodeKind.Group]: {
         icon: faUsers,
+        // BED-10952 follow-up. No exact palette match.
         color: '#DBE617',
     },
 
     [ActiveDirectoryNodeKind.Computer]: {
         icon: faDesktop,
+        // BED-10952 follow-up. No exact palette match.
         color: '#E67873',
     },
 
     [ActiveDirectoryNodeKind.Domain]: {
         icon: faGlobe,
+        // BED-10952 follow-up. No exact palette match.
         color: '#17E6B9',
     },
 
     [ActiveDirectoryNodeKind.GPO]: {
         icon: faList,
+        // BED-10952 follow-up. No exact palette match.
         color: '#998EFD',
     },
 
     [ActiveDirectoryNodeKind.AIACA]: {
         icon: faArrowsLeftRightToLine,
+        // BED-10952 follow-up. No exact palette match.
         color: '#9769F0',
     },
 
     [ActiveDirectoryNodeKind.RootCA]: {
         icon: faLandmark,
+        // BED-10952 follow-up. No exact palette match.
         color: '#6968E8',
     },
 
     [ActiveDirectoryNodeKind.EnterpriseCA]: {
         icon: faBuilding,
+        // BED-10952 follow-up. No exact palette match.
         color: '#4696E9',
     },
 
     [ActiveDirectoryNodeKind.NTAuthStore]: {
         icon: faStore,
+        // BED-10952 follow-up. No exact palette match.
         color: '#D575F5',
     },
 
     [ActiveDirectoryNodeKind.CertTemplate]: {
         icon: faIdCard,
+        // BED-10952 follow-up. No exact palette match.
         color: '#B153F3',
     },
 
     [ActiveDirectoryNodeKind.IssuancePolicy]: {
         icon: faClipboardCheck,
+        // BED-10952 follow-up. No exact palette match.
         color: '#99B2DD',
     },
 
     [ActiveDirectoryNodeKind.Site]: {
         icon: faMapSigns,
-        color: '#2DD4BF',
+        color: tailwindColors.teal[400].toUpperCase(),
     },
 
     [ActiveDirectoryNodeKind.SiteServer]: {
         icon: faMapMarker,
-        color: '#60A5FA',
+        color: tailwindColors.blue[400].toUpperCase(),
     },
 
     [ActiveDirectoryNodeKind.SiteSubnet]: {
         icon: faMap,
-        color: '#F59E0B',
+        color: tailwindColors.amber[500].toUpperCase(),
     },
 
     [ActiveDirectoryNodeKind.OU]: {
         icon: faSitemap,
+        // BED-10952 follow-up. No exact palette match.
         color: '#FFAA00',
     },
 
     [ActiveDirectoryNodeKind.Container]: {
         icon: faBox,
+        // BED-10952 follow-up. No exact palette match.
         color: '#F79A78',
     },
 
     [AzureNodeKind.User]: {
         icon: faUser,
+        // BED-10952 follow-up. No exact palette match.
         color: '#34D2EB',
     },
 
     [AzureNodeKind.Group]: {
         icon: faUsers,
+        // BED-10952 follow-up. No exact palette match.
         color: '#F57C9B',
     },
 
     [AzureNodeKind.Tenant]: {
         icon: faCloud,
+        // BED-10952 follow-up. No exact palette match.
         color: '#54F2F2',
     },
 
     [AzureNodeKind.Subscription]: {
         icon: faKey,
+        // BED-10952 follow-up. No exact palette match.
         color: '#D2CCA1',
     },
 
     [AzureNodeKind.ResourceGroup]: {
         icon: faCube,
+        // BED-10952 follow-up. No exact palette match.
         color: '#89BD9E',
     },
 
     [AzureNodeKind.VM]: {
         icon: faDesktop,
+        // BED-10952 follow-up. No exact palette match.
         color: '#F9ADA0',
     },
     [AzureNodeKind.WebApp]: {
         icon: faObjectGroup,
+        // BED-10952 follow-up. No exact palette match.
         color: '#4696E9',
     },
     [AzureNodeKind.LogicApp]: {
         icon: faSitemap,
+        // BED-10952 follow-up. No exact palette match.
         color: '#9EE047',
     },
 
     [AzureNodeKind.AutomationAccount]: {
         icon: faCog,
+        // BED-10952 follow-up. No exact palette match.
         color: '#F4BA44',
     },
 
     [AzureNodeKind.FunctionApp]: {
         icon: faBolt,
+        // BED-10952 follow-up. No exact palette match.
         color: '#F4BA44',
     },
 
     [AzureNodeKind.ContainerRegistry]: {
         icon: faBoxOpen,
+        // BED-10952 follow-up. No exact palette match.
         color: '#0885D7',
     },
 
     [AzureNodeKind.ManagedCluster]: {
         icon: faCubes,
+        // BED-10952 follow-up. No exact palette match.
         color: '#326CE5',
     },
 
     [AzureNodeKind.Device]: {
         icon: faDesktop,
+        // BED-10952 follow-up. No exact palette match.
         color: '#B18FCF',
     },
 
     [AzureNodeKind.KeyVault]: {
         icon: faLock,
+        // BED-10952 follow-up. No exact palette match.
         color: '#ED658C',
     },
 
     [AzureNodeKind.App]: {
         icon: faWindowRestore,
+        // BED-10952 follow-up. No exact palette match.
         color: '#03FC84',
     },
 
     [AzureNodeKind.VMScaleSet]: {
         icon: faServer,
+        // BED-10952 follow-up. No exact palette match.
         color: '#007CD0',
     },
 
     [AzureNodeKind.ServicePrincipal]: {
         icon: faRobot,
+        // BED-10952 follow-up. No exact palette match.
         color: '#C1D6D6',
     },
 
     [AzureNodeKind.Role]: {
         icon: faClipboardList,
+        // BED-10952 follow-up. No exact palette match.
         color: '#ED8537',
     },
 
     [AzureNodeKind.ManagementGroup]: {
         icon: faSitemap,
+        // BED-10952 follow-up. No exact palette match.
         color: '#BD93D8',
     },
 
     [AzureNodeKind.FederatedIdentityCredential]: {
         icon: faKey,
+        // BED-10952 follow-up. No exact palette match.
         color: '#FFEE8C',
     },
 };

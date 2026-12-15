@@ -409,6 +409,8 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--contrast': common.dark,
 
             '--secondary-variant-2': secondaryVariant2,
+            // BED-11018 records these inactive greens as a future tertiary palette decision.
+            // The active light-mode values come from light.tertiary in colors.ts.
             // '--tertiary': '#02c577',
             // '--tertiary-variant': '#5cc791',
 

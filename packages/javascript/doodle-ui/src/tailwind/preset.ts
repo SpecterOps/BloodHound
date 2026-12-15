@@ -33,6 +33,8 @@ export default {
             },
         },
         extend: {
+            // BED-11018 consolidates text-light into text-muted and keeps text-main for default text.
+            // It uses text-inverse on inverse surfaces and text-high-contrast for black in light mode and white in dark mode.
             textColor: {
                 main: 'var(--text-main)',
                 light: 'var(--text-light)',
@@ -80,6 +82,7 @@ export default {
                 contrast: 'var(--contrast)',
 
                 // Shared control and surface tokens
+                // BED-11018 uses border-control in place of border-border-control.
                 'border-control': 'var(--border-control)',
                 'control-accent': 'var(--control-accent)',
                 surface: 'var(--surface)',
@@ -90,6 +93,7 @@ export default {
                 'link-hover': 'var(--link-hover)',
                 error: 'var(--error)',
 
+                // BED-11018 standardizes fixed white, black, and dark text on the text-common-* classes.
                 'common-dark': 'var(--common-dark)',
                 'common-white': 'var(--common-white)',
 

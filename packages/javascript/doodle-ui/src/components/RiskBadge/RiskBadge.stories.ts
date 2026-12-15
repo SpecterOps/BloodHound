@@ -14,15 +14,12 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { legacyColors, riskColors } from '../../tailwind/colors';
 import { RiskBadge } from './RiskBadge';
 
 const colors = {
-    critical: '#B553EC',
-    high: '#FF3838',
-    moderate: '#FFA86D',
-    low: '#FFD64C',
-    resolved: '#2DCCFF',
-    deprecated: '#D9D9D9',
+    ...riskColors,
+    deprecated: legacyColors.neutralBorder,
 } as const;
 
 const colorOptions = Object.entries(colors).map(([key, hex]) => ({

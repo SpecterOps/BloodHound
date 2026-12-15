@@ -24,8 +24,11 @@ export const addOpacityToHex = (hex: string, percent: number): string => {
 };
 
 export const graphLinkColors = {
+    // BED-10952 follow-up. No exact palette match.
     default: '#444',
+    // BED-10952 follow-up. No exact palette match.
     warning: '#faf263',
+    // BED-10952 follow-up. No exact palette match.
     error: '#e84a49',
 } as const;
 

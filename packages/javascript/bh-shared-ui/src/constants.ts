@@ -343,6 +343,7 @@ export const darkPalette = createPalette({
         quinary: neutralColors.dark[700],
     },
     background: {
+        // BED-10952 follow-up. No exact palette match.
         paper: '#211F26',
         default: commonColors.dark,
     },

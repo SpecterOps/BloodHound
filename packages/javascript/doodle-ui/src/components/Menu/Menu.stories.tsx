@@ -74,6 +74,7 @@ type Story = StoryObj<typeof meta>;
 
 const Trigger = () => (
     <MenuTrigger asChild>
+        {/* BED-10952 follow-up. No exact palette match. */}
         <button style={{ padding: '8px 12px', border: '1px solid #ccc', borderRadius: 4 }}>Open Menu</button>
     </MenuTrigger>
 );

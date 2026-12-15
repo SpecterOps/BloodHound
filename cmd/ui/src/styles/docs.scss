@@ -24,9 +24,11 @@
         position: fixed;
         top: 50px;
         bottom: 0;
+        // BED-10952 tracks this shade, which has no exact match in the current palette.
         background: #343131;
         h3 {
             padding: 24px 20px 10px;
+            // BED-10952 tracks this shade, which has no exact match in the current palette.
             color: #3a7ca8;
             margin: 0;
             text-transform: uppercase;
@@ -35,12 +37,14 @@
         }
         h6 {
             padding: 4px 20px;
+            // BED-10952 removes this legacy gray styling.
             color: #d9d9d9;
             margin: 0;
             font-size: 0.9em;
             font-weight: normal;
             cursor: pointer;
             &:hover {
+                // BED-10952 tracks this shade, which has no exact match in the current palette.
                 background: #4e4a4a;
             }
         }
@@ -67,6 +71,7 @@
                 flex-direction: column;
                 input {
                     margin: 14px 0 0 0;
+                    // BED-10952 tracks this shade, which has no exact match in the current palette.
                     color: #888;
                     padding: 6px 14px;
                     border: none;
@@ -87,7 +92,7 @@
         right: 0;
         left: 0;
         padding: 10px 20px;
-        color: #404040;
+        color: theme('colors.neutral.700');
         margin-left: 300px;
         overflow: auto;
 
@@ -97,6 +102,7 @@
             list-style-type: none;
             display: flex;
             justify-content: flex-start;
+            // BED-10952 removes this legacy gray styling.
             border-bottom: 1px solid #d9d9d9;
 
             li {
@@ -121,6 +127,7 @@
             }
             .summary,
             .search-result-item {
+                // BED-10952 removes this legacy gray styling.
                 border-bottom: 1px solid #d9d9d9;
             }
             .search-result-item {
@@ -135,18 +142,23 @@
         .docs-gfm {
             pre {
                 padding: 10px 25px;
+                // BED-10952 tracks this shade, which has no exact match in the current palette.
                 background: #f6f8fa;
                 overflow: auto;
             }
             a {
+                // BED-10952 tracks this shade, which has no exact match in the current palette.
                 color: #00f;
                 &:visited {
+                    // BED-10952 tracks this shade, which has no exact match in the current palette.
                     color: #9b59b6;
                 }
             }
             blockquote {
                 margin: 0;
+                // BED-10952 tracks this shade, which has no exact match in the current palette.
                 background: #e7f2fa;
+                // BED-10952 tracks this shade, which has no exact match in the current palette.
                 border-top: 24px solid #6ab0de;
                 p {
                     padding: 10px;

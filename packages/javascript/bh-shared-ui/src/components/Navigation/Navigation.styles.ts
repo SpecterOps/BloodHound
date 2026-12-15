@@ -15,4 +15,5 @@
 // SPDX-License-Identifier: Apache-2.0
 
 export const navHoverClasses =
+    // BED-10952 follow-up. No exact palette match.
     'hover:text-common-white hover:bg-secondary dark:hover:text-[#7B78FD] dark:hover:bg-neutral-200';
