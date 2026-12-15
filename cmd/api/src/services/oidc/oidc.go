@@ -19,9 +19,12 @@ package oidc
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 
 	"github.com/coreos/go-oidc/v3/oidc"
+	"github.com/specterops/bloodhound/cmd/api/src/utils"
+	"github.com/specterops/bloodhound/cmd/api/src/utils/validation"
 )
 
 //go:generate go run go.uber.org/mock/mockgen -copyright_file=../../../../../LICENSE.header -destination=./mocks/oidc.go -package=mocks . Service
@@ -29,22 +32,46 @@ import (
 // Serves as a lightweight wrapper around the oidc package which allows for
 // OpenID Connect client logic to be abstracted.
 
-var oidcHTTPClient = &http.Client{
-	CheckRedirect: func(request *http.Request, via []*http.Request) error {
-		if request.URL.Scheme != "https" {
-			return errors.New("OIDC redirect must use HTTPS")
-		}
+var (
+	// allowInsecureURLs is set once at startup through AllowInsecureURLs and is never reset at runtime
+	allowInsecureURLs bool
 
-		// Preserve Go's default redirect limit when using a custom CheckRedirect
-		if len(via) >= 10 {
-			return errors.New("OIDC request reached the redirect limit of 10 requests")
-		}
+	secureURLValidator   = validation.NewUrlValidator(map[string]string{"httpsOnly": "true", "hostnameRequired": "true"})
+	insecureURLValidator = validation.NewUrlValidator(map[string]string{"httpsOnly": "false", "hostnameRequired": "true"})
 
-		return nil
-	},
+	oidcHTTPClient = &http.Client{
+		CheckRedirect: func(request *http.Request, via []*http.Request) error {
+			if !allowInsecureURLs && request.URL.Scheme != "https" {
+				return errors.New("OIDC redirect must use HTTPS")
+			}
+
+			// Preserve Go's default redirect limit when using a custom CheckRedirect
+			if len(via) >= 10 {
+				return errors.New("OIDC request reached the redirect limit of 10 requests")
+			}
+
+			return nil
+		},
+	}
+)
+
+// AllowInsecureURLs permits OIDC providers to use HTTP URLs. It must only be called during startup, before any OIDC
+// requests are served
+func AllowInsecureURLs() {
+	slog.Warn("[OIDC] HTTPS enforcement for OIDC providers is DISABLED by allow_insecure_oidc_urls. Do not use this setting in production")
+	allowInsecureURLs = true
 }
 
-// DoRequest sends an OIDC request and rejects redirects to non-HTTPS URLs
+// ValidateURL validates an OIDC issuer or endpoint URL. URLs must use HTTPS unless AllowInsecureURLs was called
+func ValidateURL(rawURL string) utils.Errors {
+	if allowInsecureURLs {
+		return insecureURLValidator.Validate(rawURL)
+	}
+
+	return secureURLValidator.Validate(rawURL)
+}
+
+// DoRequest sends an OIDC request and rejects redirects to non-HTTPS URLs unless AllowInsecureURLs was called
 func DoRequest(request *http.Request) (*http.Response, error) {
 	return oidcHTTPClient.Do(request)
 }

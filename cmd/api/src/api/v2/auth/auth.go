@@ -69,6 +69,10 @@ type ManagementResource struct {
 }
 
 func NewManagementResource(authConfig config.Configuration, db database.Database, authorizer auth.Authorizer, authenticator api.Authenticator, graphQuery queries.Graph, dogTagsService dogtags.Service, alertPublisher alerts.Publisher) ManagementResource {
+	if authConfig.AllowInsecureOIDCURLs {
+		oidc.AllowInsecureURLs()
+	}
+
 	return ManagementResource{
 		config:                     authConfig,
 		secretDigester:             authConfig.Crypto.Argon2.NewDigester(),
