@@ -285,8 +285,8 @@ export const riskColors = {
     moderate: palette.brown[300],
     low: palette.yellow.A300,
     resolved: palette['light-blue'].A300,
-    // Enterprise uses this shade for deprecated findings and empty severity values.
-    deprecated: palette.grey[300],
+    // Used by the Enterprise severity utility for deprecated and empty values.
+    deprecated: '#D9D9D9',
 } as const;
 
 export const greyColors = palette.grey;
@@ -334,6 +334,19 @@ export const light = {
             text: '#6D3900',
             fill: '#FFE1D1',
         },
+    },
+    riskBadge: {
+        // These finding badge colors are shared by light and dark mode.
+        critical: { border: riskColors.critical, fill: '#E5B6FF' },
+        high: { border: riskColors.high, fill: '#FEB3B3' },
+        moderate: { border: riskColors.moderate, fill: '#FFD1B2' },
+        low: { border: riskColors.low, fill: '#FFEEB6' },
+        resolved: { border: riskColors.resolved, fill: riskColors.resolved },
+        deprecated: { border: riskColors.deprecated, fill: riskColors.deprecated },
+        'muted-critical': { border: '#DAACF3', fill: '#F1D7FF' },
+        'muted-high': { border: '#FFB4B4', fill: '#FFD7D7' },
+        'muted-moderate': { border: '#F2C09D', fill: '#FFE6D6' },
+        'muted-low': { border: '#FFE6D6', fill: '#F9F2D9' },
     },
     badge: {
         primary: {

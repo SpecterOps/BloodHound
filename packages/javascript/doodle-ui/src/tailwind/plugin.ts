@@ -58,15 +58,8 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--chart-olive': light.chart.olive,
             '--chart-slate': light.chart.slate,
 
-            // UTILITIES / risk level
-            '--risk-critical': palette.purple.A300,
-            '--risk-high': palette.red.A300,
-            '--risk-moderate': palette.brown[300],
-            '--risk-low': palette.yellow.A300,
-            '--risk-mitigated': palette.green.A300,
-            '--risk-resolved': palette['light-blue'].A300,
-            '--risk-accepted': palette.neutral.light[300],
-            '--risk-deprecated': palette.grey[300],
+            // '--risk-mitigated': palette.green.A300,
+            // '--risk-accepted': palette.neutral.light[300],
 
             // BRAND
             // '--brand-primary-highlight-neon-blue': common['neon-blue'],
@@ -354,6 +347,28 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--menu-item-highlight-border': light.secondary.main,
             '--menu-item-highlight-text': common.white,
             '--menu-item-disabled-text': palette.grey[700],
+
+            // Components/Data Display/RiskBadge
+            '--risk-badge-critical-border': light.riskBadge.critical.border,
+            '--risk-badge-critical-fill': light.riskBadge.critical.fill,
+            '--risk-badge-high-border': light.riskBadge.high.border,
+            '--risk-badge-high-fill': light.riskBadge.high.fill,
+            '--risk-badge-moderate-border': light.riskBadge.moderate.border,
+            '--risk-badge-moderate-fill': light.riskBadge.moderate.fill,
+            '--risk-badge-low-border': light.riskBadge.low.border,
+            '--risk-badge-low-fill': light.riskBadge.low.fill,
+            '--risk-badge-resolved-border': light.riskBadge.resolved.border,
+            '--risk-badge-resolved-fill': light.riskBadge.resolved.fill,
+            '--risk-badge-deprecated-border': light.riskBadge.deprecated.border,
+            '--risk-badge-deprecated-fill': light.riskBadge.deprecated.fill,
+            '--risk-badge-muted-critical-border': light.riskBadge['muted-critical'].border,
+            '--risk-badge-muted-critical-fill': light.riskBadge['muted-critical'].fill,
+            '--risk-badge-muted-high-border': light.riskBadge['muted-high'].border,
+            '--risk-badge-muted-high-fill': light.riskBadge['muted-high'].fill,
+            '--risk-badge-muted-moderate-border': light.riskBadge['muted-moderate'].border,
+            '--risk-badge-muted-moderate-fill': light.riskBadge['muted-moderate'].fill,
+            '--risk-badge-muted-low-border': light.riskBadge['muted-low'].border,
+            '--risk-badge-muted-low-fill': light.riskBadge['muted-low'].fill,
 
             // Components/Data Display/Badge & Chip / Badge
             '--badge-primary-surface': light.badge.primary.fill,
