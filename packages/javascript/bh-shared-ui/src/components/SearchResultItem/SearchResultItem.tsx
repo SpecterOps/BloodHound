@@ -48,9 +48,9 @@ const SearchResultItem: FC<{
             dense
             style={style}
             className={cn(
-                'group w-[584px] cursor-pointer hover:bg-secondary hover:text-common-white hover:dark:bg-secondary-variant-2 hover:dark:text-common-dark focus:bg-secondary focus:text-common-white focus:dark:bg-secondary-variant-2 focus:dark:text-common-dark focus-visible:bg-secondary focus-visible:text-common-white focus-visible:dark:bg-secondary-variant-2 focus-visible:dark:text-common-dark',
+                'group w-[584px] cursor-pointer hover:bg-secondary hover:text-inverse hover:dark:bg-secondary-variant-2 focus:bg-secondary focus:text-inverse focus:dark:bg-secondary-variant-2 focus-visible:bg-secondary focus-visible:text-inverse focus-visible:dark:bg-secondary-variant-2',
                 {
-                    'bg-secondary text-common-white dark:bg-secondary-variant-2 dark:text-common-dark':
+                    'bg-secondary text-inverse dark:bg-secondary-variant-2':
                         highlightedIndex === index,
                 }
             )}
@@ -68,7 +68,7 @@ const SearchResultItem: FC<{
                                 tooltip={item.label || item.objectId}
                                 contentProps={{
                                     className:
-                                        'z-[1400] max-w-80 break-words dark:bg-neutral-dark-5 dark:text-white border-0',
+                                        'z-[1400] max-w-80 break-words dark:bg-neutral-dark-5 dark:text-common-white border-0',
                                 }}>
                                 <div className='truncate'>
                                     <HighlightedText text={item.label || item.objectId} search={keyword} inheritColor />
@@ -79,14 +79,14 @@ const SearchResultItem: FC<{
                                     tooltip={subtitle}
                                     contentProps={{
                                         className:
-                                            'z-[1400] max-w-80 break-words dark:bg-neutral-dark-5 dark:text-white border-0',
+                                            'z-[1400] max-w-80 break-words dark:bg-neutral-dark-5 dark:text-common-white border-0',
                                     }}>
                                     <Typography
                                         variant='caption'
                                         className={cn(
-                                            'line-clamp-1 break-words text-light group-hover:text-common-white group-hover:dark:text-common-dark group-focus:text-common-white group-focus:dark:text-common-dark group-focus-visible:text-common-white group-focus-visible:dark:text-common-dark',
+                                            'line-clamp-1 break-words text-muted group-hover:text-inverse group-focus:text-inverse group-focus-visible:text-inverse',
                                             {
-                                                'text-common-white dark:text-common-dark': highlightedIndex === index,
+                                                'text-inverse': highlightedIndex === index,
                                             }
                                         )}>
                                         {subtitle}

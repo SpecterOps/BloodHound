@@ -73,9 +73,9 @@ export const getColumns = (sortOrder?: string | null, handleSort?: (sortBy: stri
             },
             cell: ({ row }) => {
                 return (
-                    <div className='flex justify-start items-center max-w-2 dark:text-neutral-light-1 text-nowrap text-black'>
+                    <div className='flex justify-start items-center max-w-2 dark:text-neutral-light-1 text-nowrap text-common-black'>
                         {/* BED-10952 follow-up. No exact palette match. */}
-                        <span className='p-2 border border-black text-black rounded-full bg-[#17E625] mr-2 size-4 flex justify-center items-center'>
+                        <span className='p-2 border border-black text-common-black rounded-full bg-[#17E625] mr-2 size-4 flex justify-center items-center'>
                             <FontAwesomeIcon icon={faUser} className='text-xs' />
                         </span>
                         {row.getValue('nonTierZeroPrincipal')}
@@ -112,9 +112,9 @@ export const getColumns = (sortOrder?: string | null, handleSort?: (sortBy: stri
             ),
             cell: ({ row }) => {
                 return (
-                    <div className='flex justify-start items-center dark:text-neutral-light-1 text-black'>
+                    <div className='flex justify-start items-center dark:text-neutral-light-1 text-common-black'>
                         {/* BED-10952 follow-up. No exact palette match. */}
-                        <span className='p-2 border border-black text-black rounded-full bg-[#DBE617] mr-2 size-4 flex justify-center items-center'>
+                        <span className='p-2 border border-black text-common-black rounded-full bg-[#DBE617] mr-2 size-4 flex justify-center items-center'>
                             <FontAwesomeIcon icon={faUserGroup} className='text-xs' />
                         </span>
                         {row.getValue('tierZeroPrincipal')}
@@ -133,7 +133,7 @@ export const getColumns = (sortOrder?: string | null, handleSort?: (sortBy: stri
                 return <span className='dark:text-neutral-light-1'>Email</span>;
             },
             cell: ({ row }) => {
-                return <span className='dark:text-neutral-light-1 text-black'>{row.getValue('email')}</span>;
+                return <span className='dark:text-neutral-light-1 text-common-black'>{row.getValue('email')}</span>;
             },
         },
         {
@@ -144,7 +144,7 @@ export const getColumns = (sortOrder?: string | null, handleSort?: (sortBy: stri
                 return <span className='dark:text-neutral-light-1'>Username</span>;
             },
             cell: ({ row }) => {
-                return <span className='dark:text-neutral-light-1 text-black'>{row.getValue('userName')}</span>;
+                return <span className='dark:text-neutral-light-1 text-common-black'>{row.getValue('userName')}</span>;
             },
             meta: {
                 label: 'User Name',
@@ -159,7 +159,7 @@ export const getColumns = (sortOrder?: string | null, handleSort?: (sortBy: stri
                 return <span className='dark:text-neutral-light-1'>Non-Resizable Col</span>;
             },
             cell: ({ row }) => {
-                return <span className='dark:text-neutral-light-1 text-black'>{row.getValue('firstSeen')}</span>;
+                return <span className='dark:text-neutral-light-1 text-common-black'>{row.getValue('firstSeen')}</span>;
             },
             meta: {
                 label: 'First Seen',
@@ -174,7 +174,7 @@ export const getColumns = (sortOrder?: string | null, handleSort?: (sortBy: stri
                 return <span className='dark:text-neutral-light-1'>Buzz Adjective</span>;
             },
             cell: ({ row }) => {
-                return <span className='dark:text-neutral-light-1 text-black'>{row.getValue('buzzAdjective')}</span>;
+                return <span className='dark:text-neutral-light-1 text-common-black'>{row.getValue('buzzAdjective')}</span>;
             },
             meta: {
                 label: 'Buzz Adjective',
@@ -188,7 +188,7 @@ export const getColumns = (sortOrder?: string | null, handleSort?: (sortBy: stri
                 return <span className='dark:text-neutral-light-1'>Buzz Noun</span>;
             },
             cell: ({ row }) => {
-                return <span className='dark:text-neutral-light-1 text-black'>{row.getValue('buzzNoun')}</span>;
+                return <span className='dark:text-neutral-light-1 text-common-black'>{row.getValue('buzzNoun')}</span>;
             },
             meta: {
                 label: 'Buzz Noun',
@@ -202,7 +202,7 @@ export const getColumns = (sortOrder?: string | null, handleSort?: (sortBy: stri
                 return <span className='dark:text-neutral-light-1'>Buzz Verb</span>;
             },
             cell: ({ row }) => {
-                return <span className='dark:text-neutral-light-1 text-black'>{row.getValue('buzzVerb')}</span>;
+                return <span className='dark:text-neutral-light-1 text-common-black'>{row.getValue('buzzVerb')}</span>;
             },
             meta: {
                 label: 'Buzz Verb',

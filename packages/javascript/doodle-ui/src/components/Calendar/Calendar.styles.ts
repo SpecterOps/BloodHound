@@ -27,7 +27,7 @@ export const calendarDayClasses = {
     caption_between: 'is-between',
     caption_end: 'is-end',
     caption: 'flex justify-center pt-1 relative items-center gap-2',
-    caption_label: 'flex h-7 font-medium dark:text-white justify-center items-center grow [.is-multiple_&]:flex',
+    caption_label: 'flex h-7 font-medium dark:text-common-white justify-center items-center grow [.is-multiple_&]:flex',
     caption_dropdowns: 'flex justify-center gap-1 grow dropdowns pl-8 pr-9',
     multiple_months: 'is-multiple',
     vhidden: 'hidden [.is-between_&]:flex [.is-end_&]:flex [.is-start.is-end_&]:hidden',
@@ -42,11 +42,11 @@ export const calendarDayClasses = {
     cell: 'h-9 w-9 text-center text-sm p-0 relative [&:has([aria-selected]:not(.day-range))]:rounded-md [&:has([aria-selected].day-range-end)]:rounded-r-md [&:has([aria-selected].day-range-start)]:rounded-l-md [&:has([aria-selected].day-outside)]:bg-neutral-light-2 [&:has([aria-selected])]:bg-neutral-light-3 dark:[&:has([aria-selected])]:bg-neutral-dark-5 dark:[&:has([aria-selected].day-outside)]:bg-neutral-dark-2 dark:[&:has([aria-selected])]:bg-neutral-dark-3 first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md focus-within:relative focus-within:z-20',
     day: cn(
         TextButtonVariants(),
-        'h-9 w-9 p-0 font-normal aria-selected:opacity-100 hover:no-underline hover:bg-neutral-light-3 dark:hover:bg-neutral-dark-5 dark:aria-selected:text-black dark:aria-selected:hover:bg-secondary aria-selected:hover:bg-secondary aria-selected:hover:text-white rounded-md'
+        'h-9 w-9 p-0 font-normal aria-selected:opacity-100 hover:no-underline hover:bg-neutral-light-3 dark:hover:bg-neutral-dark-5 dark:aria-selected:text-common-black dark:aria-selected:hover:bg-secondary aria-selected:hover:bg-secondary aria-selected:hover:text-common-white rounded-md'
     ),
     day_range_end: 'day-range-end day-range',
     day_range_start: 'day-range-start day-range',
-    day_selected: 'bg-primary text-white dark:bg-neutral-light-1 [&&]:dark:text-neutral-dark-0',
+    day_selected: 'bg-primary aria-selected:text-common-white dark:bg-neutral-light-1 [&&]:dark:text-neutral-dark-0',
     day_today: '[&&]:underline underline-offset-4 decoration-2',
     day_outside: 'day-outside opacity-50 aria-selected:bg-neutral-dark-1/50 aria-selected:opacity-30',
     day_disabled: 'text-neutral-dark-5 opacity-50',
@@ -59,7 +59,7 @@ export const calendarIconClasses = 'h-4 w-4';
 
 export const calendarDropdownTriggerClasses = cn(
     TextButtonVariants(),
-    'py-2 px-1 rounded-sm border-0 h-7 w-fit font-medium text-base dark:text-white [.is-between_&]:hidden [.is-end_&]:hidden [.is-start.is-end_&]:flex'
+    'py-2 px-1 rounded-sm border-0 h-7 w-fit font-medium text-base dark:text-common-white [.is-between_&]:hidden [.is-end_&]:hidden [.is-start.is-end_&]:flex'
 );
 
 export const calendarDropdownItemClasses = 'text-sm min-w-[var(--radix-popper-anchor-width)]';

@@ -15,7 +15,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 export const triggerStyles =
-    'items-center max-w-56 text-sm text-main rounded-md bg-transparent hover:bg-secondary hover:text-[color:var(--button-highlight-text)] border shadow-outer-0 hover:border-transparent focus-visible:border-transparent border-dropdown-trigger-border group';
+    'items-center max-w-56 text-sm text-main rounded-md bg-transparent hover:bg-secondary hover:text-inverse border shadow-outer-0 hover:border-transparent focus-visible:border-transparent border-dropdown-trigger-border group';
 
 export const popoverContentStyles =
     'flex flex-col p-0 rounded-md border border-dropdown-popover-border bg-dropdown-popover-fill';
@@ -24,4 +24,4 @@ export const popoverContentStyles =
 export const optionStyles =
     'has-[svg]:px-4 px-4 truncate rounded-none w-full justify-normal text-main hover:no-underline hover:bg-dropdown-option-hover-fill disabled:bg-dropdown-option-disabled-fill group';
 
-export const tooltipStyles = 'max-w-80 border-0 dark:bg-dropdown-tooltip-fill text-main dark:text-contrast';
+export const tooltipStyles = 'max-w-80 border-0 dark:bg-dropdown-tooltip-fill text-main';

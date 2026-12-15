@@ -113,7 +113,7 @@ const SpacingControl = ({ axis, icon, onChange, value }: SpacingControlProps) =>
             <Tooltip
                 tooltip={<span>{label}</span>}
                 triggerProps={{ asChild: true, className: 'pointer-events-auto' }}
-                contentProps={{ className: 'dark:bg-neutral-4 dark:border-neutral-5 dark:text-white' }}>
+                contentProps={{ className: 'dark:bg-neutral-4 dark:border-neutral-5 dark:text-common-white' }}>
                 <PopoverTrigger asChild>
                     <IconButton
                         hideTooltip
@@ -243,7 +243,7 @@ function GraphControls<T extends readonly string[]>(props: GraphControlsProps<T>
                                 data-testid={`explore_graph-controls_${buttonLabel}-buttonLabel`}
                                 key={buttonLabel}
                                 onSelect={() => onLayoutChange(buttonLabel)}
-                                className={cn({ '!bg-primary !text-white dark:!text-neutral-1': isSelected })}>
+                                className={cn({ '!bg-primary !text-common-white dark:!text-neutral-1': isSelected })}>
                                 {capitalize(buttonLabel)}
                             </MenuItem>
                         );
@@ -284,7 +284,9 @@ function GraphControls<T extends readonly string[]>(props: GraphControlsProps<T>
                             return (
                                 <MenuItem
                                     aria-checked={isSelected}
-                                    className={cn({ '!bg-primary !text-white dark:!text-neutral-1': isSelected })}
+                                    className={cn({
+                                        '!bg-primary !text-common-white dark:!text-neutral-1': isSelected,
+                                    })}
                                     key={direction}
                                     onSelect={() => layoutControls.onDirectionChange?.(direction)}
                                     role='menuitemradio'>

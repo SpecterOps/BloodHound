@@ -22,7 +22,7 @@ export const alertVariants = cva('flex text-sm w-full rounded px-4 py-2 ', {
     variants: {
         variant: {
             // TODO: Update in https://specterops.atlassian.net/browse/BED-8069
-            // default: 'bg-status-indeterminate-fill text-contrast',
+            // default: 'bg-status-indeterminate-fill text-main',
             default: 'bg-status-indeterminate-fill text-neutral-1',
             error: 'bg-status-error-fill text-status-error-text [&>div>svg]:text-status-error-main',
             info: 'bg-status-info-fill text-status-info-text [&>div>svg]:text-status-info-main',

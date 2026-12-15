@@ -123,7 +123,7 @@ const ObjectAccordionItem: React.FC<ObjectAccordionItemProps> = ({
     const Row: InfiniteQueryFixedListProps<AssetGroupTagMemberListItem>['renderRow'] = (item, index, style) => {
         return (
             <Tooltip
-                tooltip={<span className='text-contrast'>{item.name}</span>}
+                tooltip={<span className='text-main'>{item.name}</span>}
                 contentProps={{ className: 'bg-neutral-3' }}>
                 <div
                     key={index}

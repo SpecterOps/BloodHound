@@ -41,14 +41,14 @@ export const sliderIndicatorStyles = cva(
 
 export const sliderThumbStyles = cva(
     [
-        'group/thumb relative size-4 rounded-full border border-[color:var(--slider-thumb-border)] shadow-outer-1',
-        'has-[:focus-visible]:focus-ring has-[:focus-visible]:bg-[color:var(--slider-thumb-focus-fill)] data-[disabled]:bg-disabled',
+        'group/thumb relative size-4 rounded-full border border-[var(--slider-thumb-border)] shadow-outer-1',
+        'has-[:focus-visible]:focus-ring has-[:focus-visible]:bg-[var(--slider-thumb-focus-fill)] data-[disabled]:bg-disabled',
     ],
     {
         variants: {
             active: {
-                true: 'bg-[color:var(--slider-thumb-active-fill)]',
-                false: 'bg-[color:var(--slider-thumb-fill)]',
+                true: 'bg-[var(--slider-thumb-active-fill)]',
+                false: 'bg-[var(--slider-thumb-fill)]',
             },
         },
         defaultVariants: {
@@ -85,8 +85,8 @@ export const sliderStyles = {
     tick: 'absolute flex -translate-x-1/2 rtl:translate-x-1/2 flex-col items-center gap-1',
     tickDot: 'size-1 rounded-full',
     disabledTick: 'bg-disabled',
-    activeTick: 'bg-[color:var(--slider-current-color,var(--primary))]',
-    inactiveTick: 'bg-[color:var(--slider-tick-fill)]',
+    activeTick: 'bg-[var(--slider-current-color,var(--primary))]',
+    inactiveTick: 'bg-[var(--slider-tick-fill)]',
     value: 'relative shrink-0',
     valueInput: 'h-7 w-16 px-2 py-1 text-xs',
     valueInputWithSuffix: 'pr-5',

@@ -110,11 +110,15 @@ export const SubHeader: React.FC<{ label: string; count?: number; isLoading?: bo
     );
 };
 
-export const FieldsContainer: React.FC<PropsWithChildren<{ className?: string }>> = ({ children, className }) => {
+export const FieldsContainer: React.FC<PropsWithChildren<{ className?: string; striped?: boolean }>> = ({
+    children,
+    className,
+    striped = true,
+}) => {
     return (
         <div
             className={cn(
-                '[&>:nth-child(even)]:bg-[color:var(--data-table-row-even-fill)] [&>:nth-child(odd)]:bg-[color:var(--data-table-row-odd-fill)]',
+                striped && '[&>:nth-child(even)]:bg-neutral-3 [&>:nth-child(odd)]:bg-surface-subtle',
                 className
             )}>
             {children}

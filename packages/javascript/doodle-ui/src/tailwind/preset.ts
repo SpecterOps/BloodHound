@@ -33,17 +33,23 @@ export default {
             },
         },
         extend: {
-            // BED-11018 consolidates text-light into text-muted and keeps text-main for default text.
-            // It uses text-inverse on inverse surfaces and text-high-contrast for black in light mode and white in dark mode.
             textColor: {
                 main: 'var(--text-main)',
                 'nav-dark-hover-text': 'var(--nav-dark-hover-text)',
-                light: 'var(--text-light)',
                 muted: 'var(--text-light)',
-                disabled: 'var(--disabled)',
-                contrast: 'var(--contrast)',
                 inverse: 'var(--text-contrast)',
+                'high-contrast': 'var(--text-high-contrast)',
                 faint: 'var(--text-faint)',
+                'input-placeholder': 'var(--input-placeholder-text)',
+            },
+            borderColor: {
+                'input-disabled': 'var(--input-border-disabled)',
+                contrast: 'var(--contrast)',
+                control: 'var(--border-control)',
+            },
+            backgroundColor: {
+                'control-disabled': 'var(--button-disabled-fill)',
+                'border-control': 'var(--border-control)',
             },
             colors: {
                 // Legacy
@@ -76,15 +82,9 @@ export default {
                 tertiary: 'var(--tertiary)',
                 'tertiary-variant': 'var(--tertiary-variant)',
 
-                // 'text-primary': 'var(--text-primary)',
-                // 'text-secondary': 'var(--text-secondary)',
-
                 disabled: 'var(--disabled)',
-                contrast: 'var(--contrast)',
 
                 // Shared control and surface tokens
-                // BED-11018 uses border-control in place of border-border-control.
-                'border-control': 'var(--border-control)',
                 'control-accent': 'var(--control-accent)',
                 surface: 'var(--surface)',
                 'surface-subtle': 'var(--surface-subtle)',
@@ -94,8 +94,8 @@ export default {
                 'link-hover': 'var(--link-hover)',
                 error: 'var(--error)',
 
-                // BED-11018 standardizes fixed white, black, and dark text on the text-common-* classes.
                 'common-dark': 'var(--common-dark)',
+                'common-black': 'var(--common-black)',
                 'common-white': 'var(--common-white)',
 
                 'neutral-50': 'var(--neutral-50)',
@@ -182,7 +182,6 @@ export default {
 
                 icon: 'var(--icon)',
                 // 'icon-contrast': 'var(--icon-contrast)',
-                'icon-disabled': 'var(--icon-disabled)',
                 // divider: 'var(--divider)',
 
                 // 'risk-critical': 'var(--risk-critical)',

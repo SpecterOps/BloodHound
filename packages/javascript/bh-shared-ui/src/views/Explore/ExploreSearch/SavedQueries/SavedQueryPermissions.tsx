@@ -142,7 +142,7 @@ const SavedQueryPermissions: React.FC<SavedQueryPermissionsProps> = (props: Save
                     const name = row.original.name;
                     const email = row.original.email;
                     return (
-                        <div className='dark:text-neutral-light-1 text-nowrap text-black w-full'>
+                        <div className='dark:text-neutral-light-1 text-nowrap text-common-black w-full'>
                             <p className='underline mb-0.5'>{name}</p>
                             <p className='text-muted'>{email}</p>
                         </div>

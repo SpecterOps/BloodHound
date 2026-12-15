@@ -200,7 +200,7 @@ const RuleAccordionItem: React.FC<RuleAccordionItemProps> = ({ section: filterKe
 
         return (
             <Tooltip
-                tooltip={<span className='text-contrast'>{item.name}</span>}
+                tooltip={<span className='text-main'>{item.name}</span>}
                 contentProps={{ className: 'bg-neutral-3' }}>
                 <div
                     key={item.id}
