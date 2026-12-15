@@ -24,7 +24,9 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/daemons/changelog"
 	"github.com/specterops/bloodhound/cmd/api/src/services/graphify"
 	"github.com/specterops/bloodhound/cmd/api/src/services/graphify/endpoint"
+	"github.com/specterops/bloodhound/cmd/api/src/test/integration"
 	"github.com/specterops/bloodhound/packages/go/ein"
+	"github.com/specterops/bloodhound/packages/go/graphschema"
 	"github.com/specterops/bloodhound/packages/go/graphschema/azure"
 	"github.com/specterops/bloodhound/packages/go/graphschema/common"
 	"github.com/specterops/dawgs/graph"
@@ -148,35 +150,6 @@ func TestIngestNode(t *testing.T) {
 		verifyNodeExists(t, testSuite, nodeData)
 	})
 
-	t.Run("Entra DS filter evidence is replaced on reingest", func(t *testing.T) {
-		nodeData := testNodeData{ObjectID: "ENTRA-DS-FILTER", SourceKind: azure.Entity, Labels: graph.Kinds{azure.EntraDS}}
-		property := azure.FilteredSyncEnabled.String()
-		for _, update := range []map[string]any{{property: true}, {property: false}, {property: true}, {}} {
-			nodeData.Properties = update
-			ingestTestNode(t, testSuite, nodeData, false)
-			if _, exists := update[property]; !exists {
-				nodeData.Properties = map[string]any{property: false}
-			}
-			verifyNodeExists(t, testSuite, nodeData)
-		}
-	})
-
-	t.Run("Entra invitation state distinguishes null and omitted", func(t *testing.T) {
-		nodeData := testNodeData{ObjectID: "ENTRA-DS-USER", SourceKind: azure.Entity, Labels: graph.Kinds{azure.User}}
-		nodeData.Properties = map[string]any{"externaluserstate": "PendingAcceptance"}
-		ingestTestNode(t, testSuite, nodeData, false)
-
-		nodeData.Properties = map[string]any{"externaluserstate": nil}
-		ingestTestNode(t, testSuite, nodeData, false)
-		nodeData.Properties = map[string]any{"externaluserstate": ""}
-		verifyNodeExists(t, testSuite, nodeData)
-
-		nodeData.Properties = nil
-		ingestTestNode(t, testSuite, nodeData, false)
-		nodeData.Properties = map[string]any{"externaluserstate": "Unknown"}
-		verifyNodeExists(t, testSuite, nodeData)
-	})
-
 	t.Run("ingested node gets created with changelog on", func(t *testing.T) {
 		nodeData := createTestNode()
 		nodeData.ObjectID = "ABC124" // Use different ID to avoid conflicts
@@ -216,6 +189,43 @@ func TestIngestNode(t *testing.T) {
 		require.NoError(t, err)
 
 		// Verify only one node exists (deduplication worked)
+		verifyNodeExists(t, testSuite, nodeData)
+	})
+}
+
+func TestRefreshEntraDSIngestProperties(t *testing.T) {
+	testSuite := IntegrationTestSuite{
+		Context: context.Background(),
+		GraphDB: integration.OpenGraphDB(t, graphschema.DefaultGraphSchema()),
+	}
+	t.Cleanup(func() { require.NoError(t, testSuite.GraphDB.Close(testSuite.Context)) })
+
+	t.Run("Entra DS filter evidence is replaced on reingest", func(t *testing.T) {
+		nodeData := testNodeData{ObjectID: "ENTRA-DS-FILTER", SourceKind: azure.Entity, Labels: graph.Kinds{azure.EntraDS}}
+		property := azure.FilteredSyncEnabled.String()
+		for _, update := range []map[string]any{{property: true}, {property: false}, {property: true}, {}} {
+			nodeData.Properties = update
+			ingestTestNode(t, testSuite, nodeData, false)
+			if _, exists := update[property]; !exists {
+				nodeData.Properties = map[string]any{property: false}
+			}
+			verifyNodeExists(t, testSuite, nodeData)
+		}
+	})
+
+	t.Run("Entra invitation state distinguishes null and omitted", func(t *testing.T) {
+		nodeData := testNodeData{ObjectID: "ENTRA-DS-USER", SourceKind: azure.Entity, Labels: graph.Kinds{azure.User}}
+		nodeData.Properties = map[string]any{"externaluserstate": "PendingAcceptance"}
+		ingestTestNode(t, testSuite, nodeData, false)
+
+		nodeData.Properties = map[string]any{"externaluserstate": nil}
+		ingestTestNode(t, testSuite, nodeData, false)
+		nodeData.Properties = map[string]any{"externaluserstate": ""}
+		verifyNodeExists(t, testSuite, nodeData)
+
+		nodeData.Properties = nil
+		ingestTestNode(t, testSuite, nodeData, false)
+		nodeData.Properties = map[string]any{"externaluserstate": "Unknown"}
 		verifyNodeExists(t, testSuite, nodeData)
 	})
 }
