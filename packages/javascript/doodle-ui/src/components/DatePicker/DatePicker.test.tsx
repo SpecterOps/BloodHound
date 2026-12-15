@@ -20,7 +20,7 @@ import userEvent from '@testing-library/user-event';
 import { fr } from 'date-fns/locale';
 import { DateTime } from 'luxon';
 import { expect } from 'vitest';
-import { formatSpokenDate } from '../../formatSpokenDate';
+import { formatSpokenDate } from '../../accessibility';
 import { DatePicker } from './DatePicker';
 import * as stories from './DatePicker.stories';
 

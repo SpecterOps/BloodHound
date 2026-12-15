@@ -26,7 +26,7 @@ import {
     WeekNumber,
 } from 'react-day-picker';
 
-import { getDateAccessibilityProps, setBrailleLabel } from '../../formatSpokenDate';
+import { getDateAccessibilityProps, setBrailleLabel } from '../../accessibility';
 import { Select, SelectContent, SelectItem, SelectPortal, SelectTrigger, SelectValue } from '../Select';
 import { cn } from '../utils';
 import { VisuallyHidden } from '../VisuallyHidden';

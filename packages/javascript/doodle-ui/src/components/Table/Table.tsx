@@ -22,7 +22,7 @@ import { CSS, useIsomorphicLayoutEffect } from '@dnd-kit/utilities';
 import { faGripVertical } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Cell, Header } from '@tanstack/react-table';
-import { getDateAccessibilityProps, setBrailleLabel } from '../../formatSpokenDate';
+import { getDateAccessibilityProps, setBrailleLabel } from '../../accessibility';
 import { IconButton } from '../IconButton';
 import { cn } from '../utils';
 import {

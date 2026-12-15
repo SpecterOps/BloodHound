@@ -109,9 +109,3 @@ export function getDateAccessibilityProps(
         'aria-braillelabel': brailleDate === spokenDate ? undefined : `${brailleDate}${suffix}`,
     };
 }
-
-// React 18 forwards this ARIA attribute but warns when it is set through JSX.
-export function setBrailleLabel(element: HTMLElement | null, label?: string) {
-    if (label) element?.setAttribute('aria-braillelabel', label);
-    else element?.removeAttribute('aria-braillelabel');
-}

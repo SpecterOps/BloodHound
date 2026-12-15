@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
-import type { getDateAccessibilityProps } from './formatSpokenDate';
+import type { getDateAccessibilityProps } from './accessibility';
 
 declare module '@tanstack/react-table' {
     interface ColumnMeta<TData extends import('@tanstack/react-table').RowData, TValue> {

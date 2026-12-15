@@ -18,7 +18,7 @@ import { faCalendarDay } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
 import { InputHTMLAttributes, forwardRef, useState } from 'react';
-import { getDateAccessibilityProps } from '../../formatSpokenDate';
+import { getDateAccessibilityProps } from '../../accessibility';
 import { Calendar, CalendarProps } from '../Calendar';
 import { IconButton } from '../IconButton';
 import { Input, InputProps } from '../Input';

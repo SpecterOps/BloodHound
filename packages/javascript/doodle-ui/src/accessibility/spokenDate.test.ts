@@ -16,7 +16,7 @@
 
 import { fr } from 'date-fns/locale';
 import { expect, it } from 'vitest';
-import { getDateAccessibilityProps } from './formatSpokenDate';
+import { getDateAccessibilityProps } from './spokenDate';
 
 it('includes the time and description in both date labels', () => {
     expect(getDateAccessibilityProps('2026-12-07', { time: '16:00 UTC', description: 'by Ada' })).toEqual({
