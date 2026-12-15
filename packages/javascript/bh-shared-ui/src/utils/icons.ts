@@ -50,7 +50,6 @@ import {
     IconDefinition,
 } from '@fortawesome/free-solid-svg-icons';
 import { commonColors } from 'doodle-ui';
-import tailwindColors from 'tailwindcss/colors.js';
 import { ActiveDirectoryNodeKind, AzureNodeKind } from '../graphSchema';
 
 library.add(fas);
@@ -133,17 +132,17 @@ export const NODE_ICONS: IconDictionary = {
 
     [ActiveDirectoryNodeKind.Site]: {
         icon: faMapSigns,
-        color: tailwindColors.teal[400].toUpperCase(),
+        color: '#2DD4BF',
     },
 
     [ActiveDirectoryNodeKind.SiteServer]: {
         icon: faMapMarker,
-        color: tailwindColors.blue[400].toUpperCase(),
+        color: '#60A5FA',
     },
 
     [ActiveDirectoryNodeKind.SiteSubnet]: {
         icon: faMap,
-        color: tailwindColors.amber[500].toUpperCase(),
+        color: '#F59E0B',
     },
 
     [ActiveDirectoryNodeKind.OU]: {

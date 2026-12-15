@@ -106,6 +106,5 @@ export default {
         'swagger-ui-react/swagger-ui.css',
         'tailwind-merge',
         'tailwindcss',
-        'tailwindcss/colors.js',
     ],
 };
