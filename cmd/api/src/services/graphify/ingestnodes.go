@@ -67,6 +67,10 @@ func IngestNode(ic *IngestContext, baseKind graph.Kind, nextNode ein.IngestibleN
 			properties["externaluserstate"] = ""
 		}
 	}
+	if slices.Contains(nodeKinds, azure.EntraDS) && properties[azure.FilteredSyncEnabled.String()] == nil {
+		// A new collection without filter evidence must supersede a previously enabled filter.
+		properties[azure.FilteredSyncEnabled.String()] = false
+	}
 	nodeUpdate := graph.NodeUpdate{
 		Node:               graph.PrepareNode(graph.AsProperties(properties), nodeKinds...),
 		IdentityKind:       baseKind,

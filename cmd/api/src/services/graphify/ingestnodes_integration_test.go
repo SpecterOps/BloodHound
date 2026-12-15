@@ -148,6 +148,19 @@ func TestIngestNode(t *testing.T) {
 		verifyNodeExists(t, testSuite, nodeData)
 	})
 
+	t.Run("Entra DS filter evidence is replaced on reingest", func(t *testing.T) {
+		nodeData := testNodeData{ObjectID: "ENTRA-DS-FILTER", SourceKind: azure.Entity, Labels: graph.Kinds{azure.EntraDS}}
+		property := azure.FilteredSyncEnabled.String()
+		for _, update := range []map[string]any{{property: true}, {property: false}, {property: true}, {}} {
+			nodeData.Properties = update
+			ingestTestNode(t, testSuite, nodeData, false)
+			if _, exists := update[property]; !exists {
+				nodeData.Properties = map[string]any{property: false}
+			}
+			verifyNodeExists(t, testSuite, nodeData)
+		}
+	})
+
 	t.Run("Entra invitation state distinguishes null and omitted", func(t *testing.T) {
 		nodeData := testNodeData{ObjectID: "ENTRA-DS-USER", SourceKind: azure.Entity, Labels: graph.Kinds{azure.User}}
 		nodeData.Properties = map[string]any{"externaluserstate": "PendingAcceptance"}
