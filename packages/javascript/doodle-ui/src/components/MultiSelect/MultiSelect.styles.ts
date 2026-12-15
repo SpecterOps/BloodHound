@@ -50,9 +50,13 @@ export const multiSelectInteractiveRowStyles = cn(
 );
 
 // Override Checkbox hover styles because the entire MultiSelect row owns the hover state.
+// While the row is highlighted (bg-secondary), the checkbox inverts so it contrasts with the highlight:
+// unchecked/indeterminate use the inverse text color, checked fills with the inverse color and shows a secondary check.
 export const multiSelectCheckboxStyles = cn(
     'enabled:data-[state=unchecked]:!border-[color:var(--input-border-default)]',
-    'group-hover:enabled:!border-current group-hover:enabled:data-[state=checked]:!bg-primary group-hover:enabled:data-[state=checked]:!text-[color:var(--checkbox-check)] group-hover:enabled:data-[state=indeterminate]:!bg-transparent group-hover:enabled:data-[state=indeterminate]:!text-inverse'
+    'group-hover:enabled:!border-current',
+    'group-hover:enabled:data-[state=checked]:!border-[color:var(--text-contrast)] group-hover:enabled:data-[state=checked]:!bg-[color:var(--text-contrast)] group-hover:enabled:data-[state=checked]:!text-secondary',
+    'group-hover:enabled:data-[state=indeterminate]:!bg-transparent group-hover:enabled:data-[state=indeterminate]:!text-inverse'
 );
 
 // Controls the default, unhovered partial-selection appearance.
