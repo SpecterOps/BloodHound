@@ -310,7 +310,7 @@ func verifySyncedToEntraDSEdges(t *testing.T, db graph.Database, expectedEdges [
 		expectedByObjectIDs[expectedEdge.startObjectID+"|"+expectedEdge.endObjectID] = expectedEdge
 	}
 
-	db.ReadTransaction(context.Background(), func(tx graph.Transaction) error {
+	err := db.ReadTransaction(context.Background(), func(tx graph.Transaction) error {
 		edges, err := ops.FetchRelationships(tx.Relationships().Filterf(func() graph.Criteria {
 			return query.KindIn(query.Relationship(), azure.SyncedToEntraDSUser, azure.SyncedToEntraDSGroup)
 		}))
@@ -340,6 +340,7 @@ func verifySyncedToEntraDSEdges(t *testing.T, db graph.Database, expectedEdges [
 
 		return nil
 	})
+	require.NoError(t, err)
 }
 
 func TestAddEntraDSGroupMemberEdge(t *testing.T) {
@@ -967,7 +968,7 @@ func setupManageEntraDSSyncHarness(t *testing.T, testContext *integration.GraphT
 func verifyManageEntraDSSyncEdges(t *testing.T, db graph.Database, syncHarness manageEntraDSSyncHarness, expectCorrelation, expectManageSync, expectManageFilter bool) {
 	t.Helper()
 
-	db.ReadTransaction(context.Background(), func(tx graph.Transaction) error {
+	err := db.ReadTransaction(context.Background(), func(tx graph.Transaction) error {
 		for _, expectation := range []struct {
 			kind        graph.Kind
 			start, end  *graph.Node
@@ -991,6 +992,7 @@ func verifyManageEntraDSSyncEdges(t *testing.T, db graph.Database, syncHarness m
 
 		return nil
 	})
+	require.NoError(t, err)
 }
 
 func setHostTenantAuthentication(testContext *integration.GraphTestContext, tenant, user *graph.Node) {
