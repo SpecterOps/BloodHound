@@ -1059,7 +1059,7 @@ func getObjectID(t *testing.T, node *graph.Node) string {
 func verifyAddEntraDSGroupMemberEdge(t *testing.T, db graph.Database, expectedStartObjectID, expectedEndObjectID string, shouldExist bool) {
 	t.Helper()
 
-	db.ReadTransaction(context.Background(), func(tx graph.Transaction) error {
+	err := db.ReadTransaction(context.Background(), func(tx graph.Transaction) error {
 		edges, err := ops.FetchRelationships(tx.Relationships().Filterf(func() graph.Criteria {
 			return query.Kind(query.Relationship(), azure.AddEntraDSGroupMember)
 		}))
@@ -1090,6 +1090,7 @@ func verifyAddEntraDSGroupMemberEdge(t *testing.T, db graph.Database, expectedSt
 
 		return nil
 	})
+	require.NoError(t, err)
 }
 
 func verifyHybridPaths(t *testing.T, db graph.Database, harness integration.HarnessDetails, shouldHaveEdges bool) {
