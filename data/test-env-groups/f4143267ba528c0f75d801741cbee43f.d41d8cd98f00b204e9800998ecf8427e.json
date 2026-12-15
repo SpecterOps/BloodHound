@@ -1,1 +1,1 @@
-{"id":"f4143267ba528c0f75d801741cbee43f.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/cmd/api/src/database/types/null/int64_test.go:TestInt64Scan","name":"TestInt64Scan","status":"passed","testResultsByEnv":{"default":"45048f9a22ff1dc34a4fb0754644bbcc"}}
+{"id":"f4143267ba528c0f75d801741cbee43f.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/cmd/api/src/database/types/null/int64_test.go:TestInt64Scan","name":"TestInt64Scan","status":"passed","testResultsByEnv":{"default":"4cce4a0c61ee8ae1520d7bcfc9ca0dcf"}}
