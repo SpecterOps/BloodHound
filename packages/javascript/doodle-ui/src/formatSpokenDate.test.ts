@@ -14,6 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import { fr } from 'date-fns/locale';
 import { expect, it } from 'vitest';
 import { getDateAccessibilityProps } from './formatSpokenDate';
 
@@ -21,6 +22,20 @@ it('includes the time and description in both date labels', () => {
     expect(getDateAccessibilityProps('2026-12-07', { time: '16:00 UTC', description: 'by Ada' })).toEqual({
         'aria-label': 'December 7th, two thousand twenty six at 16:00 UTC, by Ada',
         'aria-braillelabel': 'December 7th, 2026 at 16:00 UTC, by Ada',
+    });
+});
+
+it('prefixes both date labels with the weekday when requested', () => {
+    expect(getDateAccessibilityProps('2026-12-07', { weekday: true })).toEqual({
+        'aria-label': 'Monday, December 7th, two thousand twenty six',
+        'aria-braillelabel': 'Monday, December 7th, 2026',
+    });
+});
+
+it('uses the localized full date pattern for the weekday outside English locales', () => {
+    expect(getDateAccessibilityProps('2026-12-07', { locale: fr, weekday: true })).toEqual({
+        'aria-label': 'lundi 7 décembre 2026',
+        'aria-braillelabel': undefined,
     });
 });
 

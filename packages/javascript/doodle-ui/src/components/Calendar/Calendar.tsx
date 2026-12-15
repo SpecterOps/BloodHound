@@ -16,11 +16,20 @@
 
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import * as React from 'react';
-import { Button as DayButton, DayPicker, type DayProps, useDayPicker, useDayRender } from 'react-day-picker';
+import {
+    Button as DayButton,
+    DayPicker,
+    type DayProps,
+    type RowProps,
+    useDayPicker,
+    useDayRender,
+    WeekNumber,
+} from 'react-day-picker';
 
 import { getDateAccessibilityProps, setBrailleLabel } from '../../formatSpokenDate';
 import { Select, SelectContent, SelectItem, SelectPortal, SelectTrigger, SelectValue } from '../Select';
 import { cn } from '../utils';
+import { VisuallyHidden } from '../VisuallyHidden';
 import {
     calendarDayClasses,
     calendarDropdownItemClasses,
@@ -36,7 +45,7 @@ function CalendarDayWithAccessibleLabels({ date, displayMonth }: DayProps) {
     const { locale } = useDayPicker();
     const { isHidden, isButton, buttonProps, divProps } = useDayRender(date, displayMonth, dayElementRef);
     const { 'aria-braillelabel': brailleLabel, 'aria-label': spokenDate } =
-        getDateAccessibilityProps(date, { locale }) ?? {};
+        getDateAccessibilityProps(date, { locale, weekday: true }) ?? {};
     const calendarDayRefCallback = React.useCallback(
         (element: HTMLButtonElement | HTMLDivElement | null) => {
             if (element === null || element instanceof HTMLButtonElement) {
@@ -49,21 +58,60 @@ function CalendarDayWithAccessibleLabels({ date, displayMonth }: DayProps) {
 
     if (isHidden) return <div role='gridcell' />;
 
-    const content = spokenDate ? <span aria-hidden='true'>{divProps.children}</span> : divProps.children;
+    // The day is its own gridcell, so screen readers read its content as the cell's value. With the full date only
+    // in aria-label, the content is empty and VoiceOver announces "blank"; hidden text gives the cell real content.
+    const content = spokenDate ? (
+        <>
+            <span aria-hidden='true'>{divProps.children}</span>
+            <VisuallyHidden>{spokenDate}</VisuallyHidden>
+        </>
+    ) : (
+        divProps.children
+    );
 
     return isButton ? (
-        <DayButton name='day' ref={calendarDayRefCallback} {...buttonProps} aria-label={spokenDate}>
+        <DayButton name='day' ref={calendarDayRefCallback} {...buttonProps}>
             {content}
         </DayButton>
     ) : (
-        <div ref={calendarDayRefCallback} {...divProps} aria-label={spokenDate}>
+        <div ref={calendarDayRefCallback} {...divProps}>
             {content}
         </div>
     );
 }
 
+// Without its own name, a row is named from all seven date labels, and VoiceOver reads that whole string when
+// focus enters a row. A short label keeps the row announcement brief.
+function getWeekRowLabel(weekStart: Date, localeCode: string): string {
+    return `Week of ${new Intl.DateTimeFormat(localeCode, { month: 'long', day: 'numeric' }).format(weekStart)}`;
+}
+
+// Mirrors react-day-picker's Row, adding the row's accessible name.
+function CalendarRowWithWeekLabel({ dates, displayMonth, weekNumber }: RowProps) {
+    const { classNames, components, locale, showWeekNumber, styles } = useDayPicker();
+    const DayComponent = components?.Day ?? CalendarDayWithAccessibleLabels;
+    const WeekNumberComponent = components?.WeekNumber ?? WeekNumber;
+
+    return (
+        <tr className={classNames.row} style={styles.row} aria-label={getWeekRowLabel(dates[0], locale.code)}>
+            {showWeekNumber && (
+                <td className={classNames.cell} style={styles.cell}>
+                    <WeekNumberComponent number={weekNumber} dates={dates} />
+                </td>
+            )}
+            {dates.map((date) => (
+                // oxlint-disable-next-line a11y-compat/no-interactive-element-to-noninteractive-role -- The day button inside is the gridcell, as in react-day-picker's Row; a td cell here would nest two cells.
+                <td className={classNames.cell} style={styles.cell} key={date.getTime()} role='presentation'>
+                    <DayComponent displayMonth={displayMonth} date={date} />
+                </td>
+            ))}
+        </tr>
+    );
+}
+
 const calendarComponents = {
     Day: CalendarDayWithAccessibleLabels,
+    Row: CalendarRowWithWeekLabel,
     IconLeft: () => <ChevronLeft className={calendarIconClasses} />,
     IconRight: () => <ChevronRight className={calendarIconClasses} />,
     Dropdown: ({ 'aria-label': ariaLabel, caption, children, name, onChange, value }) => (

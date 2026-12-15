@@ -57,20 +57,27 @@ function spellYearNumber(number: number, includeAnd: boolean): string {
     return `${prefix}${includeAnd && remainder < 100 ? ' and ' : ' '}${spellYearNumber(remainder, includeAnd)}`;
 }
 
-function formatDateParts(date: Date, locale?: Locale): { text: string; year?: number } {
-    const year = date.getFullYear();
-    if (year < 1) return { text: format(date, 'PPP G', { locale }) };
-    if (locale && !/^en(?:-|$)/.test(locale.code)) return { text: format(date, 'PPP', { locale }) };
+type SpokenDateOptions = {
+    /** Prefix the date with the full day of the week, for example "Monday, December 7th, 2026". */
+    weekday?: boolean;
+};
 
-    return { text: format(date, 'MMMM do', { locale }), year };
+function formatDateParts(date: Date, locale: Locale | undefined, weekday: boolean): { text: string; year?: number } {
+    const year = date.getFullYear();
+    const localizedDatePattern = weekday ? 'PPPP' : 'PPP';
+    if (year < 1) return { text: format(date, `${localizedDatePattern} G`, { locale }) };
+    if (locale && !/^en(?:-|$)/.test(locale.code)) return { text: format(date, localizedDatePattern, { locale }) };
+
+    return { text: format(date, weekday ? 'EEEE, MMMM do' : 'MMMM do', { locale }), year };
 }
 
 export function formatSpokenDate(
     date: Date,
     locale?: Locale,
-    yearFormat: 'numeric' | 'words' | 'words-with-and' = 'words-with-and'
+    yearFormat: 'numeric' | 'words' | 'words-with-and' = 'words-with-and',
+    { weekday = false }: SpokenDateOptions = {}
 ): string {
-    const { text, year } = formatDateParts(date, locale);
+    const { text, year } = formatDateParts(date, locale, weekday);
     if (year === undefined) return text;
 
     const formattedYear = yearFormat === 'numeric' ? year : spellYearNumber(year, yearFormat === 'words-with-and');
@@ -79,7 +86,12 @@ export function formatSpokenDate(
 
 export function getDateAccessibilityProps(
     value: Date | string | undefined | null,
-    { locale, time, description }: { locale?: Locale; time?: string | true; description?: string } = {}
+    {
+        locale,
+        time,
+        description,
+        weekday,
+    }: { locale?: Locale; time?: string | true; description?: string } & SpokenDateOptions = {}
 ) {
     const date = typeof value === 'string' ? parseISO(value) : value;
     if (!date || !isValid(date)) return;
@@ -89,8 +101,8 @@ export function getDateAccessibilityProps(
     const timeSuffix = displayedTime ? ` at ${displayedTime}` : '';
     const descriptionSuffix = description ? `, ${description}` : '';
     const suffix = `${timeSuffix}${descriptionSuffix}`;
-    const spokenDate = formatSpokenDate(date, locale, 'words');
-    const brailleDate = formatSpokenDate(date, locale, 'numeric');
+    const spokenDate = formatSpokenDate(date, locale, 'words', { weekday });
+    const brailleDate = formatSpokenDate(date, locale, 'numeric', { weekday });
 
     return {
         'aria-label': `${spokenDate}${suffix}`,
