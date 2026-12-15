@@ -15486,6 +15486,196 @@
         }
       }
     },
+    "/api/v2/data-quality-stats/counts": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/header.prefer"
+        }
+      ],
+      "get": {
+        "operationId": "GetDataQualityStatsCounts",
+        "summary": "Get data quality count snapshots by environment",
+        "description": "Returns collection runs with environments keyed by ID and metrics keyed by name. Pagination applies to complete runs, not individual environments, extensions, or metrics.\n",
+        "tags": [
+          "Data Quality",
+          "Community",
+          "Enterprise"
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "description": "Optional. Filters results by collection run ID using the `eq` predicate.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "environment_id",
+            "description": "Optional. Filters results to a single environment using the `eq` predicate. Defaults to all accessible environments.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort_by",
+            "description": "Sortable column is created_at. Defaults to descending order.",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.query.sort-by"
+            }
+          },
+          {
+            "name": "start",
+            "description": "Beginning datetime of range (inclusive) in RFC-3339 format. Defaults to the current datetime minus 30 days.",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "end",
+            "description": "Ending datetime of range (inclusive) in RFC-3339 format. Defaults to the current datetime.",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "skip",
+            "description": "The number of complete runs to skip.",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "description": "The maximum number of complete runs to return.",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 1000
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/api.response.pagination"
+                    },
+                    {
+                      "$ref": "#/components/schemas/api.response.time-window"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "data"
+                      ],
+                      "properties": {
+                        "count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "data": {
+                          "type": "object",
+                          "required": [
+                            "runs"
+                          ],
+                          "properties": {
+                            "runs": {
+                              "type": "array",
+                              "items": {
+                                "allOf": [
+                                  {
+                                    "$ref": "#/components/schemas/model.data-quality-count-run"
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "environments"
+                                    ],
+                                    "properties": {
+                                      "environments": {
+                                        "type": "object",
+                                        "description": "Environments keyed by environment ID.",
+                                        "additionalProperties": {
+                                          "type": "object",
+                                          "required": [
+                                            "environment_id",
+                                            "extension_id",
+                                            "environment_kind_id",
+                                            "metrics"
+                                          ],
+                                          "properties": {
+                                            "environment_id": {
+                                              "type": "string",
+                                              "description": "The environment ID used as this entry's map key."
+                                            },
+                                            "extension_id": {
+                                              "type": "integer",
+                                              "format": "int32"
+                                            },
+                                            "environment_kind_id": {
+                                              "type": "integer",
+                                              "format": "int32"
+                                            },
+                                            "metrics": {
+                                              "type": "object",
+                                              "description": "Metrics keyed by metric name.",
+                                              "additionalProperties": {
+                                                "$ref": "#/components/schemas/model.data-quality-metric"
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/bad-request"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not-found"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      }
+    },
     "/api/v2/data-quality-stats-aggregations": {
       "parameters": [
         {
@@ -15627,6 +15817,14 @@
           "Enterprise"
         ],
         "parameters": [
+          {
+            "name": "run_id",
+            "description": "Optional. Filters results by collection run ID using the `eq` predicate.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "schema_extension_id",
             "description": "Optional. Filters results to a single extension using the `eq` predicate and an int32 extension ID. Defaults to all accessible extensions.",
@@ -30577,51 +30775,6 @@
           }
         ]
       },
-      "model.data-quality-aggregation": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/model.components.int32.id"
-          },
-          {
-            "$ref": "#/components/schemas/model.components.timestamps"
-          },
-          {
-            "type": "object",
-            "properties": {
-              "run_id": {
-                "type": "string"
-              },
-              "extension_id": {
-                "type": "integer",
-                "format": "int32"
-              },
-              "environment_kind_id": {
-                "type": "integer",
-                "format": "int32"
-              },
-              "metric_type": {
-                "type": "string",
-                "description": "Metric category. Built-in categories include node and relationship.\nExtension-defined categories use <namespace>_<metric-type>.\nAdditional categories may be introduced by installed extensions.\n",
-                "example": "AD_session_completeness"
-              },
-              "metric_name": {
-                "type": "string",
-                "description": "Graph kind name or extension-defined metric component name."
-              },
-              "metric_value": {
-                "type": "number",
-                "format": "double"
-              },
-              "kind_id": {
-                "description": "The graph kind ID when the metric name resolves to a known kind; otherwise null.",
-                "type": "integer",
-                "format": "int32",
-                "nullable": true
-              }
-            }
-          }
-        ]
-      },
       "model.data-quality-metric": {
         "type": "object",
         "required": [
@@ -30676,6 +30829,51 @@
             }
           }
         }
+      },
+      "model.data-quality-aggregation": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/model.components.int32.id"
+          },
+          {
+            "$ref": "#/components/schemas/model.components.timestamps"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "run_id": {
+                "type": "string"
+              },
+              "extension_id": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "environment_kind_id": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "metric_type": {
+                "type": "string",
+                "description": "Metric category. Built-in categories include node and relationship.\nExtension-defined categories use <namespace>_<metric-type>.\nAdditional categories may be introduced by installed extensions.\n",
+                "example": "AD_session_completeness"
+              },
+              "metric_name": {
+                "type": "string",
+                "description": "Graph kind name or extension-defined metric component name."
+              },
+              "metric_value": {
+                "type": "number",
+                "format": "double"
+              },
+              "kind_id": {
+                "description": "The graph kind ID when the metric name resolves to a known kind; otherwise null.",
+                "type": "integer",
+                "format": "int32",
+                "nullable": true
+              }
+            }
+          }
+        ]
       },
       "enum.datapipe-status": {
         "type": "string",

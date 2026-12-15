@@ -27,6 +27,11 @@ get:
     - Community
     - Enterprise
   parameters:
+    - name: run_id
+      description: Optional. Filters results by collection run ID using the `eq` predicate.
+      in: query
+      schema:
+        type: string
     - name: schema_extension_id
       description: Optional. Filters results to a single extension using the `eq` predicate and an int32 extension ID. Defaults to all accessible extensions.
       in: query
