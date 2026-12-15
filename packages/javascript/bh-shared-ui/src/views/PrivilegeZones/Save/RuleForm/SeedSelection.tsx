@@ -16,6 +16,7 @@
 
 import {
     Button,
+    ButtonVariants,
     Card,
     CardContent,
     CardHeader,
@@ -36,9 +37,10 @@ import { SeedTypeCypher, SeedTypeObjectId, SeedTypesMap } from 'js-client-librar
 import { FC, useCallback, useContext, useState } from 'react';
 import { Control } from 'react-hook-form';
 import { DeleteConfirmationDialog } from '../../../../components';
-import { useDeleteRule, usePZPathParams } from '../../../../hooks';
+import { AppLink } from '../../../../components/Navigation/AppLink';
+import { ExploreQueryParams, encodeCypherQuery, useDeleteRule, usePZPathParams } from '../../../../hooks';
 import { useNotifications } from '../../../../providers';
-import { cn, useAppNavigate } from '../../../../utils';
+import { cn, createTypedSearchParams, useAppNavigate } from '../../../../utils';
 import PrivilegeZonesCypherEditor from '../../PrivilegeZonesCypherEditor';
 import { handleError } from '../utils';
 import DeleteRuleButton from './DeleteRuleButton';
@@ -50,6 +52,7 @@ import { RuleFormInputs } from './types';
 const SeedSelection: FC<{
     control: Control<RuleFormInputs, any, RuleFormInputs>;
 }> = ({ control }) => {
+    const [cypherQuery, setCypherQuery] = useState('');
     const { ruleId = '', tagId, tagDetailsLink } = usePZPathParams();
     const { seeds, ruleType, ruleQuery, dispatch } = useContext(RuleFormContext);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -139,12 +142,16 @@ const SeedSelection: FC<{
                 {ruleType === SeedTypeObjectId ? (
                     <ObjectSelect errorMessage={seedError} />
                 ) : (
-                    <PrivilegeZonesCypherEditor preview={false} initialInput={firstSeed?.value} />
+                    <PrivilegeZonesCypherEditor
+                        onChange={setCypherQuery}
+                        preview={false}
+                        initialInput={firstSeed?.value}
+                    />
                 )}
             </div>
             <div>
                 <SeedSelectionPreview seeds={seeds} ruleType={ruleType} />
-                <div className='flex justify-end gap-4 mt-6'>
+                <div className='mt-6 flex flex-wrap justify-end gap-4'>
                     <DeleteRuleButton
                         ruleId={ruleId}
                         ruleData={ruleQuery.data}
@@ -152,12 +159,32 @@ const SeedSelection: FC<{
                             setDeleteDialogOpen(true);
                         }}
                     />
-                    <Button
-                        data-testid='privilege-zones_save_rule-form_cancel-button'
-                        variant='secondary'
-                        onClick={() => navigate(-1)}>
-                        Cancel
-                    </Button>
+                    <div className='flex gap-4'>
+                        {ruleType === SeedTypeCypher && cypherQuery.trim() !== '' && (
+                            <AppLink
+                                discardQueryParams
+                                to={{
+                                    pathname: '/explore',
+                                    search: createTypedSearchParams<ExploreQueryParams>({
+                                        searchType: 'cypher',
+                                        exploreSearchTab: 'cypher',
+                                        cypherSearch: encodeCypherQuery(cypherQuery),
+                                    }),
+                                }}
+                                target='_blank'
+                                rel='noopener'
+                                aria-label='Open in Explore (opens in a new tab)'
+                                className={ButtonVariants({ variant: 'secondary' })}>
+                                Open in Explore
+                            </AppLink>
+                        )}
+                        <Button
+                            data-testid='privilege-zones_save_rule-form_cancel-button'
+                            variant='secondary'
+                            onClick={() => navigate(-1)}>
+                            Cancel
+                        </Button>
+                    </div>
                     <Button data-testid='privilege-zones_save_rule-form_save-button' variant='primary' type='submit'>
                         {ruleId === '' ? 'Create Rule' : 'Save Edits'}
                     </Button>

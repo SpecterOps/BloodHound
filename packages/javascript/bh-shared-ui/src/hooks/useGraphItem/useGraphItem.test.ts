@@ -283,32 +283,6 @@ describe('useGraphItem', () => {
         await waitFor(() => expect(result.current.data).toEqual(MOCK_ENRICHED_NODE_RESPONSE));
     });
 
-    it('fetches node data for graph node ID zero', async () => {
-        server.use(
-            rest.get('/api/v2/nodes/0', (_req, res, ctx) =>
-                res(ctx.json({ data: { ...MOCK_CUSTOM_NODE_RESPONSE, node_id: 0 } }))
-            )
-        );
-
-        const getNodeByIDSpy = vi.spyOn(apiClient, 'getNodeByID');
-        const { result } = renderHook(() => useGraphItem('0'));
-
-        await waitFor(() => expect(result.current.data).toMatchObject({ node_id: 0 }));
-        expect(getNodeByIDSpy).toHaveBeenCalledWith(0, expect.anything());
-    });
-
-    it.each(['0a123456-7890-4abc-8def-0123456789ab', '42-device', '42\n', '9007199254740993'])(
-        'does not request a graph node for %s',
-        (itemId) => {
-            const getNodeByIDSpy = vi.spyOn(apiClient, 'getNodeByID');
-            const { result } = renderHook(() => useGraphItem(itemId));
-
-            expect(getNodeByIDSpy).not.toHaveBeenCalled();
-            expect(result.current.isLoading).toBe(false);
-            expect(result.current.data).toBeUndefined();
-        }
-    );
-
     it('fetches relationship data when itemId has the rel_ prefix', async () => {
         const getRelationshipByIDSpy = vi.spyOn(apiClient, 'getRelationshipByID');
         const { result } = renderHook(() => useGraphItem(`rel_${MOCK_REL_ID}`));

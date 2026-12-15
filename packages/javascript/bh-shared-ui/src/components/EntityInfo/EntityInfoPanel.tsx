@@ -37,7 +37,6 @@ export interface EntityInfoPanelProps {
     priorityTables?: EntityTables;
     showPlaceholderMessage?: boolean;
     panelClassName?: string;
-    footerActions?: React.ReactNode;
 }
 
 const EntityInfoPanel: React.FC<EntityInfoPanelProps> = ({
@@ -48,7 +47,6 @@ const EntityInfoPanel: React.FC<EntityInfoPanelProps> = ({
     DataTable,
     showPlaceholderMessage = false,
     panelClassName,
-    footerActions,
 }) => {
     const primaryKind = usePrimaryKind(selectedNode?.kinds ?? []);
     return (
@@ -84,11 +82,6 @@ const EntityInfoPanel: React.FC<EntityInfoPanelProps> = ({
                     )}
                 </div>
             </div>
-            {footerActions && (
-                <div className='pointer-events-auto flex shrink-0 justify-end px-1 pb-1 empty:hidden'>
-                    {footerActions}
-                </div>
-            )}
         </div>
     );
 };

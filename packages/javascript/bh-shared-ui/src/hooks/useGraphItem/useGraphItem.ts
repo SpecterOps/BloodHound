@@ -116,7 +116,7 @@ export const useGetNodeById = (id?: number) => {
 
             return enrichBuiltInNodeProperties(node, signal);
         },
-        enabled: Number.isSafeInteger(id),
+        enabled: !!id,
         retryOnMount: false,
         retry: false,
         refetchOnWindowFocus: false,
@@ -133,7 +133,7 @@ export const useGraphItem = (itemId?: string | null) => {
     const relationshipId = isRelationship && itemId ? parseInt(itemId.slice(REL_ID_PREFIX.length)) : undefined;
     const relQuery = useGetRelationshipById(relationshipId);
 
-    const nodeId = itemId && /^\d+$/.test(itemId) ? Number(itemId) : undefined;
+    const nodeId = itemId ? parseInt(itemId) : undefined;
     const nodeQuery = useGetNodeById(nodeId);
 
     if (isCypherBased) return cypherQuery;
