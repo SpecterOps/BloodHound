@@ -17,7 +17,7 @@
 import { Theme, ThemeOptions } from '@mui/material/styles';
 import createPalette, { Palette } from '@mui/material/styles/createPalette';
 import { makeStyles } from '@mui/styles';
-import { commonColors, legacyColors, neutralColors } from 'doodle-ui';
+import { commonColors, greyColors, neutralColors } from 'doodle-ui';
 import { ActiveDirectoryKindProperties, AzureKindProperties, CommonKindProperties } from './graphSchema';
 import { BaseExploreLayoutOptions, MappedStringLiteral } from './types';
 import { addOpacityToHex } from './utils/colors';
@@ -293,7 +293,7 @@ export const themedComponents = (palette: Palette): ThemeOptions['components'] =
     },
 });
 
-// BED-10952 sources the light and dark MUI palette colors from Doodle.
+// BED-10952 migrates the remaining MUI primary, secondary, and link colors to Doodle.
 export const lightPalette = createPalette({
     mode: 'light',
     primary: {
@@ -316,8 +316,8 @@ export const lightPalette = createPalette({
         quinary: neutralColors.light[400],
     },
     background: {
-        paper: legacyColors.paper,
-        default: legacyColors.surface,
+        paper: greyColors[50],
+        default: neutralColors.light[200],
     },
 });
 

@@ -103,8 +103,8 @@ export const palette = {
     grey: {
         50: '#FAFAFA',
         100: '#F5F5F5',
-        200: '#EEEEEE',
-        300: '#E0E0E0',
+        200: '#EEEEEE' as const,
+        300: '#E0E0E0' as const,
         400: '#BDBDBD',
         500: '#9E9E9E',
         600: '#757575',
@@ -278,23 +278,16 @@ export const common = {
     'light-blue-gray': '#E3EAF0',
 };
 
-// Concrete values are also consumed by chart, graph, and MUI renderers.
-export const legacyColors = {
-    surface: '#E4E9EB',
-    paper: palette.grey[50],
-    divider: '#A7ADB0',
-    muted: '#EEE',
-    neutralBorder: '#D9D9D9',
-} as const;
-
 export const riskColors = {
     critical: palette.purple.A300,
     high: palette.red.A300,
     moderate: palette.brown[300],
     low: palette.yellow.A300,
     resolved: palette['light-blue'].A300,
+    deprecated: palette.grey[300],
 } as const;
 
+export const greyColors = palette.grey;
 export const neutralColors = palette.neutral;
 
 export const light = {

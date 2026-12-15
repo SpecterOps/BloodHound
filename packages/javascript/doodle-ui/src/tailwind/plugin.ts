@@ -14,7 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 import { PluginCreator } from 'tailwindcss/types/config';
-import { common, dark, elevation, legacyColors, light, palette, text } from './colors';
+import { common, dark, elevation, light, palette, text } from './colors';
 
 // BED-10952 moves this accent into the dark palette.
 const secondaryVariant2 = '#99a3ff';
@@ -41,8 +41,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--common-white': common.white,
 
             // Shared application colors used by both editions.
-            '--legacy-surface': legacyColors.surface,
-            '--legacy-divider': legacyColors.divider,
+            '--menu-item-hover-border': palette.neutral.light[700],
             '--graph-menu-fill': '#333',
             '--graph-menu-shadow': 'rgb(94, 94, 94)',
             '--graph-menu-header-fill': '#DDD',

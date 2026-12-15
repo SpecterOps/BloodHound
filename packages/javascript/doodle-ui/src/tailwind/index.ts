@@ -16,7 +16,7 @@
 export {
     common as commonColors,
     dark as darkThemeColors,
-    legacyColors,
+    greyColors,
     light as lightThemeColors,
     neutralColors,
     riskColors,
