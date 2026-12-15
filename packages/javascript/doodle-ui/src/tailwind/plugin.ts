@@ -37,6 +37,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
         },
         ' :root, .light': {
             // SHARED (same in light and dark)
+            '--common-black': common.black,
             '--common-dark': common.dark,
             '--common-white': common.white,
 
