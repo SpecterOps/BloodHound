@@ -111,8 +111,8 @@ export const PrivilegeZonesCypherEditor: FC<{
                     </p>
                     <p className='mt-2'>
                         For example, if your query returns an <strong>Azure resource group</strong>, the group appears
-                        under <strong>Direct Objects</strong>. Resources inside it, such as virtual machines, will
-                        appear under <strong>Expanded Objects</strong>.
+                        under <strong>Direct Objects</strong>. Resources inside it, such as virtual machines, can appear
+                        under <strong>Expanded Objects</strong>.
                     </p>
                     {!preview && (
                         <p className='mt-2'>
