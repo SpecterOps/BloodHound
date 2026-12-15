@@ -25,13 +25,13 @@ export const MultiSelectTriggerVariants = cva(
         'enabled:hover:bg-secondary enabled:hover:text-inverse',
         'data-[state=open]:bg-primary data-[state=open]:text-inverse',
         'disabled:cursor-not-allowed disabled:border disabled:border-input-disabled disabled:bg-[var(--input-disabled-fill)] disabled:text-disabled',
-        'aria-[invalid=true]:[&>svg]:text-main aria-[invalid=true]:border aria-[invalid=true]:border-status-error-main aria-[invalid=true]:bg-surface aria-[invalid=true]:text-input-placeholder aria-[invalid=true]:enabled:hover:border-status-error-main aria-[invalid=true]:enabled:hover:bg-surface aria-[invalid=true]:data-[state=open]:bg-surface aria-[invalid=true]:enabled:hover:text-input-placeholder aria-[invalid=true]:data-[state=open]:text-input-placeholder aria-[invalid=true]:[&:enabled:hover>svg]:text-main aria-[invalid=true]:[&[data-state=open]>svg]:text-main',
+        'aria-[invalid=true]:[&>svg]:text-main aria-[invalid=true]:border aria-[invalid=true]:border-status-error-main aria-[invalid=true]:bg-surface aria-[invalid=true]:text-form-placeholder aria-[invalid=true]:enabled:hover:border-status-error-main aria-[invalid=true]:enabled:hover:bg-surface aria-[invalid=true]:data-[state=open]:bg-surface aria-[invalid=true]:enabled:hover:text-form-placeholder aria-[invalid=true]:data-[state=open]:text-form-placeholder aria-[invalid=true]:[&:enabled:hover>svg]:text-main aria-[invalid=true]:[&[data-state=open]>svg]:text-main',
     ],
     {
         variants: {
             variant: {
                 outlined:
-                    'ring-1 ring-[var(--input-border-default)] bg-surface text-input-placeholder [&>svg]:text-main [&:enabled:hover>svg]:text-inverse [&[data-state=open]>svg]:text-inverse',
+                    'ring-1 ring-[var(--input-border-default)] bg-surface text-form-placeholder [&>svg]:text-main [&:enabled:hover>svg]:text-inverse [&[data-state=open]>svg]:text-inverse',
                 filled: 'bg-primary text-inverse',
             },
         },
@@ -74,7 +74,7 @@ export const multiSelectSearchIconClasses = 'size-4 shrink-0 text-main';
 
 export const multiSelectSearchInputClasses = cn(
     'h-6 border-none bg-transparent px-2 text-main leading-4',
-    'placeholder:text-input-placeholder',
+    'placeholder:text-form-placeholder',
     'focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0'
 );
 

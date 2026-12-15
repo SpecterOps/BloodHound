@@ -244,7 +244,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--input-border-default': palette.grey[700],
             // '--input-border-hover': 'var(--secondary)',
             '--input-border-disabled': palette.neutral.light[900],
-            '--input-placeholder-text': text.placeholder,
+            '--form-placeholder-text': text.placeholder,
 
             // Components/Textarea
             '--textarea-disabled-fill': palette.neutral.light[100],
@@ -581,14 +581,14 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             // '--input-border-hover': 'var(--secondary)',
             '--input-border-disabled': palette.neutral.dark[900],
 
-            '--input-placeholder-text': dark.input.placeholder,
+            '--form-placeholder-text': dark.input.placeholder,
 
             // Components/Textarea
             '--textarea-disabled-fill': palette.neutral.dark[400],
             '--textarea-hover-focus-border': 'var(--border-control)',
 
             // Components/MultiSelect
-            '--multiselect-scrollbar-thumb': 'var(--input-placeholder-text)',
+            '--multiselect-scrollbar-thumb': 'var(--form-placeholder-text)',
 
             // Components/Tooltip
             '--tooltip-fill': 'var(--neutral-dark-5)',
@@ -603,7 +603,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             // '--selector-disable-fill': common.white,
             '--select-open-fill': 'var(--surface)',
             '--select-open-text': 'var(--text-main)',
-            '--select-open-placeholder-text': 'var(--input-placeholder-text)',
+            '--select-open-placeholder-text': 'var(--form-placeholder-text)',
             '--select-item-disabled-fill': palette.neutral.dark[700],
             '--select-disabled-highlighted-fill': 'var(--select-item-disabled-fill)',
             '--select-open-disabled-fill': 'var(--select-disabled-fill)',

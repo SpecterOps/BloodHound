@@ -37,7 +37,7 @@ const outlinedSelectOpenClasses = cn(
 
 const outlinedSelectInvalidClasses = cn(
     invalidControlClasses,
-    'aria-[invalid=true]:data-[placeholder]:data-[state=closed]:text-input-placeholder',
+    'aria-[invalid=true]:data-[placeholder]:data-[state=closed]:text-form-placeholder',
     'aria-[invalid=true]:data-[placeholder]:enabled:hover:text-[var(--select-highlight-text)]',
     '[&[aria-invalid=true][data-state=closed]:enabled:not([data-placeholder])>span]:text-status-error-main',
     '[&[aria-invalid=true][data-state=closed]:not([data-placeholder]):enabled:hover>span]:text-[var(--select-highlight-text)]',

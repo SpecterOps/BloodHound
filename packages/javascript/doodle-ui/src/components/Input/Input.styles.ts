@@ -19,7 +19,7 @@ import { cn } from '../utils';
 
 const inputBaseClasses = cn(
     'flex h-10 w-full',
-    'text-base text-main placeholder:text-input-placeholder',
+    'text-base text-main placeholder:text-form-placeholder',
     'disabled:cursor-not-allowed disabled:opacity-50',
     'file:cursor-pointer file:border-0 file:bg-transparent file:pr-3 file:text-sm file:font-medium file:text-main'
 );

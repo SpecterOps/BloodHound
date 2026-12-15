@@ -18,7 +18,7 @@ import { cn } from '../utils';
 
 export const textareaStyles = cn(
     'w-full resize-none rounded-md border border-control bg-surface px-3 py-2 text-main',
-    'placeholder:text-input-placeholder',
+    'placeholder:text-form-placeholder',
     'enabled:hover:border-secondary',
     'focus:outline-none focus:focus-ring focus:border-control enabled:hover:focus:border-[var(--textarea-hover-focus-border)]',
     'disabled:cursor-not-allowed disabled:border-input-disabled disabled:bg-[var(--textarea-disabled-fill)] disabled:text-disabled disabled:placeholder:text-disabled disabled:opacity-100',

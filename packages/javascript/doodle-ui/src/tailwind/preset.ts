@@ -40,7 +40,7 @@ export default {
                 inverse: 'var(--text-contrast)',
                 'high-contrast': 'var(--text-high-contrast)',
                 faint: 'var(--text-faint)',
-                'input-placeholder': 'var(--input-placeholder-text)',
+                'form-placeholder': 'var(--form-placeholder-text)',
             },
             borderColor: {
                 'input-disabled': 'var(--input-border-disabled)',
