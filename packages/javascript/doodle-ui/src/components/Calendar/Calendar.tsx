@@ -110,7 +110,10 @@ function Calendar({
                 ...calendarDayClasses,
                 ...classNames,
             }}
-            components={calendarComponents}
+            components={{
+                ...calendarComponents,
+                ...components,
+            }}
             {...props}
         />
     );

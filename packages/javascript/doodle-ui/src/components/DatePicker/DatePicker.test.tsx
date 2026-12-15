@@ -20,10 +20,13 @@ import userEvent from '@testing-library/user-event';
 import { fr } from 'date-fns/locale';
 import { DateTime } from 'luxon';
 import { expect } from 'vitest';
+import { formatSpokenDate } from '../../formatSpokenDate';
 import { DatePicker } from './DatePicker';
 import * as stories from './DatePicker.stories';
 
 const { Default, InputVariantUnderlined, BasicSingle } = composeStories(stories);
+
+const spokenDayName = (date: DateTime) => formatSpokenDate(date.toJSDate(), undefined, 'words');
 
 describe('DatePicker stories', () => {
     it.each([
@@ -32,15 +35,14 @@ describe('DatePicker stories', () => {
         ['BasicSingle', BasicSingle],
     ] as const)('updates the %s input when a date is selected', async (_name, Story) => {
         const user = userEvent.setup();
+        const selectedDate = DateTime.local().minus({ months: 1 }).set({ day: 15 });
         render(<Story />);
 
         await user.click(screen.getByRole('button', { name: 'Choose Date' }));
         await user.click(screen.getByRole('button', { name: 'Go to previous month' }));
-        await user.click(screen.getByRole('gridcell', { name: '15' }));
+        await user.click(screen.getByRole('gridcell', { name: spokenDayName(selectedDate) }));
 
-        expect(screen.getByRole('textbox')).toHaveValue(
-            DateTime.local().minus({ months: 1 }).set({ day: 15 }).toFormat('yyyy-MM-dd')
-        );
+        expect(screen.getByRole('textbox')).toHaveValue(selectedDate.toFormat('yyyy-MM-dd'));
     });
 
     it.each([
@@ -57,7 +59,10 @@ describe('DatePicker stories', () => {
         await user.click(screen.getByRole('button', { name: 'Choose Date' }));
 
         expect(screen.getByRole('grid', { name: typedDate.toFormat('MMMM yyyy') })).toBeInTheDocument();
-        expect(screen.getByRole('gridcell', { name: '15' })).toHaveAttribute('aria-selected', 'true');
+        expect(screen.getByRole('gridcell', { name: spokenDayName(typedDate) })).toHaveAttribute(
+            'aria-selected',
+            'true'
+        );
 
         await user.click(screen.getByRole('button', { name: 'Go to previous month' }));
 
