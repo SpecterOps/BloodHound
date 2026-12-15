@@ -439,6 +439,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
         },
 
         '.dark': {
+            // Dark-only application colors
             '--cypher-editor-dark-fill': '#002B36',
             // BED-10952 follow-up. No exact palette match.
             '--nav-dark-hover-text': '#7B78FD',
