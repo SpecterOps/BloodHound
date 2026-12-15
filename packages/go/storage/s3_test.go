@@ -827,7 +827,7 @@ func TestStore_ListPagination(t *testing.T) {
 				require.Equal(t, testCase.wantTokens[index], request.URL.Query().Get("continuation-token"))
 			}
 			if testCase.wantErr {
-				require.ErrorContains(t, err, "continuation token")
+				require.ErrorIs(t, err, ErrInvalidContinuationToken)
 				require.Nil(t, files)
 				return
 			}

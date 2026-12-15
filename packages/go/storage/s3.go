@@ -51,6 +51,8 @@ const (
 	presignedDownloadCacheControl = "private, no-store, no-transform"
 )
 
+var ErrInvalidContinuationToken = errors.New("truncated S3 list response has a missing or repeated continuation token")
+
 type Store struct {
 	bucket string
 	prefix string
@@ -436,7 +438,7 @@ func (s *Store) List(ctx context.Context, name string, options ListOptions) ([]F
 		if aws.ToBool(page.IsTruncated) {
 			token := aws.ToString(page.NextContinuationToken)
 			if _, seen := seenTokens[token]; token == "" || seen {
-				err := errors.New("truncated S3 list response has a missing or repeated continuation token")
+				err := ErrInvalidContinuationToken
 				operationDiagnostic.finish(err, slog.Int("result_count", len(results)))
 				return nil, err
 			}
