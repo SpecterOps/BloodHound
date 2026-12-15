@@ -90,7 +90,8 @@
         right: 0;
         left: 0;
         padding: 10px 20px;
-        color: theme('colors.neutral.700');
+        // No Doodle palette shade matches this docs body text color.
+        color: #404040;
         margin-left: 300px;
         overflow: auto;
 

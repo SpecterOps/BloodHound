@@ -16,6 +16,7 @@
 
 import animate from 'tailwindcss-animate';
 import defaultTheme from 'tailwindcss/defaultTheme';
+import { riskBadgeUtilityColors } from './riskBadge';
 
 export default {
     theme: {
@@ -187,30 +188,8 @@ export default {
                 // 'risk-mitigated': 'var(--risk-mitigated)',
                 // 'risk-accepted': 'var(--risk-accepted)',
             },
-            backgroundColor: {
-                'risk-badge-critical': 'var(--risk-badge-critical-fill)',
-                'risk-badge-high': 'var(--risk-badge-high-fill)',
-                'risk-badge-moderate': 'var(--risk-badge-moderate-fill)',
-                'risk-badge-low': 'var(--risk-badge-low-fill)',
-                'risk-badge-resolved': 'var(--risk-badge-resolved-fill)',
-                'risk-badge-deprecated': 'var(--risk-badge-deprecated-fill)',
-                'risk-badge-muted-critical': 'var(--risk-badge-muted-critical-fill)',
-                'risk-badge-muted-high': 'var(--risk-badge-muted-high-fill)',
-                'risk-badge-muted-moderate': 'var(--risk-badge-muted-moderate-fill)',
-                'risk-badge-muted-low': 'var(--risk-badge-muted-low-fill)',
-            },
-            borderColor: {
-                'risk-badge-critical': 'var(--risk-badge-critical-border)',
-                'risk-badge-high': 'var(--risk-badge-high-border)',
-                'risk-badge-moderate': 'var(--risk-badge-moderate-border)',
-                'risk-badge-low': 'var(--risk-badge-low-border)',
-                'risk-badge-resolved': 'var(--risk-badge-resolved-border)',
-                'risk-badge-deprecated': 'var(--risk-badge-deprecated-border)',
-                'risk-badge-muted-critical': 'var(--risk-badge-muted-critical-border)',
-                'risk-badge-muted-high': 'var(--risk-badge-muted-high-border)',
-                'risk-badge-muted-moderate': 'var(--risk-badge-muted-moderate-border)',
-                'risk-badge-muted-low': 'var(--risk-badge-muted-low-border)',
-            },
+            backgroundColor: riskBadgeUtilityColors('fill'),
+            borderColor: riskBadgeUtilityColors('border'),
             keyframes: {
                 'progress-indeterminate': {
                     from: { transform: 'translateX(-100%)' },

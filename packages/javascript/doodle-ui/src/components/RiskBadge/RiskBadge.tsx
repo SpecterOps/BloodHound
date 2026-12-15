@@ -20,10 +20,11 @@ import { cn, getConditionalStyles, getCssColor } from '../utils';
 import { RiskBadgeContentVariants, riskBadgeLabelClasses, RiskBadgePropVariants } from './RiskBadge.styles';
 
 export interface RiskBadgeProps
-    extends Omit<React.HTMLAttributes<HTMLDivElement>, 'color'>,
+    extends React.HTMLAttributes<HTMLDivElement>,
         VariantProps<typeof RiskBadgePropVariants> {
-    /** Pass null to set the fill and border through labelClassName. */
-    color?: ColorOptions | null;
+    color?: ColorOptions;
+    /** Skip the inline fill, border, and shadow so labelClassName sets the colors. */
+    unstyled?: boolean;
     outlined: boolean;
     label?: React.ReactNode;
     labelClassName?: string;
@@ -34,20 +35,21 @@ function RiskBadge(props: RiskBadgeProps) {
         className,
         labelClassName,
         color = 'secondary',
+        unstyled = false,
         outlined = false,
         type,
         label = 'md-circle',
         ...rest
     } = props;
 
-    const cssColor = color === null ? undefined : getCssColor(color);
+    const cssColor = getCssColor(color);
     const labeled = type === 'labeled' || type === 'sm-labeled';
 
     const riskBadgeStyle = getConditionalStyles(
-        [!outlined && cssColor !== undefined, { backgroundColor: cssColor }],
-        [!!outlined && cssColor !== undefined, { borderColor: cssColor }],
+        [!unstyled && !outlined, { backgroundColor: cssColor }],
+        [!unstyled && !!outlined, { borderColor: cssColor }],
         [
-            !!(outlined && labeled) && cssColor !== undefined,
+            !unstyled && !!(outlined && labeled),
             { boxShadow: `inset 0 0 0 2px ${cssColor}` }, // rather than shifting the elements sizing to account for the border, we can use inner shadow
         ]
     );

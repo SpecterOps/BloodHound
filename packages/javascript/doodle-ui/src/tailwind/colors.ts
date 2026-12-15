@@ -103,8 +103,8 @@ export const palette = {
     grey: {
         50: '#FAFAFA',
         100: '#F5F5F5',
-        200: '#EEEEEE' as const,
-        300: '#E0E0E0' as const,
+        200: '#EEEEEE',
+        300: '#E0E0E0',
         400: '#BDBDBD',
         500: '#9E9E9E',
         600: '#757575',
@@ -135,7 +135,7 @@ export const palette = {
         700: '#0288D1',
         800: '#0277BD',
         900: '#01579B',
-        A300: '#2DCCFF' as const,
+        A300: '#2DCCFF',
     },
     'light-green': {
         50: '#F1F8E9',
@@ -185,7 +185,7 @@ export const palette = {
         700: '#7B1FA2',
         800: '#6A1B9A',
         900: '#4A148C',
-        A300: '#B553EC' as const,
+        A300: '#B553EC',
     },
     red: {
         50: '#FEEBEE',
@@ -198,7 +198,7 @@ export const palette = {
         700: '#D32F2F',
         800: '#C62828',
         900: '#B71C1C',
-        A300: '#FF3838' as const,
+        A300: '#FF3838',
     },
     teal: {
         50: '#E0F2F1',
@@ -216,7 +216,7 @@ export const palette = {
         50: '#FFF6F0',
         100: '#FFDCC4',
         200: '#FFC299',
-        300: '#FFA86D' as const,
+        300: '#FFA86D',
         400: '#E29059',
         500: '#C57A47',
         600: '#A86537',
@@ -235,7 +235,7 @@ export const palette = {
         700: '#FBC02D',
         800: '#F9A825',
         900: '#F57F17',
-        A300: '#FFD64C' as const,
+        A300: '#FFD64C',
     },
     neutral: {
         light: {
@@ -263,11 +263,10 @@ export const palette = {
             900: '#363636',
         },
     },
-};
+} as const;
 
 export const common = {
-    // Keep the exact literal type for the severity badge fallback color.
-    white: '#FFFFFF' as const,
+    white: '#FFFFFF',
     black: '#000000',
     dark: palette.neutral.dark[50],
     disabled: '#A6A6A6',
@@ -277,7 +276,7 @@ export const common = {
     'light-purple': '#D7D6E6',
     // TODO should below and palette.neutral.light[200] be the same?
     'light-blue-gray': '#E3EAF0',
-};
+} as const;
 
 export const riskColors = {
     critical: palette.purple.A300,

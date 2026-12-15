@@ -15,6 +15,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { PluginCreator } from 'tailwindcss/types/config';
 import { common, dark, elevation, light, palette, text } from './colors';
+import { riskBadgeCssVars } from './riskBadge';
 
 // BED-10952 moves this accent into the dark palette.
 const secondaryVariant2 = '#99a3ff';
@@ -349,26 +350,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--menu-item-disabled-text': palette.grey[700],
 
             // Components/Data Display/RiskBadge
-            '--risk-badge-critical-border': light.riskBadge.critical.border,
-            '--risk-badge-critical-fill': light.riskBadge.critical.fill,
-            '--risk-badge-high-border': light.riskBadge.high.border,
-            '--risk-badge-high-fill': light.riskBadge.high.fill,
-            '--risk-badge-moderate-border': light.riskBadge.moderate.border,
-            '--risk-badge-moderate-fill': light.riskBadge.moderate.fill,
-            '--risk-badge-low-border': light.riskBadge.low.border,
-            '--risk-badge-low-fill': light.riskBadge.low.fill,
-            '--risk-badge-resolved-border': light.riskBadge.resolved.border,
-            '--risk-badge-resolved-fill': light.riskBadge.resolved.fill,
-            '--risk-badge-deprecated-border': light.riskBadge.deprecated.border,
-            '--risk-badge-deprecated-fill': light.riskBadge.deprecated.fill,
-            '--risk-badge-muted-critical-border': light.riskBadge['muted-critical'].border,
-            '--risk-badge-muted-critical-fill': light.riskBadge['muted-critical'].fill,
-            '--risk-badge-muted-high-border': light.riskBadge['muted-high'].border,
-            '--risk-badge-muted-high-fill': light.riskBadge['muted-high'].fill,
-            '--risk-badge-muted-moderate-border': light.riskBadge['muted-moderate'].border,
-            '--risk-badge-muted-moderate-fill': light.riskBadge['muted-moderate'].fill,
-            '--risk-badge-muted-low-border': light.riskBadge['muted-low'].border,
-            '--risk-badge-muted-low-fill': light.riskBadge['muted-low'].fill,
+            ...riskBadgeCssVars,
 
             // Components/Data Display/Badge & Chip / Badge
             '--badge-primary-surface': light.badge.primary.fill,

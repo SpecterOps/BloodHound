@@ -21,8 +21,20 @@ const spacing = (value: number = 1) => value * spacingScalar;
 
 const shape = { borderRadius: 8 };
 
+export type Theme = {
+    primary: string;
+    primaryVariant: string;
+    secondary: string;
+    link: string;
+    error: string;
+    contrast: string;
+    neutral: { primary: string; secondary: string; tertiary: string; quaternary: string; quinary: string };
+    shape: typeof shape;
+    spacing: typeof spacing;
+};
+
 // BED-10952 sources the remaining primary, secondary, and link defaults from Doodle.
-export const lightTheme = {
+export const lightTheme: Theme = {
     primary: '#33318F',
     primaryVariant: lightThemeColors.primary.variant,
     secondary: '#1A300F',
@@ -30,7 +42,7 @@ export const lightTheme = {
     error: lightThemeColors.status.error.main,
     contrast: commonColors.black,
     neutral: {
-        primary: commonColors.white as string,
+        primary: commonColors.white,
         secondary: neutralColors.light[100],
         tertiary: neutralColors.light[200],
         quaternary: neutralColors.light[300],
@@ -40,7 +52,7 @@ export const lightTheme = {
     spacing,
 };
 
-export const darkTheme = {
+export const darkTheme: Theme = {
     primary: '#33318F',
     primaryVariant: darkThemeColors.primary.variant,
     secondary: '#1A300F',
@@ -80,8 +92,6 @@ const observerOptions = {
     attributes: true,
     attributeFilter: ['class'],
 };
-
-export type Theme = typeof lightTheme;
 
 /**
  * React hook that syncs the application's theme with CSS variables

@@ -29,17 +29,6 @@ import { store } from './store';
 import './styles/index.css';
 import './styles/index.scss';
 
-declare module '@mui/material/styles' {
-    interface Palette {
-        neutral: { primary: string; secondary: string; tertiary: string; quaternary: string; quinary: string };
-        color: { primary: string; links: string };
-    }
-    interface PaletteOptions {
-        neutral?: { primary: string; secondary: string; tertiary: string; quaternary: string; quinary: string };
-        color: { primary: string; links: string };
-    }
-}
-
 const main = async () => {
     const rootContainer = document.getElementById('root');
     const root = createRoot(rootContainer!);
