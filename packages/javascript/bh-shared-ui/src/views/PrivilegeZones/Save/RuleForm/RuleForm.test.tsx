@@ -411,9 +411,7 @@ describe('Rule Form', () => {
             '/explore?searchType=cypher&exploreSearchTab=cypher&cypherSearch=bWF0Y2gobikgcmV0dXJuIG4gbGltaXQgNQ%3D%3D'
         );
         expect(viewInExploreButtonAfterTyping).toHaveAttribute('target', '_blank');
-        expect(screen.getByRole('button', { name: 'Run', exact: true }).nextElementSibling).toBe(
-            viewInExploreButtonAfterTyping
-        );
+        expect(screen.getByRole('button', { name: /^Run$/ }).nextElementSibling).toBe(viewInExploreButtonAfterTyping);
 
         expect(
             screen.queryByText(
