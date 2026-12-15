@@ -43,8 +43,6 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             // Shared application colors used by both editions.
             '--legacy-surface': legacyColors.surface,
             '--legacy-divider': legacyColors.divider,
-            '--cypher-editor-dark-fill': '#002B36',
-            '--nav-dark-hover-text': '#7B78FD',
             '--graph-menu-fill': '#333',
             '--graph-menu-shadow': 'rgb(94, 94, 94)',
             '--graph-menu-header-fill': '#DDD',
@@ -439,6 +437,8 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
         },
 
         '.dark': {
+            '--cypher-editor-dark-fill': '#002B36',
+
             // MAIN
             '--primary': dark.primary.main,
             '--primary-variant': dark.primary.variant,
