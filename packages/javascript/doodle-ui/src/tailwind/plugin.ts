@@ -40,11 +40,18 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
 
             // Shared application colors used by both editions.
             '--menu-item-hover-border': palette.neutral.light[700],
-            '--graph-menu-fill': '#333',
-            '--graph-menu-shadow': 'rgb(94, 94, 94)',
-            '--graph-menu-header-fill': '#DDD',
-            '--graph-menu-header-text': '#88B1C6',
-            '--control-border-light': '#939597',
+            // Keep the graph tooltip fill and shadow fixed across themes.
+            // The closest palette shades replace #333333 and #5E5E5E.
+            '--graph-menu-fill': palette.neutral.dark[800],
+            '--graph-menu-shadow': palette.grey[700],
+
+            // Migrate the edge-filter legend and icon off the Sass palette.
+            // The context-menu text also uses --graph-menu-fill.
+            '--graph-menu-header-fill': 'var(--neutral-light-4)', // #DDDDDD becomes #DADEE1.
+            '--graph-menu-header-text': palette['blue-grey'][300], // #88B1C6 becomes #90A4AE.
+
+            // Use the closest light neutral to #939597 for the shared control border.
+            '--control-border-light': palette.neutral.light[800],
 
             '--chart-indigo': light.chart.indigo,
             '--chart-green': light.chart.green,
