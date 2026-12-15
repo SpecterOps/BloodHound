@@ -25,6 +25,7 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/services/graphify"
 	"github.com/specterops/bloodhound/cmd/api/src/services/graphify/endpoint"
 	"github.com/specterops/bloodhound/packages/go/ein"
+	"github.com/specterops/bloodhound/packages/go/graphschema/azure"
 	"github.com/specterops/bloodhound/packages/go/graphschema/common"
 	"github.com/specterops/dawgs/graph"
 	"github.com/specterops/dawgs/query"
@@ -144,6 +145,22 @@ func TestIngestNode(t *testing.T) {
 	t.Run("ingested node gets created", func(t *testing.T) {
 		nodeData := createTestNode()
 		ingestTestNode(t, testSuite, nodeData, false)
+		verifyNodeExists(t, testSuite, nodeData)
+	})
+
+	t.Run("Entra invitation state distinguishes null and omitted", func(t *testing.T) {
+		nodeData := testNodeData{ObjectID: "ENTRA-DS-USER", SourceKind: azure.Entity, Labels: graph.Kinds{azure.User}}
+		nodeData.Properties = map[string]any{"externaluserstate": "PendingAcceptance"}
+		ingestTestNode(t, testSuite, nodeData, false)
+
+		nodeData.Properties = map[string]any{"externaluserstate": nil}
+		ingestTestNode(t, testSuite, nodeData, false)
+		nodeData.Properties = map[string]any{"externaluserstate": ""}
+		verifyNodeExists(t, testSuite, nodeData)
+
+		nodeData.Properties = nil
+		ingestTestNode(t, testSuite, nodeData, false)
+		nodeData.Properties = map[string]any{"externaluserstate": "Unknown"}
 		verifyNodeExists(t, testSuite, nodeData)
 	})
 

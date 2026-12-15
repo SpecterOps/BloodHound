@@ -60,8 +60,11 @@ func IngestNode(ic *IngestContext, baseKind graph.Kind, nextNode ein.IngestibleN
 		if properties["signinidentities"] == nil {
 			properties["signinidentities"] = "[]"
 		}
-		if properties["externaluserstate"] == nil {
+		if state, present := properties["externaluserstate"]; !present {
 			properties["externaluserstate"] = "Unknown"
+		} else if state == nil {
+			// Graph returns null when there is no invitation state.
+			properties["externaluserstate"] = ""
 		}
 	}
 	nodeUpdate := graph.NodeUpdate{
