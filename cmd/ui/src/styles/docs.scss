@@ -14,8 +14,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// BED-10952 gives docs links a local CSS token and removes the legacy gray heading and divider colors.
 #docs {
+    --docs-link: #2980b9;
     display: flex;
     flex-direction: row;
 
@@ -37,8 +37,6 @@
         }
         h6 {
             padding: 4px 20px;
-            // BED-10952 removes this legacy gray styling.
-            color: #d9d9d9;
             margin: 0;
             font-size: 0.9em;
             font-weight: normal;
@@ -53,7 +51,7 @@
             display: flex;
             flex-direction: column;
             justify-content: center;
-            background: $docs-blue;
+            background: var(--docs-link);
             .version {
                 color: rgba(255, 255, 255, 0.3);
                 text-align: center;
@@ -102,8 +100,6 @@
             list-style-type: none;
             display: flex;
             justify-content: flex-start;
-            // BED-10952 removes this legacy gray styling.
-            border-bottom: 1px solid #d9d9d9;
 
             li {
                 margin-right: 4px;
@@ -125,15 +121,10 @@
                     font-weight: normal;
                 }
             }
-            .summary,
-            .search-result-item {
-                // BED-10952 removes this legacy gray styling.
-                border-bottom: 1px solid #d9d9d9;
-            }
             .search-result-item {
                 padding: 20px 0;
                 a {
-                    color: $docs-blue;
+                    color: var(--docs-link);
                     font-size: 1.4em;
                 }
             }

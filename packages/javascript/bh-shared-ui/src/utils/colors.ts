@@ -23,6 +23,7 @@ export const addOpacityToHex = (hex: string, percent: number): string => {
         .padStart(2, '0')}`;
 };
 
+// TODO BED-10952
 export const graphLinkColors = {
     // BED-10952 follow-up. No exact palette match.
     default: '#444',

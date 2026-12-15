@@ -35,8 +35,7 @@ code {
 
 ul li.active {
     text-decoration: underline;
-    // BED-10952 uses the secondary token for this link color.
-    color: #406f8e;
+    color: var(--secondary);
 }
 
 .MuiInputAdornment-filled.MuiInputAdornment-positionStart:not(.MuiInputAdornment-hiddenLabel) {
@@ -77,11 +76,4 @@ svg {
 
 .button-icon {
     margin-right: 8px;
-}
-
-// BED-10952 removes this legacy divider rule.
-hr.MuiDivider-middle {
-    border-top: thin solid #a9a9a9;
-    background: none;
-    margin: 0 14px 0 14px;
 }

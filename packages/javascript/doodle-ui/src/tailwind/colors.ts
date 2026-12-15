@@ -390,6 +390,7 @@ export const dark = {
     secondary: {
         main: '#66A3FF',
         variant: '#4E95FF',
+        variant2: '#99A3FF',
     },
     tertiary: {
         main: '#57E7AD',

@@ -14,19 +14,18 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 import { commonColors, darkThemeColors, lightThemeColors, neutralColors } from 'doodle-ui';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 const spacingScalar = 8;
 const spacing = (value: number = 1) => value * spacingScalar;
 
 const shape = { borderRadius: 8 };
 
-// BED-10952 sources the remaining primary, secondary, and link defaults from Doodle.
 export const lightTheme = {
-    primary: '#33318F',
+    primary: lightThemeColors.primary.main,
     primaryVariant: lightThemeColors.primary.variant,
-    secondary: '#1A300F',
-    link: '#1A300F',
+    secondary: lightThemeColors.secondary.main,
+    link: lightThemeColors.secondary.main,
     error: lightThemeColors.status.error.main,
     contrast: commonColors.black,
     neutral: {
@@ -41,10 +40,10 @@ export const lightTheme = {
 };
 
 export const darkTheme = {
-    primary: '#33318F',
+    primary: darkThemeColors.primary.main,
     primaryVariant: darkThemeColors.primary.variant,
-    secondary: '#1A300F',
-    link: '#99A3FF',
+    secondary: darkThemeColors.secondary.main,
+    link: darkThemeColors.secondary.main,
     error: darkThemeColors.legacyErrorText,
     contrast: commonColors.white,
     neutral: {
@@ -60,107 +59,48 @@ export const darkTheme = {
 
 const getHtmlTag = () => (typeof document !== 'undefined' ? document.documentElement : undefined);
 
-const ThemeCSSVars = {
-    primary: '--primary',
-    primaryVariant: '--primary-variant',
-    secondary: '--secondary',
-    link: '--link',
-    error: '--error',
-    contrast: '--contrast',
-    neutral: {
-        primary: '--neutral-1',
-        secondary: '--neutral-2',
-        tertiary: '--neutral-3',
-        quaternary: '--neutral-4',
-        quinary: '--neutral-5',
-    },
-};
-
-const observerOptions = {
-    attributes: true,
-    attributeFilter: ['class'],
-};
-
 export type Theme = typeof lightTheme;
 
-/**
- * React hook that syncs the application's theme with CSS variables
- * defined on the `<html>` element.
- *
- * Whenever the `<html>` class list changes (e.g., switching themes), the
- * hook re-reads the CSS variables and dark-mode status, updating the returned theme object.
- */
+/** Reads the CSS theme for callers that need color values in JavaScript. */
 export const useTheme = () => {
-    const htmlTag = getHtmlTag();
-
-    const [isDarkMode, setIsDarkMode] = useState(htmlTag?.classList.contains('dark') ?? false);
-    const [theme, setTheme] = useState<Theme>(isDarkMode ? darkTheme : lightTheme);
-
-    const updateTheme = useCallback(() => {
-        const htmlTag = getHtmlTag();
-        if (!htmlTag) return;
-
-        const computedStyles = getComputedStyle(htmlTag);
-
-        const neutralPrimary = computedStyles.getPropertyValue(ThemeCSSVars.neutral.primary);
-        const neutralSecondary = computedStyles.getPropertyValue(ThemeCSSVars.neutral.secondary);
-        const neutralTertiary = computedStyles.getPropertyValue(ThemeCSSVars.neutral.tertiary);
-        const neutralQuaternary = computedStyles.getPropertyValue(ThemeCSSVars.neutral.quaternary);
-        const neutralQuinary = computedStyles.getPropertyValue(ThemeCSSVars.neutral.quinary);
-
-        const primary = computedStyles.getPropertyValue(ThemeCSSVars.primary);
-        const primaryVariant = computedStyles.getPropertyValue(ThemeCSSVars.primaryVariant);
-        const secondary = computedStyles.getPropertyValue(ThemeCSSVars.secondary);
-
-        const link = computedStyles.getPropertyValue(ThemeCSSVars.link);
-        const error = computedStyles.getPropertyValue(ThemeCSSVars.error);
-        const contrast = computedStyles.getPropertyValue(ThemeCSSVars.contrast);
-
-        setIsDarkMode(htmlTag.classList.contains('dark'));
-        setTheme({
-            primary,
-            primaryVariant,
-            secondary,
-            link,
-            error,
-            contrast,
-            neutral: {
-                primary: neutralPrimary,
-                secondary: neutralSecondary,
-                tertiary: neutralTertiary,
-                quaternary: neutralQuaternary,
-                quinary: neutralQuinary,
-            },
-            shape,
-            spacing,
-        });
-    }, []);
-
-    const mutationCallback = useCallback(
-        (mutationsList: MutationRecord[]) => {
-            for (const mutation of mutationsList) {
-                if (mutation.type === 'attributes' && mutation.attributeName === 'class') updateTheme();
-            }
-        },
-        [updateTheme]
-    );
+    const [theme, setTheme] = useState<Theme & { isDarkMode: boolean }>(() => {
+        const isDarkMode = getHtmlTag()?.classList.contains('dark') ?? false;
+        return { ...(isDarkMode ? darkTheme : lightTheme), isDarkMode };
+    });
 
     useEffect(() => {
         const htmlTag = getHtmlTag();
         if (!htmlTag) return;
 
-        // Sync CSS variables immediately on mount so the initial theme reflects
-        // the real computed values rather than the hardcoded lightTheme / darkTheme objects.
+        const updateTheme = () => {
+            const styles = getComputedStyle(htmlTag);
+
+            setTheme({
+                isDarkMode: htmlTag.classList.contains('dark'),
+                primary: styles.getPropertyValue('--primary'),
+                primaryVariant: styles.getPropertyValue('--primary-variant'),
+                secondary: styles.getPropertyValue('--secondary'),
+                link: styles.getPropertyValue('--link-main'),
+                error: styles.getPropertyValue('--error'),
+                contrast: styles.getPropertyValue('--contrast'),
+                neutral: {
+                    primary: styles.getPropertyValue('--neutral-1'),
+                    secondary: styles.getPropertyValue('--neutral-2'),
+                    tertiary: styles.getPropertyValue('--neutral-3'),
+                    quaternary: styles.getPropertyValue('--neutral-4'),
+                    quinary: styles.getPropertyValue('--neutral-5'),
+                },
+                shape,
+                spacing,
+            });
+        };
+
         updateTheme();
 
-        const observer = new MutationObserver(mutationCallback);
+        const observer = new MutationObserver(updateTheme);
+        observer.observe(htmlTag, { attributes: true, attributeFilter: ['class'] });
+        return () => observer.disconnect();
+    }, []);
 
-        observer.observe(htmlTag, observerOptions);
-
-        return () => {
-            observer.disconnect();
-        };
-    }, [mutationCallback, updateTheme]);
-
-    return useMemo(() => ({ ...theme, isDarkMode }), [theme, isDarkMode]);
+    return theme;
 };

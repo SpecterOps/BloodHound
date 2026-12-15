@@ -16,8 +16,6 @@
 import { PluginCreator } from 'tailwindcss/types/config';
 import { common, dark, elevation, light, palette, text } from './colors';
 
-// BED-10952 moves this accent into the dark palette.
-const secondaryVariant2 = '#99a3ff';
 const darkDataTableRowSelectedOutline = '#4A42B5';
 const focusRingWidth = '2px';
 const focusRingOffsetWidth = '2px';
@@ -407,7 +405,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             // Legacy below
             '--contrast': common.dark,
 
-            '--secondary-variant-2': secondaryVariant2,
+            '--secondary-variant-2': dark.secondary.variant2,
             // BED-11018 records these inactive greens as a future tertiary palette decision.
             // The active light-mode values come from light.tertiary in colors.ts.
             // '--tertiary': '#02c577',
@@ -418,9 +416,6 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--neutral-3': 'var(--neutral-light-3)',
             '--neutral-4': 'var(--neutral-light-4)',
             '--neutral-5': 'var(--neutral-light-5)',
-
-            // BED-10952 consolidates --link and --link-main into --link-main.
-            '--link': '#1a30ff',
 
             '--error': light.status.error.main,
 
@@ -454,7 +449,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
 
             // Shared control and surface tokens
             '--border-control': dark.input.border,
-            '--control-accent': secondaryVariant2,
+            '--control-accent': 'var(--secondary-variant-2)',
             '--surface': common.dark,
             '--surface-subtle': palette.neutral.dark[400],
             '--surface-hover': palette.neutral.dark[600],
@@ -599,7 +594,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--checkbox-check': common.dark,
             '--checkbox-checked-fill': 'var(--primary)',
             '--checkbox-disabled-fill': palette.neutral.dark[400],
-            '--checkbox-focus-ring': secondaryVariant2,
+            '--checkbox-focus-ring': 'var(--secondary-variant-2)',
 
             // Components/Input
             '--input-fill': palette.neutral.dark[50],
@@ -635,7 +630,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--radio-border-hover': 'var(--control-accent)',
             '--radio-disabled-border': palette.neutral.dark[600],
             '--radio-disabled-fill': palette.neutral.dark[400],
-            '--radio-indicator-fill': secondaryVariant2,
+            '--radio-indicator-fill': 'var(--secondary-variant-2)',
 
             // Components/Input/Selectors
             // '--selector-disable-fill': common.white,
@@ -661,7 +656,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--select-border-focus': 'var(--control-accent)',
             '--select-content-border': palette.neutral.light[900],
             '--select-content-fill': palette.neutral.dark[400],
-            '--select-item-checked-text': secondaryVariant2,
+            '--select-item-checked-text': 'var(--secondary-variant-2)',
             '--dropdown-popover-border': palette.neutral.dark[700],
             '--dropdown-popover-fill': 'var(--surface)',
             '--dropdown-option-hover-fill': 'var(--surface-hover)',
@@ -772,8 +767,6 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--neutral-3': 'var(--neutral-dark-3)',
             '--neutral-4': 'var(--neutral-dark-4)',
             '--neutral-5': 'var(--neutral-dark-5)',
-
-            '--link': secondaryVariant2,
 
             '--error': dark.legacyErrorText,
         },
