@@ -15684,8 +15684,8 @@
       ],
       "get": {
         "operationId": "GetDataQualityAggregations",
-        "summary": "Get data quality aggregations by environment kind",
-        "description": "Returns data quality metric counts aggregated per environment kind, optionally scoped to an OpenGraph schema extension or environment, combined across environment instances for each collection run. Results can be filtered, sorted, and paginated.\n",
+        "summary": "List data quality metrics by collection run",
+        "description": "Returns data quality metric counts aggregated across environment instances for each collection run, optionally scoped to an OpenGraph schema extension or environment kind. Results can be filtered, sorted, and paginated.\n",
         "tags": [
           "Data Quality",
           "Community",
@@ -15693,9 +15693,25 @@
         ],
         "parameters": [
           {
-            "name": "environment_id",
-            "description": "Optional. Scopes the aggregation to a single environment.",
+            "name": "run_id",
             "in": "query",
+            "description": "Filter to one run using the `eq` predicate.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "metric_type",
+            "in": "query",
+            "description": "Filter to one metric type using the `eq` predicate. Use `eq:node` for object types.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "metric_name",
+            "in": "query",
+            "description": "Repeat this parameter to match any of the supplied metric names using the `eq` predicate.",
             "schema": {
               "type": "string"
             }
@@ -15720,7 +15736,7 @@
           },
           {
             "name": "sort_by",
-            "description": "Sortable columns are created_at, updated_at, metric_value.\n",
+            "description": "Sort by created_at, updated_at, or metric_value. Defaults to -created_at.\n",
             "in": "query",
             "schema": {
               "$ref": "#/components/schemas/api.params.query.sort-by"
@@ -30833,14 +30849,18 @@
       "model.data-quality-aggregation": {
         "allOf": [
           {
-            "$ref": "#/components/schemas/model.components.int32.id"
-          },
-          {
             "$ref": "#/components/schemas/model.components.timestamps"
           },
           {
             "type": "object",
             "properties": {
+              "id": {
+                "type": "integer",
+                "format": "int32",
+                "nullable": true,
+                "readOnly": true,
+                "description": "Stored row ID when an environment kind is supplied. Grouped results return null."
+              },
               "run_id": {
                 "type": "string"
               },
@@ -30850,7 +30870,9 @@
               },
               "environment_kind_id": {
                 "type": "integer",
-                "format": "int32"
+                "format": "int32",
+                "nullable": true,
+                "description": "The requested environment kind ID. Grouped results return null."
               },
               "metric_type": {
                 "type": "string",

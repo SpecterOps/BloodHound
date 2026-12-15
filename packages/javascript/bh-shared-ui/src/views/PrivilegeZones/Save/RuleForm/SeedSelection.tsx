@@ -33,10 +33,10 @@ import {
     Skeleton,
 } from 'doodle-ui';
 import { SeedTypeCypher, SeedTypeObjectId, SeedTypesMap } from 'js-client-library';
-import { FC, useCallback, useContext, useMemo, useState } from 'react';
+import { FC, useCallback, useContext, useState } from 'react';
 import { Control } from 'react-hook-form';
 import { DeleteConfirmationDialog } from '../../../../components';
-import { encodeCypherQuery, useDeleteRule, usePZPathParams } from '../../../../hooks';
+import { useDeleteRule, usePZPathParams } from '../../../../hooks';
 import { useNotifications } from '../../../../providers';
 import { cn, useAppNavigate } from '../../../../utils';
 import PrivilegeZonesCypherEditor from '../../PrivilegeZonesCypherEditor';
@@ -50,20 +50,12 @@ import { RuleFormInputs } from './types';
 const SeedSelection: FC<{
     control: Control<RuleFormInputs, any, RuleFormInputs>;
 }> = ({ control }) => {
-    const [cypherQueryForExploreUrl, setCypherQueryForExploreUrl] = useState('');
     const { ruleId = '', tagId, tagDetailsLink } = usePZPathParams();
     const { seeds, ruleType, ruleQuery, dispatch } = useContext(RuleFormContext);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const navigate = useAppNavigate();
     const deleteRuleMutation = useDeleteRule();
     const { addNotification } = useNotifications();
-    const exploreUrl = useMemo(
-        () =>
-            cypherQueryForExploreUrl
-                ? `/ui/explore?searchType=cypher&exploreSearchTab=cypher&cypherSearch=${encodeURIComponent(encodeCypherQuery(cypherQueryForExploreUrl))}`
-                : undefined,
-        [cypherQueryForExploreUrl]
-    );
 
     const handleDeleteRule = useCallback(async () => {
         try {
@@ -147,15 +139,11 @@ const SeedSelection: FC<{
                 {ruleType === SeedTypeObjectId ? (
                     <ObjectSelect errorMessage={seedError} />
                 ) : (
-                    <PrivilegeZonesCypherEditor
-                        onChange={setCypherQueryForExploreUrl}
-                        preview={false}
-                        initialInput={firstSeed?.value}
-                    />
+                    <PrivilegeZonesCypherEditor preview={false} initialInput={firstSeed?.value} />
                 )}
             </div>
             <div>
-                <SeedSelectionPreview exploreUrl={exploreUrl} seeds={seeds} ruleType={ruleType} />
+                <SeedSelectionPreview seeds={seeds} ruleType={ruleType} />
                 <div className='flex justify-end gap-4 mt-6'>
                     <DeleteRuleButton
                         ruleId={ruleId}

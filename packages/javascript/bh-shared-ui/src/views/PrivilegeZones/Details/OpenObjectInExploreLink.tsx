@@ -14,10 +14,10 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { TextButtonVariants } from 'doodle-ui';
+import { ButtonVariants } from 'doodle-ui';
 import { AppLink } from '../../../components/Navigation/AppLink';
 import { ExploreQueryParams, encodeCypherQuery } from '../../../hooks';
-import { cn, createTypedSearchParams } from '../../../utils';
+import { createTypedSearchParams } from '../../../utils';
 
 export const OpenObjectInExploreLink = ({ nodeId }: { nodeId: number }) => {
     if (!Number.isSafeInteger(nodeId)) return null;
@@ -36,7 +36,7 @@ export const OpenObjectInExploreLink = ({ nodeId }: { nodeId: number }) => {
             target='_blank'
             rel='noopener'
             aria-label='Open in Explore (opens in a new tab)'
-            className={cn(TextButtonVariants({ fontColor: 'primary' }), '-ms-2 text-sm font-bold leading-7')}>
+            className={ButtonVariants({ variant: 'secondary' })}>
             Open in Explore
         </AppLink>
     );

@@ -408,7 +408,11 @@ describe('Rule Form', () => {
         expect(viewInExploreButtonAfterTyping).not.toHaveClass('hidden');
         expect(viewInExploreButtonAfterTyping).toHaveAttribute(
             'href',
-            '/ui/explore?searchType=cypher&exploreSearchTab=cypher&cypherSearch=bWF0Y2gobikgcmV0dXJuIG4gbGltaXQgNQ%3D%3D'
+            '/explore?searchType=cypher&exploreSearchTab=cypher&cypherSearch=bWF0Y2gobikgcmV0dXJuIG4gbGltaXQgNQ%3D%3D'
+        );
+        expect(viewInExploreButtonAfterTyping).toHaveAttribute('target', '_blank');
+        expect(screen.getByRole('button', { name: 'Run', exact: true }).nextElementSibling).toBe(
+            viewInExploreButtonAfterTyping
         );
 
         expect(
@@ -559,7 +563,7 @@ describe('Rule Form', () => {
 
         expect(viewInExploreButtonAfterTyping).toHaveAttribute(
             'href',
-            '/ui/explore?searchType=cypher&exploreSearchTab=cypher&cypherSearch=aGVsbG8%2Bd29ybGQ%3D'
+            '/explore?searchType=cypher&exploreSearchTab=cypher&cypherSearch=aGVsbG8%2Bd29ybGQ%3D'
         );
     });
 

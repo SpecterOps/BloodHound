@@ -14,7 +14,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Card } from 'doodle-ui';
 import { FC } from 'react';
 import { EntityInfoDataTable, EntityInfoPanel } from '../../../../components';
 import { useAssetGroupTagInfo, useGetNodeById, useMemberInfo, useRuleInfo } from '../../../../hooks';
@@ -46,24 +45,20 @@ export const SelectedDetailsTabContent: FC<SelectedDetailsTabContent> = ({
     if (memberQuery.data && currentDetailsTab === ObjectTabValue) {
         const { object_id: objectId, id: nodeId } = memberQuery.data;
         return (
-            <div className='inline-flex h-full flex-col gap-2'>
-                <Card className='shrink-0 px-4 py-2'>
-                    <OpenObjectInExploreLink nodeId={nodeId} />
-                </Card>
-                <EntityInfoPanel
-                    className='min-h-0'
-                    panelClassName='bg-neutral-1 border border-solid border-neutral-light-4 dark:border-neutral-900'
-                    selectedNode={isPreviousData ? undefined : selectedNode}
-                    showPlaceholderMessage={true}
-                    DataTable={EntityInfoDataTable}
-                    additionalTables={[
-                        {
-                            sectionProps: { id: objectId, label: 'Rules' },
-                            TableComponent: EntityRulesInformation,
-                        },
-                    ]}
-                />
-            </div>
+            <EntityInfoPanel
+                className='w-full min-w-0'
+                panelClassName='bg-neutral-1 border border-solid border-neutral-light-4 dark:border-neutral-900'
+                selectedNode={isPreviousData ? undefined : selectedNode}
+                showPlaceholderMessage={true}
+                DataTable={EntityInfoDataTable}
+                additionalTables={[
+                    {
+                        sectionProps: { id: objectId, label: 'Rules' },
+                        TableComponent: EntityRulesInformation,
+                    },
+                ]}
+                footerActions={<OpenObjectInExploreLink nodeId={nodeId} />}
+            />
         );
     } else if (ruleId !== undefined && currentDetailsTab === RuleTabValue) {
         return <DynamicDetails queryResult={ruleQuery} />;

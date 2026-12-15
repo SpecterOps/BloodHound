@@ -78,7 +78,9 @@ describe('Selected Details Tab Content', () => {
         const entityInfoPanel = await screen.findByTestId('explore_entity-information-panel');
 
         expect(entityInfoPanel).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: /open in explore/i })).toBeVisible();
+        const link = screen.getByRole('link', { name: /open in explore/i });
+        expect(link).toBeVisible();
+        expect(entityInfoPanel.lastElementChild).toContainElement(link);
     });
     it.each([
         { nodeId: 123, objectId: 'CUSTOM/OBJECT #123' },

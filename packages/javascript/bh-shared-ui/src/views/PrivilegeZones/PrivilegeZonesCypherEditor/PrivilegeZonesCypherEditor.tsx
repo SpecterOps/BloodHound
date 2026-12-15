@@ -15,14 +15,16 @@
 // SPDX-License-Identifier: Apache-2.0
 import '@neo4j-cypher/codemirror/css/cypher-codemirror.css';
 import { CypherEditor } from '@neo4j-cypher/react-codemirror';
-import { Button, Card, CardContent, CardHeader, CardTitle } from 'doodle-ui';
+import { Button, ButtonVariants, Card, CardContent, CardHeader, CardTitle } from 'doodle-ui';
 import { SeedTypeCypher } from 'js-client-library';
 import { FC, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { AppLink } from '../../../components/Navigation/AppLink';
 import { TagLabelPrefix } from '../../../constants';
+import { ExploreQueryParams, encodeCypherQuery } from '../../../hooks';
 import { useCypherSchema } from '../../../hooks/useGraphKinds';
 import { usePZPathParams } from '../../../hooks/usePZParams';
-import { cn } from '../../../utils';
+import { cn, createTypedSearchParams } from '../../../utils';
 import { adaptClickHandlerToKeyDown } from '../../../utils/adaptClickHandlerToKeyDown';
 import { useRuleFormContext } from '../Save/RuleForm/RuleFormContext';
 
@@ -34,8 +36,7 @@ const hasTagLabel = (value: string) => {
 export const PrivilegeZonesCypherEditor: FC<{
     preview?: boolean;
     initialInput?: string;
-    onChange?: (content: string) => void;
-}> = ({ preview = true, initialInput = '', onChange }) => {
+}> = ({ preview = true, initialInput = '' }) => {
     const [cypherQuery, setCypherQuery] = useState(initialInput);
     const [showLabelWarning, setShowLabelWarning] = useState(hasTagLabel(initialInput));
 
@@ -84,12 +85,6 @@ export const PrivilegeZonesCypherEditor: FC<{
     );
 
     const setFocusOnCypherEditor = () => cypherEditorRef.current?.cypherEditor.focus();
-
-    useEffect(() => {
-        if (typeof onChange === 'function') {
-            onChange(cypherQuery);
-        }
-    }, [cypherQuery, onChange]);
 
     return (
         <Card className='mb-8'>
@@ -145,19 +140,34 @@ export const PrivilegeZonesCypherEditor: FC<{
                         Zone labels in a cypher based Rule seed may result in incomplete data.
                     </p>
                 )}
-                <div className='flex justify-end items-center'>
-                    {!preview && (
+                {!preview && (
+                    <div className='mt-3 flex flex-wrap items-center justify-end gap-2'>
                         <Button
                             disabled={!cypherQuery}
                             data-testid='privilege-zones_save_selector-form_update-results-button'
-                            className={cn('mt-3', {
-                                'animate-pulse': staleCypherPreview,
-                            })}
+                            className={cn({ 'animate-pulse': staleCypherPreview })}
                             onClick={handleCypherSearch}>
                             Run
                         </Button>
-                    )}
-                </div>
+                        {cypherQuery && (
+                            <AppLink
+                                discardQueryParams
+                                to={{
+                                    pathname: '/explore',
+                                    search: createTypedSearchParams<ExploreQueryParams>({
+                                        searchType: 'cypher',
+                                        exploreSearchTab: 'cypher',
+                                        cypherSearch: encodeCypherQuery(cypherQuery),
+                                    }),
+                                }}
+                                target='_blank'
+                                rel='noopener'
+                                className={ButtonVariants({ variant: 'secondary' })}>
+                                View in Explore
+                            </AppLink>
+                        )}
+                    </div>
+                )}
             </CardContent>
         </Card>
     );
