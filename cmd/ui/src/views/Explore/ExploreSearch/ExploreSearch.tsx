@@ -14,14 +14,19 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { faChevronDown, faChevronUp, faCode, faDirections, faSearch } from '@fortawesome/free-solid-svg-icons';
+import {
+    IconDefinition,
+    faChevronDown,
+    faChevronUp,
+    faCode,
+    faDirections,
+    faSearch,
+} from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { Tab, Tabs } from '@mui/material';
 import {
     CypherSearch,
     ExploreQueryParams,
     ExploreSearchTab,
-    MappedStringLiteral,
     NodeSearch,
     PathfindingSearch,
     cn,
@@ -34,35 +39,34 @@ import {
     usePathfindingFilters,
     usePathfindingSearch,
 } from 'bh-shared-ui';
-import { IconButton } from 'doodle-ui';
+import { IconButton, Tabs, TabsContent, TabsList, TabsTrigger } from 'doodle-ui';
 import { FlatGraphResponse, GraphResponse } from 'js-client-library';
 import React, { useState } from 'react';
 import { setAutoRunQueries, setTimeoutSetting } from 'src/ducks/global/actions';
 import { useAppDispatch, useAppSelector } from 'src/store';
 
-const tabMap = {
-    node: 0,
-    pathfinding: 1,
-    cypher: 2,
-} satisfies MappedStringLiteral<ExploreSearchTab, number>;
-
-const tabs = [
+const tabs: { value: ExploreSearchTab; label: string; icon: IconDefinition }[] = [
     {
+        value: 'node',
         label: 'Search',
         icon: faSearch,
     },
     {
+        value: 'pathfinding',
         label: 'Pathfinding',
         icon: faDirections,
     },
     {
+        value: 'cypher',
         label: 'Cypher',
         icon: faCode,
     },
 ];
 
-const getTab = (exploreSearchTab: ExploreQueryParams['exploreSearchTab']) => {
-    if (exploreSearchTab && Object.hasOwn(tabMap, exploreSearchTab)) return exploreSearchTab as keyof typeof tabMap;
+const isExploreSearchTab = (value: unknown): value is ExploreSearchTab => tabs.some((tab) => tab.value === value);
+
+const getTab = (exploreSearchTab: ExploreQueryParams['exploreSearchTab']): ExploreSearchTab => {
+    if (isExploreSearchTab(exploreSearchTab)) return exploreSearchTab;
     return 'node';
 };
 
@@ -79,15 +83,13 @@ const ExploreSearch: React.FC = () => {
     const pathfindingFilterState = usePathfindingFilters();
 
     const activeTab = getTab(exploreSearchTab);
-    const activeTabValue = tabMap[activeTab];
-    const activeTabLabel = tabs[activeTabValue].label;
+    const activeTabLabel = tabs.find((tab) => tab.value === activeTab)?.label;
 
     const [showSearchWidget, setShowSearchWidget] = useState(true);
 
     /* Event Handlers */
-    const handleTabChange = (newTabIndex: number) => {
-        const tabs = ['node', 'pathfinding', 'cypher'] as ExploreSearchTab[];
-        const nextTab = tabs[newTabIndex];
+    const handleTabChange = (nextTab: string) => {
+        if (!isExploreSearchTab(nextTab) || nextTab === activeTab) return;
 
         const teardownParams = teardownActiveTab(activeTab);
         const setupParams = setupNextTab(nextTab);
@@ -192,7 +194,11 @@ const ExploreSearch: React.FC = () => {
         <div data-testid='explore_search-container' className='h-full min-h-0 w-[600px] flex flex-col'>
             {/* Added for Screen Reader */}
             <h2 className='sr-only'>{`${activeTabLabel} tab`}</h2>
-            <div className='flex min-h-0 flex-col rounded-lg bg-neutral-2 border border-solid border-neutral-light-4 dark:border-neutral-900'>
+            <Tabs
+                value={activeTab}
+                onValueChange={handleTabChange}
+                activationMode='manual'
+                className='flex min-h-0 flex-col rounded-lg bg-neutral-2 border border-solid border-neutral-light-4 dark:border-neutral-900'>
                 <div
                     className={cn(
                         'h-10 shrink-0 w-full flex gap-1 items-center rounded-t-lg pointer-events-auto text-main bg-neutral-2',
@@ -208,27 +214,19 @@ const ExploreSearch: React.FC = () => {
                         }}>
                         <FontAwesomeIcon icon={showSearchWidget ? faChevronUp : faChevronDown} size='sm' />
                     </IconButton>
-                    <Tabs
-                        variant='fullWidth'
-                        value={activeTabValue}
-                        onChange={(e, newTabIdx) => handleTabChange(newTabIdx)}
-                        onClick={() => setShowSearchWidget(true)}
-                        className='h-10 min-h-10 w-full'
-                        TabIndicatorProps={{
-                            className: 'h-[3px]',
-                        }}>
-                        {tabs.map(({ label, icon }) => (
-                            <Tab
+                    <TabsList className='h-10 w-full gap-0' onClick={() => setShowSearchWidget(true)}>
+                        {tabs.map(({ value, label, icon }) => (
+                            <TabsTrigger
                                 data-testid={`explore_search-container_header_${label.toLowerCase()}-tab`}
-                                label={label}
-                                key={label}
-                                icon={<FontAwesomeIcon icon={icon} />}
-                                iconPosition='start'
+                                key={value}
+                                value={value}
                                 title={label}
-                                className='h-10 min-h-10'
-                            />
+                                className='h-10 flex flex-1 items-center justify-center gap-2 border-b-[3px] uppercase'>
+                                <FontAwesomeIcon icon={icon} />
+                                {label}
+                            </TabsTrigger>
                         ))}
-                    </Tabs>
+                    </TabsList>
                 </div>
 
                 <div
@@ -236,53 +234,28 @@ const ExploreSearch: React.FC = () => {
                         block: showSearchWidget,
                         'p-2': activeTab !== 'cypher',
                     })}>
-                    <TabPanels
-                        tabs={[
-                            // This linting rule is disabled because the elements in this array do not require a key prop.
-                            /* oxlint-disable react-compat/jsx-key */
-                            <NodeSearch nodeSearchState={nodeSearchState} />,
-                            <PathfindingSearch
-                                pathfindingSearchState={pathfindingSearchState}
-                                pathfindingFilterState={pathfindingFilterState}
-                            />,
-                            <CypherSearch
-                                cypherSearchState={cypherSearchState}
-                                autoRun={autoRun}
-                                setAutoRun={handleAutoRunChange}
-                                disableQueryLimit={disableTimeout}
-                                setDisableQueryLimit={handleDisableTimeoutChange}
-                                onQuerySuccess={handleQuerySuccess}
-                            />,
-                            /* oxlint-enable react-compat/jsx-key */
-                        ]}
-                        activeTab={tabMap[activeTab]}
-                    />
+                    <TabsContent value='node' className='mt-0 h-full'>
+                        <NodeSearch nodeSearchState={nodeSearchState} />
+                    </TabsContent>
+                    <TabsContent value='pathfinding' className='mt-0 h-full'>
+                        <PathfindingSearch
+                            pathfindingSearchState={pathfindingSearchState}
+                            pathfindingFilterState={pathfindingFilterState}
+                        />
+                    </TabsContent>
+                    <TabsContent value='cypher' className='mt-0 h-full'>
+                        <CypherSearch
+                            cypherSearchState={cypherSearchState}
+                            autoRun={autoRun}
+                            setAutoRun={handleAutoRunChange}
+                            disableQueryLimit={disableTimeout}
+                            setDisableQueryLimit={handleDisableTimeoutChange}
+                            onQuerySuccess={handleQuerySuccess}
+                        />
+                    </TabsContent>
                 </div>
-            </div>
+            </Tabs>
         </div>
-    );
-};
-
-interface TabPanelsProps {
-    tabs: React.ReactNode[];
-    activeTab: number;
-}
-
-const TabPanels = ({ tabs, activeTab }: TabPanelsProps) => {
-    return (
-        <>
-            {tabs.map((tab, index) => {
-                if (activeTab === index) {
-                    return (
-                        <div role='tabpanel' key={index} className='h-full'>
-                            {tab}
-                        </div>
-                    );
-                } else {
-                    return null;
-                }
-            })}
-        </>
     );
 };
 
