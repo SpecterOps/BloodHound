@@ -525,7 +525,7 @@ RETURN p\nLIMIT 1000`,
             {
                 name: 'Principals that can manage Entra DS',
                 description:
-                    'Shows principals that can manage Microsoft Entra Domain Services (Entra DS) synchronization, identified by the ManageEntraDSSync edge, and security settings including NTLM, Kerberos, TLS, LDAP signing, channel binding, and Secure LDAP configuration and certificates.',
+                    'Shows principals that can manage Microsoft Entra Domain Services (Entra DS) synchronization, identified by the AZManageEntraDS edge, and security settings including NTLM, Kerberos, TLS, LDAP signing, channel binding, and Secure LDAP configuration and certificates.',
                 query: `MATCH p = (principal:AZBase)-[:AZManageEntraDS]->(domainService:AZEntraDS)\nRETURN p\nLIMIT 1000`,
             },
             {
