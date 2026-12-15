@@ -37,6 +37,7 @@ export default {
             // It uses text-inverse on inverse surfaces and text-high-contrast for black in light mode and white in dark mode.
             textColor: {
                 main: 'var(--text-main)',
+                'nav-dark-hover-text': 'var(--nav-dark-hover-text)',
                 light: 'var(--text-light)',
                 muted: 'var(--text-light)',
                 disabled: 'var(--disabled)',
