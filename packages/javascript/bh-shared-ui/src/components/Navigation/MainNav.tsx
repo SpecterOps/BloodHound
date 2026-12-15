@@ -82,7 +82,8 @@ const MainNavListItem: FC<{
         'rounded flex items-center cursor-pointer focus-within:focus-ring-inset focus-within:[--focus-ring:var(--common-white)]',
         {
             'border border-secondary dark:border-primary': isOutline,
-            'text-common-white bg-primary dark:text-primary-variant dark:bg-neutral-4': isActiveRoute || isActiveSubNavRoute,
+            'text-common-white bg-primary dark:text-primary-variant dark:bg-neutral-4':
+                isActiveRoute || isActiveSubNavRoute,
         },
         !isActiveRoute && !isActiveSubNavRoute && `group ${navHoverClasses}`
     );
