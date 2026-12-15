@@ -266,6 +266,7 @@ export const palette = {
 };
 
 export const common = {
+    // Keep the exact literal type for the severity badge fallback color.
     white: '#FFFFFF' as const,
     black: '#000000',
     dark: palette.neutral.dark[50],
@@ -284,6 +285,7 @@ export const riskColors = {
     moderate: palette.brown[300],
     low: palette.yellow.A300,
     resolved: palette['light-blue'].A300,
+    // Enterprise uses this shade for deprecated findings and empty severity values.
     deprecated: palette.grey[300],
 } as const;
 
@@ -400,7 +402,6 @@ export const dark = {
         disabled: '#A6A6A6',
         faint: '#919191',
     },
-    legacyErrorText: '#E9827C',
     input: {
         border: '#515151',
         placeholder: '#868686',

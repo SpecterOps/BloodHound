@@ -14,7 +14,9 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// BED-10952 removes this legacy Sass palette.
+// BED-10952 removes this Sass palette and the #EEE graph summary row striping.
+// In graph.scss, BED-10952 replaces $light-blue with --graph-menu-header-text (#90A4AE),
+// $grey with --graph-menu-header-fill (#DADEE1), and $offblack with --graph-menu-fill (#323232).
 $light-blue: #88b1c6; // #82b7c7;
 $lighter-blue: #99c1c6;
 $bright-blue: #387afb;

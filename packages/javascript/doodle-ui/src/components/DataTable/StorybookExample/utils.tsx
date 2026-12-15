@@ -74,8 +74,7 @@ export const getColumns = (sortOrder?: string | null, handleSort?: (sortBy: stri
             cell: ({ row }) => {
                 return (
                     <div className='flex justify-start items-center max-w-2 dark:text-neutral-light-1 text-nowrap text-black'>
-                        {/* BED-10952 follow-up. No exact palette match. */}
-                        <span className='p-2 border border-black text-black rounded-full bg-[#17E625] mr-2 size-4 flex justify-center items-center'>
+                        <span className='p-2 border border-black text-black rounded-full bg-neutral-light-4 mr-2 size-4 flex justify-center items-center'>
                             <FontAwesomeIcon icon={faUser} className='text-xs' />
                         </span>
                         {row.getValue('nonTierZeroPrincipal')}
@@ -113,8 +112,7 @@ export const getColumns = (sortOrder?: string | null, handleSort?: (sortBy: stri
             cell: ({ row }) => {
                 return (
                     <div className='flex justify-start items-center dark:text-neutral-light-1 text-black'>
-                        {/* BED-10952 follow-up. No exact palette match. */}
-                        <span className='p-2 border border-black text-black rounded-full bg-[#DBE617] mr-2 size-4 flex justify-center items-center'>
+                        <span className='p-2 border border-black text-black rounded-full bg-neutral-light-4 mr-2 size-4 flex justify-center items-center'>
                             <FontAwesomeIcon icon={faUserGroup} className='text-xs' />
                         </span>
                         {row.getValue('tierZeroPrincipal')}

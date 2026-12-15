@@ -15,4 +15,4 @@
 // SPDX-License-Identifier: Apache-2.0
 
 export const navHoverClasses =
-    'hover:text-common-white hover:bg-secondary dark:hover:text-nav-dark-hover-text dark:hover:bg-neutral-200';
+    'hover:text-common-white hover:bg-secondary dark:hover:text-[var(--nav-dark-hover-text)] dark:hover:bg-neutral-200';

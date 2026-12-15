@@ -40,8 +40,8 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--common-dark': common.dark,
             '--common-white': common.white,
 
-            // Shared application colors used by both editions.
-            '--menu-item-hover-border': palette.neutral.light[700],
+            // BED-10952 switches these graph and control colors to the closest palette shades
+            // and uses the graph tokens for the remaining Sass colors in graph.scss.
             '--graph-menu-fill': '#333',
             '--graph-menu-shadow': 'rgb(94, 94, 94)',
             '--graph-menu-header-fill': '#DDD',
@@ -58,14 +58,14 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--chart-slate': light.chart.slate,
 
             // UTILITIES / risk level
-            // '--risk-critical': palette.purple.A300,
-            // '--risk-high': palette.red.A300,
-            // '--risk-moderate': palette.brown[300],
-            // '--risk-low': palette.yellow.A300,
-            // '--risk-mitigated': palette.green.A300,
-            // '--risk-resolved': palette['light-blue'].A300,
-            // '--risk-accepted': palette.neutral.light[300],
-            // '--risk-text': common.black,
+            '--risk-critical': palette.purple.A300,
+            '--risk-high': palette.red.A300,
+            '--risk-moderate': palette.brown[300],
+            '--risk-low': palette.yellow.A300,
+            '--risk-mitigated': palette.green.A300,
+            '--risk-resolved': palette['light-blue'].A300,
+            '--risk-accepted': palette.neutral.light[300],
+            '--risk-deprecated': palette.grey[300],
 
             // BRAND
             // '--brand-primary-highlight-neon-blue': common['neon-blue'],
@@ -299,6 +299,8 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--select-content-border': palette.neutral.light[400],
             '--select-content-fill': common.white,
             '--select-item-checked-text': light.primary.main,
+            // Both themes share these two colors. A future consolidation can use bg-neutral-light-3
+            // for the Select separator and border-neutral-light-5 for the DropdownSelector trigger.
             '--select-separator-fill': palette.neutral.light[200],
             '--dropdown-trigger-border': palette.neutral.light[400],
             '--dropdown-popover-border': palette.neutral.light[400],
@@ -342,6 +344,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             // Components/Menu
             '--menu-content-fill': common.white,
             '--menu-item-highlight-fill': light.secondary.main,
+            '--menu-item-hover-border': palette.neutral.light[700],
             '--menu-item-active-fill': light.primary.main,
             '--menu-item-disabled-fill': palette.neutral.light[200],
             '--menu-separator-fill': palette.neutral.light[300],
@@ -405,6 +408,12 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             // '--divider': palette.neutral.light[500],
 
             // Legacy below
+            // Future design choice. Decide whether contrast needs to vary independently of default text.
+            // It currently matches --text-main in both themes. If they are consolidated, migrate
+            // text-contrast (including Doodle's base CSS), the FileDrop border, and useTheme's
+            // CSS read before removing the legacy preset entries and token. Keep theme.contrast
+            // available to graph and chart renderers, and verify both themes. BED-11018's
+            // text-high-contrast uses pure black in light mode, so it would change the current shade.
             '--contrast': common.dark,
 
             '--secondary-variant-2': secondaryVariant2,
@@ -422,8 +431,6 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             // BED-10952 consolidates --link and --link-main into --link-main.
             '--link': '#1a30ff',
 
-            '--error': light.status.error.main,
-
             '--neutral-light-1': common.white,
             '--neutral-light-2': palette.neutral.light[100],
             '--neutral-light-3': palette.neutral.light[200],
@@ -438,9 +445,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
         },
 
         '.dark': {
-            // Dark-only application colors
             '--cypher-editor-dark-fill': '#002B36',
-            // BED-10952 follow-up. No exact palette match.
             '--nav-dark-hover-text': '#7B78FD',
 
             // MAIN
@@ -765,7 +770,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             // '--divider': palette.neutral.dark[500],
 
             ///////////// Legacy below //////////
-            // same as common.white
+            // Same as --text-main in dark mode. See the light-mode note before consolidating.
             '--contrast': common.white,
             '--neutral-1': 'var(--neutral-dark-1)',
             '--neutral-2': 'var(--neutral-dark-2)',
@@ -774,8 +779,6 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--neutral-5': 'var(--neutral-dark-5)',
 
             '--link': secondaryVariant2,
-
-            '--error': dark.legacyErrorText,
         },
     });
 

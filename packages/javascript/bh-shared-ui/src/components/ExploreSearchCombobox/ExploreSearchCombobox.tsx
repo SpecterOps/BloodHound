@@ -23,7 +23,6 @@ import { SearchResult, getEmptyResultsText, useKeywordAndTypeValues, useSearch, 
 import { SearchValue } from '../../views/Explore/ExploreSearch/types';
 import NodeIcon from '../NodeIcon';
 import SearchResultItem from '../SearchResultItem';
-import { searchNodeLabelClasses } from './ExploreSearchCombobox.styles';
 import { getDuplicateDisplayNames } from './utils';
 
 const activeDirectoryKinds = new Set<string>(Object.values(ActiveDirectoryNodeKind));
@@ -161,7 +160,7 @@ const ExploreSearchCombobox: React.FC<{
                         {disabledText ? (
                             <ListItem
                                 dense
-                                className={searchNodeLabelClasses}
+                                className='text-disabled dark:text-[color:var(--input-placeholder-text)]'
                                 {...getItemProps({
                                     disabled: true,
                                     'aria-disabled': true,

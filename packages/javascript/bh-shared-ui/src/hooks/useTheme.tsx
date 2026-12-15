@@ -45,7 +45,7 @@ export const darkTheme = {
     primaryVariant: darkThemeColors.primary.variant,
     secondary: '#1A300F',
     link: '#99A3FF',
-    error: darkThemeColors.legacyErrorText,
+    error: darkThemeColors.status.error.main,
     contrast: commonColors.white,
     neutral: {
         primary: commonColors.dark,
@@ -65,7 +65,7 @@ const ThemeCSSVars = {
     primaryVariant: '--primary-variant',
     secondary: '--secondary',
     link: '--link',
-    error: '--error',
+    error: '--status-error-main',
     contrast: '--contrast',
     neutral: {
         primary: '--neutral-1',

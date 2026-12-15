@@ -14,7 +14,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// BED-10952 gives docs links a local CSS token and removes the legacy gray heading and divider colors.
+// BED-10952 gives docs links a local CSS token and removes the gray h6 text and breadcrumb,
+// summary, and search result dividers. It also tracks unmatched menu and Markdown colors.
 #docs {
     display: flex;
     flex-direction: row;
@@ -24,11 +25,10 @@
         position: fixed;
         top: 50px;
         bottom: 0;
-        // BED-10952 tracks this shade, which has no exact match in the current palette.
+        // BED-10952 changes the docs menu background to #2E2E2E.
         background: #343131;
         h3 {
             padding: 24px 20px 10px;
-            // BED-10952 tracks this shade, which has no exact match in the current palette.
             color: #3a7ca8;
             margin: 0;
             text-transform: uppercase;
@@ -37,14 +37,12 @@
         }
         h6 {
             padding: 4px 20px;
-            // BED-10952 removes this legacy gray styling.
             color: #d9d9d9;
             margin: 0;
             font-size: 0.9em;
             font-weight: normal;
             cursor: pointer;
             &:hover {
-                // BED-10952 tracks this shade, which has no exact match in the current palette.
                 background: #4e4a4a;
             }
         }
@@ -71,7 +69,7 @@
                 flex-direction: column;
                 input {
                     margin: 14px 0 0 0;
-                    // BED-10952 tracks this shade, which has no exact match in the current palette.
+                    // BED-10952 follow-up. Change the docs search input text to #848C91.
                     color: #888;
                     padding: 6px 14px;
                     border: none;
@@ -102,7 +100,6 @@
             list-style-type: none;
             display: flex;
             justify-content: flex-start;
-            // BED-10952 removes this legacy gray styling.
             border-bottom: 1px solid #d9d9d9;
 
             li {
@@ -127,7 +124,6 @@
             }
             .summary,
             .search-result-item {
-                // BED-10952 removes this legacy gray styling.
                 border-bottom: 1px solid #d9d9d9;
             }
             .search-result-item {
@@ -142,23 +138,18 @@
         .docs-gfm {
             pre {
                 padding: 10px 25px;
-                // BED-10952 tracks this shade, which has no exact match in the current palette.
                 background: #f6f8fa;
                 overflow: auto;
             }
             a {
-                // BED-10952 tracks this shade, which has no exact match in the current palette.
                 color: #00f;
                 &:visited {
-                    // BED-10952 tracks this shade, which has no exact match in the current palette.
                     color: #9b59b6;
                 }
             }
             blockquote {
                 margin: 0;
-                // BED-10952 tracks this shade, which has no exact match in the current palette.
                 background: #e7f2fa;
-                // BED-10952 tracks this shade, which has no exact match in the current palette.
                 border-top: 24px solid #6ab0de;
                 p {
                     padding: 10px;

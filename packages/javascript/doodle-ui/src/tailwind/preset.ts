@@ -37,7 +37,6 @@ export default {
             // It uses text-inverse on inverse surfaces and text-high-contrast for black in light mode and white in dark mode.
             textColor: {
                 main: 'var(--text-main)',
-                'nav-dark-hover-text': 'var(--nav-dark-hover-text)',
                 light: 'var(--text-light)',
                 muted: 'var(--text-light)',
                 disabled: 'var(--disabled)',
@@ -92,7 +91,7 @@ export default {
 
                 link: 'var(--link-main)',
                 'link-hover': 'var(--link-hover)',
-                error: 'var(--error)',
+                error: 'var(--status-error-main)',
 
                 // BED-11018 standardizes fixed white, black, and dark text on the text-common-* classes.
                 'common-dark': 'var(--common-dark)',
@@ -185,14 +184,14 @@ export default {
                 'icon-disabled': 'var(--icon-disabled)',
                 // divider: 'var(--divider)',
 
-                // 'risk-critical': 'var(--risk-critical)',
-                // 'risk-high': 'var(--risk-high)',
-                // 'risk-moderate': 'var(--risk-moderate)',
-                // 'risk-low': 'var(--risk-low)',
-                // 'risk-mitigated': 'var(--risk-mitigated)',
-                // 'risk-resolved': 'var(--risk-resolved)',
-                // 'risk-accepted': 'var(--risk-accepted)',
-                // 'risk-text': 'var(--risk-text)',
+                'risk-critical': 'var(--risk-critical)',
+                'risk-high': 'var(--risk-high)',
+                'risk-moderate': 'var(--risk-moderate)',
+                'risk-low': 'var(--risk-low)',
+                'risk-mitigated': 'var(--risk-mitigated)',
+                'risk-resolved': 'var(--risk-resolved)',
+                'risk-accepted': 'var(--risk-accepted)',
+                'risk-deprecated': 'var(--risk-deprecated)',
             },
             keyframes: {
                 'progress-indeterminate': {
