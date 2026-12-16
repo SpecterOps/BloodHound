@@ -130,6 +130,7 @@ var escPostProcessedEdges = graph.Kinds{
 	ad.ADCSESC10a,
 	ad.ADCSESC10b,
 	ad.ADCSESC13,
+	ad.ADCSESC15,
 	ad.ADCSESC16,
 }
 
@@ -487,6 +488,34 @@ func processEnterpriseCAWithValidCertChainToDomain(certChains *EnterpriseCAChain
 				"Failed post processing for ADCSESC13",
 				attr.Error(err),
 			)
+		}
+		return nil
+	})
+
+	readerPool.SubmitReader(func(ctx context.Context, tx graph.Transaction, _ chan<- any) error {
+		defer measure.ContextMeasureWithThreshold(
+			ctx,
+			slog.LevelInfo,
+			"Post-processing ADCSESC15",
+			attr.Namespace("analysis"),
+			attr.Function("processEnterpriseCAWithValidCertChainToDomain"),
+			attr.Scope("routine"),
+			slog.Uint64("enterprise_ca_id", uint64(certChains.EnterpriseCA.ID)),
+		)()
+
+		if err := PostADCSESC15(ctx, tx, escSink, localGroupData, certChains, cache); errors.Is(err, graph.ErrPropertyNotFound) {
+			slog.WarnContext(
+				ctx,
+				"Post processing for ADCSESC15 missing property",
+				attr.Error(err),
+			)
+		} else if err != nil {
+			slog.ErrorContext(
+				ctx,
+				"Failed post processing for ADCSESC15",
+				attr.Error(err),
+			)
+			return err
 		}
 		return nil
 	})

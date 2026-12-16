@@ -246,6 +246,7 @@ BEGIN
 	PERFORM genscript_upsert_kind('ADCSESC10a');
 	PERFORM genscript_upsert_kind('ADCSESC10b');
 	PERFORM genscript_upsert_kind('ADCSESC13');
+	PERFORM genscript_upsert_kind('ADCSESC15');
 	PERFORM genscript_upsert_kind('ADCSESC16');
 	PERFORM genscript_upsert_kind('SyncedToADUser');
 	PERFORM genscript_upsert_kind('CoerceAndRelayNTLMToSMB');
@@ -371,6 +372,7 @@ BEGIN
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'ADCSESC10a', '', true);
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'ADCSESC10b', '', true);
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'ADCSESC13', '', true);
+	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'ADCSESC15', '', true);
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'ADCSESC16', '', true);
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'SyncedToADUser', '', true);
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'CoerceAndRelayNTLMToSMB', '', true);
