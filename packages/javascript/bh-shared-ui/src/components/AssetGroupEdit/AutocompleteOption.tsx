@@ -14,8 +14,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box, Fade, ListItem, Tooltip } from '@mui/material';
-import { Typography } from 'doodle-ui';
+import { Box, ListItem } from '@mui/material';
+import { Tooltip, Typography } from 'doodle-ui';
 import { FC, HTMLAttributes } from 'react';
 import NodeIcon from '../NodeIcon';
 
@@ -38,7 +38,7 @@ const AutocompleteOption: FC<{
             <Typography variant='body2'> {actionLabel}</Typography>
             <Box style={{ display: 'flex', justifyContent: 'flex-start' }}>
                 <NodeIcon nodeType={type}></NodeIcon>
-                <Tooltip title={name || id} placement='top-start' TransitionComponent={Fade}>
+                <Tooltip tooltip={name || id} tooltipPosition='top' contentProps={{ align: 'start' }}>
                     <Typography
                         variant='body1'
                         style={{
