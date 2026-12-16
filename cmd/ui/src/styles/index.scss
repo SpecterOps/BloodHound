@@ -14,10 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-@import 'colors.scss';
-@import 'general.scss';
-@import 'accordion.scss';
-@import 'docs.scss';
-@import 'graph.scss';
-@import 'print.scss';
-@import 'swagger-overrides.scss';
+@use 'general.scss';
+@use 'accordion.scss';
+@use 'print.scss';
+@use 'swagger-overrides.scss';
