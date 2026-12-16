@@ -1,1 +1,1 @@
-{"id":"212e3b5cd58aaffab881c2f054c02fc4.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/cmd/api/src/api/v2/auth/login_test.go:TestLoginExpiry","name":"TestLoginExpiry","status":"passed","testResultsByEnv":{"default":"5ce346efde42f42b77c601cb33931eb5"}}
+{"id":"212e3b5cd58aaffab881c2f054c02fc4.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/cmd/api/src/api/v2/auth/login_test.go:TestLoginExpiry","name":"TestLoginExpiry","status":"passed","testResultsByEnv":{"default":"0aa0f29593d1d578ef6c3e6896abdd78"}}
