@@ -358,11 +358,11 @@ export const light = {
         indigo: '#6B5FF5',
         green: '#00AA66',
         magenta: '#D6336C',
-        brown: '#A86B32',
         blue: '#0277BD',
         teal: '#00857A',
-        olive: '#7A7A1F',
         slate: '#5C7A99',
+        olive: '#7A7A1F',
+        brown: '#A86B32',
     },
 };
 
