@@ -32,10 +32,10 @@ import (
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/services"
 )
 
-// OpenGraphSchemaIngest - handles incoming graph extension upsert requests
+// ParseExtension parses inputted extension file data into Go types.
 // Data format should already be validated to be either a json file or a zip. `isZip` specifies which.
 // `componentBytesLimit“ sets the size limit in bytes of zip file schema components.
-// if 0, no limit is enforced.
+// if <=0, no limit is enforced.
 func ParseExtension(data io.Reader, isZip bool, componentBytesLimit int) (services.GraphExtensionInput, error) {
 	var (
 		payload ExtensionPayload
@@ -72,13 +72,13 @@ type bundleComponentReadCloser struct {
 }
 
 func openBundleComponent(file *zip.File, componentBytesLimit int) (io.ReadCloser, error) {
-	if componentBytesLimit != 0 && file.UncompressedSize64 > uint64(componentBytesLimit) {
+	if componentBytesLimit > 0 && file.UncompressedSize64 > uint64(componentBytesLimit) {
 		return nil, fmt.Errorf("component %q exceeds decompressed size limit of %d bytes", file.Name, componentBytesLimit)
 	} else if componentReader, err := file.Open(); err != nil {
 		return nil, err
 	} else {
 
-		if componentBytesLimit != 0 {
+		if componentBytesLimit > 0 {
 			return bundleComponentReadCloser{
 				Reader: io.LimitReader(componentReader, int64(componentBytesLimit)),
 				Closer: componentReader,
