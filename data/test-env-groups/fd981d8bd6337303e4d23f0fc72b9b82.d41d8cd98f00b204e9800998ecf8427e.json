@@ -1,1 +1,1 @@
-{"id":"fd981d8bd6337303e4d23f0fc72b9b82.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/cmd/api/src/api/v2/database_wipe_test.go:TestDatabaseWipe","name":"TestDatabaseWipe","status":"passed","testResultsByEnv":{"default":"6c9eb9b6419dc2693bfda11efdb4eaf7"}}
+{"id":"fd981d8bd6337303e4d23f0fc72b9b82.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/cmd/api/src/api/v2/database_wipe_test.go:TestDatabaseWipe","name":"TestDatabaseWipe","status":"passed","testResultsByEnv":{"default":"2da3cb7048f217a7ad7289c3477d1157"}}
