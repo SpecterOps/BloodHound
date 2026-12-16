@@ -1344,7 +1344,7 @@ func FixManagementGroupNames(ctx context.Context, db graph.Database, useRawObjec
 	}
 }
 
-func Post(ctx context.Context, db graph.Database, useRawObjectIDs bool) (*post.AtomicPostProcessingStats, error) {
+func Post(ctx context.Context, db graph.Database, useRawObjectIDs, entraDomainServicesEnabled bool) (*post.AtomicPostProcessingStats, error) {
 	defer measure.ContextLogAndMeasure(
 		ctx,
 		slog.LevelInfo,
@@ -1373,13 +1373,19 @@ func Post(ctx context.Context, db graph.Database, useRawObjectIDs bool) (*post.A
 		return &aggregateStats, err
 	} else if addOwnerStats, err := CreateAZAddOwnerEdge(ctx, db); err != nil {
 		return &aggregateStats, err
-	} else if hybridStats, err := hybrid.PostHybrid(ctx, db); err != nil {
-		return &aggregateStats, err
 	} else {
 		aggregateStats.Merge(executeCommandStats)
 		aggregateStats.Merge(addOwnerStats)
-		aggregateStats.Merge(hybridStats)
-
-		return &aggregateStats, nil
 	}
+
+	manageEntraDSStats, manageEntraDSErr := ManageEntraDS(ctx, db, entraDomainServicesEnabled)
+	if manageEntraDSErr == nil {
+		aggregateStats.Merge(manageEntraDSStats)
+	}
+	// Keep legacy hybrid reconciliation running without deriving Entra DS edges from stale management evidence.
+	hybridStats, hybridErr := hybrid.PostHybrid(ctx, db, entraDomainServicesEnabled && manageEntraDSErr == nil)
+	if hybridErr == nil {
+		aggregateStats.Merge(hybridStats)
+	}
+	return &aggregateStats, errors.Join(manageEntraDSErr, hybridErr)
 }

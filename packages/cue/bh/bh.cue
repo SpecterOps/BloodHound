@@ -40,6 +40,8 @@ import (
 	ControlRelationshipKinds: [...types.#Kind]
 	ExecutionPrivilegeKinds: [...types.#Kind]
 	PathfindingRelationships: [...types.#Kind]
+	EdgeCompositionRelationships: [...types.#Kind]
+	PostProcessedRelationships: [...types.#Kind]
 }
 
 #ActiveDirectory: {
@@ -69,6 +71,8 @@ Azure: #Azure & {
 	ControlRelationshipKinds:         azure.ControlRelationshipKinds
 	ExecutionPrivilegeKinds:          azure.ExecutionPrivilegeKinds
 	PathfindingRelationships:         azure.PathfindingRelationships
+	EdgeCompositionRelationships:     azure.EdgeCompositionRelationships
+	PostProcessedRelationships:       azure.PostProcessedRelationships
 }
 
 ActiveDirectory: #ActiveDirectory & {

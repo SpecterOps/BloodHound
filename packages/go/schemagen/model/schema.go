@@ -55,6 +55,8 @@ type Azure struct {
 	ControlRelationshipKinds         []StringEnum
 	ExecutionPrivilegeKinds          []StringEnum
 	PathfindingRelationships         []StringEnum
+	EdgeCompositionRelationships     []StringEnum
+	PostProcessedRelationships       []StringEnum
 }
 
 type ActiveDirectory struct {

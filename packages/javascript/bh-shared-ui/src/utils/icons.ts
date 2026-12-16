@@ -72,6 +72,8 @@ export const DEFAULT_ICON_BACKGROUND_COLOR = '#FFFFFF';
 export const DEFAULT_GLYPH_BACKGROUND_COLOR = DEFAULT_ICON_COLOR;
 export const DEFAULT_GLYPH_COLOR = DEFAULT_ICON_BACKGROUND_COLOR;
 
+const AZURE_TENANT_NODE_COLOR = '#54F2F2';
+
 export const NODE_ICONS: IconDictionary = {
     [ActiveDirectoryNodeKind.User]: {
         icon: faUser,
@@ -165,7 +167,7 @@ export const NODE_ICONS: IconDictionary = {
 
     [AzureNodeKind.Tenant]: {
         icon: faCloud,
-        color: '#54F2F2',
+        color: AZURE_TENANT_NODE_COLOR,
     },
 
     [AzureNodeKind.Subscription]: {
@@ -199,6 +201,11 @@ export const NODE_ICONS: IconDictionary = {
     [AzureNodeKind.FunctionApp]: {
         icon: faBolt,
         color: '#F4BA44',
+    },
+
+    [AzureNodeKind.EntraDS]: {
+        icon: faGlobe,
+        color: AZURE_TENANT_NODE_COLOR,
     },
 
     [AzureNodeKind.ContainerRegistry]: {

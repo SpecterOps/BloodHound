@@ -613,6 +613,13 @@ ObjectGUID: types.#StringEnum & {
 	representation: "objectguid"
 }
 
+AADObjectID: types.#StringEnum & {
+	symbol:         "AADObjectID"
+	schema:         "ad"
+	name:           "Microsoft Entra Object ID"
+	representation: "aadobjectid"
+}
+
 ExpirePasswordsOnSmartCardOnlyAccounts: types.#StringEnum & {
 	symbol:         "ExpirePasswordsOnSmartCardOnlyAccounts"
 	schema:         "ad"
@@ -1171,6 +1178,7 @@ Properties: [
 	CertTemplateOID,
 	GroupLinkID,
 	ObjectGUID,
+	AADObjectID,
 	ExpirePasswordsOnSmartCardOnlyAccounts,
 	MachineAccountQuota,
 	SupportedKerberosEncryptionTypes,
