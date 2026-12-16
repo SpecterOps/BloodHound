@@ -16,7 +16,8 @@
 
 import { faEyeSlash } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { Box, Tooltip } from '@mui/material';
+import { Box } from '@mui/material';
+import { Tooltip } from 'doodle-ui';
 
 const HiddenEntityIconRootStyles = 'inline-block relative';
 
@@ -25,7 +26,7 @@ const HiddenEntityIconContainerStyles =
 
 const HiddenEntityIcon: React.FC = () => {
     return (
-        <Tooltip title='Hidden' describeChild={true}>
+        <Tooltip tooltip='Hidden'>
             <Box className={HiddenEntityIconRootStyles}>
                 <Box className={HiddenEntityIconContainerStyles}>
                     <FontAwesomeIcon icon={faEyeSlash} transform='shrink-2' />
