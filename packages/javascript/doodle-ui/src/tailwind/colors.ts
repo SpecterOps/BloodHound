@@ -479,3 +479,28 @@ export const elevation = {
         5: palette.neutral.dark[700],
     },
 };
+
+export const darkThemeColors = {
+    canvas: '#0E0E10',
+    workspaceCanvas: '#09090B',
+    panel: '#111113',
+    raised: '#3A3A41',
+    hover: '#18181B',
+    selected: '#1C1E33',
+    divider: '#222224',
+    graphEdge: '#64646D',
+    sidebar: '#09090B',
+    overlay: '#111113',
+    controlBorder: '#838384',
+    text: '#F4F4F5',
+    mutedText: '#A1A1A9',
+    faintText: '#8D8D96',
+    link: '#7B86FF',
+    focus: '#7B86FF',
+    accent: '#7B86FF',
+    action: '#F4F4F5',
+    actionHover: '#FFFFFF',
+    actionActive: '#E4E4E7',
+    actionText: '#09090B',
+    actionBorder: '#FFFFFF',
+} as const;

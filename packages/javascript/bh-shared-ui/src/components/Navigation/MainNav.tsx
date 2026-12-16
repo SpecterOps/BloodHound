@@ -81,9 +81,9 @@ const MainNavListItem: FC<{
         'rounded flex items-center cursor-pointer focus-within:focus-ring-inset focus-within:[--focus-ring:var(--common-white)]',
         {
             'border border-secondary dark:border-primary': isOutline,
-            'text-common-white bg-primary dark:text-primary-variant dark:bg-neutral-4':
+            'text-common-white bg-primary dark:text-main dark:bg-neutral-5':
                 isActiveRoute || isActiveSubNavRoute,
-            'group hover:text-common-white hover:bg-secondary dark:hover:text-[#7B78FD] dark:hover:bg-neutral-200':
+            'group hover:text-common-white hover:bg-secondary dark:hover:text-main dark:hover:bg-surface-hover':
                 !isActiveRoute && !isActiveSubNavRoute,
         }
     );
@@ -305,7 +305,7 @@ const MainNav: FC<{ mainNavData: MainNavData }> = ({ mainNavData }) => {
                 className={cn(
                     'flex flex-col flex-none font-medium z-nav print:hidden overflow-hidden',
                     'transition-all duration-300 ease-in',
-                    'text-common-white bg-primary-variant dark:text-main dark:bg-neutral-300',
+                    'text-common-white bg-primary-variant dark:text-main dark:bg-[var(--navigation-fill)] dark:border-e dark:border-white/[0.07]',
                     { 'basis-nav-width': !isExpanded, 'basis-nav-width-expanded': isExpanded }
                 )}>
                 {/* Bloodhound logo */}

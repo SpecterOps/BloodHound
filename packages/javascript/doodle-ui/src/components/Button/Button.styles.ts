@@ -41,7 +41,7 @@ const containedButtonStateClasses = cn(
 );
 
 const containedPrimaryClasses = cn(
-    'border border-transparent bg-primary text-inverse',
+    'doodle-primary-action border border-transparent bg-primary text-inverse',
     containedButtonStateClasses,
     'disabled:bg-[color:var(--button-disabled-fill)]'
 );

@@ -17,6 +17,7 @@
 import { Theme, ThemeOptions } from '@mui/material/styles';
 import createPalette, { Palette } from '@mui/material/styles/createPalette';
 import { makeStyles } from '@mui/styles';
+import { darkThemeColors } from 'doodle-ui';
 import { ActiveDirectoryKindProperties, AzureKindProperties, CommonKindProperties } from './graphSchema';
 import { BaseExploreLayoutOptions, MappedStringLiteral } from './types';
 import { addOpacityToHex } from './utils/colors';
@@ -355,21 +356,23 @@ export const darkPalette = createPalette({
         dark: '#0524F0',
     },
     color: {
-        primary: '#FFFFFF',
-        links: '#99A3FF',
+        primary: darkThemeColors.text,
+        links: darkThemeColors.link,
         error: '#E9827C',
     },
     neutral: {
-        primary: '#121212',
-        secondary: '#222222',
-        tertiary: '#272727',
-        quaternary: '#2C2C2C',
-        quinary: '#2E2E2E',
+        primary: darkThemeColors.canvas,
+        secondary: darkThemeColors.panel,
+        tertiary: darkThemeColors.raised,
+        quaternary: darkThemeColors.hover,
+        quinary: darkThemeColors.selected,
     },
     background: {
-        paper: '#211F26',
-        default: '#121212',
+        paper: darkThemeColors.overlay,
+        default: darkThemeColors.canvas,
     },
+    text: { primary: darkThemeColors.text, secondary: darkThemeColors.mutedText },
+    divider: darkThemeColors.divider,
     low: 'rgb(255, 195, 15)',
     moderate: 'rgb(255, 97, 66)',
     high: 'rgb(205, 0, 117)',
