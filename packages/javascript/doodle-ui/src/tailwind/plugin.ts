@@ -19,7 +19,6 @@ import { riskBadgeCssVars } from './riskBadge';
 
 // BED-10952 moves this accent into the dark palette.
 const secondaryVariant2 = '#99a3ff';
-const darkDataTableRowSelectedOutline = '#4A42B5';
 const focusRingWidth = '2px';
 const focusRingOffsetWidth = '2px';
 
@@ -42,13 +41,18 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--common-dark': common.dark,
             '--common-white': common.white,
 
-            // BED-10952 switches these graph and control colors to the closest palette shades
-            // and uses the graph tokens for the remaining Sass colors in graph.scss.
-            '--graph-menu-fill': '#333',
-            '--graph-menu-shadow': 'rgb(94, 94, 94)',
-            '--graph-menu-header-fill': '#DDD',
-            '--graph-menu-header-text': '#88B1C6',
-            '--control-border-light': '#939597',
+            // Keep the graph tooltip fill and shadow fixed across themes.
+            // The closest palette shades replace #333333 and #5E5E5E.
+            '--graph-menu-fill': palette.neutral.dark[800],
+            '--graph-menu-shadow': palette.grey[700],
+
+            // Migrate the edge-filter legend and icon off the Sass palette.
+            // The context-menu text also uses --graph-menu-fill.
+            '--graph-menu-header-fill': 'var(--neutral-light-4)', // #DDDDDD becomes #DADEE1.
+            '--graph-menu-header-text': palette['blue-grey'][300], // #88B1C6 becomes #90A4AE.
+
+            // Use the closest light neutral to #939597 for the shared control border.
+            '--control-border-light': palette.neutral.light[800],
 
             '--chart-indigo': light.chart.indigo,
             '--chart-green': light.chart.green,
@@ -677,7 +681,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--data-table-row-even-fill': palette.neutral.dark[500],
             '--data-table-row-odd-fill': 'var(--surface-subtle)',
             '--data-table-row-hover-fill': 'var(--surface-hover)',
-            '--data-table-row-selected-outline': darkDataTableRowSelectedOutline,
+            '--data-table-row-selected-outline': palette.indigo[600],
             '--data-table-row-selected': 'inset 0px 0px 0px 2px var(--data-table-row-selected-outline)',
             '--data-table-wrapper-border': 'var(--neutral-900)',
             '--data-table-resize-fill': 'var(--neutral-light-5)',
@@ -700,7 +704,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--button-highlight-text': 'var(--common-dark)',
             '--button-primary-active-fill': dark.primary.variant,
             '--button-text-active': 'var(--primary)',
-            '--button-secondary-border': '#7B7B7B',
+            '--button-secondary-border': palette.grey[600],
 
             // Components/Menu
             '--menu-content-fill': palette.neutral.dark[400],

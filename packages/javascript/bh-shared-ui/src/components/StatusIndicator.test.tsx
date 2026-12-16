@@ -20,12 +20,12 @@ import { StatusIndicator } from './StatusIndicator';
 describe('StatusIndicator', () => {
     it('displays a status indicator', () => {
         const { container } = render(<StatusIndicator status='good' />);
-        expect(container.querySelector('circle')).toHaveClass('fill-[#BCD3A8]');
+        expect(container.querySelector('circle')).toHaveClass('fill-palette-light-green-200');
     });
 
     it('displays a status label', async () => {
         const { container } = render(<StatusIndicator status='bad' label='Bad' />);
-        expect(container.querySelector('circle')).toHaveClass('fill-[#D9442E]');
+        expect(container.querySelector('circle')).toHaveClass('fill-palette-red-600');
         expect(container.querySelector('div span')?.childNodes).toHaveLength(2);
         const badStatus = await screen.findByText('Bad', {});
         expect(badStatus).toBeInTheDocument();
@@ -38,7 +38,7 @@ describe('StatusIndicator', () => {
 
     it('displays a pulsing indicator', async () => {
         const { container } = render(<StatusIndicator status='pending' pulse />);
-        expect(container.querySelector('circle')).toHaveClass('fill-[#5CC3AD] animate-pulse');
+        expect(container.querySelector('circle')).toHaveClass('fill-palette-teal-300 animate-pulse');
     });
 
     it('renders without pulse animation by default', () => {

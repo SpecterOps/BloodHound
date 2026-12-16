@@ -33,11 +33,10 @@ export type Theme = {
     spacing: typeof spacing;
 };
 
-// BED-10952 sources the remaining primary, secondary, and link defaults from Doodle.
 export const lightTheme: Theme = {
-    primary: '#33318F',
+    primary: lightThemeColors.primary.main,
     primaryVariant: lightThemeColors.primary.variant,
-    secondary: '#1A300F',
+    secondary: lightThemeColors.secondary.main,
     link: '#1A300F',
     error: lightThemeColors.status.error.main,
     contrast: commonColors.black,
@@ -53,9 +52,9 @@ export const lightTheme: Theme = {
 };
 
 export const darkTheme: Theme = {
-    primary: '#33318F',
+    primary: darkThemeColors.primary.main,
     primaryVariant: darkThemeColors.primary.variant,
-    secondary: '#1A300F',
+    secondary: darkThemeColors.secondary.main,
     link: '#99A3FF',
     error: darkThemeColors.status.error.main,
     contrast: commonColors.white,

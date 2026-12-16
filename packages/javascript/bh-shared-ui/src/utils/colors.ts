@@ -14,6 +14,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import { paletteColors } from 'doodle-ui';
+
 export const addOpacityToHex = (hex: string, percent: number): string => {
     if (percent > 100) percent = 100;
     if (percent < 0) percent = 0;
@@ -24,12 +26,9 @@ export const addOpacityToHex = (hex: string, percent: number): string => {
 };
 
 export const graphLinkColors = {
-    // BED-10952 follow-up. No exact palette match.
-    default: '#444',
-    // BED-10952 follow-up. No exact palette match.
-    warning: '#faf263',
-    // BED-10952 follow-up. No exact palette match.
-    error: '#e84a49',
+    default: paletteColors.grey[800],
+    warning: paletteColors.yellow[400],
+    error: paletteColors.red[400],
 } as const;
 
 export const graphLabelFill = 'rgba(255,255,255,0.9)';

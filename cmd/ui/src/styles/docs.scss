@@ -25,11 +25,10 @@
         position: fixed;
         top: 50px;
         bottom: 0;
-        // BED-10952 changes the docs menu background to #2E2E2E.
-        background: #343131;
+        background: theme('colors.palette.neutral.dark.700');
         h3 {
             padding: 24px 20px 10px;
-            color: #3a7ca8;
+            color: theme('colors.palette.light-blue.800');
             margin: 0;
             text-transform: uppercase;
             font-size: 1em;
@@ -43,7 +42,7 @@
             font-weight: normal;
             cursor: pointer;
             &:hover {
-                background: #4e4a4a;
+                background: theme('colors.palette.grey.800');
             }
         }
         form {
@@ -69,8 +68,7 @@
                 flex-direction: column;
                 input {
                     margin: 14px 0 0 0;
-                    // BED-10952 follow-up. Change the docs search input text to #848C91.
-                    color: #888;
+                    color: theme('colors.palette.neutral.light.900');
                     padding: 6px 14px;
                     border: none;
                     border-radius: 16px;
@@ -90,8 +88,7 @@
         right: 0;
         left: 0;
         padding: 10px 20px;
-        // No Doodle palette shade matches this docs body text color.
-        color: #404040;
+        color: theme('colors.palette.grey.800');
         margin-left: 300px;
         overflow: auto;
 
@@ -139,19 +136,19 @@
         .docs-gfm {
             pre {
                 padding: 10px 25px;
-                background: #f6f8fa;
+                background: theme('colors.palette.grey.50');
                 overflow: auto;
             }
             a {
                 color: #00f;
                 &:visited {
-                    color: #9b59b6;
+                    color: theme('colors.palette.purple.400');
                 }
             }
             blockquote {
                 margin: 0;
-                background: #e7f2fa;
-                border-top: 24px solid #6ab0de;
+                background: theme('colors.palette.blue.50');
+                border-top: 24px solid theme('colors.palette.blue.300');
                 p {
                     padding: 10px;
                     margin: 0;

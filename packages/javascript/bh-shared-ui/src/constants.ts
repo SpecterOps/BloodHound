@@ -17,7 +17,7 @@
 import { Theme, ThemeOptions } from '@mui/material/styles';
 import createPalette, { Palette } from '@mui/material/styles/createPalette';
 import { makeStyles } from '@mui/styles';
-import { commonColors, greyColors, neutralColors } from 'doodle-ui';
+import { commonColors, darkThemeColors, greyColors, lightThemeColors, neutralColors } from 'doodle-ui';
 import { ActiveDirectoryKindProperties, AzureKindProperties, CommonKindProperties } from './graphSchema';
 import { BaseExploreLayoutOptions, MappedStringLiteral } from './types';
 import { addOpacityToHex } from './utils/colors';
@@ -293,20 +293,19 @@ export const themedComponents = (palette: Palette): ThemeOptions['components'] =
     },
 });
 
-// BED-10952 migrates the remaining MUI primary, secondary, and link colors to Doodle.
 export const lightPalette = createPalette({
     mode: 'light',
     primary: {
-        main: '#33318F',
-        dark: '#261F7A',
+        main: lightThemeColors.primary.main,
+        dark: lightThemeColors.primary.main,
     },
     secondary: {
-        main: '#1A30FF',
-        dark: '#0524F0',
+        main: lightThemeColors.secondary.main,
+        dark: lightThemeColors.secondary.variant,
     },
     color: {
-        primary: '#1D1B20',
-        links: '#1A30FF',
+        primary: commonColors.dark,
+        links: lightThemeColors.secondary.main,
     },
     neutral: {
         primary: commonColors.white,
@@ -324,16 +323,16 @@ export const lightPalette = createPalette({
 export const darkPalette = createPalette({
     mode: 'dark',
     primary: {
-        main: '#33318F',
-        dark: '#261F7A',
+        main: darkThemeColors.primary.main,
+        dark: lightThemeColors.primary.main,
     },
     secondary: {
-        main: '#1A30FF',
-        dark: '#0524F0',
+        main: darkThemeColors.secondary.main,
+        dark: darkThemeColors.secondary.variant,
     },
     color: {
         primary: commonColors.white,
-        links: '#99A3FF',
+        links: darkThemeColors.secondary.main,
     },
     neutral: {
         primary: commonColors.dark,
@@ -343,8 +342,7 @@ export const darkPalette = createPalette({
         quinary: neutralColors.dark[700],
     },
     background: {
-        // BED-10952 follow-up. No exact palette match.
-        paper: '#211F26',
+        paper: neutralColors.dark[300],
         default: commonColors.dark,
     },
 });

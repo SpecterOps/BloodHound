@@ -16,6 +16,7 @@
 
 import animate from 'tailwindcss-animate';
 import defaultTheme from 'tailwindcss/defaultTheme';
+import { common, palette } from './colors';
 import { riskBadgeUtilityColors } from './riskBadge';
 
 export default {
@@ -46,6 +47,10 @@ export default {
                 faint: 'var(--text-faint)',
             },
             colors: {
+                // Raw Doodle palette shades, such as bg-palette-indigo-800 or theme('colors.palette.grey.800').
+                // Prefer a semantic token when one fits.
+                palette: { ...palette, common },
+
                 // Legacy
                 'neutral-1': 'var(--neutral-1)',
                 'neutral-2': 'var(--neutral-2)',

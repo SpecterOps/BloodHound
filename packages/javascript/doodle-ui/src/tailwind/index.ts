@@ -19,6 +19,7 @@ export {
     greyColors,
     light as lightThemeColors,
     neutralColors,
+    palette as paletteColors,
     riskColors,
 } from './colors';
 export { default as DoodleUIPlugin } from './plugin';

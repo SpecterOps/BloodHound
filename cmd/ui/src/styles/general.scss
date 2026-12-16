@@ -35,8 +35,7 @@ code {
 
 ul li.active {
     text-decoration: underline;
-    // BED-10952 uses the secondary token for this link color.
-    color: #406f8e;
+    color: var(--secondary);
 }
 
 .MuiInputAdornment-filled.MuiInputAdornment-positionStart:not(.MuiInputAdornment-hiddenLabel) {
