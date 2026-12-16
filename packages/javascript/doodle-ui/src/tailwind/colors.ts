@@ -263,19 +263,33 @@ export const palette = {
             900: '#363636',
         },
     },
-};
+} as const;
 
 export const common = {
     white: '#FFFFFF',
     black: '#000000',
-    dark: '#121212',
+    dark: palette.neutral.dark[50],
     disabled: '#A6A6A6',
     'neon-blue': '#5465FF',
     orange: '#F46036',
     'medium-purple': '#8E92EB',
     'light-purple': '#D7D6E6',
+    // TODO should below and palette.neutral.light[200] be the same?
     'light-blue-gray': '#E3EAF0',
-};
+} as const;
+
+export const riskColors = {
+    critical: palette.purple.A300,
+    high: palette.red.A300,
+    moderate: palette.brown[300],
+    low: palette.yellow.A300,
+    resolved: palette['light-blue'].A300,
+    // Used by the Enterprise severity utility for deprecated and empty values.
+    deprecated: '#D9D9D9',
+} as const;
+
+export const greyColors = palette.grey;
+export const neutralColors = palette.neutral;
 
 export const light = {
     'brand-orange': '#BF360C',
@@ -320,6 +334,19 @@ export const light = {
             fill: '#FFE1D1',
         },
     },
+    riskBadge: {
+        // These finding badge colors are shared by light and dark mode.
+        critical: { border: riskColors.critical, fill: '#E5B6FF' },
+        high: { border: riskColors.high, fill: '#FEB3B3' },
+        moderate: { border: riskColors.moderate, fill: '#FFD1B2' },
+        low: { border: riskColors.low, fill: '#FFEEB6' },
+        resolved: { border: riskColors.resolved, fill: riskColors.resolved },
+        deprecated: { border: riskColors.deprecated, fill: riskColors.deprecated },
+        'muted-critical': { border: '#DAACF3', fill: '#F1D7FF' },
+        'muted-high': { border: '#FFB4B4', fill: '#FFD7D7' },
+        'muted-moderate': { border: '#F2C09D', fill: '#FFE6D6' },
+        'muted-low': { border: '#FFE6D6', fill: '#F9F2D9' },
+    },
     badge: {
         primary: {
             fill: '#A1A0FF',
@@ -353,6 +380,7 @@ export const light = {
     disabled: palette.grey[700],
     text: {
         disabled: palette.grey[700],
+        faint: '#707070',
     },
     chart: {
         indigo: '#6B5FF5',
@@ -458,7 +486,7 @@ export const text = {
     placeholder: '#6D6D6D',
     primary: light.primary.main,
     secondary: light.secondary.main,
-    faint: '#707070',
+    faint: light.text.faint,
 };
 
 export const elevation = {
