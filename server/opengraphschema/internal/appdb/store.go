@@ -21,8 +21,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/specterops/bloodhound/packages/go/pgtransaction"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/services"
-	"github.com/specterops/bloodhound/server/pgtransaction"
 )
 
 // pgxQuerier is the read/write surface shared by both the connection pool and
