@@ -166,6 +166,7 @@ func TestStore_ListEnvironments_Integration(t *testing.T) {
 func TestStore_CreateEnvironment_Integration(t *testing.T) {
 	type testSetupData struct {
 		extensionID, environmentKindID, sourceKindID int32
+		environmentKindName, sourceKindName          string
 		wantErr                                      error
 		wantRows                                     int
 		existingSourceKindID                         int32
@@ -188,9 +189,11 @@ func TestStore_CreateEnvironment_Integration(t *testing.T) {
 	}
 	seedReferences := func(t *testing.T, pool *pgxpool.Pool) testSetupData {
 		return testSetupData{
-			extensionID:       seedExtension(t, ctx, pool),
-			environmentKindID: seedKind(t, pool, "EnvironmentCreateKind"),
-			sourceKindID:      seedKind(t, pool, "EnvironmentCreateSource"),
+			extensionID:         seedExtension(t, ctx, pool),
+			environmentKindID:   seedKind(t, pool, "EnvironmentCreateKind"),
+			sourceKindID:        seedKind(t, pool, "EnvironmentCreateSource"),
+			environmentKindName: "EnvironmentCreateKind",
+			sourceKindName:      "EnvironmentCreateSource",
 		}
 	}
 	assertRejected := func(t *testing.T, pool *pgxpool.Pool, data testSetupData, created services.Environment, err error) {
@@ -237,7 +240,7 @@ func TestStore_CreateEnvironment_Integration(t *testing.T) {
 			setup: func(t *testing.T, pool *pgxpool.Pool) testSetupData {
 				data := seedReferences(t, pool)
 				data.existingSourceKindID = data.sourceKindID
-				data.sourceKindID = seedKind(t, pool, "EnvironmentCreateOtherSource")
+				data.sourceKindName = "EnvironmentCreateOtherSource"
 				_, err := pool.Exec(ctx, `
 					INSERT INTO schema_environments (schema_extension_id, environment_kind_id, source_kind_id)
 					VALUES ($1, $2, $3)`, data.extensionID, data.environmentKindID, data.existingSourceKindID)
@@ -259,24 +262,23 @@ func TestStore_CreateEnvironment_Integration(t *testing.T) {
 			assert: assertRejected,
 		},
 		{
-			name: "error_-_rejects_missing_environment_kind",
+			name: "success_-_registers_missing_kinds",
 			setup: func(t *testing.T, pool *pgxpool.Pool) testSetupData {
-				data := seedReferences(t, pool)
-				data.environmentKindID = -1
-				data.wantErr = services.ErrEnvironmentKindNotFound
-				return data
+				return testSetupData{
+					extensionID:         seedExtension(t, ctx, pool),
+					environmentKindName: "EnvironmentCreateNewKind",
+					sourceKindName:      "EnvironmentCreateNewSource",
+				}
 			},
-			assert: assertRejected,
-		},
-		{
-			name: "error_-_rejects_missing_source_kind",
-			setup: func(t *testing.T, pool *pgxpool.Pool) testSetupData {
-				data := seedReferences(t, pool)
-				data.sourceKindID = -1
-				data.wantErr = services.ErrSourceKindNotFound
-				return data
+			assert: func(t *testing.T, pool *pgxpool.Pool, data testSetupData, created services.Environment, err error) {
+				require.NoError(t, err)
+				var environmentKindID, sourceKindID int32
+				require.NoError(t, pool.QueryRow(ctx, `SELECT (SELECT id FROM kind WHERE name = $1), (SELECT id FROM kind WHERE name = $2)`,
+					data.environmentKindName, data.sourceKindName).Scan(&environmentKindID, &sourceKindID))
+				assert.Equal(t, environmentKindID, created.EnvironmentKindID)
+				assert.Equal(t, data.environmentKindName, created.EnvironmentKindName)
+				assert.Equal(t, sourceKindID, created.SourceKindID)
 			},
-			assert: assertRejected,
 		},
 	}
 	for _, test := range tests {
@@ -284,10 +286,10 @@ func TestStore_CreateEnvironment_Integration(t *testing.T) {
 			store, pool := setupStore(t)
 			data := test.setup(t, pool)
 			t.Cleanup(func() {
-				_, err := pool.Exec(ctx, `DELETE FROM schema_environments WHERE environment_kind_id = $1`, data.environmentKindID)
+				_, err := pool.Exec(ctx, `DELETE FROM schema_environments WHERE environment_kind_id = (SELECT id FROM kind WHERE name = $1)`, data.environmentKindName)
 				require.NoError(t, err)
 			})
-			created, err := store.CreateEnvironment(ctx, data.extensionID, data.environmentKindID, data.sourceKindID)
+			created, err := store.CreateEnvironment(ctx, data.extensionID, data.environmentKindName, data.sourceKindName)
 			test.assert(t, pool, data, created, err)
 		})
 	}
@@ -296,9 +298,9 @@ func TestStore_CreateEnvironment_Integration(t *testing.T) {
 // TestStore_UpdateEnvironment_Integration verifies updated and rejected environment writes.
 func TestStore_UpdateEnvironment_Integration(t *testing.T) {
 	type testSetupData struct {
-		environment services.Environment
-		wantErr     error
-		original    services.Environment
+		environment    services.Environment
+		sourceKindName string
+		wantErr        error
 	}
 	type testCase struct {
 		name   string
@@ -325,7 +327,7 @@ func TestStore_UpdateEnvironment_Integration(t *testing.T) {
 					UPDATE schema_environments SET updated_at = TIMESTAMPTZ '2000-01-01 00:00:00+00' WHERE id = $1
 					RETURNING updated_at`, environment.ID).Scan(&environment.UpdatedAt))
 				require.NoError(t, pool.QueryRow(ctx, `INSERT INTO kind (name) VALUES ('IntgUpdateSource') RETURNING id`).Scan(&environment.SourceKindID))
-				return testSetupData{environment: environment}
+				return testSetupData{environment: environment, sourceKindName: "IntgUpdateSource"}
 			},
 			assert: func(t *testing.T, pool *pgxpool.Pool, data testSetupData, updated services.Environment, err error) {
 				require.NoError(t, err)
@@ -340,7 +342,7 @@ func TestStore_UpdateEnvironment_Integration(t *testing.T) {
 		{
 			name: "error_-_missing_environment_returns_sentinel",
 			setup: func(_ *testing.T, _ *pgxpool.Pool) testSetupData {
-				return testSetupData{environment: services.Environment{ID: -1}, wantErr: services.ErrEnvironmentNotFound}
+				return testSetupData{environment: services.Environment{ID: -1}, sourceKindName: "IntgMissingEnvironmentSource", wantErr: services.ErrEnvironmentNotFound}
 			},
 			assert: func(t *testing.T, _ *pgxpool.Pool, data testSetupData, updated services.Environment, err error) {
 				assert.ErrorIs(t, err, data.wantErr)
@@ -348,15 +350,17 @@ func TestStore_UpdateEnvironment_Integration(t *testing.T) {
 			},
 		},
 		{
-			name: "error_-_missing_source_kind_leaves_environment_unchanged",
+			name: "success_-_registers_new_source_kind",
 			setup: func(t *testing.T, pool *pgxpool.Pool) testSetupData {
-				environment := seedEnvironment(t, pool, "UpdateInvalidSourceExt", "IntgInvalidSourceEnv", false)
-				return testSetupData{environment: services.Environment{ID: environment.ID, SourceKindID: -1}, original: environment, wantErr: services.ErrSourceKindNotFound}
+				environment := seedEnvironment(t, pool, "UpdateNewSourceExt", "IntgUpdateNewSourceEnv", false)
+				return testSetupData{environment: environment, sourceKindName: "IntgUpdateNewSource"}
 			},
 			assert: func(t *testing.T, pool *pgxpool.Pool, data testSetupData, updated services.Environment, err error) {
-				assert.ErrorIs(t, err, data.wantErr)
-				assert.Equal(t, services.Environment{}, updated)
-				assert.Equal(t, data.original, readEnvironment(t, pool, data.original))
+				require.NoError(t, err)
+				var sourceKindID int32
+				require.NoError(t, pool.QueryRow(ctx, `SELECT id FROM kind WHERE name = $1`, data.sourceKindName).Scan(&sourceKindID))
+				assert.Equal(t, sourceKindID, updated.SourceKindID)
+				assert.Equal(t, sourceKindID, readEnvironment(t, pool, data.environment).SourceKindID)
 			},
 		},
 	}
@@ -364,7 +368,7 @@ func TestStore_UpdateEnvironment_Integration(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			store, pool := setupStore(t)
 			data := test.setup(t, pool)
-			updated, err := store.UpdateEnvironment(ctx, data.environment)
+			updated, err := store.UpdateEnvironment(ctx, data.environment.ID, data.sourceKindName)
 			test.assert(t, pool, data, updated, err)
 		})
 	}
@@ -421,6 +425,7 @@ func TestStore_DeleteEnvironment_Integration(t *testing.T) {
 func TestStore_CreatePrincipalKind_Integration(t *testing.T) {
 	type testSetupData struct {
 		environmentID, principalKindID int32
+		principalKindName              string
 		wantErr                        error
 		wantRows                       int
 	}
@@ -451,11 +456,11 @@ func TestStore_CreatePrincipalKind_Integration(t *testing.T) {
 			name: "success_-_creates_and_persists_principal_kind",
 			setup: func(t *testing.T, pool *pgxpool.Pool) testSetupData {
 				environment := seedEnvironment(t, pool, "PrincipalCreateExt", "IntgPrincipalCreateEnv", false)
-				return testSetupData{environmentID: environment.ID, principalKindID: seedPrincipalKind(t, pool, "IntgPrincipalCreateKind")}
+				return testSetupData{environmentID: environment.ID, principalKindID: seedPrincipalKind(t, pool, "IntgPrincipalCreateKind"), principalKindName: "IntgPrincipalCreateKind"}
 			},
 			assert: func(t *testing.T, pool *pgxpool.Pool, data testSetupData, created services.EnvironmentPrincipalKind, err error) {
 				require.NoError(t, err)
-				want := services.EnvironmentPrincipalKind{EnvironmentID: data.environmentID, PrincipalKindID: data.principalKindID}
+				want := services.EnvironmentPrincipalKind{EnvironmentID: data.environmentID, PrincipalKindID: data.principalKindID, PrincipalKindName: data.principalKindName}
 				require.NoError(t, pool.QueryRow(ctx, `
 					SELECT created_at
 					FROM schema_environments_principal_kinds
@@ -471,14 +476,14 @@ func TestStore_CreatePrincipalKind_Integration(t *testing.T) {
 				principalKindID := seedPrincipalKind(t, pool, "IntgPrincipalDuplicateKind")
 				_, err := pool.Exec(ctx, `INSERT INTO schema_environments_principal_kinds (environment_id, principal_kind) VALUES ($1, $2)`, environment.ID, principalKindID)
 				require.NoError(t, err)
-				return testSetupData{environmentID: environment.ID, principalKindID: principalKindID, wantErr: services.ErrDuplicatePrincipalKind, wantRows: 1}
+				return testSetupData{environmentID: environment.ID, principalKindID: principalKindID, principalKindName: "IntgPrincipalDuplicateKind", wantErr: services.ErrDuplicatePrincipalKind, wantRows: 1}
 			},
 			assert: assertRejected,
 		},
 		{
 			name: "error_-_environment_not_found",
 			setup: func(t *testing.T, pool *pgxpool.Pool) testSetupData {
-				return testSetupData{environmentID: -1, principalKindID: seedPrincipalKind(t, pool, "IntgMissingEnvironmentKind"), wantErr: services.ErrEnvironmentNotFound}
+				return testSetupData{environmentID: -1, principalKindID: seedPrincipalKind(t, pool, "IntgMissingEnvironmentKind"), principalKindName: "IntgMissingEnvironmentKind", wantErr: services.ErrEnvironmentNotFound}
 			},
 			assert: assertRejected,
 		},
@@ -486,7 +491,7 @@ func TestStore_CreatePrincipalKind_Integration(t *testing.T) {
 			name: "error_-_principal_kind_not_found",
 			setup: func(t *testing.T, pool *pgxpool.Pool) testSetupData {
 				environment := seedEnvironment(t, pool, "MissingPrincipalExt", "IntgMissingPrincipalEnv", false)
-				return testSetupData{environmentID: environment.ID, principalKindID: -1, wantErr: services.ErrPrincipalKindNotFound}
+				return testSetupData{environmentID: environment.ID, principalKindID: -1, principalKindName: "IntgMissingPrincipalKind", wantErr: services.ErrPrincipalKindNotFound}
 			},
 			assert: assertRejected,
 		},
@@ -495,7 +500,7 @@ func TestStore_CreatePrincipalKind_Integration(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			store, pool := setupStore(t)
 			data := test.setup(t, pool)
-			created, err := store.CreatePrincipalKind(ctx, data.environmentID, data.principalKindID)
+			created, err := store.CreatePrincipalKind(ctx, data.environmentID, data.principalKindName)
 			test.assert(t, pool, data, created, err)
 		})
 	}
@@ -514,9 +519,9 @@ func TestStore_GetPrincipalKindsByEnvironmentID_Integration(t *testing.T) {
 		assert func(t *testing.T, data testSetupData, principalKinds []services.EnvironmentPrincipalKind, err error)
 	}
 	ctx := context.Background()
-	insertEnvironmentPrincipalKind := func(t *testing.T, pool *pgxpool.Pool, environmentID, principalKindID int32, createdAt time.Time) services.EnvironmentPrincipalKind {
+	insertEnvironmentPrincipalKind := func(t *testing.T, pool *pgxpool.Pool, environmentID, principalKindID int32, principalKindName string, createdAt time.Time) services.EnvironmentPrincipalKind {
 		t.Helper()
-		var environmentPrincipalKind services.EnvironmentPrincipalKind
+		environmentPrincipalKind := services.EnvironmentPrincipalKind{PrincipalKindName: principalKindName}
 		require.NoError(t, pool.QueryRow(ctx, `
 			INSERT INTO schema_environments_principal_kinds (environment_id, principal_kind, created_at)
 			VALUES ($1, $2, $3) RETURNING environment_id, principal_kind, created_at`, environmentID, principalKindID, createdAt).
@@ -534,8 +539,8 @@ func TestStore_GetPrincipalKindsByEnvironmentID_Integration(t *testing.T) {
 				target := seedEnvironment(t, pool, "PrincipalLookupTargetExt", "IntgPrincipalLookupTarget", false)
 				baseTime := time.Date(2000, time.January, 1, 0, 0, 0, 0, time.UTC)
 				want := []services.EnvironmentPrincipalKind{
-					insertEnvironmentPrincipalKind(t, pool, target.ID, target.EnvironmentKindID, baseTime),
-					insertEnvironmentPrincipalKind(t, pool, target.ID, target.SourceKindID, baseTime.Add(time.Second)),
+					insertEnvironmentPrincipalKind(t, pool, target.ID, target.EnvironmentKindID, target.EnvironmentKindName, baseTime),
+					insertEnvironmentPrincipalKind(t, pool, target.ID, target.SourceKindID, target.EnvironmentKindName+"_source", baseTime.Add(time.Second)),
 				}
 				return testSetupData{
 					environmentID: target.ID,

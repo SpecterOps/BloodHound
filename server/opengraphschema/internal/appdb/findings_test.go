@@ -21,6 +21,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/specterops/bloodhound/cmd/api/src/database/types/null"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/appdb"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/services"
@@ -28,11 +29,11 @@ import (
 )
 
 const (
-	expectedCreateFindingSQL = `INSERT INTO schema_findings (type, schema_extension_id, kind_id, environment_id, name, display_name, pz_display_name, created_at) VALUES ($1, $2, $3, $4, $5, $6, NULLIF($7, ''), NOW()) RETURNING id, type, schema_extension_id, kind_id, environment_id, name, display_name, pz_display_name, created_at`
+	expectedCreateFindingSQL = `INSERT INTO schema_findings (type, schema_extension_id, kind_id, environment_id, name, display_name, pz_display_name, created_at) SELECT $1, $2, rk.id, (SELECT id FROM upsert_kind($3)), $4, $5, NULLIF($6, ''), NOW() FROM kind AS rk WHERE rk.name = $7 RETURNING id, type, schema_extension_id, kind_id, environment_id, name, display_name, pz_display_name, created_at`
 	expectedGetFindingsSQL   = `SELECT sf.id, sf.type, sf.schema_extension_id, sf.kind_id, sf.environment_id, sf.name, sf.display_name, sf.pz_display_name, sf.created_at, se.id AS extension_id, se.name AS extension_name, se.display_name AS extension_display_name, se.version AS extension_version, se.is_builtin AS extension_is_builtin, se.namespace AS extension_namespace, se.created_at AS extension_created_at, se.updated_at AS extension_updated_at, k.name AS kind_name, ARRAY(SELECT sfs.subtype FROM schema_findings_subtypes AS sfs WHERE sfs.schema_finding_id = sf.id) AS subtypes FROM schema_findings AS sf JOIN schema_extensions AS se ON sf.schema_extension_id = se.id JOIN kind AS k ON sf.kind_id = k.id`
 	expectedCountFindingsSQL = `SELECT COUNT(*) FROM schema_findings AS sf JOIN schema_extensions AS se ON sf.schema_extension_id = se.id JOIN kind AS k ON sf.kind_id = k.id`
 	expectedDeleteFindingSQL = `DELETE FROM schema_findings WHERE id = $1`
-	expectedUpdateFindingSQL = `UPDATE schema_findings SET type = $1, display_name = $2, pz_display_name = $3, kind_id = $4, environment_id = $5 WHERE id = $6 RETURNING id, type, schema_extension_id, kind_id, environment_id, name, display_name, pz_display_name, created_at`
+	expectedUpdateFindingSQL = `UPDATE schema_findings SET type = $1, display_name = $2, pz_display_name = $3, kind_id = (SELECT id FROM kind WHERE name = $4), environment_id = (SELECT id FROM upsert_kind($5)) WHERE id = $6 RETURNING id, type, schema_extension_id, kind_id, environment_id, name, display_name, pz_display_name, created_at`
 )
 
 func findingResultColumns() []string {
@@ -55,15 +56,17 @@ func TestStore_CreateFinding_DBFailures(t *testing.T) {
 	t.Parallel()
 
 	var (
-		ctx           = context.Background()
-		databaseErr   = errors.New("database error")
-		findingType   = services.FindingTypeRelationship
-		extensionID   = int32(7)
-		kindID        = int32(9)
-		environmentID = int32(11)
-		name          = "TestFinding"
-		displayName   = "Test Finding"
-		pzName        = "PZ Test Finding"
+		ctx                  = context.Background()
+		databaseErr          = errors.New("database error")
+		findingType          = services.FindingTypeRelationship
+		extensionID          = int32(7)
+		kindID               = int32(9)
+		relationshipKindName = "TestRelationship"
+		environmentID        = int32(11)
+		environmentKindName  = "TestEnvironment"
+		name                 = "TestFinding"
+		displayName          = "Test Finding"
+		pzName               = "PZ Test Finding"
 	)
 
 	t.Run("query error", func(t *testing.T) {
@@ -71,11 +74,24 @@ func TestStore_CreateFinding_DBFailures(t *testing.T) {
 
 		store, pool := newTestStore(t)
 		pool.ExpectQuery(expectedCreateFindingSQL).
-			WithArgs(findingType, extensionID, kindID, environmentID, name, displayName, pzName).
+			WithArgs(findingType, extensionID, environmentKindName, name, displayName, pzName, relationshipKindName).
 			WillReturnError(databaseErr)
 
-		_, err := store.CreateFinding(ctx, findingType, extensionID, kindID, environmentID, name, displayName, pzName)
+		_, err := store.CreateFinding(ctx, findingType, extensionID, relationshipKindName, environmentKindName, name, displayName, pzName)
 		require.ErrorIs(t, err, databaseErr)
+		require.NoError(t, pool.ExpectationsWereMet())
+	})
+
+	t.Run("error_-_relationship_kind_not_found", func(t *testing.T) {
+		t.Parallel()
+
+		store, pool := newTestStore(t)
+		pool.ExpectQuery(expectedCreateFindingSQL).
+			WithArgs(findingType, extensionID, environmentKindName, name, displayName, pzName, relationshipKindName).
+			WillReturnRows(pool.NewRows(findingResultColumns())).RowsWillBeClosed()
+
+		_, err := store.CreateFinding(ctx, findingType, extensionID, relationshipKindName, environmentKindName, name, displayName, pzName)
+		require.ErrorIs(t, err, services.ErrRelationshipKindNotFound)
 		require.NoError(t, pool.ExpectationsWereMet())
 	})
 
@@ -84,7 +100,7 @@ func TestStore_CreateFinding_DBFailures(t *testing.T) {
 
 		store, pool := newTestStore(t)
 		pool.ExpectQuery(expectedCreateFindingSQL).
-			WithArgs(findingType, extensionID, kindID, environmentID, name, displayName, pzName).
+			WithArgs(findingType, extensionID, environmentKindName, name, displayName, pzName, relationshipKindName).
 			WillReturnRows(pool.NewRows(findingResultColumns()).AddRow(
 				"invalid-id",
 				findingType,
@@ -97,7 +113,7 @@ func TestStore_CreateFinding_DBFailures(t *testing.T) {
 				nil,
 			)).RowsWillBeClosed()
 
-		_, err := store.CreateFinding(ctx, findingType, extensionID, kindID, environmentID, name, displayName, pzName)
+		_, err := store.CreateFinding(ctx, findingType, extensionID, relationshipKindName, environmentKindName, name, displayName, pzName)
 		require.Error(t, err)
 		require.NoError(t, pool.ExpectationsWereMet())
 	})
@@ -243,11 +259,11 @@ func TestStore_UpdateFinding_DBFailures(t *testing.T) {
 	var (
 		ctx   = context.Background()
 		input = services.FindingInput{
-			Type:          services.FindingTypeList,
-			EnvironmentId: 11,
-			KindId:        9,
-			DisplayName:   "Updated display name",
-			PZDisplayName: null.StringFrom("Updated PZ display name"),
+			Type:                 services.FindingTypeList,
+			EnvironmentKindName:  "TestEnvironment",
+			RelationshipKindName: "TestRelationship",
+			DisplayName:          "Updated display name",
+			PZDisplayName:        null.StringFrom("Updated PZ display name"),
 		}
 		findingID   = int32(17)
 		databaseErr = errors.New("database error")
@@ -258,11 +274,24 @@ func TestStore_UpdateFinding_DBFailures(t *testing.T) {
 
 		store, pool := newTestStore(t)
 		pool.ExpectQuery(expectedUpdateFindingSQL).
-			WithArgs(input.Type, input.DisplayName, input.PZDisplayName.Ptr(), input.KindId, input.EnvironmentId, findingID).
+			WithArgs(input.Type, input.DisplayName, input.PZDisplayName.Ptr(), input.RelationshipKindName, input.EnvironmentKindName, findingID).
 			WillReturnError(databaseErr)
 
 		_, err := store.UpdateFinding(ctx, findingID, input)
 		require.ErrorIs(t, err, databaseErr)
+		require.NoError(t, pool.ExpectationsWereMet())
+	})
+
+	t.Run("error_-_relationship_kind_not_found", func(t *testing.T) {
+		t.Parallel()
+
+		store, pool := newTestStore(t)
+		pool.ExpectQuery(expectedUpdateFindingSQL).
+			WithArgs(input.Type, input.DisplayName, input.PZDisplayName.Ptr(), input.RelationshipKindName, input.EnvironmentKindName, findingID).
+			WillReturnError(&pgconn.PgError{Code: "23502"})
+
+		_, err := store.UpdateFinding(ctx, findingID, input)
+		require.ErrorIs(t, err, services.ErrRelationshipKindNotFound)
 		require.NoError(t, pool.ExpectationsWereMet())
 	})
 
@@ -271,13 +300,13 @@ func TestStore_UpdateFinding_DBFailures(t *testing.T) {
 
 		store, pool := newTestStore(t)
 		pool.ExpectQuery(expectedUpdateFindingSQL).
-			WithArgs(input.Type, input.DisplayName, input.PZDisplayName.Ptr(), input.KindId, input.EnvironmentId, findingID).
+			WithArgs(input.Type, input.DisplayName, input.PZDisplayName.Ptr(), input.RelationshipKindName, input.EnvironmentKindName, findingID).
 			WillReturnRows(pool.NewRows(findingResultColumns()).AddRow(
 				"invalid-id",
 				input.Type,
 				int32(7),
-				input.KindId,
-				input.EnvironmentId,
+				int32(9),
+				int32(11),
 				"Finding",
 				input.DisplayName,
 				input.PZDisplayName.ValueOrZero(),
