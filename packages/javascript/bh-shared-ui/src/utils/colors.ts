@@ -14,8 +14,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { paletteColors } from 'doodle-ui';
-
 export const addOpacityToHex = (hex: string, percent: number): string => {
     if (percent > 100) percent = 100;
     if (percent < 0) percent = 0;
@@ -24,11 +22,5 @@ export const addOpacityToHex = (hex: string, percent: number): string => {
         .toString(16)
         .padStart(2, '0')}`;
 };
-
-export const graphLinkColors = {
-    default: paletteColors.grey[800],
-    warning: paletteColors.yellow[400],
-    error: paletteColors.red[400],
-} as const;
 
 export const graphLabelFill = 'rgba(255,255,255,0.9)';

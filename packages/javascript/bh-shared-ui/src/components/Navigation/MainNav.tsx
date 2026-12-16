@@ -224,7 +224,7 @@ const MainNavFooter: FC<{
             data-testid='global_nav-footer'>
             {/* App version */}
             <Typography
-                className='!text-palette-deep-purple-100'
+                className='text-palette-deep-purple-100'
                 data-testid='global_nav-version-number'
                 variant='subtitle2'>
                 BloodHound: {apiVersion}
@@ -232,7 +232,7 @@ const MainNavFooter: FC<{
 
             {/* SpecterOps logo */}
             <Typography
-                className='flex items-center gap-1 !text-inherit'
+                className='flex items-center gap-1 text-inherit'
                 component='div'
                 data-testid='global_nav-powered-by'
                 variant='caption'>
