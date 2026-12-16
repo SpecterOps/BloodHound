@@ -186,6 +186,9 @@ func Test_ParseAndValidateOpenGraphPayloads(t *testing.T) {
 	})
 }
 
+// Test_ParseAndValidateOpenGraphNodes runs with the schema from LoadSchema, whose native rules in opengraph_rules.go
+// accept every valid node. Successful cases here therefore never reach the JSON Schema library; only invalid nodes
+// do. TestNodeJSONSchemaContract and opengraph_rules_internal_test.go cover the schema accepting valid nodes.
 func Test_ParseAndValidateOpenGraphNodes(t *testing.T) {
 	runParseAndValidateAssertions(t, []parseAndValidateAssertion{
 		{
@@ -342,6 +345,9 @@ func Test_ParseAndValidateOpenGraphNodes(t *testing.T) {
 	})
 }
 
+// Test_ParseAndValidateOpenGraphEdges runs with the schema from LoadSchema, whose native rules in opengraph_rules.go
+// accept every valid edge. Successful cases here therefore never reach the JSON Schema library; only invalid edges
+// do. TestEdgeJSONSchemaContract and opengraph_rules_internal_test.go cover the schema accepting valid edges.
 func Test_ParseAndValidateOpenGraphEdges(t *testing.T) {
 	runParseAndValidateAssertions(t, []parseAndValidateAssertion{
 		{
