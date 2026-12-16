@@ -255,7 +255,7 @@ func (s *Store) UpdateExtension(ctx context.Context, extension services.Extensio
 func (s *Store) DeleteExtension(ctx context.Context, extensionID int32) error {
 	// TODO BED-10577: also insert audit log
 
-	tx, err := s.db.BeginTx(ctx, pgx.TxOptions{})
+	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("beginning transaction: %s", err)
 	}

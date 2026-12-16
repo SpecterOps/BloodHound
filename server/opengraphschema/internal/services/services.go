@@ -22,6 +22,7 @@ import (
 	"context"
 
 	"github.com/specterops/bloodhound/packages/go/params"
+	"github.com/specterops/bloodhound/server/pgtransaction"
 )
 
 // Database describes the persistence capabilities the opengraphschema Service requires.
@@ -32,6 +33,11 @@ type Database interface {
 	GetKindInfos(ctx context.Context, kindName string) ([]KindInfo, error)
 	GetExtension(ctx context.Context, id int32) (Extension, error)
 	GetRelationshipKind(ctx context.Context, id int32) (RelationshipKind, error)
+
+	// BeginTransaction opens a transaction the service commits or rolls back.
+	BeginTransaction(ctx context.Context) (pgtransaction.Transaction, error)
+	// NewTransactionStore builds a Database whose operations run inside transaction.
+	NewTransactionStore(transaction pgtransaction.Transaction) Database
 }
 
 type FeatureFlag interface {

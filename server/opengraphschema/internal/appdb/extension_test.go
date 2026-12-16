@@ -23,7 +23,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/pashagolub/pgxmock/v6"
 	"github.com/specterops/bloodhound/packages/go/params"
@@ -385,14 +384,14 @@ func TestStore_DeleteExtension(t *testing.T) {
 		{
 			name: "error_-_isolates_begin_transaction_error",
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				pool.ExpectBeginTx(pgx.TxOptions{}).WillReturnError(databaseError)
+				pool.ExpectBegin().WillReturnError(databaseError)
 			},
 			context: "beginning transaction",
 		},
 		{
 			name: "error_-_returns_extension_not_found",
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				pool.ExpectBeginTx(pgx.TxOptions{})
+				pool.ExpectBegin()
 				pool.ExpectQuery(expectedDeleteExtensionBuiltinSQL).
 					WithArgs(extensionID).
 					WillReturnRows(pool.NewRows([]string{"is_builtin"}))
@@ -403,7 +402,7 @@ func TestStore_DeleteExtension(t *testing.T) {
 		{
 			name: "error_-_isolates_select_error",
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				pool.ExpectBeginTx(pgx.TxOptions{})
+				pool.ExpectBegin()
 				pool.ExpectQuery(expectedDeleteExtensionBuiltinSQL).
 					WithArgs(extensionID).
 					WillReturnError(databaseError)
@@ -414,7 +413,7 @@ func TestStore_DeleteExtension(t *testing.T) {
 		{
 			name: "error_-_rejects_builtin_extension",
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				pool.ExpectBeginTx(pgx.TxOptions{})
+				pool.ExpectBegin()
 				pool.ExpectQuery(expectedDeleteExtensionBuiltinSQL).
 					WithArgs(extensionID).
 					WillReturnRows(pool.NewRows([]string{"is_builtin"}).AddRow(true))
@@ -425,7 +424,7 @@ func TestStore_DeleteExtension(t *testing.T) {
 		{
 			name: "error_-_isolates_node_kind_fetch_error",
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				pool.ExpectBeginTx(pgx.TxOptions{})
+				pool.ExpectBegin()
 				pool.ExpectQuery(expectedDeleteExtensionBuiltinSQL).
 					WithArgs(extensionID).
 					WillReturnRows(pool.NewRows([]string{"is_builtin"}).AddRow(false))
@@ -439,7 +438,7 @@ func TestStore_DeleteExtension(t *testing.T) {
 		{
 			name: "error_-_returns_extension_not_found_when_delete_has_no_row",
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				pool.ExpectBeginTx(pgx.TxOptions{})
+				pool.ExpectBegin()
 				pool.ExpectQuery(expectedDeleteExtensionBuiltinSQL).
 					WithArgs(extensionID).
 					WillReturnRows(pool.NewRows([]string{"is_builtin"}).AddRow(false))
@@ -456,7 +455,7 @@ func TestStore_DeleteExtension(t *testing.T) {
 		{
 			name: "error_-_isolates_commit_error",
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				pool.ExpectBeginTx(pgx.TxOptions{})
+				pool.ExpectBegin()
 				pool.ExpectQuery(expectedDeleteExtensionBuiltinSQL).
 					WithArgs(extensionID).
 					WillReturnRows(pool.NewRows([]string{"is_builtin"}).AddRow(false))
