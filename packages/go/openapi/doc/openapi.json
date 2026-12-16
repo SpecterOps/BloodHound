@@ -15486,6 +15486,196 @@
         }
       }
     },
+    "/api/v2/data-quality-stats/counts": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/header.prefer"
+        }
+      ],
+      "get": {
+        "operationId": "GetDataQualityStatsCounts",
+        "summary": "Get data quality count snapshots by environment",
+        "description": "Returns collection runs with environments keyed by ID and metrics keyed by name. Pagination applies to complete runs, not individual environments, extensions, or metrics.\n",
+        "tags": [
+          "Data Quality",
+          "Community",
+          "Enterprise"
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "description": "Optional. Filters results by collection run ID using the `eq` predicate.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "environment_id",
+            "description": "Optional. Filters results to a single environment using the `eq` predicate. Defaults to all accessible environments.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort_by",
+            "description": "Sortable column is created_at. Defaults to descending order.",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.query.sort-by"
+            }
+          },
+          {
+            "name": "start",
+            "description": "Beginning datetime of range (inclusive) in RFC-3339 format. Defaults to the current datetime minus 30 days.",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "end",
+            "description": "Ending datetime of range (inclusive) in RFC-3339 format. Defaults to the current datetime.",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "skip",
+            "description": "The number of complete runs to skip.",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "description": "The maximum number of complete runs to return.",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 1000
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/api.response.pagination"
+                    },
+                    {
+                      "$ref": "#/components/schemas/api.response.time-window"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "data"
+                      ],
+                      "properties": {
+                        "count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "data": {
+                          "type": "object",
+                          "required": [
+                            "runs"
+                          ],
+                          "properties": {
+                            "runs": {
+                              "type": "array",
+                              "items": {
+                                "allOf": [
+                                  {
+                                    "$ref": "#/components/schemas/model.data-quality-count-run"
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "environments"
+                                    ],
+                                    "properties": {
+                                      "environments": {
+                                        "type": "object",
+                                        "description": "Environments keyed by environment ID.",
+                                        "additionalProperties": {
+                                          "type": "object",
+                                          "required": [
+                                            "environment_id",
+                                            "extension_id",
+                                            "environment_kind_id",
+                                            "metrics"
+                                          ],
+                                          "properties": {
+                                            "environment_id": {
+                                              "type": "string",
+                                              "description": "The environment ID used as this entry's map key."
+                                            },
+                                            "extension_id": {
+                                              "type": "integer",
+                                              "format": "int32"
+                                            },
+                                            "environment_kind_id": {
+                                              "type": "integer",
+                                              "format": "int32"
+                                            },
+                                            "metrics": {
+                                              "type": "object",
+                                              "description": "Metrics keyed by metric name.",
+                                              "additionalProperties": {
+                                                "$ref": "#/components/schemas/model.data-quality-metric"
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/bad-request"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not-found"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      }
+    },
     "/api/v2/data-quality-stats-aggregations": {
       "parameters": [
         {
@@ -15494,8 +15684,8 @@
       ],
       "get": {
         "operationId": "GetDataQualityAggregations",
-        "summary": "Get data quality aggregations by environment kind",
-        "description": "Returns data quality metric counts aggregated per environment kind, optionally scoped to an OpenGraph schema extension or environment, combined across environment instances for each collection run. Results can be filtered, sorted, and paginated.\n",
+        "summary": "List data quality metrics by collection run",
+        "description": "Returns data quality metric counts aggregated across environment instances for each collection run, optionally scoped to an OpenGraph schema extension or environment kind. Results can be filtered, sorted, and paginated.\n",
         "tags": [
           "Data Quality",
           "Community",
@@ -15503,9 +15693,25 @@
         ],
         "parameters": [
           {
-            "name": "environment_id",
-            "description": "Optional. Scopes the aggregation to a single environment.",
+            "name": "run_id",
             "in": "query",
+            "description": "Filter to one run using the `eq` predicate.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "metric_type",
+            "in": "query",
+            "description": "Filter to one metric type using the `eq` predicate. Use `eq:node` for object types.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "metric_name",
+            "in": "query",
+            "description": "Repeat this parameter to match any of the supplied metric names using the `eq` predicate.",
             "schema": {
               "type": "string"
             }
@@ -15530,7 +15736,7 @@
           },
           {
             "name": "sort_by",
-            "description": "Sortable columns are created_at, updated_at, metric_value.\n",
+            "description": "Sort by created_at, updated_at, or metric_value. Defaults to -created_at.\n",
             "in": "query",
             "schema": {
               "$ref": "#/components/schemas/api.params.query.sort-by"
@@ -15627,6 +15833,14 @@
           "Enterprise"
         ],
         "parameters": [
+          {
+            "name": "run_id",
+            "description": "Optional. Filters results by collection run ID using the `eq` predicate.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "schema_extension_id",
             "description": "Optional. Filters results to a single extension using the `eq` predicate and an int32 extension ID. Defaults to all accessible extensions.",
@@ -26510,6 +26724,135 @@
           }
         }
       }
+    },
+    "/api/v2/marketplace/items": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/header.prefer"
+        }
+      ],
+      "get": {
+        "operationId": "listMarketplaceItems",
+        "summary": "List Marketplace items.",
+        "description": "List available marketplace items. The maximum `limit` is 100. A filter can be repeated; repeated `eq` values on one field match items with any of them (for example `platform=eq:Okta&platform=eq:AWS`), while repeated `neq` values exclude every value. Filters on different fields must all match. BHE Only.",
+        "tags": [
+          "Marketplace",
+          "Enterprise"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/query.skip"
+          },
+          {
+            "$ref": "#/components/parameters/query.limit"
+          },
+          {
+            "name": "sort_by",
+            "in": "query",
+            "description": "Sortable columns are `name` and `author`. Default is name, ascending.",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.query.sort-by"
+            }
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.string-strict"
+            }
+          },
+          {
+            "name": "capability",
+            "in": "query",
+            "description": "Filter by capability. \nValid values: collect-data, extend-graph-coverage, enrich-entities, integrations, visualize-data.\n",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.string-strict"
+            }
+          },
+          {
+            "name": "installation-status",
+            "in": "query",
+            "description": "Filter by installation status. \nValid values: not-installed, installed, update-available.\n",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.string-strict"
+            }
+          },
+          {
+            "name": "support",
+            "in": "query",
+            "description": "Filter by support. \nValid values: specterops, community, unvalidated.\n",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.string-strict"
+            }
+          },
+          {
+            "name": "lifecycle",
+            "in": "query",
+            "description": "Filter by lifecycle.\nValid values: ea, general, enterprise, community, new, beta, coming-soon, deprecated.\n",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.string-strict"
+            }
+          },
+          {
+            "name": "query",
+            "description": "Fuzzy search query. Runs a fuzzy search on name, author, description, and platform.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/api.response.pagination"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "data"
+                      ],
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "required": [
+                            "items"
+                          ],
+                          "properties": {
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "$ref": "#/components/schemas/model.marketplace-item"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/bad-request"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -30579,51 +30922,6 @@
           }
         ]
       },
-      "model.data-quality-aggregation": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/model.components.int32.id"
-          },
-          {
-            "$ref": "#/components/schemas/model.components.timestamps"
-          },
-          {
-            "type": "object",
-            "properties": {
-              "run_id": {
-                "type": "string"
-              },
-              "extension_id": {
-                "type": "integer",
-                "format": "int32"
-              },
-              "environment_kind_id": {
-                "type": "integer",
-                "format": "int32"
-              },
-              "metric_type": {
-                "type": "string",
-                "description": "Metric category. Built-in categories include node and relationship.\nExtension-defined categories use <namespace>_<metric-type>.\nAdditional categories may be introduced by installed extensions.\n",
-                "example": "AD_session_completeness"
-              },
-              "metric_name": {
-                "type": "string",
-                "description": "Graph kind name or extension-defined metric component name."
-              },
-              "metric_value": {
-                "type": "number",
-                "format": "double"
-              },
-              "kind_id": {
-                "description": "The graph kind ID when the metric name resolves to a known kind; otherwise null.",
-                "type": "integer",
-                "format": "int32",
-                "nullable": true
-              }
-            }
-          }
-        ]
-      },
       "model.data-quality-metric": {
         "type": "object",
         "required": [
@@ -30678,6 +30976,57 @@
             }
           }
         }
+      },
+      "model.data-quality-aggregation": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/model.components.timestamps"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "format": "int32",
+                "nullable": true,
+                "readOnly": true,
+                "description": "Stored row ID when an environment kind is supplied. Grouped results return null."
+              },
+              "run_id": {
+                "type": "string"
+              },
+              "extension_id": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "environment_kind_id": {
+                "type": "integer",
+                "format": "int32",
+                "nullable": true,
+                "description": "The requested environment kind ID. Grouped results return null."
+              },
+              "metric_type": {
+                "type": "string",
+                "description": "Metric category. Built-in categories include node and relationship.\nExtension-defined categories use <namespace>_<metric-type>.\nAdditional categories may be introduced by installed extensions.\n",
+                "example": "AD_session_completeness"
+              },
+              "metric_name": {
+                "type": "string",
+                "description": "Graph kind name or extension-defined metric component name."
+              },
+              "metric_value": {
+                "type": "number",
+                "format": "double"
+              },
+              "kind_id": {
+                "description": "The graph kind ID when the metric name resolves to a known kind; otherwise null.",
+                "type": "integer",
+                "format": "int32",
+                "nullable": true
+              }
+            }
+          }
+        ]
       },
       "enum.datapipe-status": {
         "type": "string",
@@ -32596,6 +32945,221 @@
             "$ref": "#/components/schemas/null.time.response"
           }
         }
+      },
+      "model.marketplace-item": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "manifest_version",
+          "display_name",
+          "extension_name",
+          "version",
+          "description",
+          "platform",
+          "capability",
+          "author",
+          "type",
+          "updated_at"
+        ],
+        "properties": {
+          "manifest_version": {
+            "type": "integer"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "extension_name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string",
+            "description": "Extension version."
+          },
+          "description": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string"
+          },
+          "capability": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": [
+                "collect-data",
+                "extend-graph-coverage",
+                "enrich-entities",
+                "integrations",
+                "visualize-data"
+              ]
+            }
+          },
+          "author": {
+            "type": "string"
+          },
+          "support": {
+            "type": "string",
+            "enum": [
+              "specterops",
+              "community",
+              "unvalidated"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "extension",
+              "integration"
+            ]
+          },
+          "lifecycle": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "ea",
+                "general",
+                "enterprise",
+                "community",
+                "new",
+                "beta",
+                "coming-soon",
+                "deprecated"
+              ]
+            }
+          },
+          "required_collection_access": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "text"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string"
+                },
+                "documentation_url": {
+                  "type": "string",
+                  "format": "uri",
+                  "pattern": "^https://"
+                }
+              }
+            }
+          },
+          "installation": {
+            "description": "Required unless lifecycle contains coming-soon.",
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "method",
+                  "artifact_key"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "s3"
+                    ]
+                  },
+                  "artifact_key": {
+                    "type": "string",
+                    "description": "Exact artifact path inside the bucket.",
+                    "example": "extension-bundles/Okta/Okta-v0.0.0.zip"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "method",
+                  "documentation_url"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "documentation"
+                    ]
+                  },
+                  "documentation_url": {
+                    "type": "string",
+                    "format": "uri",
+                    "pattern": "^https://"
+                  }
+                }
+              }
+            ]
+          },
+          "light_mode_logo": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://",
+            "readOnly": true,
+            "description": "Signed URL for the S3 logo drawn for light backgrounds (`assets/<extension_name>/<extension_name>-on-light.svg` in the Marketplace bucket). The URL expires after 15 minutes and is not checked against S3, so clients should handle a failed image load. Omitted for community extensions and when no Marketplace bucket is configured."
+          },
+          "dark_mode_logo": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://",
+            "readOnly": true,
+            "description": "Signed URL for the S3 logo drawn for dark backgrounds (`assets/<extension_name>/<extension_name>-on-dark.svg` in the Marketplace bucket). The URL expires after 15 minutes and is not checked against S3, so clients should handle a failed image load. Omitted for community extensions and when no Marketplace bucket is configured."
+          },
+          "installation_status": {
+            "type": "string",
+            "enum": [
+              "not-installed",
+              "installed",
+              "update-available"
+            ],
+            "readOnly": true,
+            "description": "Installed status of the extension definitions. Omitted for instruction-only and Community listings."
+          },
+          "installed_version": {
+            "type": "string",
+            "nullable": true,
+            "readOnly": true,
+            "description": "Installed schema version, or null when the extension is not installed. Omitted for instruction-only and Community listings."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "description": "When this listing was last updated in the Marketplace catalog."
+          }
+        },
+        "anyOf": [
+          {
+            "required": [
+              "installation"
+            ]
+          },
+          {
+            "required": [
+              "lifecycle"
+            ],
+            "properties": {
+              "lifecycle": {
+                "not": {
+                  "type": "array",
+                  "items": {
+                    "not": {
+                      "enum": [
+                        "coming-soon"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
       }
     },
     "responses": {

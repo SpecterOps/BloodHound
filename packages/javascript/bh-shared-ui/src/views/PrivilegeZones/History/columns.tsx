@@ -68,6 +68,7 @@ export const columns = [
             return <div className='pl-8 text-left'>Date</div>;
         },
         size: 96,
+        meta: { dateAccessibility: 'date-only' },
         cell: ({ row }) => <div>{DateTime.fromISO(row.original.created_at).toFormat(LuxonFormat.ISO_8601)}</div>,
     }),
     columnHelper.accessor('tagName', {
