@@ -111,7 +111,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--text-faint': text.faint,
 
             // LINKS
-            '--link-main': 'var(--secondary)',
+            '--link-main': 'var(--secondary-variant)',
             '--link-hover': 'var(--secondary-variant)',
 
             // FOCUS
@@ -488,7 +488,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             // '--text-secondary': dark.secondary.main,
 
             // LINKS
-            '--link-main': 'var(--secondary)',
+            '--link-main': 'var(--primary-variant)',
             '--link-hover': 'var(--secondary-variant)',
 
             // FOCUS
