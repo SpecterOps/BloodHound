@@ -23,6 +23,7 @@ import (
 	"context"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // tableAssetGroupTags is the table backing asset group tag rows.
@@ -33,6 +34,8 @@ const tableAssetGroupTags = "asset_group_tags"
 // transaction.
 type pgxQuerier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	Exec(ctx context.Context, sql string, arguments ...any) (pgconn.CommandTag, error)
+	Begin(ctx context.Context) (pgx.Tx, error)
 }
 
 // Store reads asset group data from PostgreSQL.
