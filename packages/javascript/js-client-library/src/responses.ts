@@ -530,7 +530,9 @@ export type MarketplaceItem = {
     support?: MarketplaceSupport;
     lifecycle?: MarketplaceLifecycle[];
     required_collection_access?: { text: string; documentation_url?: string }[];
-    installation?: { artifact_key: string } | { documentation_url: string };
+    installation?:
+        | { artifact_key: string; documentation_url?: never }
+        | { documentation_url: string; artifact_key?: never };
     light_mode_logo?: string;
     dark_mode_logo?: string;
     /** Omitted when the extension is not installed. */
