@@ -198,9 +198,12 @@ func TestSyncedToEntraDSEdges(t *testing.T) {
 					ad.DomainSID:    integration.RandomDomainSID(),
 					ad.AADObjectID:  strings.ToLower(azUserObjectID),
 				}))
-				for _, user := range []struct{ name, userType, state, identities string }{
-					{"Pending Guest", "Guest", "PendingAcceptance", `[{"issuer":"specter.dev","signInType":"userPrincipalName"}]`},
-					{"External Member", "Member", "Accepted", `[{"issuer":"specter.dev","signInType":"userPrincipalName"},{"issuer":"external.example","signInType":"federated"}]`},
+				for _, user := range []struct {
+					name, userType, state string
+					identities            []any
+				}{
+					{"Pending Guest", "Guest", "PendingAcceptance", []any{`{"issuer":"specter.dev","signInType":"userPrincipalName"}`}},
+					{"External Member", "Member", "Accepted", []any{`{"issuer":"specter.dev","signInType":"userPrincipalName"}`, `{"issuer":"external.example","signInType":"federated"}`}},
 				} {
 					objectID := integration.RandomObjectID(t)
 					external := testContext.NewAzureUser(user.name, "external@specter.dev", "", objectID, "", tenantID, false)
@@ -516,7 +519,7 @@ func TestManageEntraDSSyncEdges(t *testing.T) {
 	testCases := []struct {
 		name               string
 		options            manageEntraDSSyncHarnessOptions
-		managerProperties  map[string]string
+		managerProperties  map[string]any
 		expectCorrelation  bool
 		expectManageSync   bool
 		expectManageFilter bool
@@ -524,21 +527,21 @@ func TestManageEntraDSSyncEdges(t *testing.T) {
 		{
 			name:              "BothEdgesCreatedForCorrelatedDomainAndEnabledFilter",
 			options:           validManageEntraDSSyncOptions(),
-			managerProperties: map[string]string{azure.UserType.String(): "Guest"},
+			managerProperties: map[string]any{azure.UserType.String(): "Guest"},
 			expectCorrelation: true, expectManageSync: true, expectManageFilter: true,
 		},
 		{
 			name:              "PendingGuestCannotManageSynchronization",
 			options:           validManageEntraDSSyncOptions(),
-			managerProperties: map[string]string{azure.UserType.String(): "Guest", "externaluserstate": "PendingAcceptance"},
+			managerProperties: map[string]any{azure.UserType.String(): "Guest", "externaluserstate": "PendingAcceptance"},
 			expectCorrelation: true, expectManageFilter: true,
 		},
 		{
 			name:    "ExternalMemberCannotManageSynchronization",
 			options: validManageEntraDSSyncOptions(),
-			managerProperties: map[string]string{
+			managerProperties: map[string]any{
 				azure.UserType.String(): "Member", "externaluserstate": "Accepted",
-				"signinidentities": `[{"issuer":"specter.dev","signInType":"userPrincipalName"},{"issuer":"external.example","signInType":"federated"}]`,
+				"signinidentities": []any{`{"issuer":"specter.dev","signInType":"userPrincipalName"}`, `{"issuer":"external.example","signInType":"federated"}`},
 			},
 			expectCorrelation: true, expectManageFilter: true,
 		},
@@ -998,7 +1001,7 @@ func verifyManageEntraDSSyncEdges(t *testing.T, db graph.Database, syncHarness m
 func setHostTenantAuthentication(testContext *integration.GraphTestContext, tenant, user *graph.Node) {
 	tenant.Properties.Set("default_domain", "specter.dev")
 	testContext.UpdateNode(tenant)
-	user.Properties.Set("signinidentities", `[{"issuer":"specter.dev","signInType":"userPrincipalName"}]`)
+	user.Properties.Set("signinidentities", []any{`{"issuer":"specter.dev","signInType":"userPrincipalName"}`})
 	user.Properties.Set("externaluserstate", "")
 	testContext.UpdateNode(user)
 }

@@ -150,6 +150,8 @@ const (
 	EndUserAssignmentRequiresJustification            Property = "enduserassignmentrequiresjustification"
 	EndUserAssignmentRequiresTicketInformation        Property = "enduserassignmentrequiresticketinformation"
 	LastSuccessfulSignInDateTime                      Property = "lastsuccessfulsignindatetime"
+	SignInIdentities                                  Property = "signinidentities"
+	ExternalUserState                                 Property = "externaluserstate"
 	Issuer                                            Property = "issuer"
 	Subject                                           Property = "subject"
 	Audiences                                         Property = "audiences"
@@ -174,7 +176,7 @@ const (
 )
 
 func AllProperties() []Property {
-	return []Property{AppOwnerOrganizationID, AppDescription, AppDisplayName, ServicePrincipalType, UserType, TenantID, ServicePrincipalID, OperatingSystemVersion, TrustType, IsBuiltIn, AppID, AppRoleID, DeviceID, NodeResourceGroupID, OnPremID, OnPremSyncEnabled, SecurityEnabled, SecurityIdentifier, EnableRBACAuthorization, Scope, Offer, MFAEnabled, License, Licenses, LoginURL, MFAEnforced, UserPrincipalName, IsAssignableToRole, PublisherDomain, SignInAudience, RoleTemplateID, RoleDefinitionId, EndUserAssignmentRequiresApproval, EndUserAssignmentRequiresCAPAuthenticationContext, EndUserAssignmentUserApprovers, EndUserAssignmentGroupApprovers, EndUserAssignmentRequiresMFA, EndUserAssignmentRequiresJustification, EndUserAssignmentRequiresTicketInformation, LastSuccessfulSignInDateTime, Issuer, Subject, Audiences, FederatedIdentityCredentialAppID, DomainName, DomainConfigurationType, FilteredSyncEnabled, SyncScope, SyncApplicationID, NTLMV1Enabled, TLSV1Enabled, SyncNTLMPasswordsEnabled, SyncKerberosPasswordsEnabled, SyncOnPremPasswordsEnabled, KerberosRC4EncryptionEnabled, KerberosArmoringEnabled, LDAPSigningEnabled, ChannelBindingEnabled, SyncOnPremSAMAccountNameEnabled, LDAPSEnabled, LDAPSExternalAccessEnabled}
+	return []Property{AppOwnerOrganizationID, AppDescription, AppDisplayName, ServicePrincipalType, UserType, TenantID, ServicePrincipalID, OperatingSystemVersion, TrustType, IsBuiltIn, AppID, AppRoleID, DeviceID, NodeResourceGroupID, OnPremID, OnPremSyncEnabled, SecurityEnabled, SecurityIdentifier, EnableRBACAuthorization, Scope, Offer, MFAEnabled, License, Licenses, LoginURL, MFAEnforced, UserPrincipalName, IsAssignableToRole, PublisherDomain, SignInAudience, RoleTemplateID, RoleDefinitionId, EndUserAssignmentRequiresApproval, EndUserAssignmentRequiresCAPAuthenticationContext, EndUserAssignmentUserApprovers, EndUserAssignmentGroupApprovers, EndUserAssignmentRequiresMFA, EndUserAssignmentRequiresJustification, EndUserAssignmentRequiresTicketInformation, LastSuccessfulSignInDateTime, SignInIdentities, ExternalUserState, Issuer, Subject, Audiences, FederatedIdentityCredentialAppID, DomainName, DomainConfigurationType, FilteredSyncEnabled, SyncScope, SyncApplicationID, NTLMV1Enabled, TLSV1Enabled, SyncNTLMPasswordsEnabled, SyncKerberosPasswordsEnabled, SyncOnPremPasswordsEnabled, KerberosRC4EncryptionEnabled, KerberosArmoringEnabled, LDAPSigningEnabled, ChannelBindingEnabled, SyncOnPremSAMAccountNameEnabled, LDAPSEnabled, LDAPSExternalAccessEnabled}
 }
 func ParseProperty(source string) (Property, error) {
 	switch source {
@@ -258,6 +260,10 @@ func ParseProperty(source string) (Property, error) {
 		return EndUserAssignmentRequiresTicketInformation, nil
 	case "lastsuccessfulsignindatetime":
 		return LastSuccessfulSignInDateTime, nil
+	case "signinidentities":
+		return SignInIdentities, nil
+	case "externaluserstate":
+		return ExternalUserState, nil
 	case "issuer":
 		return Issuer, nil
 	case "subject":
@@ -386,6 +392,10 @@ func (s Property) String() string {
 		return string(EndUserAssignmentRequiresTicketInformation)
 	case LastSuccessfulSignInDateTime:
 		return string(LastSuccessfulSignInDateTime)
+	case SignInIdentities:
+		return string(SignInIdentities)
+	case ExternalUserState:
+		return string(ExternalUserState)
 	case Issuer:
 		return string(Issuer)
 	case Subject:
@@ -514,6 +524,10 @@ func (s Property) Name() string {
 		return "End User Assignment Requires Ticket Information"
 	case LastSuccessfulSignInDateTime:
 		return "Last Successful Sign In Date Time"
+	case SignInIdentities:
+		return "Sign In Identities"
+	case ExternalUserState:
+		return "External User State"
 	case Issuer:
 		return "Issuer"
 	case Subject:

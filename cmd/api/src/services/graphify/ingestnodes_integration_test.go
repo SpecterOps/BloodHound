@@ -123,7 +123,13 @@ func verifyNodeExists(t *testing.T, suite IntegrationTestSuite, nodeData testNod
 				for key, expectedValue := range nodeData.Properties {
 					actualValue := node.Properties.Get(key)
 					require.NotNil(t, actualValue, "Property %s should exist", key)
-					require.EqualValues(t, expectedValue, actualValue.Any())
+					if expectedStrings, ok := expectedValue.([]string); ok {
+						actualStrings, err := actualValue.StringSlice()
+						require.NoError(t, err)
+						require.Equal(t, expectedStrings, actualStrings)
+					} else {
+						require.EqualValues(t, expectedValue, actualValue.Any())
+					}
 				}
 			}
 			return nil
@@ -227,5 +233,21 @@ func TestRefreshEntraDSIngestProperties(t *testing.T) {
 		ingestTestNode(t, testSuite, nodeData, false)
 		nodeData.Properties = map[string]any{"externaluserstate": "Unknown"}
 		verifyNodeExists(t, testSuite, nodeData)
+	})
+
+	t.Run("Entra sign-in identities are cleared on reingest", func(t *testing.T) {
+		nodeData := testNodeData{ObjectID: "ENTRA-DS-IDENTITIES", SourceKind: azure.Entity, Labels: graph.Kinds{azure.User}}
+		property := azure.SignInIdentities.String()
+		identities := []string{`{"issuer":"example.com","signInType":"userPrincipalName"}`}
+		for _, replacement := range []map[string]any{{property: []string{}}, {}} {
+			nodeData.Properties = map[string]any{property: identities}
+			ingestTestNode(t, testSuite, nodeData, false)
+			verifyNodeExists(t, testSuite, nodeData)
+
+			nodeData.Properties = replacement
+			ingestTestNode(t, testSuite, nodeData, false)
+			nodeData.Properties = map[string]any{property: []string{}}
+			verifyNodeExists(t, testSuite, nodeData)
+		}
 	})
 }

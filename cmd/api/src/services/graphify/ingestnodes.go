@@ -57,14 +57,14 @@ func IngestNode(ic *IngestContext, baseKind graph.Kind, nextNode ein.IngestibleN
 	if slices.Contains(nodeKinds, azure.User) {
 		// Ingestion merges properties, so a new record without identity evidence
 		// must supersede evidence from an earlier collection.
-		if properties["signinidentities"] == nil {
-			properties["signinidentities"] = "[]"
+		if properties[azure.SignInIdentities.String()] == nil {
+			properties[azure.SignInIdentities.String()] = []any{}
 		}
-		if state, present := properties["externaluserstate"]; !present {
-			properties["externaluserstate"] = "Unknown"
+		if state, present := properties[azure.ExternalUserState.String()]; !present {
+			properties[azure.ExternalUserState.String()] = "Unknown"
 		} else if state == nil {
 			// Graph returns null when there is no invitation state.
-			properties["externaluserstate"] = ""
+			properties[azure.ExternalUserState.String()] = ""
 		}
 	}
 	if slices.Contains(nodeKinds, azure.EntraDS) && properties[azure.FilteredSyncEnabled.String()] == nil {

@@ -669,7 +669,7 @@ func normalizedNodeProperty(node *graph.Node, property string) (string, bool, er
 // hasHostTenantAuthentication requires coherent, tenant-issued workforce sign-in evidence.
 // A host UPN can remain on an external user alongside the actual federated identity.
 func hasHostTenantAuthentication(user, tenant *graph.Node) bool {
-	state, err := user.Properties.Get("externaluserstate").String()
+	state, err := user.Properties.Get(azure.ExternalUserState.String()).String()
 	if err != nil {
 		return false
 	}
@@ -681,19 +681,17 @@ func hasHostTenantAuthentication(user, tenant *graph.Node) bool {
 	if err != nil || strings.TrimSpace(issuer) == "" {
 		return false
 	}
-	raw, err := user.Properties.Get("signinidentities").String()
-	if err != nil {
+	identities, err := user.Properties.Get(azure.SignInIdentities.String()).StringSlice()
+	if err != nil || len(identities) == 0 {
 		return false
 	}
-	var identities []struct {
-		Issuer     string `json:"issuer"`
-		SignInType string `json:"signInType"`
-	}
-	if err := json.Unmarshal([]byte(raw), &identities); err != nil || len(identities) == 0 {
-		return false
-	}
-	for _, identity := range identities {
-		if !strings.EqualFold(strings.TrimSpace(identity.Issuer), strings.TrimSpace(issuer)) ||
+	for _, raw := range identities {
+		var identity struct {
+			Issuer     string `json:"issuer"`
+			SignInType string `json:"signInType"`
+		}
+		if err := json.Unmarshal([]byte(raw), &identity); err != nil ||
+			!strings.EqualFold(strings.TrimSpace(identity.Issuer), strings.TrimSpace(issuer)) ||
 			!strings.EqualFold(strings.TrimSpace(identity.SignInType), "userPrincipalName") {
 			return false
 		}

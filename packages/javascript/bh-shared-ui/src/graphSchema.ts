@@ -1167,6 +1167,8 @@ export enum AzureKindProperties {
     EndUserAssignmentRequiresJustification = 'enduserassignmentrequiresjustification',
     EndUserAssignmentRequiresTicketInformation = 'enduserassignmentrequiresticketinformation',
     LastSuccessfulSignInDateTime = 'lastsuccessfulsignindatetime',
+    SignInIdentities = 'signinidentities',
+    ExternalUserState = 'externaluserstate',
     Issuer = 'issuer',
     Subject = 'subject',
     Audiences = 'audiences',
@@ -1271,6 +1273,10 @@ export function AzureKindPropertiesToDisplay(value: AzureKindProperties): string
             return 'End User Assignment Requires Ticket Information';
         case AzureKindProperties.LastSuccessfulSignInDateTime:
             return 'Last Successful Sign In Date Time';
+        case AzureKindProperties.SignInIdentities:
+            return 'Sign In Identities';
+        case AzureKindProperties.ExternalUserState:
+            return 'External User State';
         case AzureKindProperties.Issuer:
             return 'Issuer';
         case AzureKindProperties.Subject:

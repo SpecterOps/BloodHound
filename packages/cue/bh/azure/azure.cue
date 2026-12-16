@@ -308,6 +308,20 @@ LastSuccessfulSignInDateTime: types.#StringEnum & {
 	representation: "lastsuccessfulsignindatetime"
 }
 
+SignInIdentities: types.#StringEnum & {
+	symbol:         "SignInIdentities"
+	schema:         "azure"
+	name:           "Sign In Identities"
+	representation: "signinidentities"
+}
+
+ExternalUserState: types.#StringEnum & {
+	symbol:         "ExternalUserState"
+	schema:         "azure"
+	name:           "External User State"
+	representation: "externaluserstate"
+}
+
 Issuer: types.#StringEnum & {
 	symbol:         "Issuer"
 	schema:         "azure"
@@ -496,6 +510,8 @@ Properties: [
 	EndUserAssignmentRequiresJustification,
 	EndUserAssignmentRequiresTicketInformation,
 	LastSuccessfulSignInDateTime,
+	SignInIdentities,
+	ExternalUserState,
 	Issuer,
 	Subject,
 	Audiences,
