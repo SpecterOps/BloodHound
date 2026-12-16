@@ -37,6 +37,8 @@ type openGraphRuleAssertion struct {
 	name  string
 	raw   string
 	valid bool
+	// fallsBack marks an item the native rule leaves to the JSON Schema path, such as one that repeats an object name.
+	fallsBack bool
 }
 
 var nodeRuleAssertions = []openGraphRuleAssertion{
@@ -88,7 +90,15 @@ var nodeRuleAssertions = []openGraphRuleAssertion{
 	{name: "string item", raw: `"node-1"`, valid: false},
 	{name: "array item", raw: `[]`, valid: false},
 	{name: "null item", raw: `null`, valid: false},
-	{name: "repeated id keeps last value", raw: `{"id":1,"id":"node-1","kinds":["User"]}`, valid: true},
+	{name: "repeated id keeps last value", raw: `{"id":1,"id":"node-1","kinds":["User"]}`, valid: true, fallsBack: true},
+	{name: "repeated property name keeps last value", raw: `{"id":"node-1","kinds":["User"],"properties":{"a":{},"a":1}}`, valid: true, fallsBack: true},
+	{name: "escaped names", raw: `{"\u0069d":"node-1","k\u0069nds":["User"]}`, valid: true},
+	{name: "escaped properties name", raw: `{"id":"node-1","kinds":["User"],"propert\u0069es":{"objectid":"x"}}`, valid: false},
+	{name: "escaped objectid name", raw: `{"id":"node-1","kinds":["User"],"properties":{"object\u0069d":"x"}}`, valid: false},
+	{name: "escaped tag kind", raw: `{"id":"node-1","kinds":["\u0054ag_Admin"]}`, valid: false},
+	{name: "number out of range in an additional name", raw: `{"id":"node-1","kinds":["User"],"extra":{"deep":[1e400]}}`, valid: false},
+	{name: "lone surrogate escape", raw: `{"id":"\ud800","kinds":["User"]}`, valid: true},
+	{name: "trailing value", raw: `{"id":"node-1","kinds":["User"]}0`, valid: false},
 	{name: "repeated kinds keeps last value", raw: `{"id":"node-1","kinds":["User"],"kinds":["TAG"]}`, valid: false},
 	{name: "number out of range", raw: `{"id":"node-1","kinds":["User"],"properties":{"size":1e400}}`, valid: false},
 }
@@ -153,7 +163,11 @@ var edgeRuleAssertions = []openGraphRuleAssertion{
 
 	{name: "string item", raw: `"edge"`, valid: false},
 	{name: "null item", raw: `null`, valid: false},
-	{name: "repeated kind keeps last value", raw: `{"start":{"value":"node-1"},"end":{"value":"node-2"},"kind":"bad-kind","kind":"RELATED"}`, valid: true},
+	{name: "repeated kind keeps last value", raw: `{"start":{"value":"node-1"},"end":{"value":"node-2"},"kind":"bad-kind","kind":"RELATED"}`, valid: true, fallsBack: true},
+	{name: "escaped match_by value", raw: `{"start":{"match_by":"propert\u0079","property_matchers":[{"key":"name","operator":"equal\u0073","value":"Alice"}]},"end":{"value":"node-2"},"kind":"RELATED"}`, valid: true},
+	{name: "escaped edge kind", raw: `{"start":{"value":"node-1"},"end":{"value":"node-2"},"kind":"RELATED\u002d"}`, valid: false},
+	{name: "trailing value", raw: `{"start":{"value":"node-1"},"end":{"value":"node-2"},"kind":"RELATED"}0`, valid: false},
+	{name: "number out of range in an endpoint", raw: `{"start":{"value":"node-1","note":1e400},"end":{"value":"node-2"},"kind":"RELATED"}`, valid: false},
 	{name: "number out of range", raw: `{"start":{"value":"node-1"},"end":{"value":"node-2"},"kind":"RELATED","properties":{"size":-1e400}}`, valid: false},
 }
 
@@ -184,7 +198,12 @@ func assertOpenGraphRuleMatchesSchema(t *testing.T, schema *jsonschema.Schema, r
 			t.Parallel()
 
 			assert.Equal(t, assertion.valid, schemaAcceptsOpenGraphItem(schema, []byte(assertion.raw)), "JSON Schema")
-			assert.Equal(t, assertion.valid, rule([]byte(assertion.raw)), "native rule")
+
+			if assertion.fallsBack {
+				assert.False(t, rule([]byte(assertion.raw)), "native rule must leave this item to the JSON Schema")
+			} else {
+				assert.Equal(t, assertion.valid, rule([]byte(assertion.raw)), "native rule")
+			}
 		})
 	}
 }
@@ -311,6 +330,70 @@ func TestOpenGraphRuleSchemaLibraryIsPinned(t *testing.T) {
 			"to opengraph_rules_internal_test.go, run FuzzOpenGraphNodeRuleNeverAcceptsSchemaRejects and "+
 			"FuzzOpenGraphEdgeRuleNeverAcceptsSchemaRejects for several minutes each, then update pinnedJSONSchemaVersion",
 		jsonSchemaModule)
+}
+
+// builtWithRaceDetector reports whether the test binary was built with -race, which instruments memory accesses and
+// changes what allocates.
+func builtWithRaceDetector() bool {
+	buildInfo, found := debug.ReadBuildInfo()
+	if !found {
+		return false
+	}
+
+	for _, setting := range buildInfo.Settings {
+		if setting.Key == "-race" {
+			return setting.Value == "true"
+		}
+	}
+
+	return false
+}
+
+// TestOpenGraphRulesAcceptWithoutAllocating holds the rules to accepting a valid item without allocating. That relies on
+// jsontext reading a bytes.Buffer in place and on the scanner staying in the pool, either of which a Go or jsontext
+// change could quietly undo.
+func TestOpenGraphRulesAcceptWithoutAllocating(t *testing.T) {
+	if builtWithRaceDetector() {
+		t.Skip("the race detector changes what allocates")
+	}
+
+	var assertions = []struct {
+		name    string
+		rule    openGraphItemRule
+		rawItem string
+	}{
+		{name: "node", rule: acceptsOpenGraphNode, rawItem: `{"id":"node-1","kinds":["User","Base"],"properties":{"name":"alpha","score":1.5,"enabled":true,"labels":["a","b"],"ports":[1,2],"flags":[false],"empty":[]}}`},
+		{name: "edge", rule: acceptsOpenGraphEdge, rawItem: `{"start":{"value":"node-1","kind":"User"},"end":{"match_by":"property","property_matchers":[{"key":"name","operator":"equals","value":"Bob"}]},"kind":"MemberOf","properties":{"weight":1}}`},
+		{name: "escaped names and kinds", rule: acceptsOpenGraphNode, rawItem: `{"\u0069d":"node-1","kinds":["\u0055ser"],"properties":{"n\u0061me":"\u00e9"}}`},
+	}
+
+	for _, assertion := range assertions {
+		rawItem := []byte(assertion.rawItem)
+		require.True(t, assertion.rule(rawItem), assertion.name)
+
+		allocations := testing.AllocsPerRun(100, func() {
+			assertion.rule(rawItem)
+		})
+
+		assert.Zero(t, allocations, "%s: accepting a valid item allocated", assertion.name)
+	}
+}
+
+func TestOpenGraphItemScannerResetForPoolDropsLargeUnquotedBuffer(t *testing.T) {
+	t.Parallel()
+
+	var (
+		smallBuffer = make([]byte, 0, maxPooledUnquotedBytes)
+		largeBuffer = make([]byte, 0, maxPooledUnquotedBytes+1)
+		scanner     = &openGraphItemScanner{unquoted: smallBuffer}
+	)
+
+	scanner.resetForPool()
+	assert.Equal(t, maxPooledUnquotedBytes, cap(scanner.unquoted), "a buffer within the limit is kept")
+
+	scanner.unquoted = largeBuffer
+	scanner.resetForPool()
+	assert.Nil(t, scanner.unquoted, "a buffer over the limit is dropped")
 }
 
 // TestParseAndValidateMatchesWithoutOpenGraphRules checks that the native rules change nothing a caller can see: the
