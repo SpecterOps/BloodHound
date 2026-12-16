@@ -23,8 +23,8 @@ import (
 	"context"
 
 	"github.com/specterops/bloodhound/packages/go/params"
+	"github.com/specterops/bloodhound/packages/go/pgtransaction"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/services"
-	"github.com/specterops/bloodhound/server/pgtransaction"
 	mock "github.com/stretchr/testify/mock"
 )
 

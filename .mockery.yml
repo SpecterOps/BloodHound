@@ -27,6 +27,9 @@ recursive: false
 require-template-schema-exists: true
 template: testify
 packages:
+  github.com/specterops/bloodhound/packages/go/pgtransaction:
+    config:
+      include-interface-regex: "^[A-Z]"
   github.com/specterops/bloodhound/server:
     config:
       recursive: true

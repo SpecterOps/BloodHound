@@ -22,7 +22,7 @@ import (
 	"context"
 
 	"github.com/specterops/bloodhound/packages/go/params"
-	"github.com/specterops/bloodhound/server/pgtransaction"
+	"github.com/specterops/bloodhound/packages/go/pgtransaction"
 )
 
 // Database describes the persistence capabilities the opengraphschema Service requires.
