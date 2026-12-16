@@ -574,7 +574,6 @@ export type EnterpriseViewGraphNode = {
     platform_id: number;
     extension_name: string;
     name: string;
-    object_count: number;
 };
 
 export type EnterpriseViewGraphEdge = {
