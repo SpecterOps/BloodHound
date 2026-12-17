@@ -21,6 +21,7 @@ import { useOnClickOutside } from '../../hooks';
 import { SubNavItem, SubNavSection } from '../../types';
 import { cn } from '../../utils';
 import { AppLink } from './AppLink';
+import { navHoverClasses } from './Navigation.styles';
 import { isRouteActive } from './utils';
 
 const SubNavListItem: FC<{
@@ -35,11 +36,9 @@ const SubNavListItem: FC<{
         <li
             className={cn(
                 'flex items-center min-h-7 rounded focus-within:focus-ring-inset focus-within:[--focus-ring:var(--common-white)]',
-                {
-                    'text-common-white bg-primary dark:text-primary-variant dark:bg-neutral-4': isActiveRoute,
-                    'hover:text-common-white hover:bg-secondary dark:hover:text-[#7B78FD] dark:hover:bg-neutral-200':
-                        !isActiveRoute,
-                }
+                isActiveRoute
+                    ? 'text-common-white bg-primary dark:text-primary-variant dark:bg-neutral-4'
+                    : navHoverClasses
             )}>
             {/* Full width ensures that even clicking white space activates the link */}
             {/* Anchor uses block display instead of inline so full width works */}

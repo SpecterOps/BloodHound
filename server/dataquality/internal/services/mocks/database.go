@@ -153,8 +153,8 @@ func (_c *MockDatabase_ListAggregationCounts_Call) RunAndReturn(run func(ctx con
 }
 
 // ListAggregations provides a mock function for the type MockDatabase
-func (_mock *MockDatabase) ListAggregations(ctx context.Context, queryFilters params.Filters, sortItems params.SortItems, skip int, limit int) ([]services.Aggregation, int, error) {
-	ret := _mock.Called(ctx, queryFilters, sortItems, skip, limit)
+func (_mock *MockDatabase) ListAggregations(ctx context.Context, environmentKindID *int32, queryFilters params.Filters, sortItems params.SortItems, skip int, limit int) ([]services.Aggregation, int, error) {
+	ret := _mock.Called(ctx, environmentKindID, queryFilters, sortItems, skip, limit)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListAggregations")
@@ -163,23 +163,23 @@ func (_mock *MockDatabase) ListAggregations(ctx context.Context, queryFilters pa
 	var r0 []services.Aggregation
 	var r1 int
 	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, params.Filters, params.SortItems, int, int) ([]services.Aggregation, int, error)); ok {
-		return returnFunc(ctx, queryFilters, sortItems, skip, limit)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *int32, params.Filters, params.SortItems, int, int) ([]services.Aggregation, int, error)); ok {
+		return returnFunc(ctx, environmentKindID, queryFilters, sortItems, skip, limit)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, params.Filters, params.SortItems, int, int) []services.Aggregation); ok {
-		r0 = returnFunc(ctx, queryFilters, sortItems, skip, limit)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *int32, params.Filters, params.SortItems, int, int) []services.Aggregation); ok {
+		r0 = returnFunc(ctx, environmentKindID, queryFilters, sortItems, skip, limit)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]services.Aggregation)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, params.Filters, params.SortItems, int, int) int); ok {
-		r1 = returnFunc(ctx, queryFilters, sortItems, skip, limit)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *int32, params.Filters, params.SortItems, int, int) int); ok {
+		r1 = returnFunc(ctx, environmentKindID, queryFilters, sortItems, skip, limit)
 	} else {
 		r1 = ret.Get(1).(int)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, params.Filters, params.SortItems, int, int) error); ok {
-		r2 = returnFunc(ctx, queryFilters, sortItems, skip, limit)
+	if returnFunc, ok := ret.Get(2).(func(context.Context, *int32, params.Filters, params.SortItems, int, int) error); ok {
+		r2 = returnFunc(ctx, environmentKindID, queryFilters, sortItems, skip, limit)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -193,35 +193,40 @@ type MockDatabase_ListAggregations_Call struct {
 
 // ListAggregations is a helper method to define mock.On call
 //   - ctx context.Context
+//   - environmentKindID *int32
 //   - queryFilters params.Filters
 //   - sortItems params.SortItems
 //   - skip int
 //   - limit int
-func (_e *MockDatabase_Expecter) ListAggregations(ctx interface{}, queryFilters interface{}, sortItems interface{}, skip interface{}, limit interface{}) *MockDatabase_ListAggregations_Call {
-	return &MockDatabase_ListAggregations_Call{Call: _e.mock.On("ListAggregations", ctx, queryFilters, sortItems, skip, limit)}
+func (_e *MockDatabase_Expecter) ListAggregations(ctx interface{}, environmentKindID interface{}, queryFilters interface{}, sortItems interface{}, skip interface{}, limit interface{}) *MockDatabase_ListAggregations_Call {
+	return &MockDatabase_ListAggregations_Call{Call: _e.mock.On("ListAggregations", ctx, environmentKindID, queryFilters, sortItems, skip, limit)}
 }
 
-func (_c *MockDatabase_ListAggregations_Call) Run(run func(ctx context.Context, queryFilters params.Filters, sortItems params.SortItems, skip int, limit int)) *MockDatabase_ListAggregations_Call {
+func (_c *MockDatabase_ListAggregations_Call) Run(run func(ctx context.Context, environmentKindID *int32, queryFilters params.Filters, sortItems params.SortItems, skip int, limit int)) *MockDatabase_ListAggregations_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 params.Filters
+		var arg1 *int32
 		if args[1] != nil {
-			arg1 = args[1].(params.Filters)
+			arg1 = args[1].(*int32)
 		}
-		var arg2 params.SortItems
+		var arg2 params.Filters
 		if args[2] != nil {
-			arg2 = args[2].(params.SortItems)
+			arg2 = args[2].(params.Filters)
 		}
-		var arg3 int
+		var arg3 params.SortItems
 		if args[3] != nil {
-			arg3 = args[3].(int)
+			arg3 = args[3].(params.SortItems)
 		}
 		var arg4 int
 		if args[4] != nil {
 			arg4 = args[4].(int)
+		}
+		var arg5 int
+		if args[5] != nil {
+			arg5 = args[5].(int)
 		}
 		run(
 			arg0,
@@ -229,6 +234,7 @@ func (_c *MockDatabase_ListAggregations_Call) Run(run func(ctx context.Context, 
 			arg2,
 			arg3,
 			arg4,
+			arg5,
 		)
 	})
 	return _c
@@ -239,7 +245,7 @@ func (_c *MockDatabase_ListAggregations_Call) Return(aggregations []services.Agg
 	return _c
 }
 
-func (_c *MockDatabase_ListAggregations_Call) RunAndReturn(run func(ctx context.Context, queryFilters params.Filters, sortItems params.SortItems, skip int, limit int) ([]services.Aggregation, int, error)) *MockDatabase_ListAggregations_Call {
+func (_c *MockDatabase_ListAggregations_Call) RunAndReturn(run func(ctx context.Context, environmentKindID *int32, queryFilters params.Filters, sortItems params.SortItems, skip int, limit int) ([]services.Aggregation, int, error)) *MockDatabase_ListAggregations_Call {
 	_c.Call.Return(run)
 	return _c
 }

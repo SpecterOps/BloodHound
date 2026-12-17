@@ -28,10 +28,10 @@ import (
 )
 
 type Aggregation struct {
-	ID                      int32
+	ID                      *int32
 	RunID                   string
 	SchemaExtensionID       int32
-	SchemaEnvironmentKindID int32
+	SchemaEnvironmentKindID *int32
 	MetricType              string
 	MetricName              string
 	MetricValue             float64
@@ -55,11 +55,11 @@ var (
 	ErrInvalidQuery      = errors.New("invalid aggregation query")
 )
 
-func (s *Service) ListAggregations(ctx context.Context, queryFilters params.Filters, sortItems params.SortItems, skip, limit int) ([]Aggregation, int, error) {
+func (s *Service) ListAggregations(ctx context.Context, environmentKindID *int32, queryFilters params.Filters, sortItems params.SortItems, skip, limit int) ([]Aggregation, int, error) {
 	if err := s.validateExtensionFilters(ctx, queryFilters, params.FilterAnd); err != nil {
 		return nil, 0, err
 	}
-	return s.database.ListAggregations(ctx, queryFilters, sortItems, skip, limit)
+	return s.database.ListAggregations(ctx, environmentKindID, queryFilters, sortItems, skip, limit)
 }
 
 func (s *Service) ListAggregationCounts(ctx context.Context, user users.User, queryFilters params.Filters, sortItems params.SortItems, skip, limit int) ([]AggregationCounts, int, error) {
