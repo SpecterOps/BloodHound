@@ -468,3 +468,9 @@ export interface GetCollectorJobSchedulesOptions extends Omit<RequestOptions, 'p
         updated_at?: string;
     };
 }
+
+export type InstallMarketplaceExtensionRequest = {
+    extension_name: string;
+    version: string;
+    artifact_key: string;
+};

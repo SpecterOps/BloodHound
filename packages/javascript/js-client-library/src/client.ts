@@ -39,6 +39,7 @@ import {
     GetCollectorJobHistoryOptions,
     GetCollectorJobSchedulesOptions,
     GetCollectorJobSecretsOptions,
+    InstallMarketplaceExtensionRequest,
     LoginRequest,
     PostureRequest,
     PreviewSelectorsRequest,
@@ -116,6 +117,8 @@ import {
     GetEnterpriseCollectorsResponse,
     GetExportQueryResponse,
     GetExtensionsResponse,
+    GetMarketplaceItemsResponse,
+    GetMarketplacePlatformsResponse,
     GetNodeKindResponse,
     GetNodeResponse,
     GetRelationshipKindResponse,
@@ -126,6 +129,7 @@ import {
     GetWebhooksResponse,
     GraphKindsResponse,
     GraphResponse,
+    InstallMarketplaceExtensionResponse,
     ListAuthTokensResponse,
     ListFileIngestJobsResponse,
     ListFileTypesForIngestResponse,
@@ -3068,6 +3072,20 @@ class BHEAPIClient {
 
     deleteExtension = (extensionId: string, options?: RequestOptions): Promise<AxiosResponse<void>> =>
         this.baseClient.delete(`/api/v2/extensions/${extensionId}`, options);
+
+    /* marketplace */
+    getMarketplaceItems = (skip = 0, limit = 20, options?: RequestOptions) =>
+        this.baseClient.get<GetMarketplaceItemsResponse>('/api/v2/marketplace/items', {
+            ...options,
+            params: { ...options?.params, skip, limit },
+        });
+
+    getMarketplacePlatforms = (options?: RequestOptions) =>
+        this.baseClient.get<GetMarketplacePlatformsResponse>('/api/v2/marketplace/platforms', options);
+
+    /** Installs an extension bundle, or upgrades it when a higher version exists. BHE only. */
+    installMarketplaceExtension = (request: InstallMarketplaceExtensionRequest, options?: RequestOptions) =>
+        this.baseClient.post<InstallMarketplaceExtensionResponse>('/api/v2/marketplace/install', request, options);
 
     /* alerts */
     /* webhooks */
