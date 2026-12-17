@@ -29,6 +29,10 @@ import (
 type Database interface {
 	GetAssetGroupTagByID(ctx context.Context, id int) (AssetGroupTag, error)
 	GetTierZeroTag(ctx context.Context) (AssetGroupTag, error)
+	GetSelectorsByExtensionId(ctx context.Context, extensionId int32) ([]AssetGroupTagSelector, error)
+	CreateSelectorWithSeedsAndHistory(ctx context.Context, actor Actor, selector AssetGroupTagSelector) (AssetGroupTagSelector, error)
+	UpdateOpengraphSelectorWithSeedsAndHistory(ctx context.Context, extensionID int32, input AssetGroupTagSelector) (AssetGroupTagSelector, error)
+	DeleteSelectorWithSeedsAndHistory(ctx context.Context, actor Actor, selectorID int) error
 }
 
 // Service implements the assetgrouptags use cases on top of a Database implementation.
