@@ -398,12 +398,12 @@ export const dark = {
     'brand-orange': '#FF7043',
     'bhce-main': '#F35857',
     primary: {
-        main: '#A1A0FF',
-        variant: '#8D8BF8',
+        main: '#F4F4F5',
+        variant: '#E4E4E7',
     },
     secondary: {
-        main: '#66A3FF',
-        variant: '#4E95FF',
+        main: '#FFFFFF',
+        variant: '#7B86FF',
     },
     tertiary: {
         main: '#57E7AD',
@@ -412,14 +412,14 @@ export const dark = {
     disabled: '#A6A6A6',
     text: {
         disabled: '#A6A6A6',
-        faint: '#919191',
+        faint: '#8D8D96',
     },
     input: {
-        border: '#515151',
-        placeholder: '#868686',
+        border: '#838384',
+        placeholder: '#8D8D96',
     },
     edge: {
-        color: '#6C6C6C',
+        color: '#64646D',
     },
     status: {
         error: {
@@ -481,7 +481,7 @@ export const dark = {
 export const text = {
     main: common.dark,
     light: '#505050',
-    dark: '#CDCDCD',
+    dark: '#A1A1A9',
     contrast: common.white,
     placeholder: '#6D6D6D',
     primary: light.primary.main,
@@ -500,10 +500,10 @@ export const elevation = {
     },
     dark: {
         0: common.black,
-        1: palette.neutral.dark[50],
-        2: palette.neutral.dark[400],
-        3: palette.neutral.dark[500],
-        4: palette.neutral.dark[600],
-        5: palette.neutral.dark[700],
+        1: '#0E0E10',
+        2: '#111113',
+        3: '#3A3A41',
+        4: '#3A3A41',
+        5: '#3A3A41',
     },
 };

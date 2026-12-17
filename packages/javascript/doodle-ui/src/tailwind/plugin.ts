@@ -441,7 +441,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
 
         '.dark': {
             '--cypher-editor-dark-fill': '#002B36',
-            '--nav-dark-hover-text': '#7B78FD',
+            '--nav-dark-hover-text': 'var(--interactive)',
 
             // MAIN
             '--primary': dark.primary.main,
@@ -454,16 +454,16 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
 
             // Shared control and surface tokens
             '--border-control': dark.input.border,
-            '--interactive': 'var(--primary)',
-            '--surface': common.dark,
-            '--surface-subtle': palette.neutral.dark[400],
-            '--surface-hover': palette.neutral.dark[600],
+            '--interactive': dark.secondary.variant,
+            '--surface': '#0E0E10',
+            '--surface-subtle': 'var(--neutral-2)',
+            '--surface-hover': 'var(--neutral-3)',
 
             // NEUTRALS
             '--neutral-50': palette.neutral.dark[50],
             '--neutral-100': palette.neutral.dark[100],
             '--neutral-200': palette.neutral.dark[200],
-            '--neutral-300': palette.neutral.dark[300],
+            '--neutral-300': 'var(--neutral-1)',
             '--neutral-400': palette.neutral.dark[400],
             '--neutral-500': palette.neutral.dark[500],
             '--neutral-600': palette.neutral.dark[600],
@@ -472,20 +472,20 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--neutral-900': palette.neutral.dark[900],
 
             // TEXT
-            '--text-main': common.white,
+            '--text-main': '#F4F4F5',
             '--text-light': text.dark,
-            '--text-contrast': common.dark,
+            '--text-contrast': 'var(--neutral-1)',
             '--text-faint': dark.text.faint,
 
             // '--text-primary': dark.primary.main,
             // '--text-secondary': dark.secondary.main,
 
             // LINKS
-            '--link-main': 'var(--primary-variant)',
-            '--link-hover': 'var(--secondary-variant)',
+            '--link-main': 'var(--interactive)',
+            '--link-hover': 'var(--interactive)',
 
             // FOCUS
-            '--focus-ring': 'var(--secondary)',
+            '--focus-ring': 'var(--interactive)',
             '--focus-ring-offset': palette.neutral.dark[50],
 
             // ELEVATION
@@ -523,33 +523,33 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             // '--brand-secondary-highlight-green': 'var(--tertiary)',
 
             // Components/Accordion
-            '--accordion-fill': 'var(--neutral-dark-2)',
+            '--accordion-fill': 'var(--neutral-2)',
 
             // Components/Card
             '--card-border': 'var(--neutral-900)',
 
             // Components/Table
-            '--table-fill': 'var(--neutral-dark-2)',
+            '--table-fill': 'var(--neutral-2)',
             '--table-row-border-width': '0px',
             '--table-dragging-fill': 'var(--neutral-dark-1)',
 
             // Components/Tabs
-            '--tabs-text': common.white,
-            '--tabs-active-accent': 'var(--primary)',
+            '--tabs-text': 'var(--text-main)',
+            '--tabs-active-accent': 'var(--interactive)',
 
             // Components/Typography
             '--typography-body-text': 'var(--text-main)',
 
             // Components/Breadcrumbs
-            '--breadcrumb-text': common.white,
-            '--breadcrumb-page-text': 'var(--primary)',
+            '--breadcrumb-text': 'var(--text-main)',
+            '--breadcrumb-page-text': 'var(--interactive)',
 
             // Components/DatePicker
             '--date-picker-input-fill': 'var(--common-dark)',
             '--date-picker-content-border': 'var(--neutral-light-1)',
 
             // Components/Pagination
-            '--pagination-text': common.white,
+            '--pagination-text': 'var(--text-main)',
 
             // Components/Skeleton
             '--skeleton-fill': 'var(--neutral-dark-5)',
@@ -559,12 +559,12 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--combo-badge-text': 'var(--neutral-light-1)',
 
             // Components/Dialog
-            '--dialog-fill': 'var(--neutral-dark-2)',
-            '--dialog-text': 'var(--neutral-light-1)',
+            '--dialog-fill': 'var(--neutral-2)',
+            '--dialog-text': 'var(--text-main)',
 
             // Components/Popover
-            '--popover-fill': 'var(--neutral-dark-2)',
-            '--popover-text': common.white,
+            '--popover-fill': 'var(--neutral-2)',
+            '--popover-text': 'var(--text-main)',
 
             // Components/Slider
             '--slider-track-fill': 'var(--neutral-200)',
@@ -579,7 +579,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
 
             // Components/Toggle
             '--toggle-btn-fill': 'var(--surface)',
-            '--toggle-btn-border': palette.neutral.dark[600],
+            '--toggle-btn-border': 'var(--border-control)',
             '--toggle-group-fill': 'var(--surface-subtle)',
 
             '--toggle-hover-border': 'var(--toggle-btn-border)',
@@ -593,13 +593,13 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--checkbox-checked-active-border': 'var(--primary-variant)',
             '--checkbox-disabled-checked-hover-fill': 'var(--checkbox-hover)',
             '--checkbox-border': 'var(--border-control)',
-            '--checkbox-hover': dark.badge.secondary.outline,
+            '--checkbox-hover': 'var(--interactive)',
             '--checkbox-unchecked-fill': 'var(--surface)',
             '--checkbox-fill': common.white,
             '--checkbox-check': common.dark,
             '--checkbox-checked-fill': 'var(--primary)',
             '--checkbox-disabled-fill': palette.neutral.dark[400],
-            '--checkbox-focus-ring': 'var(--primary)',
+            '--checkbox-focus-ring': 'var(--interactive)',
 
             // Components/Input
             '--input-fill': palette.neutral.dark[50],
@@ -607,7 +607,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--input-disabled-invalid-border': 'var(--input-border-disabled)',
             '--input-outlined-hover-focus-border': 'var(--input-outlined-border-default)',
             // '--input-label': 'var(--text-main)',
-            '--input-border-default': palette.neutral.light[400],
+            '--input-border-default': 'var(--border-control)',
             '--input-border-focus': 'var(--interactive)',
             // '--input-border-hover': 'var(--secondary)',
             '--input-border-disabled': palette.neutral.dark[900],
@@ -628,14 +628,14 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--multiselect-scrollbar-thumb': 'var(--input-placeholder-text)',
 
             // Components/Tooltip
-            '--tooltip-fill': 'var(--neutral-dark-5)',
+            '--tooltip-fill': 'var(--neutral-5)',
 
             // Components/RadioGroup
             '--radio-label-focus-fill': palette.neutral.dark[600],
             '--radio-border-hover': 'var(--interactive)',
             '--radio-disabled-border': palette.neutral.dark[600],
             '--radio-disabled-fill': palette.neutral.dark[400],
-            '--radio-indicator-fill': 'var(--primary)',
+            '--radio-indicator-fill': 'var(--interactive)',
 
             // Components/Input/Selectors
             // '--selector-disable-fill': common.white,
@@ -657,13 +657,13 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--select-trigger-fill': 'var(--surface-subtle)',
             '--select-trigger-placeholder-text': dark.input.placeholder,
             '--select-trigger-outlined-fill': palette.neutral.dark[50],
-            '--select-border-default': palette.neutral.light[400],
+            '--select-border-default': 'var(--border-control)',
             '--select-border-focus': 'var(--interactive)',
             '--select-content-border': palette.neutral.light[900],
-            '--select-content-fill': palette.neutral.dark[400],
-            '--select-item-checked-text': 'var(--primary)',
+            '--select-content-fill': 'var(--neutral-2)',
+            '--select-item-checked-text': 'var(--interactive)',
             '--dropdown-popover-border': palette.neutral.dark[700],
-            '--dropdown-popover-fill': 'var(--surface)',
+            '--dropdown-popover-fill': 'var(--neutral-2)',
             '--dropdown-option-hover-fill': 'var(--surface-hover)',
             '--dropdown-option-disabled-fill': palette.neutral.dark[700],
             '--dropdown-tooltip-fill': 'var(--surface-hover)',
@@ -674,12 +674,12 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--data-table-row-even-fill': palette.neutral.dark[500],
             '--data-table-row-odd-fill': 'var(--surface-subtle)',
             '--data-table-row-hover-fill': 'var(--surface-hover)',
-            '--data-table-row-selected-outline': palette.indigo[600],
+            '--data-table-row-selected-outline': 'var(--interactive)',
             '--data-table-row-selected': 'inset 0px 0px 0px 2px var(--data-table-row-selected-outline)',
             '--data-table-wrapper-border': 'var(--neutral-900)',
             '--data-table-resize-fill': 'var(--neutral-light-5)',
-            '--data-table-resize-active-fill': 'var(--secondary)',
-            '--data-table-header-border': palette.neutral.dark[700],
+            '--data-table-resize-active-fill': 'var(--interactive)',
+            '--data-table-header-border': '#222224',
 
             // Components/Switch
             '--switch-fill': common.white,
@@ -692,23 +692,23 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--button-disabled-fill': palette.neutral.dark[700],
             '--button-transparent-border': palette.neutral.dark[700],
             '--button-disabled-text': common.disabled,
-            '--button-primary-text': 'var(--common-dark)',
+            '--button-primary-text': 'var(--neutral-1)',
             '--button-secondary-text': 'var(--common-white)',
             '--button-highlight-text': 'var(--common-dark)',
             '--button-primary-active-fill': dark.primary.variant,
             '--button-text-active': 'var(--primary)',
-            '--button-secondary-border': palette.grey[600],
+            '--button-secondary-border': 'var(--border-control)',
 
             // Components/Menu
-            '--menu-content-fill': palette.neutral.dark[400],
-            '--menu-item-highlight-fill': dark.secondary.main,
-            '--menu-item-active-fill': dark.primary.main,
+            '--menu-content-fill': 'var(--neutral-2)',
+            '--menu-item-highlight-fill': 'var(--neutral-3)',
+            '--menu-item-active-fill': 'var(--neutral-4)',
             '--menu-item-disabled-fill': palette.neutral.dark[700],
-            '--menu-separator-fill': palette.neutral.dark[600],
+            '--menu-separator-fill': '#222224',
             '--menu-content-border': palette.neutral.dark[600],
             '--menu-sub-content-border': palette.neutral.dark[600],
-            '--menu-item-highlight-border': dark.secondary.main,
-            '--menu-item-highlight-text': common.black,
+            '--menu-item-highlight-border': 'var(--interactive)',
+            '--menu-item-highlight-text': 'var(--text-main)',
             '--menu-item-disabled-text': common.disabled,
 
             // Components/Data Display/Badge & Chip / Badge
@@ -766,12 +766,12 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
 
             ///////////// Legacy below //////////
             // Same as --text-main in dark mode. See the light-mode note before consolidating.
-            '--contrast': common.white,
-            '--neutral-1': 'var(--neutral-dark-1)',
-            '--neutral-2': 'var(--neutral-dark-2)',
-            '--neutral-3': 'var(--neutral-dark-3)',
-            '--neutral-4': 'var(--neutral-dark-4)',
-            '--neutral-5': 'var(--neutral-dark-5)',
+            '--contrast': 'var(--text-main)',
+            '--neutral-1': '#09090B',
+            '--neutral-2': '#111113',
+            '--neutral-3': '#18181B',
+            '--neutral-4': '#1C1E33',
+            '--neutral-5': '#3A3A41',
         },
     });
 

@@ -43,7 +43,7 @@ varying vec4 v_bgColor;
 const float bias = 255.0 / 254.0;
 const float marginRatio = 1.05;
 const float border_factor = 1.0;
-const float border_width_factor = 1.13;
+const float node_rim_width_px = 1.5;
 const float border_soft_factor = 0.0007;
 
 void main() {
@@ -61,7 +61,9 @@ void main() {
 
   v_diffVector = diffVector;
   v_radius = size / 2.0 / marginRatio;
-  v_border = v_radius * border_width_factor;
+  // Undo Sigma's camera-ratio division and the vertex margin to convert CSS pixels to diffVector units.
+  float unitsPerPixel = 2.0 * u_correctionRatio * u_sqrtZoomRatio * u_sqrtZoomRatio / marginRatio;
+  v_border = v_radius + node_rim_width_px * unitsPerPixel;
   v_softborder = border_soft_factor / u_ratio;
   v_color = a_color;
   v_color.a *= bias;
