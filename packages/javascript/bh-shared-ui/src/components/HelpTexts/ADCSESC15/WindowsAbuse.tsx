@@ -32,16 +32,14 @@ const WindowsAbuse: FC = () => {
                 add the Client Authentication application policy OID before submitting the request to the enterprise CA.
             </Typography>
             <Typography variant='body2'>
-                <b>Step 2</b>: With Rubeus, use the issued PFX certificate to authenticate to the domain and request a
-                TGT, specifying the identity you intend to impersonate:
+                <b>Step 2</b>: Authenticate as the target principal over Schannel against an LDAPS-enabled Domain
+                Controller using the issued PFX certificate (PKINIT fails when the template retains a non-authentication
+                EKU such as Server Authentication, whereas Schannel honors the injected Client Authentication
+                application policy):
             </Typography>
             <Typography component={'pre'}>
-                {'Rubeus.exe asktgt /user:Administrator /domain:forestroot.com /certificate:<cert base64> /ptt'}
+                {'Certipy.exe auth -pfx administrator.pfx -dc-ip 10.0.0.100 -ldap-shell'}
             </Typography>
-            <Typography variant='body2'>
-                <b>Step 3</b>: Optionally verify the TGT by listing it with the klist command:
-            </Typography>
-            <Typography component={'pre'}>{'klist'}</Typography>
         </>
     );
 };

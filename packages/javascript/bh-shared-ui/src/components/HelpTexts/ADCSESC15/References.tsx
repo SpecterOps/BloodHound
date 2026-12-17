@@ -29,8 +29,6 @@ const References: FC = () => {
             </Link>
             <br />
             <Link href='https://github.com/ly4k/Certipy'>Certipy</Link>
-            <br />
-            <Link href='https://github.com/GhostPack/Rubeus'>Rubeus</Link>
         </div>
     );
 };
