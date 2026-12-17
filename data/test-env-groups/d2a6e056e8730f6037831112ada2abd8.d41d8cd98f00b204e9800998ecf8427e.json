@@ -1,1 +1,1 @@
-{"id":"d2a6e056e8730f6037831112ada2abd8.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/cmd/api/src/config/default_test.go:TestNewDefaultConfig","name":"TestNewDefaultConfig","status":"passed","testResultsByEnv":{"default":"25a4038c6a15919e044ae1a4e722308c"}}
+{"id":"d2a6e056e8730f6037831112ada2abd8.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/cmd/api/src/config/default_test.go:TestNewDefaultConfig","name":"TestNewDefaultConfig","status":"passed","testResultsByEnv":{"default":"d9b05f6926b054dc1300c63911f21020"}}
