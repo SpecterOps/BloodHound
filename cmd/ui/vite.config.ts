@@ -14,7 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-/// <reference types="vitest" />
+/// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
@@ -129,6 +129,8 @@ export default defineConfig(({ mode }) => {
             ],
         },
         build: {
+            // Preserve Vite 6 browser support during the Vite 7 migration.
+            target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
             outDir: env.BUILD_PATH || './dist',
         },
     };

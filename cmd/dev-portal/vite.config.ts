@@ -133,6 +133,8 @@ export default defineConfig({
         setupFiles: ['./src/setupTests.ts'],
     },
     build: {
+        // Preserve Vite 6 browser support during the Vite 7 migration.
+        target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
         outDir: './dist',
     },
 });
