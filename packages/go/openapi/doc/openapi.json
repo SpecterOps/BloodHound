@@ -26747,7 +26747,7 @@
           {
             "name": "sort_by",
             "in": "query",
-            "description": "Sortable columns are `name` and `author`. Default is name, ascending.",
+            "description": "Sortable columns are `display_name` and `author`. Default is `display_name`, ascending.",
             "schema": {
               "$ref": "#/components/schemas/api.params.query.sort-by"
             }
@@ -26793,7 +26793,7 @@
           },
           {
             "name": "query",
-            "description": "Fuzzy search query. Runs a fuzzy search on name, author, description, and platform.",
+            "description": "Fuzzy search query. Runs a fuzzy search on display name, author, description, and platform.",
             "in": "query",
             "schema": {
               "type": "string"

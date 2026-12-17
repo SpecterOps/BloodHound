@@ -13,6 +13,7 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
+import { commonColors, darkThemeColors, lightThemeColors, neutralColors } from 'doodle-ui';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 const spacingScalar = 8;
@@ -20,39 +21,49 @@ const spacing = (value: number = 1) => value * spacingScalar;
 
 const shape = { borderRadius: 8 };
 
-export const lightTheme = {
-    primary: '#33318F',
-    primaryVariant: '#0D0A30',
-    secondary: '#1A300F',
-    tertiary: '#5CC791',
+export type Theme = {
+    primary: string;
+    primaryVariant: string;
+    secondary: string;
+    link: string;
+    error: string;
+    contrast: string;
+    neutral: { primary: string; secondary: string; tertiary: string; quaternary: string; quinary: string };
+    shape: typeof shape;
+    spacing: typeof spacing;
+};
+
+export const lightTheme: Theme = {
+    primary: lightThemeColors.primary.main,
+    primaryVariant: lightThemeColors.primary.variant,
+    secondary: lightThemeColors.secondary.main,
     link: '#1A300F',
-    error: '#B44641',
-    contrast: '#000000',
+    error: lightThemeColors.status.error.main,
+    contrast: commonColors.black,
     neutral: {
-        primary: '#FFFFFF',
-        secondary: '#F4F4F4',
-        tertiary: '#E3E7EA',
-        quaternary: '#DADEE1',
-        quinary: '#CACFD3',
+        primary: commonColors.white,
+        secondary: neutralColors.light[100],
+        tertiary: neutralColors.light[200],
+        quaternary: neutralColors.light[300],
+        quinary: neutralColors.light[400],
     },
     shape,
     spacing,
 };
 
-export const darkTheme = {
-    primary: '#33318F',
-    primaryVariant: '#8D8BF8',
-    secondary: '#1A300F',
-    tertiary: '#5CC791',
+export const darkTheme: Theme = {
+    primary: darkThemeColors.primary.main,
+    primaryVariant: darkThemeColors.primary.variant,
+    secondary: darkThemeColors.secondary.main,
     link: '#99A3FF',
-    error: '#E9827C',
-    contrast: '#FFFFFF',
+    error: darkThemeColors.status.error.main,
+    contrast: commonColors.white,
     neutral: {
-        primary: '#121212',
-        secondary: '#222222',
-        tertiary: '#272727',
-        quaternary: '#2C2C2C',
-        quinary: '#2E2E2E',
+        primary: commonColors.dark,
+        secondary: neutralColors.dark[400],
+        tertiary: neutralColors.dark[500],
+        quaternary: neutralColors.dark[600],
+        quinary: neutralColors.dark[700],
     },
     shape,
     spacing,
@@ -64,9 +75,8 @@ const ThemeCSSVars = {
     primary: '--primary',
     primaryVariant: '--primary-variant',
     secondary: '--secondary',
-    tertiary: '--tertiary',
     link: '--link',
-    error: '--error',
+    error: '--status-error-main',
     contrast: '--contrast',
     neutral: {
         primary: '--neutral-1',
@@ -81,8 +91,6 @@ const observerOptions = {
     attributes: true,
     attributeFilter: ['class'],
 };
-
-export type Theme = typeof lightTheme;
 
 /**
  * React hook that syncs the application's theme with CSS variables
@@ -112,7 +120,6 @@ export const useTheme = () => {
         const primary = computedStyles.getPropertyValue(ThemeCSSVars.primary);
         const primaryVariant = computedStyles.getPropertyValue(ThemeCSSVars.primaryVariant);
         const secondary = computedStyles.getPropertyValue(ThemeCSSVars.secondary);
-        const tertiary = computedStyles.getPropertyValue(ThemeCSSVars.tertiary);
 
         const link = computedStyles.getPropertyValue(ThemeCSSVars.link);
         const error = computedStyles.getPropertyValue(ThemeCSSVars.error);
@@ -123,7 +130,6 @@ export const useTheme = () => {
             primary,
             primaryVariant,
             secondary,
-            tertiary,
             link,
             error,
             contrast,

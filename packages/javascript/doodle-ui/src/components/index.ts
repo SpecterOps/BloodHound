@@ -53,6 +53,7 @@ export * from './Switch';
 export * from './Table';
 export * from './Tabs';
 export * from './Textarea';
+export * from './Toast';
 export * from './Toggle';
 export * from './ToggleGroup';
 export * from './Tooltip';
