@@ -24,6 +24,7 @@ import { cn } from '../utils';
 import {
     CheckboxVariants,
     checkboxCheckIconClasses,
+    checkboxIconSizeClasses,
     checkboxIndeterminateIconClasses,
     checkboxIndicatorClasses,
     checkboxLabelClasses,
@@ -53,8 +54,14 @@ const Checkbox = React.forwardRef<React.ElementRef<typeof CheckboxPrimitive.Root
                         icon
                     ) : (
                         <>
-                            <FontAwesomeIcon icon={faCheck} className={checkboxCheckIconClasses} />
-                            <FontAwesomeIcon icon={faMinus} className={checkboxIndeterminateIconClasses} />
+                            <FontAwesomeIcon
+                                icon={faCheck}
+                                className={cn(checkboxCheckIconClasses, checkboxIconSizeClasses[size ?? 'md'])}
+                            />
+                            <FontAwesomeIcon
+                                icon={faMinus}
+                                className={cn(checkboxIndeterminateIconClasses, checkboxIconSizeClasses[size ?? 'md'])}
+                            />
                         </>
                     )}
                 </CheckboxPrimitive.Indicator>
