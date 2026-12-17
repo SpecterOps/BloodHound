@@ -49,8 +49,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--graph-menu-header-fill': 'var(--neutral-light-4)', // #DDDDDD becomes #DADEE1.
             '--graph-menu-header-text': palette['blue-grey'][300], // #88B1C6 becomes #90A4AE.
 
-            // Use the closest light neutral to #939597 for the shared control border.
-            '--control-border-light': palette.neutral.light[800],
+            '--control-border-light': palette.neutral.light[900],
 
             '--chart-indigo': light.chart.indigo,
             '--chart-green': light.chart.green,

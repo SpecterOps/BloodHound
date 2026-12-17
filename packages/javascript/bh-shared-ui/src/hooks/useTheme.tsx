@@ -21,7 +21,19 @@ const spacing = (value: number = 1) => value * spacingScalar;
 
 const shape = { borderRadius: 8 };
 
-export const lightTheme = {
+export type Theme = {
+    primary: string;
+    primaryVariant: string;
+    secondary: string;
+    link: string;
+    error: string;
+    contrast: string;
+    neutral: { primary: string; secondary: string; tertiary: string; quaternary: string; quinary: string };
+    shape: typeof shape;
+    spacing: typeof spacing;
+};
+
+export const lightTheme: Theme = {
     primary: lightThemeColors.primary.main,
     primaryVariant: lightThemeColors.primary.variant,
     secondary: lightThemeColors.secondary.main,
@@ -29,7 +41,7 @@ export const lightTheme = {
     error: lightThemeColors.status.error.main,
     contrast: commonColors.black,
     neutral: {
-        primary: commonColors.white as string,
+        primary: commonColors.white,
         secondary: neutralColors.light[100],
         tertiary: neutralColors.light[200],
         quaternary: neutralColors.light[300],
@@ -39,7 +51,7 @@ export const lightTheme = {
     spacing,
 };
 
-export const darkTheme = {
+export const darkTheme: Theme = {
     primary: darkThemeColors.primary.main,
     primaryVariant: darkThemeColors.primary.variant,
     secondary: darkThemeColors.secondary.main,
