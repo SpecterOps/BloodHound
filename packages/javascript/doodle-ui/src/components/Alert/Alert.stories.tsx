@@ -31,7 +31,7 @@ const meta = {
                 component:
                     'A contextual feedback message for user actions. ' +
                     'Alerts communicate status or important information and support an optional title alongside body content. ' +
-                    'Use the `variant` prop to convey different severities — `default`, `error`, `info`, `success`, or `warning`.',
+                    'Use the `variant` prop to convey different severities — `default`, `error`, `info`, `success`, or `warning` — or `loading` for work in progress.',
             },
         },
     },
@@ -76,7 +76,7 @@ const meta = {
         },
         variant: {
             control: 'select',
-            options: ['default', 'error', 'info', 'success', 'warning'],
+            options: ['default', 'error', 'info', 'success', 'warning', 'loading'],
             description: 'Controls the visual style of the alert to convey semantic meaning.',
             table: {
                 defaultValue: { summary: 'default' },
@@ -196,7 +196,7 @@ export const Variants: Story = {
     parameters: {
         docs: {
             description: {
-                story: 'Each `variant` applies a distinct visual style to communicate semantic meaning. Use `default` for general messages, `info` for informational context, `success` to confirm a completed action, `warning` to signal potential issues, and `error` to indicate something went wrong.',
+                story: 'Each `variant` applies a distinct visual style to communicate semantic meaning. Use `default` for general messages, `info` for informational context, `success` to confirm a completed action, `warning` to signal potential issues, `error` to indicate something went wrong, and `loading` while work is in progress.',
             },
             source: {
                 code: `
@@ -215,6 +215,9 @@ export const Variants: Story = {
     </Alert>
     <Alert variant='error' title='Error'>
         Something went wrong. Please try again.
+    </Alert>
+    <Alert variant='loading' title='Loading'>
+        Your request is in progress.
     </Alert>
 </div>`,
                 language: 'tsx',
@@ -238,6 +241,9 @@ export const Variants: Story = {
             </Alert>
             <Alert variant='error' title='Error'>
                 Something went wrong. Please try again.
+            </Alert>
+            <Alert variant='loading' title='Loading'>
+                Your request is in progress.
             </Alert>
         </div>
     ),
