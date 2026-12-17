@@ -13,4 +13,8 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
+import { optionStyles } from '../../../components/DropdownSelector/constants';
+import { cn } from '../../../utils';
+
+export const accordionOptionStyles = cn(optionStyles, 'block h-10 px-1 text-left');
 export const disabledStylesOverride = 'disabled:!text-main disabled:dark:!text-common-white disabled:!opacity-100';

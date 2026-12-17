@@ -14,16 +14,18 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { HistoryTableContext } from './HistoryTableContext';
 import { HistoryItem } from './types';
 
 const HistoryTableProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+    const notePanelId = useId();
     const [selected, setSelected] = useState<HistoryItem | null>(null);
 
     const clearSelected = () => setSelected(null);
 
     const contextValue = {
+        notePanelId,
         selected,
         setSelected,
         clearSelected,

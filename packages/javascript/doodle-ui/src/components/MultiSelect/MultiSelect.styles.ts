@@ -50,9 +50,13 @@ export const multiSelectInteractiveRowStyles = cn(
 );
 
 // Override Checkbox hover styles because the entire MultiSelect row owns the hover state.
+// While the row is highlighted (bg-secondary), the checkbox inverts so it contrasts with the highlight:
+// unchecked/indeterminate use the inverse text color, checked fills with the inverse color and shows a secondary check.
 export const multiSelectCheckboxStyles = cn(
     'enabled:data-[state=unchecked]:!border-[color:var(--input-border-default)]',
-    'group-hover:enabled:!border-current group-hover:enabled:data-[state=checked]:!bg-primary group-hover:enabled:data-[state=checked]:!text-[color:var(--checkbox-check)] group-hover:enabled:data-[state=indeterminate]:!bg-transparent group-hover:enabled:data-[state=indeterminate]:!text-inverse'
+    'group-hover:enabled:!border-current',
+    'group-hover:enabled:data-[state=checked]:!border-[color:var(--text-contrast)] group-hover:enabled:data-[state=checked]:!bg-[color:var(--text-contrast)] group-hover:enabled:data-[state=checked]:!text-secondary',
+    'group-hover:enabled:data-[state=indeterminate]:!bg-transparent group-hover:enabled:data-[state=indeterminate]:!text-inverse'
 );
 
 // Controls the default, unhovered partial-selection appearance.
@@ -77,3 +81,16 @@ export const multiSelectSearchInputClasses = cn(
     'placeholder:text-[color:var(--input-placeholder-text)]',
     'focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0'
 );
+
+export const multiSelectStyles = {
+    triggerLabel: 'truncate',
+    openCaret: 'rotate-180',
+    optionWrapper: 'p-1',
+    optionText: 'text-base font-normal leading-4',
+    disabledRow: 'cursor-not-allowed bg-[color:var(--button-disabled-fill)] text-disabled',
+    optionLabel: 'min-w-0 flex-1 truncate text-inherit',
+    loadingSkeleton: 'h-4 flex-1',
+    error: 'px-3 py-2 text-status-error-main',
+    scrollArea: 'max-h-60 [&_[data-radix-scroll-area-viewport]]:max-h-60',
+    optionsList: 'p-1 pr-2',
+};

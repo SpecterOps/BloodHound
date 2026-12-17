@@ -279,8 +279,11 @@ func TestAuth_SAMLLogging(t *testing.T) {
 			principalName, err := samlProvider.GetSAMLUserPrincipalNameFromAssertion(testAssertion)
 			if testCase.expectedError != nil {
 				require.ErrorIs(t, err, testCase.expectedError)
+				require.NotContains(t, logBuffer.String(), `"principal_name":`)
+				require.NotContains(t, logBuffer.String(), testCase.principalValue)
 			} else {
 				require.NoError(t, err)
+				require.Contains(t, logBuffer.String(), `"principal_name":"`+testCase.expectedPrincipalName+`"`)
 			}
 			require.Equal(t, testCase.expectedPrincipalName, principalName)
 			require.Contains(t, logBuffer.String(), `"name":"`+testCase.principalAttributeName+`"`)
@@ -288,7 +291,6 @@ func TestAuth_SAMLLogging(t *testing.T) {
 			require.Contains(t, logBuffer.String(), `"name":"employeeNumber"`)
 			require.Contains(t, logBuffer.String(), `"name_format":"`+model.ObjectIDAttributeNameFormat+`"`)
 			require.Contains(t, logBuffer.String(), `"name_format":"urn:oasis:names:tc:SAML:2.0:attrname-format:basic"`)
-			require.NotContains(t, logBuffer.String(), testCase.principalValue)
 			require.NotContains(t, logBuffer.String(), testCase.groupMembership)
 			require.NotContains(t, logBuffer.String(), testCase.employeeID)
 		})

@@ -14,6 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import { commonColors } from 'doodle-ui';
 import clamp from 'lodash/clamp';
 
 function hslToRgb(h: number, s: number, l: number) {
@@ -98,34 +99,14 @@ export const gradeToColor: (grade: number) => string = (grade) => {
     return `rgba(${r}, ${g}, ${b}, 1)`;
 };
 
-export const toGraphLinkColor: (value: number, range?: [number, number], luminance?: number) => string = (
-    value,
-    range = [0, 1],
-    luminance
-) => {
-    const grade: number = toGrade(mapToRange(value, range, [0, 1]));
-    switch (grade) {
-        case 0:
-            return '#444';
-        case 1:
-            return '#faf263';
-        case 3:
-            return '#e84a49';
-        default: {
-            const [r, g, b] = toRgb(toHue(mapToRange(value, range, [0, 1])), luminance);
-            return `rgba(${r}, ${g}, ${b}, 1)`;
-        }
-    }
-};
-
 export const percentToColor: (value: number, luminance?: number) => string = (value, luminance = 0.75) =>
     toColor(value, [0, 100], luminance);
 
 export const percentToContrastColor: (value: number) => string = (value) => {
     if (value >= 80) {
-        return '#fff';
+        return commonColors.white;
     }
-    return '#000';
+    return commonColors.black;
 };
 
 export const percentToTitle: (value: number) => string = (value) => toTitle(value, [0, 100]);
