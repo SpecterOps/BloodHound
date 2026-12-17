@@ -817,6 +817,42 @@ func Test_validateGraphExtension(t *testing.T) {
 			wantErr: fmt.Errorf("graph schema relationship finding relationship kind %s not declared as a relationship kind", "AD_edge kind 2"),
 		},
 		{
+			name: "fail - relationship finding environment kind is empty",
+			args: args{
+				graphExtension: GraphExtensionInput{
+					ExtensionInput: baseExtensionInput(),
+					NodeKindsInput: NodesInput{
+						{
+							Name: "AD_node_kind_1",
+						},
+						{
+							Name: "AD_env_kind",
+						},
+					},
+					RelationshipKindsInput: RelationshipsInput{
+						{
+							Name: "AD_edge kind 1",
+						},
+					},
+					EnvironmentsInput: EnvironmentsInput{
+						{
+							EnvironmentKindName: "AD_env_kind",
+							SourceKindName:      "Base",
+							PrincipalKinds:      []string{"AD_node_kind_1"},
+						},
+					},
+					RelationshipFindingsInput: RelationshipFindingsInput{
+						{
+							Name:                 "AD_finding_1",
+							EnvironmentKindName:  " ",
+							RelationshipKindName: "AD_edge kind 1",
+						},
+					},
+				},
+			},
+			wantErr: fmt.Errorf("graph schema relationship finding %s environment kind is required", "AD_finding_1"),
+		},
+		{
 			name: "fail - duplicate relationship findings",
 			args: args{
 				graphExtension: GraphExtensionInput{

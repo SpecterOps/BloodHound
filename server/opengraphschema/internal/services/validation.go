@@ -256,6 +256,9 @@ func (s GraphExtensionInput) validate() error {
 		if _, ok := relationshipKinds[relationshipFindingInput.RelationshipKindName]; !ok {
 			return fmt.Errorf("graph schema relationship finding relationship kind %s not declared as a relationship kind", relationshipFindingInput.RelationshipKindName)
 		}
+		if strings.TrimSpace(relationshipFindingInput.EnvironmentKindName) == "" {
+			return fmt.Errorf("graph schema relationship finding %s environment kind is required", relationshipFindingInput.Name)
+		}
 		findings[relationshipFindingInput.Name] = struct{}{}
 	}
 
@@ -366,18 +369,6 @@ func (s *Service) ValidateExtension(extension GraphExtensionInput) error {
 		if err := s.validateRemediationMarkdown(finding.RemediationInput); err != nil {
 			return fmt.Errorf("%w: %w", ErrGraphExtensionValidation, err)
 		}
-	}
-	return nil
-}
-
-// ValidateZipBundle checks the component requirements specific to ZIP uploads.
-// PZRulesInput must preserve nil (absent component) versus empty (present component).
-// Call this before feature-flag filtering, as in the legacy ZIP extraction flow.
-func (s *Service) ValidateZipBundle(extension GraphExtensionInput) error {
-	if len(extension.RelationshipFindingsInput) > 0 && extension.PZRulesInput == nil {
-		return fmt.Errorf("extension declares relationship findings and requires a %q component", "pz_rules.json")
-	} else if len(extension.RelationshipFindingsInput) > 0 && len(extension.PZRulesInput) == 0 {
-		return fmt.Errorf("extension declares relationship findings and %q must contain at least one rule", "pz_rules.json")
 	}
 	return nil
 }
