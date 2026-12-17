@@ -513,7 +513,7 @@ func (s ManagementResource) SAMLCallbackHandler(response http.ResponseWriter, re
 		ssoProvider.ID,
 		validatedResponse.Assertion.Issuer.Value,
 		validatedResponse.ResponseID,
-		validatedResponse.Assertion.ID,
+		validatedResponse.AssertionID,
 		bhceSAML.CalculateSAMLTimeExpiry(validatedResponse.ResponseIssueInstant, validatedResponse.Assertion.IssueInstant)); err != nil {
 		switch {
 		case errors.Is(err, database.ErrSAMLIdentifierAlreadyConsumed):
@@ -523,7 +523,7 @@ func (s ManagementResource) SAMLCallbackHandler(response http.ResponseWriter, re
 				slog.String("provider_name", ssoProvider.Name),
 				slog.String("issuer_uri", ssoProvider.SAMLProvider.IssuerURI),
 				slog.String("response_id", validatedResponse.ResponseID),
-				slog.String("assertion_id", validatedResponse.Assertion.ID),
+				slog.String("assertion_id", validatedResponse.AssertionID),
 				attr.Error(err),
 			)
 			// Replay detected, cannot safely create a session

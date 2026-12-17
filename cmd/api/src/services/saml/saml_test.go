@@ -17,6 +17,11 @@
 package saml
 
 import (
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/x509"
+	"encoding/xml"
+	"math/big"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -24,7 +29,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/beevik/etree"
 	"github.com/crewjam/saml"
+	"github.com/crewjam/saml/xmlenc"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -171,6 +178,230 @@ func TestParseResponse_RejectsArtifactBinding(t *testing.T) {
 
 			require.ErrorContains(t, err, "HTTP-Artifact binding is not supported")
 			assert.Nil(t, validatedResponse)
+		})
+	}
+}
+
+func TestExtractUnnamespacedAssertionID(t *testing.T) {
+	testCases := []struct {
+		name       string
+		attributes []xml.Attr
+		wantID     string
+		wantError  string
+	}{
+		{
+			name: "unnamespaced ID before xmlns declaration is returned",
+			attributes: []xml.Attr{
+				{Name: xml.Name{Local: "ID"}, Value: "assertion1"},
+				{Name: xml.Name{Space: "xmlns", Local: "ID"}, Value: "urn:example"},
+			},
+			wantID: "assertion1",
+		},
+		{
+			name: "xmlns declaration before unnamespaced ID returns the unnamespaced ID",
+			attributes: []xml.Attr{
+				{Name: xml.Name{Space: "xmlns", Local: "ID"}, Value: "urn:example"},
+				{Name: xml.Name{Local: "ID"}, Value: "assertion1"},
+			},
+			wantID: "assertion1",
+		},
+		{
+			name: "xmlns declaration alone is missing an unnamespaced ID",
+			attributes: []xml.Attr{
+				{Name: xml.Name{Space: "xmlns", Local: "ID"}, Value: "urn:example"},
+			},
+			wantError: "assertion is missing an unnamespaced ID attribute",
+		},
+		{
+			name: "namespaced ID alone is missing an unnamespaced ID",
+			attributes: []xml.Attr{
+				{Name: xml.Name{Space: "urn:example", Local: "ID"}, Value: "assertion1"},
+			},
+			wantError: "assertion is missing an unnamespaced ID attribute",
+		},
+		{
+			name: "empty unnamespaced ID is rejected",
+			attributes: []xml.Attr{
+				{Name: xml.Name{Local: "ID"}, Value: ""},
+			},
+			wantError: "assertion ID is empty",
+		},
+		{
+			name: "duplicate unnamespaced IDs are rejected",
+			attributes: []xml.Attr{
+				{Name: xml.Name{Local: "ID"}, Value: "assertion1"},
+				{Name: xml.Name{Local: "ID"}, Value: "assertion2"},
+			},
+			wantError: "assertion contains multiple unnamespaced ID attributes",
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			assertionID, err := extractUnnamespacedAssertionID(testCase.attributes)
+
+			if testCase.wantError != "" {
+				assert.EqualError(t, err, testCase.wantError)
+				return
+			}
+
+			require.NoError(t, err)
+			assert.Equal(t, testCase.wantID, assertionID)
+		})
+	}
+}
+
+func TestFindOneChildByNamespace(t *testing.T) {
+	const targetNamespace = "urn:example:target"
+
+	t.Run("returns matching direct child despite same name in another namespace", func(t *testing.T) {
+		parent := etree.NewElement("Response")
+		parent.CreateAttr("xmlns:target", targetNamespace)
+		parent.CreateAttr("xmlns:other", "urn:example:other")
+		parent.CreateElement("other:Assertion")
+		expectedChild := parent.CreateElement("target:Assertion")
+
+		child, err := findOneChildByNamespace(parent, targetNamespace, "Assertion")
+
+		require.NoError(t, err)
+		assert.Same(t, expectedChild, child)
+	})
+
+	t.Run("nested matching child is missing as a direct child", func(t *testing.T) {
+		parent := etree.NewElement("Response")
+		parent.CreateAttr("xmlns:target", targetNamespace)
+		wrapper := parent.CreateElement("Wrapper")
+		wrapper.CreateElement("target:Assertion")
+
+		_, err := findOneChildByNamespace(parent, targetNamespace, "Assertion")
+
+		assert.EqualError(t, err, `missing Assertion child in namespace "urn:example:target"`)
+	})
+
+	t.Run("no matching direct child returns missing error", func(t *testing.T) {
+		parent := etree.NewElement("Response")
+		parent.CreateAttr("xmlns:target", targetNamespace)
+		parent.CreateElement("target:Other")
+
+		_, err := findOneChildByNamespace(parent, targetNamespace, "Assertion")
+
+		assert.EqualError(t, err, `missing Assertion child in namespace "urn:example:target"`)
+	})
+
+	t.Run("two matching direct children return multiple error", func(t *testing.T) {
+		parent := etree.NewElement("Response")
+		parent.CreateAttr("xmlns:target", targetNamespace)
+		parent.CreateElement("target:Assertion")
+		parent.CreateElement("target:Assertion")
+
+		_, err := findOneChildByNamespace(parent, targetNamespace, "Assertion")
+
+		assert.EqualError(t, err, `multiple Assertion children in namespace "urn:example:target"`)
+	})
+}
+
+func TestDecryptEncryptedAssertion(t *testing.T) {
+	const plaintextAssertionXML = `<saml:Assertion xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion" ID="_assertion1"/>`
+
+	privateKey, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+	certificateTemplate := x509.Certificate{
+		SerialNumber: big.NewInt(1),
+		NotBefore:    time.Now().Add(-time.Hour),
+		NotAfter:     time.Now().Add(time.Hour),
+	}
+	certificateDER, err := x509.CreateCertificate(rand.Reader, &certificateTemplate, &certificateTemplate, &privateKey.PublicKey, privateKey)
+	require.NoError(t, err)
+	certificate, err := x509.ParseCertificate(certificateDER)
+	require.NoError(t, err)
+
+	encryptedDataElement, err := xmlenc.OAEP().Encrypt(certificate, []byte(plaintextAssertionXML), nil)
+	require.NoError(t, err)
+	encryptedDataElement.CreateAttr("Type", "http://www.w3.org/2001/04/xmlenc#Element")
+	responseElement := etree.NewElement("samlp:Response")
+	responseElement.CreateAttr("xmlns:samlp", "urn:oasis:names:tc:SAML:2.0:protocol")
+	encryptedAssertionElement := responseElement.CreateElement("saml:EncryptedAssertion")
+	encryptedAssertionElement.CreateAttr("xmlns:saml", "urn:oasis:names:tc:SAML:2.0:assertion")
+	encryptedAssertionElement.AddChild(encryptedDataElement)
+	responseDocument := etree.NewDocument()
+	responseDocument.SetRoot(responseElement)
+	responseXML, err := responseDocument.WriteToBytes()
+	require.NoError(t, err)
+
+	directKeyResponseDocument := etree.NewDocument()
+	require.NoError(t, directKeyResponseDocument.ReadFromBytes(responseXML))
+	directKeyResponseElement := directKeyResponseDocument.Root()
+	require.NotNil(t, directKeyResponseElement)
+	directKeyEncryptedAssertionElement := directKeyResponseElement.FindElement("./EncryptedAssertion")
+	require.NotNil(t, directKeyEncryptedAssertionElement)
+	directKeyEncryptedDataElement := directKeyEncryptedAssertionElement.FindElement("./EncryptedData")
+	require.NotNil(t, directKeyEncryptedDataElement)
+	nestedKeyInfoElement := directKeyEncryptedDataElement.FindElement("./KeyInfo")
+	require.NotNil(t, nestedKeyInfoElement)
+	directEncryptedKeyElement := nestedKeyInfoElement.FindElement("./EncryptedKey")
+	require.NotNil(t, directEncryptedKeyElement)
+	directEncryptedKeyElement.CreateAttr("xmlns:ds", "http://www.w3.org/2000/09/xmldsig#")
+	directEncryptedKeyElement.CreateAttr("xmlns:xenc", "http://www.w3.org/2001/04/xmlenc#")
+	directKeyEncryptedAssertionElement.AddChild(directEncryptedKeyElement)
+	directKeyEncryptedDataElement.RemoveChild(nestedKeyInfoElement)
+	require.Same(t, directEncryptedKeyElement, directKeyEncryptedAssertionElement.FindElement("./EncryptedKey"))
+	require.Nil(t, directKeyEncryptedDataElement.FindElement("./KeyInfo/EncryptedKey"))
+	directKeyResponseXML, err := directKeyResponseDocument.WriteToBytes()
+	require.NoError(t, err)
+
+	wrongKey, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+	serviceProvider := saml.ServiceProvider{Key: privateKey}
+	wrongKeyServiceProvider := saml.ServiceProvider{Key: wrongKey}
+	testCases := []struct {
+		name            string
+		serviceProvider *saml.ServiceProvider
+		responseXML     []byte
+		wantError       string
+	}{
+		{
+			name:            "returns original assertion XML",
+			serviceProvider: &serviceProvider,
+			responseXML:     responseXML,
+		},
+		{
+			name:            "direct EncryptedKey returns original assertion XML",
+			serviceProvider: &serviceProvider,
+			responseXML:     directKeyResponseXML,
+		},
+		{
+			name:            "malformed response XML is rejected",
+			serviceProvider: &serviceProvider,
+			responseXML:     []byte("<samlp:Response"),
+			wantError:       "failed to parse encrypted SAMLResponse",
+		},
+		{
+			name:            "missing EncryptedData child is rejected",
+			serviceProvider: &serviceProvider,
+			responseXML: []byte(`<samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol">` +
+				`<saml:EncryptedAssertion xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion"/>` +
+				`</samlp:Response>`),
+			wantError: `missing EncryptedData child in namespace "http://www.w3.org/2001/04/xmlenc#"`,
+		},
+		{
+			name:            "wrong key cannot decrypt assertion",
+			serviceProvider: &wrongKeyServiceProvider,
+			responseXML:     responseXML,
+			wantError:       "failed to decrypt encrypted assertion",
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			decryptedXML, err := decryptEncryptedAssertion(testCase.serviceProvider, testCase.responseXML)
+
+			if testCase.wantError != "" {
+				assert.ErrorContains(t, err, testCase.wantError)
+				return
+			}
+
+			require.NoError(t, err)
+			assert.Equal(t, []byte(plaintextAssertionXML), decryptedXML)
 		})
 	}
 }
