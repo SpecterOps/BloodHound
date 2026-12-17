@@ -17,7 +17,7 @@
 import { Theme, ThemeOptions } from '@mui/material/styles';
 import createPalette, { Palette } from '@mui/material/styles/createPalette';
 import { makeStyles } from '@mui/styles';
-import { darkThemeColors } from 'doodle-ui';
+import { commonColors, darkThemeColors, darkThemeTokens, greyColors, lightThemeColors, neutralColors } from 'doodle-ui';
 import { ActiveDirectoryKindProperties, AzureKindProperties, CommonKindProperties } from './graphSchema';
 import { BaseExploreLayoutOptions, MappedStringLiteral } from './types';
 import { addOpacityToHex } from './utils/colors';
@@ -99,6 +99,9 @@ export const themedComponents = (palette: Palette): ThemeOptions['components'] =
         styleOverrides: {
             root: {
                 color: palette.color.links,
+                // MUI tints the resting underline from palette.primary; use the link color instead.
+                // MUI's own :hover rule still turns the underline solid.
+                textDecorationColor: addOpacityToHex(palette.color.links, 40),
                 borderRadius: '2px',
                 '&:focus-visible': {
                     ...focusRingStyles(palette),
@@ -209,26 +212,6 @@ export const themedComponents = (palette: Palette): ThemeOptions['components'] =
             },
         },
     },
-    MuiRadio: {
-        styleOverrides: {
-            root: {
-                '&.Mui-focusVisible': {
-                    ...focusRingStyles(palette),
-                    borderRadius: '50%',
-                },
-            },
-        },
-    },
-    MuiSwitch: {
-        styleOverrides: {
-            root: {
-                '&:has(.Mui-focusVisible)': {
-                    ...focusRingStyles(palette),
-                    borderRadius: '999px',
-                },
-            },
-        },
-    },
     MuiTabs: {
         styleOverrides: {
             root: {
@@ -316,67 +299,57 @@ export const themedComponents = (palette: Palette): ThemeOptions['components'] =
 export const lightPalette = createPalette({
     mode: 'light',
     primary: {
-        main: '#33318F',
-        dark: '#261F7A',
+        main: lightThemeColors.primary.main,
+        dark: lightThemeColors.primary.main,
     },
     secondary: {
-        main: '#1A30FF',
-        dark: '#0524F0',
+        main: lightThemeColors.secondary.main,
+        dark: lightThemeColors.secondary.variant,
     },
     color: {
-        primary: '#1D1B20',
-        links: '#1A30FF',
-        error: '#B44641',
+        primary: commonColors.dark,
+        links: lightThemeColors.secondary.variant,
     },
     neutral: {
-        primary: '#FFFFFF',
-        secondary: '#F4F4F4',
-        tertiary: '#E3E7EA',
-        quaternary: '#DADEE1',
-        quinary: '#CACFD3',
+        primary: commonColors.white,
+        secondary: neutralColors.light[100],
+        tertiary: neutralColors.light[200],
+        quaternary: neutralColors.light[300],
+        quinary: neutralColors.light[400],
     },
     background: {
-        paper: '#fafafa',
-        default: '#e4e9eb',
+        paper: greyColors[50],
+        default: neutralColors.light[200],
     },
-    low: 'rgb(255, 195, 15)',
-    moderate: 'rgb(255, 97, 66)',
-    high: 'rgb(205, 0, 117)',
-    critical: 'rgb(76, 29, 143)',
 });
 
 export const darkPalette = createPalette({
     mode: 'dark',
     primary: {
-        main: '#33318F',
-        dark: '#261F7A',
+        main: darkThemeColors.primary.main,
+        dark: lightThemeColors.primary.main,
     },
     secondary: {
-        main: '#1A30FF',
-        dark: '#0524F0',
+        main: darkThemeColors.secondary.main,
+        dark: darkThemeColors.secondary.variant,
     },
     color: {
-        primary: darkThemeColors.text,
-        links: darkThemeColors.link,
-        error: '#E9827C',
+        primary: darkThemeTokens.text,
+        links: darkThemeTokens.link,
     },
     neutral: {
-        primary: darkThemeColors.canvas,
-        secondary: darkThemeColors.panel,
-        tertiary: darkThemeColors.raised,
-        quaternary: darkThemeColors.hover,
-        quinary: darkThemeColors.selected,
+        primary: darkThemeTokens.canvas,
+        secondary: darkThemeTokens.panel,
+        tertiary: darkThemeTokens.raised,
+        quaternary: darkThemeTokens.hover,
+        quinary: darkThemeTokens.selected,
     },
     background: {
-        paper: darkThemeColors.overlay,
-        default: darkThemeColors.canvas,
+        paper: darkThemeTokens.overlay,
+        default: darkThemeTokens.canvas,
     },
-    text: { primary: darkThemeColors.text, secondary: darkThemeColors.mutedText },
-    divider: darkThemeColors.divider,
-    low: 'rgb(255, 195, 15)',
-    moderate: 'rgb(255, 97, 66)',
-    high: 'rgb(205, 0, 117)',
-    critical: 'rgb(76, 29, 143)',
+    text: { primary: darkThemeTokens.text, secondary: darkThemeTokens.mutedText },
+    divider: darkThemeTokens.divider,
 });
 
 // Font stacks mirror the doodle-ui Tailwind preset: Figtree for body text and Nunito Sans for headings.

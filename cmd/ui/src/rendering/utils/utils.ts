@@ -14,6 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import { commonColors } from 'doodle-ui';
 import { NodeDisplayData, PartialButFor } from 'sigma/types';
 
 /** Threshold of graph zoom before labels fade out */
@@ -32,7 +33,7 @@ export const LABEL_NODE_MARGIN = 4;
 /** Dimming values for fading the non highlighted nodes */
 export const DIM_FACTOR = 0.1;
 export const NO_DIM_FACTOR = 1.0;
-export const DEFAULT_BG_COLOR = '#ffffff';
+export const DEFAULT_BG_COLOR = commonColors.white;
 
 /**
  * While edge labels are drawn with a custom renderer, the mouse target for capturing clicks is

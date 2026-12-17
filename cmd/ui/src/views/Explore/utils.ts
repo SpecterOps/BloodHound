@@ -27,6 +27,7 @@ import {
     getModifiedSvgUrlFromIcon,
     getNodeSource,
 } from 'bh-shared-ui';
+import { commonColors, darkThemeColors, lightThemeColors } from 'doodle-ui';
 import { MultiDirectedGraph } from 'graphology';
 import { random } from 'graphology-layout';
 import forceAtlas2 from 'graphology-layout-forceatlas2';
@@ -104,16 +105,16 @@ export const initGraph = (items: GraphData, options: GraphOptions) => {
 
 const GLYPHS = {
     TIER_ZERO: getModifiedSvgUrlFromIcon(faGem, {
-        styles: { color: '#FFFFFF', scale: GLYPH_SCALE },
+        styles: { color: commonColors.white, scale: GLYPH_SCALE },
     }),
     TIER_ZERO_DARK: getModifiedSvgUrlFromIcon(faGem, {
-        styles: { color: '#000000', scale: GLYPH_SCALE },
+        styles: { color: commonColors.black, scale: GLYPH_SCALE },
     }),
     OWNED_OBJECT: getModifiedSvgUrlFromIcon(faSkull, {
-        styles: { color: '#FFFFFF', scale: GLYPH_SCALE },
+        styles: { color: commonColors.white, scale: GLYPH_SCALE },
     }),
     OWNED_OBJECT_DARK: getModifiedSvgUrlFromIcon(faSkull, {
-        styles: { color: '#000000', scale: GLYPH_SCALE },
+        styles: { color: commonColors.black, scale: GLYPH_SCALE },
     }),
 };
 
@@ -237,7 +238,7 @@ const initGraphEdges = (
             // Set default values for single edges
             const edgeParams: Partial<EdgeParams> = {
                 size: 4,
-                color: options.darkMode ? '#6c6c6c' : '#55595C',
+                color: options.darkMode ? darkThemeColors.edge.color : lightThemeColors.edge.color,
                 type: 'arrow',
                 label: edge.label,
                 kind: edge.kind,

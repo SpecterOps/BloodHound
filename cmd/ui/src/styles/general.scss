@@ -18,7 +18,7 @@ html,
 body,
 #root {
     height: 100%;
-    background-color: #e4e9eb;
+    background-color: var(--neutral-light-3);
     overscroll-behavior: none;
 }
 
@@ -35,7 +35,7 @@ code {
 
 ul li.active {
     text-decoration: underline;
-    color: #406f8e;
+    color: var(--secondary);
 }
 
 .MuiInputAdornment-filled.MuiInputAdornment-positionStart:not(.MuiInputAdornment-hiddenLabel) {
@@ -78,6 +78,7 @@ svg {
     margin-right: 8px;
 }
 
+// BED-10952 removes this legacy divider rule.
 hr.MuiDivider-middle {
     border-top: thin solid #a9a9a9;
     background: none;

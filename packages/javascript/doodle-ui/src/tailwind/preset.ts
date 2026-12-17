@@ -16,6 +16,8 @@
 
 import animate from 'tailwindcss-animate';
 import defaultTheme from 'tailwindcss/defaultTheme';
+import { common, palette } from './colors';
+import { riskBadgeUtilityColors } from './riskBadge';
 
 export default {
     theme: {
@@ -33,6 +35,8 @@ export default {
             },
         },
         extend: {
+            // BED-11018 consolidates text-light into text-muted and keeps text-main for default text.
+            // It uses text-inverse on inverse surfaces and text-high-contrast for black in light mode and white in dark mode.
             textColor: {
                 main: 'var(--text-main)',
                 light: 'var(--text-light)',
@@ -43,6 +47,10 @@ export default {
                 faint: 'var(--text-faint)',
             },
             colors: {
+                // Raw Doodle palette shades, such as bg-palette-indigo-800 or theme('colors.palette.grey.800').
+                // Prefer a semantic token when one fits.
+                palette: { ...palette, common },
+
                 // Legacy
                 'neutral-1': 'var(--neutral-1)',
                 'neutral-2': 'var(--neutral-2)',
@@ -80,6 +88,7 @@ export default {
                 contrast: 'var(--contrast)',
 
                 // Shared control and surface tokens
+                // BED-11018 uses border-control in place of border-border-control.
                 'border-control': 'var(--border-control)',
                 'control-accent': 'var(--control-accent)',
                 surface: 'var(--surface)',
@@ -88,11 +97,11 @@ export default {
 
                 link: 'var(--link-main)',
                 'link-hover': 'var(--link-hover)',
-                error: 'var(--error)',
+                error: 'var(--status-error-main)',
 
+                // BED-11018 standardizes fixed white, black, and dark text on the text-common-* classes.
                 'common-dark': 'var(--common-dark)',
                 'common-white': 'var(--common-white)',
-                // contrast: 'var(--common-dark)',
 
                 'neutral-50': 'var(--neutral-50)',
                 'neutral-100': 'var(--neutral-100)',
@@ -181,15 +190,11 @@ export default {
                 'icon-disabled': 'var(--icon-disabled)',
                 // divider: 'var(--divider)',
 
-                // 'risk-critical': 'var(--risk-critical)',
-                // 'risk-high': 'var(--risk-high)',
-                // 'risk-moderate': 'var(--risk-moderate)',
-                // 'risk-low': 'var(--risk-low)',
                 // 'risk-mitigated': 'var(--risk-mitigated)',
-                // 'risk-resolved': 'var(--risk-resolved)',
                 // 'risk-accepted': 'var(--risk-accepted)',
-                // 'risk-text': 'var(--risk-text)',
             },
+            backgroundColor: riskBadgeUtilityColors('fill'),
+            borderColor: riskBadgeUtilityColors('border'),
             keyframes: {
                 'progress-indeterminate': {
                     from: { transform: 'translateX(-100%)' },

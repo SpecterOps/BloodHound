@@ -160,7 +160,7 @@ const ExploreSearchCombobox: React.FC<{
                         {disabledText ? (
                             <ListItem
                                 dense
-                                className='text-[#616161] dark:text-[#868686]' // To do: Tokenize when available
+                                className='text-disabled dark:text-[color:var(--input-placeholder-text)]'
                                 {...getItemProps({
                                     disabled: true,
                                     'aria-disabled': true,
