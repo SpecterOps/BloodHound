@@ -15,11 +15,18 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Toast as BaseUIToast } from '@base-ui/react/toast';
+import { useLayoutEffect } from 'react';
 import { Alert } from '../Alert';
 import { alertTitleClasses } from '../Alert/Alert.styles';
 import { cn } from '../utils';
 import { toastAlertClasses, toastContentClasses, toastRootVariants, toastViewportClasses } from './Toast.styles';
-import { DEFAULT_TOAST_TIMEOUT, isToastType, toastManager, type ToastActionProps } from './toastManager';
+import {
+    DEFAULT_TOAST_TIMEOUT,
+    isToastType,
+    registerRenderedToaster,
+    toastManager,
+    type ToastActionProps,
+} from './toastManager';
 
 const toAlertAction = (actionProps: ToastActionProps | undefined) => {
     if (!actionProps) return undefined;
@@ -76,12 +83,16 @@ export type ToasterProps = {
  * Renders the toasts created with `toast`, at the top-right of the screen.
  * Mount it once, at the top level of the app: every mounted `Toaster` shows every toast.
  */
-export const Toaster = ({ className, limit, timeout = DEFAULT_TOAST_TIMEOUT }: ToasterProps) => (
-    <BaseUIToast.Provider toastManager={toastManager} timeout={timeout} limit={limit}>
-        <BaseUIToast.Portal>
-            <BaseUIToast.Viewport className={cn(toastViewportClasses, className)}>
-                <ToastList />
-            </BaseUIToast.Viewport>
-        </BaseUIToast.Portal>
-    </BaseUIToast.Provider>
-);
+export const Toaster = ({ className, limit, timeout = DEFAULT_TOAST_TIMEOUT }: ToasterProps) => {
+    useLayoutEffect(registerRenderedToaster, []);
+
+    return (
+        <BaseUIToast.Provider toastManager={toastManager} timeout={timeout} limit={limit}>
+            <BaseUIToast.Portal>
+                <BaseUIToast.Viewport className={cn(toastViewportClasses, className)}>
+                    <ToastList />
+                </BaseUIToast.Viewport>
+            </BaseUIToast.Portal>
+        </BaseUIToast.Provider>
+    );
+};

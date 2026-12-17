@@ -18,11 +18,11 @@ import { render, screen } from '@testing-library/react';
 import { Alert } from './Alert';
 
 describe('Alert', () => {
-    it('renders a spinning icon with the default fill for the loading variant', () => {
+    it('renders a loading spinner with the default fill for the loading variant', () => {
         render(<Alert variant='loading'>Saving</Alert>);
 
         const alert = screen.getByRole('alert');
         expect(alert).toHaveClass('bg-status-indeterminate-fill');
-        expect(alert.querySelector('svg.animate-spin')).not.toBeNull();
+        expect(alert.querySelector('.LoadingSpinner svg.animate-loading-spinner')).not.toBeNull();
     });
 });

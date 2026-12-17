@@ -16,6 +16,7 @@
 
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useEffect } from 'react';
 import { Toaster, type ToasterProps } from './Toast';
 import { toast } from './toastManager';
 
@@ -72,12 +73,12 @@ describe('Toast', () => {
         expect(toastElement).toHaveTextContent(iconName);
     });
 
-    it('renders a spinning icon for the loading type', () => {
+    it('renders a loading spinner for the loading type', () => {
         renderToaster();
 
         addToast({ type: 'loading', description: 'Saving' });
 
-        expect(screen.getByRole('dialog').querySelector('svg.animate-spin')).not.toBeNull();
+        expect(screen.getByRole('dialog').querySelector('.LoadingSpinner svg.animate-loading-spinner')).not.toBeNull();
     });
 
     it('does not give the toast content a second alert role', () => {
@@ -228,6 +229,59 @@ describe('Toast', () => {
         renderToaster();
 
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    describe('toasts added while the Toaster is mounting', () => {
+        const AddsToastOnMount = ({ options }: { options: Parameters<typeof toast.add>[0] }) => {
+            useEffect(() => {
+                toast.add(options);
+            }, [options]);
+            return null;
+        };
+        const earlyToast = { title: 'From effect', description: 'Added on mount', timeout: 0 };
+
+        it('shows a toast added by a mount effect of a component rendered before the Toaster', () => {
+            render(
+                <>
+                    <AddsToastOnMount options={earlyToast} />
+                    <Toaster />
+                </>
+            );
+
+            expect(screen.getByRole('dialog', { name: 'From effect' })).toBeInTheDocument();
+        });
+
+        it('shows a toast added by a mount effect of a component rendered after the Toaster', () => {
+            render(
+                <>
+                    <Toaster />
+                    <AddsToastOnMount options={earlyToast} />
+                </>
+            );
+
+            expect(screen.getByRole('dialog', { name: 'From effect' })).toBeInTheDocument();
+        });
+
+        it('keeps the id of a buffered toast so it can be closed afterwards', () => {
+            let id = '';
+            const AddsAndRemembers = () => {
+                useEffect(() => {
+                    id = toast.add(earlyToast);
+                }, []);
+                return null;
+            };
+            render(
+                <>
+                    <AddsAndRemembers />
+                    <Toaster />
+                </>
+            );
+            expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+            act(() => toast.close(id));
+
+            return waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        });
     });
 
     describe('Toaster props', () => {

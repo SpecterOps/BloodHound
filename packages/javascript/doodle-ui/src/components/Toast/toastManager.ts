@@ -27,7 +27,7 @@ export type ToastType = (typeof TOAST_TYPES)[number];
 /** An optional button rendered in the toast, such as "Undo". */
 export type ToastActionProps = {
     children: ReactNode;
-    onClick: () => void;
+    onClick: VoidFunction;
     disabled?: boolean;
     /** Accessible name for the button. Required in practice when `children` is not a string. */
     'aria-label'?: string;
@@ -42,9 +42,9 @@ export type ToastOptions = {
     /** Milliseconds before the toast closes on its own. `0` keeps it open until it is dismissed. */
     timeout?: number;
     /** Called when the toast starts closing. */
-    onClose?: () => void;
+    onClose?: VoidFunction;
     /** Called once the toast has been removed, after its exit animation. */
-    onRemove?: () => void;
+    onRemove?: VoidFunction;
     actionProps?: ToastActionProps;
 };
 
@@ -66,14 +66,68 @@ export type ToastManager = {
     promise: <Value>(promise: Promise<Value>, options: ToastPromiseOptions<Value>) => Promise<Value>;
 };
 
-/** Internal: the queue shared by `toast` and `Toaster`. */
-export const toastManager = BaseUIToast.createToastManager();
+const baseManager = BaseUIToast.createToastManager();
+
+/**
+ * Base UI subscribes in a passive effect, which runs after the effects of components rendered before the `Toaster`.
+ * A toast added from such an effect would be dropped, so calls made while a `Toaster` has rendered but not yet
+ * subscribed are held here and replayed on subscribe. With no `Toaster` mounted, toasts are still dropped.
+ */
+const pendingCalls: VoidFunction[] = [];
+let renderedToasters = 0;
+let subscribedToasters = 0;
+let pendingIdCounter = 0;
+
+const isAwaitingSubscription = () => renderedToasters > 0 && subscribedToasters === 0;
+
+/** Internal: the queue shared by `toast` and `Toaster`. Pass it to the Base UI provider. */
+export const toastManager: typeof baseManager = {
+    ...baseManager,
+    ' subscribe': (listener) => {
+        const unsubscribe = baseManager[' subscribe'](listener);
+        subscribedToasters += 1;
+        pendingCalls.splice(0).forEach((call) => call());
+        return () => {
+            subscribedToasters -= 1;
+            unsubscribe();
+        };
+    },
+};
+
+/** Internal: call from a layout effect of `Toaster`, which runs before any passive effect. Returns the cleanup. */
+export const registerRenderedToaster = (): VoidFunction => {
+    renderedToasters += 1;
+    return () => {
+        renderedToasters -= 1;
+        if (renderedToasters === 0) pendingCalls.length = 0;
+    };
+};
 
 /**
  * Shows, updates and closes toasts. Works anywhere, including outside React components.
  * Toasts appear while a `Toaster` is mounted; toasts added with none mounted are dropped.
  */
-export const toast: ToastManager = toastManager;
+export const toast: ToastManager = {
+    add: (options) => {
+        if (!isAwaitingSubscription()) return baseManager.add(options);
+        const id = options.id ?? `doodle-toast-pending-${pendingIdCounter++}`;
+        pendingCalls.push(() => baseManager.add({ ...options, id }));
+        return id;
+    },
+    close: (id) => {
+        if (!isAwaitingSubscription()) return baseManager.close(id);
+        pendingCalls.push(() => baseManager.close(id));
+    },
+    update: (id, options) => {
+        if (!isAwaitingSubscription()) return baseManager.update(id, options);
+        pendingCalls.push(() => baseManager.update(id, options));
+    },
+    promise: (promise, options) => {
+        if (!isAwaitingSubscription()) return baseManager.promise(promise, options);
+        pendingCalls.push(() => baseManager.promise(promise, options));
+        return promise;
+    },
+};
 
 export const isToastType = (type: string | undefined): type is ToastType =>
     TOAST_TYPES.some((toastType) => toastType === type);
