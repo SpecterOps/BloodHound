@@ -14,8 +14,9 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import { faChevronRight, faEllipsis } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Slot } from '@radix-ui/react-slot';
-import { ChevronRight, MoreHorizontal } from 'lucide-react';
 import * as React from 'react';
 
 import { cn } from '../utils';
@@ -74,14 +75,14 @@ BreadcrumbPage.displayName = 'BreadcrumbPage';
 
 const BreadcrumbSeparator = ({ children, className, ...props }: React.ComponentProps<'li'>) => (
     <li role='presentation' aria-hidden='true' className={cn(breadcrumbsStyles.separator, className)} {...props}>
-        {children ?? <ChevronRight />}
+        {children ?? <FontAwesomeIcon icon={faChevronRight} />}
     </li>
 );
 BreadcrumbSeparator.displayName = 'BreadcrumbSeparator';
 
 const BreadcrumbEllipsis = ({ className, ...props }: React.ComponentProps<'span'>) => (
     <span role='presentation' aria-hidden='true' className={cn(breadcrumbEllipsisClasses, className)} {...props}>
-        <MoreHorizontal className={breadcrumbsStyles.ellipsisIcon} />
+        <FontAwesomeIcon icon={faEllipsis} className={breadcrumbsStyles.ellipsisIcon} />
         <span className={breadcrumbsStyles.screenReader}>More</span>
     </span>
 );

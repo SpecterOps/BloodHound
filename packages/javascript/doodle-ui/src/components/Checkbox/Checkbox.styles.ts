@@ -18,7 +18,7 @@ import { cn } from '../utils';
 
 export const CheckboxVariants = cva(
     cn(
-        'peer shrink-0 rounded-sm border border-[color:var(--checkbox-border)] ring-offset-background',
+        'peer relative shrink-0 rounded-sm border border-[color:var(--checkbox-border)] ring-offset-background',
         'enabled:hover:border-[color:var(--checkbox-hover)] enabled:active:border-primary-variant',
         'focus:outline-none',
         'data-[state=checked]:bg-[color:var(--checkbox-checked-fill)] data-[state=checked]:text-[color:var(--checkbox-check)]',
@@ -51,11 +51,18 @@ export const CheckboxVariants = cva(
     }
 );
 
-export const checkboxIndicatorClasses = 'group flex items-center justify-center text-current';
+export const checkboxIndicatorClasses = 'group absolute inset-0 flex items-center justify-center text-current';
 
-export const checkboxCheckIconClasses = 'hidden h-full w-full group-data-[state=checked]:block';
+export const checkboxCheckIconClasses = 'hidden group-data-[state=checked]:block';
 
-export const checkboxIndeterminateIconClasses = 'hidden h-full w-full group-data-[state=indeterminate]:block';
+export const checkboxIndeterminateIconClasses = 'hidden group-data-[state=indeterminate]:block';
+
+// Whole-pixel icon sizes keep the glyph centered in the box (inner width minus icon width is an even number of px).
+export const checkboxIconSizeClasses = {
+    lg: 'size-3.5',
+    md: 'size-3',
+    sm: 'size-2',
+};
 
 export const checkboxLabelClasses = cn(
     'inline-flex align-middle items-center gap-2 rounded-sm cursor-pointer has-[:disabled]:cursor-not-allowed',

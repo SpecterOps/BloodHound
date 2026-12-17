@@ -72,9 +72,9 @@ export const multiSelectStateRowClasses = 'px-3 py-2 text-center text-main';
 export const multiSelectContentClasses =
     'w-[var(--radix-popover-trigger-width)] rounded-lg bg-[color:var(--select-content-fill)] p-0 text-main';
 
-export const multiSelectSearchRowClasses = 'flex items-center gap-2 p-2';
+export const multiSelectSearchRowClasses = 'flex items-center gap-0 p-2';
 
-export const multiSelectSearchIconClasses = 'size-4 shrink-0 text-main';
+export const multiSelectSearchIconClasses = 'size-3.5 shrink-0 text-main';
 
 export const multiSelectSearchInputClasses = cn(
     'h-6 border-none bg-transparent px-2 text-main leading-4',
