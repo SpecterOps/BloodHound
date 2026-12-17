@@ -14,11 +14,12 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { faCircleNotch, faClose } from '@fortawesome/free-solid-svg-icons';
+import { faClose } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { type VariantProps } from 'class-variance-authority';
 import { forwardRef, HTMLAttributes, ReactNode } from 'react';
 import { AppIcon } from '../../styleguide/components/AppIcons/AppIcons';
+import { LoadingSpinner } from '../LoadingSpinner/LoadingSpinner';
 import { cn } from '../utils';
 import {
     alertActionClasses,
@@ -37,7 +38,7 @@ const iconMap = {
     info: <AppIcon.Info />,
     success: <AppIcon.CircleCheck />,
     warning: <AppIcon.Warning />,
-    loading: <FontAwesomeIcon icon={faCircleNotch} className='size-4 animate-spin' aria-hidden='true' />,
+    loading: <LoadingSpinner className='size-4 text-inverse' aria-hidden='true' />,
 };
 
 type AlertActionStringLabel = {
