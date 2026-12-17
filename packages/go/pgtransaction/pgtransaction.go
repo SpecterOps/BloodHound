@@ -13,6 +13,7 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
+
 // Package pgtransaction defines the PostgreSQL transaction handle that slices pass across adapter
 // boundaries so their writes commit or roll back together.
 package pgtransaction
