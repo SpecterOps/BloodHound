@@ -14,7 +14,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// BED-10952 tokenizes the graph menu and summary link colors and removes the summary row striping.
 .node-search-container {
     input {
         font-size: small;
@@ -33,10 +32,10 @@
         }
         fieldset {
             legend {
-                color: $light-blue;
+                color: var(--graph-menu-header-text);
             }
             .icon {
-                background: $grey;
+                background: var(--graph-menu-header-fill);
                 border: 1px solid var(--common-black);
                 border-radius: 2px;
                 font-size: 0.9rem;
@@ -47,7 +46,7 @@
 }
 
 .context-menu {
-    color: $offblack;
+    color: var(--graph-menu-fill);
     .title {
         display: block;
         padding: 8px 12px;
@@ -77,11 +76,6 @@ table.summary {
     }
     tr {
         height: 100%;
-    }
-    tbody {
-        tr:nth-child(even) {
-            background-color: #eee;
-        }
     }
 }
 
