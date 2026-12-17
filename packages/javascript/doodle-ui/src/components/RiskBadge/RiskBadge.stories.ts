@@ -14,18 +14,10 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { riskColors } from '../../tailwind/colors';
 import { RiskBadge } from './RiskBadge';
 
-const colors = {
-    critical: '#B553EC',
-    high: '#FF3838',
-    moderate: '#FFA86D',
-    low: '#FFD64C',
-    resolved: '#2DCCFF',
-    deprecated: '#D9D9D9',
-} as const;
-
-const colorOptions = Object.entries(colors).map(([key, hex]) => ({
+const colorOptions = Object.entries(riskColors).map(([key, hex]) => ({
     label: key,
     value: key,
     hex,
@@ -57,7 +49,7 @@ RiskBadges are best used within charts, graphs and paired with severity legend.
         color: {
             control: 'select',
             options: colorOptions.map((c) => c.value),
-            mapping: colors,
+            mapping: riskColors,
         },
         outlined: { type: 'boolean' },
     },
@@ -86,7 +78,7 @@ export const Default: Story = {
 export const Labeled: Story = {
     args: {
         type: 'labeled',
-        color: colors.critical,
+        color: riskColors.critical,
         label: 'Critical',
         outlined: false,
     },
@@ -103,7 +95,7 @@ export const Outlined: Story = {
 export const OutlinedLabel: Story = {
     args: {
         type: 'labeled',
-        color: colors.low,
+        color: riskColors.low,
         label: 'Low',
         outlined: true,
     },
@@ -120,7 +112,7 @@ export const Small: Story = {
 export const SmallLabeled: Story = {
     args: {
         type: 'sm-labeled',
-        color: colors.moderate,
+        color: riskColors.moderate,
         label: '50%',
         outlined: false,
     },

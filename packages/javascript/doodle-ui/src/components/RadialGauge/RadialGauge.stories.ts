@@ -57,6 +57,7 @@ export const Tertiary: Story = {
 export const Custom: Story = {
     args: {
         value: 80,
+        // BED-10952 follow-up. This shade demonstrates a custom color input.
         color: '#FFB6C1',
     },
 };

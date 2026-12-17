@@ -15,6 +15,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useSigma } from '@react-sigma/core';
+import { graphLabelFill } from 'bh-shared-ui';
 import cloneDeep from 'lodash/cloneDeep';
 import debounce from 'lodash/debounce';
 import { useEffect, useRef, useState } from 'react';
@@ -71,7 +72,7 @@ export const GraphDiagnostics = () => {
             }}>
             <div
                 style={{
-                    backgroundColor: 'rgba(255, 255, 255, .9)',
+                    backgroundColor: graphLabelFill,
                     margin: '1em',
                     padding: '1em',
                     borderRadius: '4px',
