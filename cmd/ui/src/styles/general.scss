@@ -77,10 +77,3 @@ svg {
 .button-icon {
     margin-right: 8px;
 }
-
-// BED-10952 removes this legacy divider rule.
-hr.MuiDivider-middle {
-    border-top: thin solid #a9a9a9;
-    background: none;
-    margin: 0 14px 0 14px;
-}
