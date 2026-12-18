@@ -40,10 +40,6 @@ const tableProps: DataTableProps['TableProps'] = {
     disableDefaultOverflowAuto: true,
 };
 
-const tableHeaderProps: DataTableProps['TableHeaderProps'] = {
-    className: 'sticky top-0 z-10 shadow-sm text-base',
-};
-
 const tableHeadProps: DataTableProps['TableHeadProps'] = {
     className: 'px-2 py-4 text-center',
 };
@@ -208,7 +204,7 @@ const ExploreTable = ({
                 />
                 <MemoDataTable
                     shouldFillHeight
-                    TableHeaderProps={tableHeaderProps}
+                    stickyHeader
                     TableHeadProps={tableHeadProps}
                     TableProps={tableProps}
                     TableCellProps={tableCellProps}

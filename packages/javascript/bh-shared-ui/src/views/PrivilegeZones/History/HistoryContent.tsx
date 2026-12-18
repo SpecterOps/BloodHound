@@ -31,10 +31,6 @@ const tableProps: DataTableProps['TableProps'] = {
     disableDefaultOverflowAuto: true,
 };
 
-const tableHeaderProps: DataTableProps['TableHeaderProps'] = {
-    className: 'sticky top-0 z-10 shadow-sm text-base',
-};
-
 const tableHeadProps: DataTableProps['TableHeadProps'] = {
     className: 'py-4 text-center',
 };
@@ -99,7 +95,7 @@ const HistoryContent = () => {
                             className='border-0 bg-surface'
                             data={records}
                             shouldFillHeight
-                            TableHeaderProps={tableHeaderProps}
+                            stickyHeader
                             TableHeadProps={tableHeadProps}
                             TableProps={tableProps}
                             TableCellProps={tableCellProps}

@@ -31,6 +31,7 @@ export const dataTableResizeIndicatorClasses = `resizer opacity-0 absolute top-0
 export const dataTableActiveResizeIndicatorClasses = 'bg-[var(--data-table-resize-active-fill)] opacity-100';
 
 export const dataTableStyles = {
+    stickyHeader: 'sticky top-0 z-10 shadow-sm text-base',
     screenReader: 'sr-only',
     externalScroll: 'flex-auto',
     fillHeight: 'flex-1 min-h-0 overflow-auto',
