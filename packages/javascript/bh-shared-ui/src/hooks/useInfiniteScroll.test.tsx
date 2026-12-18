@@ -125,8 +125,7 @@ describe('useInfiniteScroll', () => {
 
     it('observes an external page container and removes its listener on unmount', async () => {
         const pageContainer = makeScrollElement({ scrollTop: 0 });
-        const scrollContainerRef = { current: pageContainer };
-        const { fetchMore, unmount } = setup({ scrollContainerRef });
+        const { fetchMore, unmount } = setup({ scrollContainer: pageContainer });
         expect(fetchMore).not.toHaveBeenCalled();
         Object.defineProperty(pageContainer, 'scrollTop', { configurable: true, value: 850 });
         fireEvent.scroll(pageContainer);
@@ -138,16 +137,47 @@ describe('useInfiniteScroll', () => {
         expect(fetchMore).toHaveBeenCalledTimes(1);
     });
 
+    it('observes a late external container and detaches when it is replaced', async () => {
+        const fetchMore = vi.fn().mockResolvedValue(undefined);
+        const firstContainer = makeScrollElement({ scrollTop: 0 });
+        const replacementContainer = makeScrollElement({ scrollTop: 0 });
+        const { rerender } = renderHook(
+            ({ scrollContainer }: { scrollContainer: HTMLDivElement | null }) =>
+                useInfiniteScroll({
+                    canFetchMore: true,
+                    isFetching: false,
+                    fetchMore,
+                    loadedCount: 0,
+                    scrollContainer,
+                }),
+            { initialProps: { scrollContainer: null } }
+        );
+
+        rerender({ scrollContainer: firstContainer });
+        Object.defineProperty(firstContainer, 'scrollTop', { configurable: true, value: 850 });
+        fireEvent.scroll(firstContainer);
+        expect(fetchMore).toHaveBeenCalledTimes(1);
+        await act(async () => {});
+
+        rerender({ scrollContainer: replacementContainer });
+        fireEvent.scroll(firstContainer);
+        expect(fetchMore).toHaveBeenCalledTimes(1);
+
+        Object.defineProperty(replacementContainer, 'scrollTop', { configurable: true, value: 850 });
+        fireEvent.scroll(replacementContainer);
+        expect(fetchMore).toHaveBeenCalledTimes(2);
+        await act(async () => {});
+    });
+
     it('checks an underfilled external container and respects terminal and fetching states', async () => {
         const pageContainer = makeScrollElement({ scrollHeight: 50 });
-        const scrollContainerRef = { current: pageContainer };
-        const { fetchMore } = setup({ scrollContainerRef });
+        const { fetchMore } = setup({ scrollContainer: pageContainer });
         await waitFor(() => expect(fetchMore).toHaveBeenCalledTimes(1));
         const blockedFetch = vi.fn().mockResolvedValue(undefined);
         const { rerender } = renderHook(
             ({ canFetchMore, isFetching }) =>
                 useInfiniteScroll({
-                    scrollContainerRef,
+                    scrollContainer: pageContainer,
                     canFetchMore,
                     isFetching,
                     fetchMore: blockedFetch,

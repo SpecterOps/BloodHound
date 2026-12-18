@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
-import { RefObject, UIEvent, useCallback, useEffect, useRef } from 'react';
+import { UIEvent, useCallback, useEffect, useRef } from 'react';
 
 type InfiniteScrollOptions = {
     canFetchMore: boolean;
@@ -21,7 +21,18 @@ type InfiniteScrollOptions = {
     fetchMore: () => Promise<unknown>;
     loadedCount: number;
     threshold?: number;
-    scrollContainerRef?: RefObject<HTMLDivElement>;
+    scrollContainer?: HTMLDivElement | null;
+};
+
+const subscribeToScroll = (
+    scrollContainer: HTMLDivElement | null | undefined,
+    onScroll: (scrollContainer: HTMLDivElement) => void
+) => {
+    if (!scrollContainer) return;
+
+    const handleScroll = () => onScroll(scrollContainer);
+    scrollContainer.addEventListener('scroll', handleScroll, { passive: true });
+    return () => scrollContainer.removeEventListener('scroll', handleScroll);
 };
 
 export const useInfiniteScroll = ({
@@ -30,7 +41,7 @@ export const useInfiniteScroll = ({
     fetchMore,
     loadedCount,
     threshold = 100,
-    scrollContainerRef,
+    scrollContainer,
 }: InfiniteScrollOptions) => {
     const scrollRef = useRef<HTMLDivElement>(null);
     const isFetchMorePendingRef = useRef(false);
@@ -53,14 +64,9 @@ export const useInfiniteScroll = ({
     // Checks if we need to fetch more rows immediately after render instead of waiting for onScroll to fire -- handles the case
     // where the first page of results does not fill the table height.
     useEffect(() => {
-        const scrollContainer = scrollContainerRef?.current ?? scrollRef.current;
-        fetchMoreDataOnBottomReached(scrollContainer);
-        if (!scrollContainerRef || !scrollContainer) return;
-
-        const handleScroll = () => fetchMoreDataOnBottomReached(scrollContainer);
-        scrollContainer.addEventListener('scroll', handleScroll, { passive: true });
-        return () => scrollContainer.removeEventListener('scroll', handleScroll);
-    }, [fetchMoreDataOnBottomReached, loadedCount, scrollContainerRef]);
+        fetchMoreDataOnBottomReached(scrollContainer === undefined ? scrollRef.current : scrollContainer);
+        return subscribeToScroll(scrollContainer, fetchMoreDataOnBottomReached);
+    }, [fetchMoreDataOnBottomReached, loadedCount, scrollContainer]);
 
     return {
         scrollRef,
