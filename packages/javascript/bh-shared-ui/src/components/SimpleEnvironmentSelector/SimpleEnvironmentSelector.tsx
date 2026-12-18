@@ -90,7 +90,7 @@ const SelectorListItemContent: React.FC<{
                     <TooltipPortal>
                         <TooltipContent
                             side='left'
-                            className={cn('dark:bg-neutral-dark-5 border-0', { uppercase: isUpperCase })}>
+                            className={cn('border-0', { uppercase: isUpperCase })}>
                             <span>{displayName}</span>
                         </TooltipContent>
                     </TooltipPortal>

@@ -587,7 +587,7 @@ export const TagForm: FC = () => {
                                                             contentProps={{
                                                                 align: 'end',
                                                                 className:
-                                                                    'max-w-80 dark:bg-neutral-dark-5 dark:text-neutral-light-1 border-0',
+                                                                    'max-w-80 dark:text-neutral-light-1 border-0',
                                                             }}
                                                             tooltip='Require manual review and approval of object membership in the Zone.'
                                                             tooltipPosition='right'
@@ -622,7 +622,7 @@ export const TagForm: FC = () => {
                                                             contentProps={{
                                                                 align: 'end',
                                                                 className:
-                                                                    'max-w-80 dark:bg-neutral-dark-5 dark:text-neutral-light-1 border-0',
+                                                                    'max-w-80 dark:text-neutral-light-1 border-0',
                                                             }}
                                                             tooltip='Custom glyphs visually mark nodes in the graph for quick context.'
                                                             tooltipPosition='right'

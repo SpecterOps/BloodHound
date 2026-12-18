@@ -67,7 +67,7 @@ const SearchResultItem: FC<{
                                 tooltip={item.label || item.objectId}
                                 contentProps={{
                                     className:
-                                        'z-[1400] max-w-80 break-words dark:bg-neutral-dark-5 dark:text-common-white border-0',
+                                        'z-[1400] max-w-80 break-words dark:text-common-white border-0',
                                 }}>
                                 <div className='truncate'>
                                     <HighlightedText text={item.label || item.objectId} search={keyword} inheritColor />
@@ -78,7 +78,7 @@ const SearchResultItem: FC<{
                                     tooltip={subtitle}
                                     contentProps={{
                                         className:
-                                            'z-[1400] max-w-80 break-words dark:bg-neutral-dark-5 dark:text-common-white border-0',
+                                            'z-[1400] max-w-80 break-words dark:text-common-white border-0',
                                     }}>
                                     <Typography
                                         variant='caption'

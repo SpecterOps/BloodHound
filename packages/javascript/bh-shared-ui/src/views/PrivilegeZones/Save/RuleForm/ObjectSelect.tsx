@@ -89,7 +89,7 @@ const ObjectSelect = ({ errorMessage }: { errorMessage?: string }) => {
                                     <TableCell className='mr-4 truncate'>
                                         <Tooltip
                                             tooltip={node.name || node.objectid}
-                                            contentProps={{ className: 'max-w-80 dark:bg-neutral-dark-5 border-0' }}>
+                                            contentProps={{ className: 'max-w-80 border-0' }}>
                                             <div className='truncate ml-2'>{node.name || node.objectid}</div>
                                         </Tooltip>
                                     </TableCell>
