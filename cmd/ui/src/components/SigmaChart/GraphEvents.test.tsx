@@ -15,6 +15,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import Graph from 'graphology';
+import { createRef } from 'react';
 import { act, render } from 'src/test-utils';
 import { GraphEvents } from './GraphEvents';
 
@@ -26,13 +27,18 @@ const sigmaMock = vi.hoisted(() => ({
     graph: undefined as unknown,
     events: {} as Record<string, (event: any) => void>,
     setSettings: undefined as unknown as ReturnType<typeof vi.fn>,
+    camera: { ratio: 1, animate: vi.fn() },
 }));
 
 vi.mock('@react-sigma/core', () => {
     const sigma = {
         getGraph: () => sigmaMock.graph,
         viewportToGraph: (event: { x: number; y: number }) => ({ x: event.x, y: event.y }),
-        getCamera: () => ({ ratio: 1, animate: vi.fn() }),
+        getCamera: () => sigmaMock.camera,
+        // Graph coordinates are viewport coordinates in these tests, on a 1000 x 800 viewport.
+        graphToViewport: (point: { x: number; y: number }) => point,
+        viewportToFramedGraph: (point: { x: number; y: number }) => point,
+        getDimensions: () => ({ width: 1000, height: 800 }),
         refresh: vi.fn(),
         scheduleRefresh: vi.fn(),
         getNodeDisplayData: vi.fn(),
@@ -130,5 +136,53 @@ describe('GraphEvents', () => {
 
         renderer(recording, badgeEdge, source, target, settings);
         expect(fillText).toHaveBeenCalledWith('3', 50, 0);
+    });
+
+    describe('fitToNodes', () => {
+        const renderWithRef = (a = { x: 0, y: 0 }, b = { x: 200, y: 0 }) => {
+            const graph = new Graph();
+            graph.addNode('a', a);
+            graph.addNode('b', b);
+            sigmaMock.graph = graph;
+            sigmaMock.camera.animate.mockClear();
+            const ref = createRef<{ fitToNodes: (ids: string[], options?: { unlessInView?: boolean }) => void }>();
+            render(<GraphEvents ref={ref} highlightedItem={null} />);
+            return ref;
+        };
+
+        it('frames the nodes, zooming in no more than 3x, with extra room below them for labels', () => {
+            const ref = renderWithRef();
+
+            act(() => ref.current?.fitToNodes(['a', 'b', 'missing']));
+
+            // 1000px wide less 120px each side, over 200px of nodes, is 3.8x: capped at 3x. The centre moves down by
+            // half the difference between the bottom (100px) and top (50px) padding, in graph units.
+            expect(sigmaMock.camera.animate).toHaveBeenCalledWith(
+                { x: 100, y: 25 / 3, ratio: 1 / 3 },
+                { duration: 300 },
+                expect.any(Function)
+            );
+        });
+
+        // The frame is the 1000 x 800 viewport less the padding: 120px each side, 50px above and 100px below.
+        it.each([
+            ['keeps the camera with unlessInView', { x: 120, y: 50 }, { x: 880, y: 700 }, true, false],
+            ['moves the camera with unlessInView', { x: 120, y: 50 }, { x: 880, y: 701 }, true, true],
+            ['moves the camera without unlessInView', { x: 120, y: 50 }, { x: 880, y: 700 }, false, true],
+        ])('%s when the nodes span from %o to %o', (_, a, b, unlessInView, moves) => {
+            const ref = renderWithRef(a, b);
+
+            act(() => ref.current?.fitToNodes(['a', 'b'], { unlessInView }));
+
+            expect(sigmaMock.camera.animate).toHaveBeenCalledTimes(moves ? 1 : 0);
+        });
+
+        it('leaves the camera alone when none of the nodes is drawn', () => {
+            const ref = renderWithRef();
+
+            act(() => ref.current?.fitToNodes(['missing']));
+
+            expect(sigmaMock.camera.animate).not.toHaveBeenCalled();
+        });
     });
 });

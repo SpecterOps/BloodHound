@@ -80,7 +80,7 @@ const substituteRelationshipGroup = <TNode, TEdge>(
 /**
  * Groups the relationships from one node to another when there are two or more (A -> B and B -> A are separate
  * groups; self-loops are never grouped). A collapsed group draws one edge with a count glyph; nothing moves when it
- * expands, so it has no placement.
+ * expands.
  */
 export const relationshipRule: CollapseRule<RelationshipGroup> = {
     id: 'relationships',

@@ -18,12 +18,8 @@ import {
     CollapsedEdgeInfo,
     CollapsedNodeInfo,
     diffViews,
-    placeExpansions,
-    PlacementLayout,
-    Point,
     ProjectedGraph,
     ProjectionInput,
-    ProjectionIntent,
     REL_ID_PREFIX,
 } from 'bh-shared-ui';
 import { MultiDirectedGraph } from 'graphology';
@@ -122,46 +118,27 @@ export const projectedViewToGraphData = (view: ExploreProjectedGraph): ExploreGr
     return { nodes, edges };
 };
 
-/** Distance between expanded members; dagre's nodesep (140) plus the default node size (25). */
-export const CE_EXPANSION_SPACING = 165;
-
 export type ExpansionGraphLayout = 'sequential' | 'standard';
-
-const getPlacementLayout = (layout: ExpansionGraphLayout): PlacementLayout =>
-    layout === 'sequential' ? { family: 'hierarchical', rankAxis: 'x' } : { family: 'force' };
-
-const getPositions = (graph: MultiDirectedGraph): Record<string, Point> => {
-    const positions: Record<string, Point> = {};
-    graph.forEachNode((nodeId, attributes) => {
-        positions[nodeId] = { x: attributes.x, y: attributes.y };
-    });
-    return positions;
-};
 
 /** Edges between the same two nodes are drawn as a set (curved apart), so they are added and removed as one. */
 const getPairKey = (source: string, target: string) => [source, target].sort().join('\u0000');
 
-const pickNodes = (nodes: Record<string, ExploreGraphNode>, nodeIds: string[]) =>
-    Object.fromEntries(nodeIds.filter((nodeId) => nodes[nodeId]).map((nodeId) => [nodeId, nodes[nodeId]]));
-
 /**
- * Bring the graph Sigma is rendering from the drawn view to the next one, in place so Sigma keeps its camera.
- * `incremental`: drop and add the difference, placing expanded members where their group was drawn.
- * `relayout`: replace the contents and run the current layout. `reload` needs a new graph and is rejected.
+ * Bring the graph Sigma is rendering from the drawn view to the next one, in place so Sigma keeps its camera. When
+ * the visible nodes change, the graph is laid out again. When only relationships change, the node pairs whose edges
+ * changed are redrawn and nothing moves.
  */
-export const applyProjectionChanges = (
+export const applyViewChange = (
     graph: MultiDirectedGraph,
     drawnView: ExploreProjectedGraph,
     nextView: ExploreProjectedGraph,
-    intent: ProjectionIntent,
     options: GraphOptions & { layout: ExpansionGraphLayout }
 ): void => {
-    if (intent.layout === 'reload') throw new Error('Reload intents require building a new graph');
-
     const themedOptions = { ...options, themedOptions: getThemedOptions(options.theme) };
     const data = projectedViewToGraphData(nextView);
+    const diff = diffViews(drawnView, nextView);
 
-    if (intent.layout === 'relayout') {
+    if (diff.addedNodeIds.length > 0 || diff.removedNodeIds.length > 0) {
         graph.clear();
         addGraphNodes(graph, data.nodes, themedOptions);
         addGraphEdges(graph, data.edges, themedOptions);
@@ -171,22 +148,10 @@ export const applyProjectionChanges = (
         return;
     }
 
-    const diff = diffViews(drawnView, nextView);
-    const { memberPositions, displacedPositions } = placeExpansions(
-        getPositions(graph),
-        intent.expansions,
-        getPlacementLayout(options.layout),
-        CE_EXPANSION_SPACING
-    );
-
-    for (const [nodeId, position] of Object.entries(displacedPositions)) {
-        if (graph.hasNode(nodeId)) graph.mergeNodeAttributes(nodeId, position);
-    }
     // Every node pair that gains or loses an edge is redrawn whole, so its edges are curved apart again.
     const changedPairKeys = new Set<string>();
     for (const edgeId of diff.removedEdgeIds) {
-        if (!graph.hasEdge(edgeId)) continue;
-        changedPairKeys.add(getPairKey(graph.source(edgeId), graph.target(edgeId)));
+        if (graph.hasEdge(edgeId)) changedPairKeys.add(getPairKey(graph.source(edgeId), graph.target(edgeId)));
     }
     const addedEdgeIds = new Set(diff.addedEdgeIds);
     for (const edge of data.edges) {
@@ -198,11 +163,6 @@ export const applyProjectionChanges = (
     graph
         .filterEdges((_edgeId, _attributes, source, target) => changedPairKeys.has(getPairKey(source, target)))
         .forEach((edgeId) => graph.dropEdge(edgeId));
-    for (const nodeId of diff.removedNodeIds) {
-        if (graph.hasNode(nodeId)) graph.dropNode(nodeId);
-    }
-
-    addGraphNodes(graph, pickNodes(data.nodes, diff.addedNodeIds), themedOptions, memberPositions);
     addGraphEdges(
         graph,
         data.edges.filter((edge) => changedPairKeys.has(getPairKey(edge.source, edge.target))),

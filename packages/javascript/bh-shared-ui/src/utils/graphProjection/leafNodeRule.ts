@@ -148,16 +148,10 @@ const substituteLeafGroup = <TNode, TEdge>(
 /**
  * Groups leaf nodes (exactly one incident edge, not a self-loop) that share their single neighbor, the edge
  * direction, the edge kind and the node kind. A collapsed group draws one node ("3 × User") and one edge to the
- * neighbor; expanded members are placed around that node.
+ * neighbor.
  */
 export const leafNodeRule: CollapseRule<LeafNodeGroup> = {
     id: 'leaf',
     findGroups: findLeafGroups,
     substitute: substituteLeafGroup,
-    placement: (group) => ({
-        groupId: group.id,
-        anchorId: group.anchorId,
-        representativeId: group.id,
-        memberIds: group.memberIds,
-    }),
 };

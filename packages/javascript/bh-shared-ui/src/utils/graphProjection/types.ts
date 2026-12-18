@@ -149,21 +149,12 @@ export interface GroupSubstitute<TNode = unknown, TEdge = unknown> {
     edges: GroupEdgeView<TEdge>[];
 }
 
-/** Where a group's members should appear when it expands: around its representative, next to its anchor. */
-export interface ExpansionPlacement {
-    groupId: string;
-    anchorId: string;
-    representativeId: string;
-    memberIds: string[];
-}
-
-/** A rule decides which groups exist, what each draws while collapsed and how its members are placed on expand. */
+/** A rule decides which groups exist and what each draws while collapsed. */
 export interface CollapseRule<TGroup extends CollapseGroup = CollapseGroup> {
     id: string;
     /** Must not return groups hiding claimed items, and enforces its own minimum group size. */
     findGroups(input: ProjectionInput, claimed: ClaimedItems): TGroup[];
     substitute<TNode, TEdge>(group: TGroup, input: ProjectionInput<TNode, TEdge>): GroupSubstitute<TNode, TEdge>;
-    placement?(group: TGroup): ExpansionPlacement | undefined;
 }
 
 export interface CollapsePlan<TNode = unknown, TEdge = unknown> {
@@ -171,33 +162,7 @@ export interface CollapsePlan<TNode = unknown, TEdge = unknown> {
     groups: Record<string, CollapseGroup>;
     /** By group id. */
     substitutes: Record<string, GroupSubstitute<TNode, TEdge>>;
-    /** By group id, for groups whose rule places members. */
-    placements: Record<string, ExpansionPlacement>;
     groupIdByHiddenNodeId: Record<string, string>;
     groupIdByHiddenEdgeId: Record<string, string>;
     groupIdBySubstituteId: Record<string, string>;
-}
-
-/**
- * How an adapter should lay out the next view: `reload` when the data changed (rebuild as for a query),
- * `relayout` when the same data shows a different visible set (lay everything out again),
- * `incremental` to place expanded members and keep everything else where it is.
- */
-export type LayoutIntent = 'reload' | 'relayout' | 'incremental';
-
-export type CameraIntent = { type: 'fit' } | { type: 'preserve' } | { type: 'focus'; id: string };
-
-export interface ProjectionIntent {
-    layout: LayoutIntent;
-    camera: CameraIntent;
-    /** Groups whose members should be placed next to where the group was drawn. Only for `incremental`. */
-    expansions: ExpansionPlacement[];
-}
-
-export interface ProjectionSnapshot<TNode = unknown, TEdge = unknown> {
-    version: number;
-    input: ProjectionInput<TNode, TEdge>;
-    view: ProjectedGraph<TNode, TEdge>;
-    /** What changed with this snapshot. Adapters that may skip snapshots use getIntentSince instead. */
-    intent: ProjectionIntent;
 }

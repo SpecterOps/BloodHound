@@ -14,19 +14,16 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// The model's public API. Id encoding, id ordering and the planning steps behind the controller stay internal.
-export { formatCollapsedCount, formatCollapsedLabel, getRepresentativeGlyphKinds } from './format';
+// The model's public API: plan the groups, project a view for the expanded ones, build and resolve ids, format group
+// labels. The id prefix and the id ordering stay internal.
+export { formatCollapsedCount, formatCollapsedLabel, getCountGlyphImage, getRepresentativeGlyphKinds } from './format';
 export type { RepresentativeGlyphOptions } from './format';
-export { GraphProjectionController } from './GraphProjectionController';
 export { createGroupEdgeId, createLeafGroupId, createRelationshipGroupId, isCollapsedItemId } from './ids';
 export { leafNodeRule } from './leafNodeRule';
-export { placeExpansions } from './placement';
-export type { ExpansionsPlacementResult, PlacementLayout, Point } from './placement';
-export { diffViews } from './plan';
+export { diffViews, planCollapse, project, resolveId } from './plan';
 export type { ResolvedId, ViewDiff } from './plan';
 export { relationshipRule } from './relationshipRule';
 export type {
-    CameraIntent,
     ClaimedItems,
     CollapseDirection,
     CollapseGroup,
@@ -35,19 +32,15 @@ export type {
     CollapseRule,
     CollapsedEdgeInfo,
     CollapsedNodeInfo,
-    ExpansionPlacement,
     GroupEdgeLabelStyle,
     GroupEdgeView,
     GroupNodeView,
     GroupSubstitute,
-    LayoutIntent,
     LeafNodeGroup,
     ProjectedGraph,
     ProjectionEdge,
     ProjectionInput,
-    ProjectionIntent,
     ProjectionNode,
-    ProjectionSnapshot,
     RelationshipGroup,
     ViewEdge,
     ViewNode,

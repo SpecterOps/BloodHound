@@ -108,15 +108,6 @@ describe('planCollapse with leafNodeRule', () => {
         expect(node.kinds).toEqual(['User', 'Tag_Tier_Zero', 'Tag_Owned']);
     });
 
-    it('provides a placement hint for leaf groups', () => {
-        expect(planCollapse(memberOfInput(), [leafNodeRule]).placements[gid]).toEqual({
-            groupId: gid,
-            anchorId: 'g',
-            representativeId: gid,
-            memberIds: ['u1', 'u2', 'u3'],
-        });
-    });
-
     it.each([
         [
             'node kinds differ',

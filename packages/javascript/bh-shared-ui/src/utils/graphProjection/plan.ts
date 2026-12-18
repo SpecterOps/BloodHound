@@ -37,7 +37,7 @@ const hasOwn = (record: object, key: string): boolean => Object.prototype.hasOwn
 /**
  * Run collapse rules in order. Each rule sees the nodes and edges claimed by earlier rules and must leave them alone;
  * a group that hides a claimed item anyway, or reuses a group id, is a rule bug, and is dropped and reported. Builds each group's substitute
- * and placement, and indexes hidden and substitute ids by group.
+ * and indexes hidden and substitute ids by group.
  */
 export const planCollapse = <TNode, TEdge>(
     input: ProjectionInput<TNode, TEdge>,
@@ -47,7 +47,6 @@ export const planCollapse = <TNode, TEdge>(
         input,
         groups: createRecord(),
         substitutes: createRecord(),
-        placements: createRecord(),
         groupIdByHiddenNodeId: createRecord(),
         groupIdByHiddenEdgeId: createRecord(),
         groupIdBySubstituteId: createRecord(),
@@ -71,11 +70,9 @@ export const planCollapse = <TNode, TEdge>(
             }
 
             const substitute = rule.substitute(group, input);
-            const placement = rule.placement?.(group);
 
             plan.groups[group.id] = group;
             plan.substitutes[group.id] = substitute;
-            if (placement) plan.placements[group.id] = placement;
             for (const nodeId of group.hiddenNodeIds) plan.groupIdByHiddenNodeId[nodeId] = group.id;
             for (const edgeId of group.hiddenEdgeIds) plan.groupIdByHiddenEdgeId[edgeId] = group.id;
             for (const item of [...substitute.nodes, ...substitute.edges])

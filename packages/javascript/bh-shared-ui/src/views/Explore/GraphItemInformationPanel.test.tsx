@@ -14,27 +14,25 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { GraphProjectionProvider } from '../../hooks/useGraphProjection';
+import { PropsWithChildren } from 'react';
+import { CollapsedGraphLookupProvider, useCollapsedGraph } from '../../hooks/useCollapsedGraph';
 import { render, screen } from '../../test-utils';
-import { createGroupEdgeId, GraphProjectionController, ProjectionInput } from '../../utils/graphProjection';
+import { createGroupEdgeId, ProjectionInput } from '../../utils/graphProjection';
 import { AB_GROUP_ID, MEMBER_OF_GROUP_ID, memberOfInput, parallelEdgesInput } from '../../utils/graphProjection/mocks';
 import GraphItemInformationPanel from './GraphItemInformationPanel';
 
+/** Provides the lookup of a collapsed graph with nothing expanded, as the Explore graph views do. */
+const LookupProvider = ({ input, children }: PropsWithChildren<{ input: ProjectionInput }>) => {
+    const { lookup } = useCollapsedGraph(input, { clearSelection: () => {} });
+    return <CollapsedGraphLookupProvider value={lookup}>{children}</CollapsedGraphLookupProvider>;
+};
+
 const renderPanel = (selectedItem: string, withProvider = true, input: ProjectionInput = memberOfInput()) => {
-    const controller = new GraphProjectionController();
-    controller.setGraph(input, 'query');
     const panel = <GraphItemInformationPanel />;
 
-    return render(
-        withProvider ? (
-            <GraphProjectionProvider value={{ controller, snapshot: controller.getSnapshot() }}>
-                {panel}
-            </GraphProjectionProvider>
-        ) : (
-            panel
-        ),
-        { route: `/?selectedItem=${encodeURIComponent(selectedItem)}` }
-    );
+    return render(withProvider ? <LookupProvider input={input}>{panel}</LookupProvider> : panel, {
+        route: `/?selectedItem=${encodeURIComponent(selectedItem)}`,
+    });
 };
 
 describe('GraphItemInformationPanel with collapsed groups', () => {
@@ -57,7 +55,7 @@ describe('GraphItemInformationPanel with collapsed groups', () => {
         expect(screen.queryByTestId('explore_collapsed-group-information-pane')).not.toBeInTheDocument();
     });
 
-    it('renders nothing without a projection provider', () => {
+    it('renders nothing without a lookup provider', () => {
         renderPanel(MEMBER_OF_GROUP_ID, false);
 
         expect(screen.queryByRole('heading')).not.toBeInTheDocument();

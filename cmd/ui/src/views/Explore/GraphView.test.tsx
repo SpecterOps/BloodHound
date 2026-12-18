@@ -36,6 +36,7 @@ const captureGraph = vi.hoisted(() => vi.fn());
 const captureSigmaProps = vi.hoisted(() => vi.fn());
 const zoomToSpy = vi.hoisted(() => vi.fn());
 const resetCameraSpy = vi.hoisted(() => vi.fn());
+const fitToNodesSpy = vi.hoisted(() => vi.fn());
 
 // Mock sigma here to avoid rendering conflicts in jsdom
 vi.mock('src/components/SigmaChart', async () => {
@@ -50,6 +51,7 @@ vi.mock('src/components/SigmaChart', async () => {
                 runSequentialLayout: vi.fn(),
                 resetCamera: resetCameraSpy,
                 zoomTo: zoomToSpy,
+                fitToNodes: fitToNodesSpy,
             }));
 
             return <div data-testid='sigma-container-wrapper' />;
@@ -660,29 +662,31 @@ describe('GraphView', () => {
             expect(screen.getByRole('button', { name: 'Collapse All Groups' })).toBeEnabled();
         });
 
-        it('keeps the camera after expand all and collapse all', async () => {
+        it('fits the whole graph after expand all and collapse all', async () => {
             const graph = await renderCollapsedGraph();
+            await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
             resetCameraSpy.mockClear();
 
             await userEvent.click(screen.getByRole('button', { name: 'Expand All Groups' }));
             await waitFor(() => expect(graph.hasNode('2')).toBe(true));
-            await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
-            expect(resetCameraSpy).not.toHaveBeenCalled();
+            await waitFor(() => expect(resetCameraSpy).toHaveBeenCalledTimes(1));
 
             await userEvent.click(screen.getByRole('button', { name: 'Collapse All Groups' }));
             await waitFor(() => expect(graph.hasNode(representativeId)).toBe(true));
-            await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
-            expect(resetCameraSpy).not.toHaveBeenCalled();
+            await waitFor(() => expect(resetCameraSpy).toHaveBeenCalledTimes(2));
         });
 
-        it('keeps the camera when a single group expands', async () => {
+        it('frames a single expanded group with its neighbor, unless it is already in view', async () => {
             const graph = await renderCollapsedGraph();
+            await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
             resetCameraSpy.mockClear();
 
             act(() => captureSigmaProps.mock.lastCall?.[0].onDoubleClickNode(representativeId));
             await waitFor(() => expect(graph.hasNode('2')).toBe(true));
 
-            await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+            await waitFor(() =>
+                expect(fitToNodesSpy).toHaveBeenCalledWith(['4', '1', '2', '3'], { unlessInView: true })
+            );
             expect(resetCameraSpy).not.toHaveBeenCalled();
         });
 
@@ -720,6 +724,30 @@ describe('GraphView', () => {
 
             await waitFor(() => expect(graph.hasNode('2')).toBe(true));
             expect(graph.hasNode(representativeId)).toBe(false);
+        });
+
+        it('fits the whole graph, not a member selected in the table, when the graph is shown again', async () => {
+            render(<GraphView />, {
+                route: '/explore?searchType=cypher&cypherSearch=encodedquery',
+                initialState: {
+                    global: {
+                        view: { ...baseGlobalView, isExploreTableSelected: true, isExploreLayoutSelected: true },
+                    },
+                },
+            });
+            const user = userEvent.setup();
+            await user.click(await screen.findByText('USER2@CORP'));
+            zoomToSpy.mockClear();
+            fitToNodesSpy.mockClear();
+
+            await user.click(screen.getByRole('button', { name: 'Layout' }));
+            await user.click(await screen.findByTestId('explore_graph-controls_table-buttonLabel'));
+
+            await waitFor(() => expect(captureSigmaProps.mock.lastCall?.[0].highlightedItem).toBe('2'));
+            expect(captureGraph.mock.lastCall?.[0]?.hasNode('2')).toBe(true);
+            await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+            expect(zoomToSpy).not.toHaveBeenCalled();
+            expect(fitToNodesSpy).not.toHaveBeenCalled();
         });
 
         it('clears a selected representative when expand all removes it', async () => {
@@ -792,7 +820,7 @@ describe('GraphView', () => {
             expect(graph.hasNode('2')).toBe(true);
         });
 
-        it('keeps expansions when the same query refetches', async () => {
+        it('starts collapsed again when a refetch returns new data', async () => {
             let requestCount = 0;
             server.use(
                 rest.post('/api/v2/graphs/cypher', (_req, res, ctx) => {
@@ -811,9 +839,28 @@ describe('GraphView', () => {
 
             await act(() => queryClient.invalidateQueries());
 
-            await waitFor(() => expect(captureGraph.mock.lastCall?.[0]?.hasNode('5')).toBe(true));
-            expect(captureGraph.mock.lastCall?.[0].hasNode('2')).toBe(true);
-            expect(captureGraph.mock.lastCall?.[0].hasNode(representativeId)).toBe(false);
+            await waitFor(() =>
+                expect(captureGraph.mock.lastCall?.[0]?.getNodeAttribute(representativeId, 'label')).toBe('4 × User')
+            );
+            expect(captureGraph.mock.lastCall?.[0].hasNode('2')).toBe(false);
+        });
+
+        // React Query keeps the previous data object when a refetch returns equal data, so the plan doesn't change.
+        it('keeps expansions when a refetch returns the same data', async () => {
+            const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+            render(<GraphView />, { route: '/explore?searchType=cypher&cypherSearch=encodedquery', queryClient });
+            await waitFor(() => expect(captureGraph.mock.lastCall?.[0]?.hasNode(representativeId)).toBe(true));
+            const graph = captureGraph.mock.lastCall?.[0] as MultiDirectedGraph;
+
+            act(() => captureSigmaProps.mock.lastCall?.[0].onDoubleClickNode(representativeId));
+            await waitFor(() => expect(graph.hasNode('2')).toBe(true));
+
+            await act(() => queryClient.invalidateQueries());
+            await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+
+            expect(captureGraph.mock.lastCall?.[0]).toBe(graph);
+            expect(graph.hasNode('2')).toBe(true);
+            expect(graph.hasNode(representativeId)).toBe(false);
         });
 
         it('opens the context menu for a node that is right-clicked', async () => {

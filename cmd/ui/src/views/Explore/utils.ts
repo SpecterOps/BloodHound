@@ -23,6 +23,7 @@ import {
     REL_ID_PREFIX,
     TagGlyphs,
     Theme,
+    getCountGlyphImage,
     getGlyphFromKinds,
     getModifiedSvgUrlFromIcon,
     getNodeSource,
@@ -171,31 +172,6 @@ export const getNodeGlyphs = (
     return glyphs;
 };
 
-const COUNT_GLYPH_SIZE = 64;
-const countGlyphCache = new Map<string, string>();
-
-const fontSizeFor = (text: string) => (text.length <= 2 ? 36 : text.length === 3 ? 30 : 24);
-
-/**
- * SVG image for the count badge drawn in a node glyph slot. Text is white on light backgrounds and black in dark
- * mode, matching the other glyph images.
- */
-export const getCountGlyphImage = (countLabel: string, darkMode: boolean): string => {
-    const cacheKey = `${darkMode}:${countLabel}`;
-    const cached = countGlyphCache.get(cacheKey);
-    if (cached) return cached;
-
-    const color = darkMode ? '#000000' : '#FFFFFF';
-    const svg =
-        `<svg xmlns="http://www.w3.org/2000/svg" width="${COUNT_GLYPH_SIZE}" height="${COUNT_GLYPH_SIZE}" viewBox="0 0 ${COUNT_GLYPH_SIZE} ${COUNT_GLYPH_SIZE}">` +
-        `<text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-family="Figtree, Arial, sans-serif" font-weight="700" font-size="${fontSizeFor(countLabel)}" fill="${color}">${countLabel}</text>` +
-        `</svg>`;
-    const image = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-
-    countGlyphCache.set(cacheKey, image);
-    return image;
-};
-
 /** Glyphs for a collapsed group's representative: its members' glyphs reduced to one of each, plus the count. */
 const getRepresentativeGlyphs = (node: ExploreGraphNode, options: ThemedGraphOptions): Glyph[] => {
     const { themedOptions, tagGlyphs, tagPriority = {}, darkMode } = options;
@@ -208,7 +184,11 @@ const getRepresentativeGlyphs = (node: ExploreGraphNode, options: ThemedGraphOpt
         ...getNodeGlyphs(glyphNode, options, GLYPHS),
         {
             location: GlyphLocation.TOP_LEFT,
-            image: getCountGlyphImage(node.collapsed?.countLabel ?? '', darkMode),
+            // White text on light backgrounds and black in dark mode, matching the other glyph images.
+            image: getCountGlyphImage(
+                node.collapsed?.countLabel ?? '',
+                darkMode ? commonColors.black : commonColors.white
+            ),
             ...themedOptions.glyph.colors,
         },
     ];
@@ -217,8 +197,7 @@ const getRepresentativeGlyphs = (node: ExploreGraphNode, options: ThemedGraphOpt
 export const addGraphNodes = (
     graph: MultiDirectedGraph,
     nodes: Record<string, ExploreGraphNode>,
-    options: ThemedGraphOptions,
-    positions: Record<string, { x: number; y: number }> = {}
+    options: ThemedGraphOptions
 ) => {
     const { themedOptions, customIcons, hideNodes } = options;
 
@@ -248,7 +227,6 @@ export const addGraphNodes = (
         graph.addNode(key, {
             size: 25,
             borderColor: themedOptions.nodeBorderColor,
-            ...positions[key],
             ...nodeParams,
         });
     });

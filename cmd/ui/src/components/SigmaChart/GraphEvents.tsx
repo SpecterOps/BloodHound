@@ -40,6 +40,8 @@ import { getFullPathHighlightedEntities, getIsHighlightedItemInGraph } from './u
 interface SigmaChartRef {
     resetCamera: () => void;
     zoomTo: (id: string) => void;
+    /** With `unlessInView`, the camera stays if every node is already inside the frame the fit would give it. */
+    fitToNodes: (ids: string[], options?: { unlessInView?: boolean }) => void;
     runSequentialLayout: () => void;
     runStandardLayout: () => void;
 }
@@ -139,6 +141,49 @@ export const GraphEvents = forwardRef(function GraphEvents(
             },
             resetCamera: () => {
                 resetCamera(sigma);
+            },
+            // Frame a set of nodes, leaving room for their labels. Sigma 2 has no fit-to-nodes of its own.
+            fitToNodes: (ids, options) => {
+                sigma.refresh();
+                const points = ids
+                    .filter((id) => graph.hasNode(id))
+                    .map((id) =>
+                        sigma.graphToViewport({
+                            x: graph.getNodeAttribute(id, 'x'),
+                            y: graph.getNodeAttribute(id, 'y'),
+                        })
+                    );
+                if (points.length === 0) return;
+
+                // Screen pixels kept clear around the node centres: labels are drawn below nodes, centred on them, and
+                // keep roughly the same pixel size whatever the zoom.
+                const [paddingX, paddingTop, paddingBottom] = [120, 50, 100];
+                const xs = points.map((point) => point.x);
+                const ys = points.map((point) => point.y);
+                const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+                const { width, height } = sigma.getDimensions();
+                const inView =
+                    minX >= paddingX &&
+                    maxX <= width - paddingX &&
+                    minY >= paddingTop &&
+                    maxY <= height - paddingBottom;
+                if (options?.unlessInView && inView) return;
+
+                const zoomIn = Math.min(
+                    (width - 2 * paddingX) / Math.max(maxX - minX, 1),
+                    (height - paddingTop - paddingBottom) / Math.max(maxY - minY, 1),
+                    3
+                );
+                // Shift the centre down so the extra room below the nodes (for labels) is inside the frame.
+                const center = sigma.viewportToFramedGraph({
+                    x: (minX + maxX) / 2,
+                    y: (minY + maxY) / 2 + (paddingBottom - paddingTop) / 2 / zoomIn,
+                });
+                const camera = sigma.getCamera();
+
+                camera.animate({ x: center.x, y: center.y, ratio: camera.ratio / zoomIn }, { duration: 300 }, () =>
+                    sigma.scheduleRefresh()
+                );
             },
 
             runSequentialLayout: () => {

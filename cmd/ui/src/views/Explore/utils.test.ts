@@ -14,12 +14,12 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { lightTheme } from 'bh-shared-ui';
+import { getCountGlyphImage, lightTheme } from 'bh-shared-ui';
 import { commonColors, neutralColors } from 'doodle-ui';
 import { GlyphLocation } from 'src/rendering/programs/node.glyphs';
 import * as dagre from 'src/rendering/utils/dagre';
 import {
-    createMockLoadedController,
+    createMockView,
     mockAliceToWorkstationEdgeId,
     mockMemberOfGraphData,
     mockParallelGraphData,
@@ -27,7 +27,7 @@ import {
     mockUsersGroupId,
 } from './mocks';
 import { projectedViewToGraphData } from './projection';
-import { getCountGlyphImage, getNodeGlyphs, initGraph } from './utils';
+import { getNodeGlyphs, initGraph } from './utils';
 
 const layoutDagreSpy = vi.spyOn(dagre, 'setDagreLayout');
 
@@ -127,9 +127,7 @@ describe('Explore utils', () => {
 
         describe('collapsed groups', () => {
             const collapsedGraph = (darkMode = false) => {
-                const view = createMockLoadedController(mockMemberOfGraphData()).getSnapshot()!.view;
-
-                return initGraph(projectedViewToGraphData(view), {
+                return initGraph(projectedViewToGraphData(createMockView(mockMemberOfGraphData())), {
                     theme: lightTheme,
                     hideNodes: false,
                     customIcons: {},
@@ -148,7 +146,10 @@ describe('Explore utils', () => {
                     type: 'glyphs',
                 });
                 expect(attributes.glyphs).toContainEqual(
-                    expect.objectContaining({ location: GlyphLocation.TOP_LEFT, image: getCountGlyphImage('3', false) })
+                    expect.objectContaining({
+                        location: GlyphLocation.TOP_LEFT,
+                        image: getCountGlyphImage('3', commonColors.white),
+                    })
                 );
             });
 
@@ -171,9 +172,7 @@ describe('Explore utils', () => {
 
         describe('collapsed relationships', () => {
             const parallelGraph = (traversableKinds: string[]) => {
-                const view = createMockLoadedController(mockParallelGraphData()).getSnapshot()!.view;
-
-                return initGraph(projectedViewToGraphData(view), {
+                return initGraph(projectedViewToGraphData(createMockView(mockParallelGraphData())), {
                     theme: lightTheme,
                     hideNodes: false,
                     customIcons: {},
@@ -329,23 +328,5 @@ describe('getNodeGlyphs', () => {
         expect(secondNodeGlyph.backgroundColor).toBe(themedOptions.glyph.colors.backgroundColor);
         expect(secondNodeGlyph.color).toBe(themedOptions.glyph.colors.color);
         expect(secondNodeGlyph.image).toBe('skull');
-    });
-});
-
-describe('getCountGlyphImage', () => {
-    it('renders the count text into an SVG data URL', () => {
-        const image = getCountGlyphImage('10.1k', true);
-
-        expect(image.startsWith('data:image/svg+xml')).toBe(true);
-        expect(decodeURIComponent(image)).toContain('>10.1k</text>');
-    });
-
-    it('uses black text in dark mode and white text in light mode', () => {
-        expect(decodeURIComponent(getCountGlyphImage('3', true))).toContain('fill="#000000"');
-        expect(decodeURIComponent(getCountGlyphImage('3', false))).toContain('fill="#FFFFFF"');
-    });
-
-    it('returns the same string for the same arguments', () => {
-        expect(getCountGlyphImage('300k', false)).toBe(getCountGlyphImage('300k', false));
     });
 });

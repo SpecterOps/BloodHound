@@ -17,11 +17,14 @@ import {
     createGroupEdgeId,
     createLeafGroupId,
     createRelationshipGroupId,
-    GraphProjectionController,
+    leafNodeRule,
+    planCollapse,
+    project,
     REL_ID_PREFIX,
+    relationshipRule,
 } from 'bh-shared-ui';
 import { GraphData, GraphEdge, GraphNode } from 'js-client-library';
-import { graphDataToProjectionInput } from './projection';
+import { ExploreProjectedGraph, graphDataToProjectionInput } from './projection';
 
 /**
  * For use in test files that exercise graph collapsing. Alice, Bob and Carol are members of IT Admins and of nothing
@@ -124,9 +127,9 @@ export const mockParallelGraphData = (): GraphData => ({
     ],
 });
 
-/** A projection controller that has just loaded `data` as a new query. */
-export const createMockLoadedController = (data: GraphData) => {
-    const controller = new GraphProjectionController<GraphNode, GraphEdge>();
-    controller.setGraph(graphDataToProjectionInput(data), 'mock-query');
-    return controller;
-};
+/** The view of `data` that Explore draws, with the given groups expanded and every other group collapsed. */
+export const createMockView = (data: GraphData, expandedGroupIds: string[] = []): ExploreProjectedGraph =>
+    project(
+        planCollapse(graphDataToProjectionInput(data), [leafNodeRule, relationshipRule]),
+        new Set(expandedGroupIds)
+    );

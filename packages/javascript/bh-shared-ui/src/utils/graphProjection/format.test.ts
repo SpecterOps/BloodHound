@@ -14,7 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { formatCollapsedCount, formatCollapsedLabel, getRepresentativeGlyphKinds } from './format';
+import { formatCollapsedCount, formatCollapsedLabel, getCountGlyphImage, getRepresentativeGlyphKinds } from './format';
 
 describe('formatCollapsedCount', () => {
     it.each([
@@ -91,5 +91,32 @@ describe('getRepresentativeGlyphKinds', () => {
                 ownedKind: 'Tag_Owned',
             })
         ).toEqual(['User']);
+    });
+});
+
+describe('getCountGlyphImage', () => {
+    it('renders the count text into an SVG data URL in the given color', () => {
+        const image = decodeURIComponent(getCountGlyphImage('10.1k', '#000000'));
+
+        expect(image.startsWith('data:image/svg+xml')).toBe(true);
+        expect(image).toContain('fill="#000000">10.1k</text>');
+    });
+
+    // The glyph keeps its size, so longer counts get smaller text to stay inside it.
+    it.each([
+        ['3', 36],
+        ['99', 36],
+        ['999', 30],
+        ['1.2k', 24],
+        ['10.1k', 24],
+    ])('draws %s at %ipx in a 64px square', (countLabel, fontSize) => {
+        const image = decodeURIComponent(getCountGlyphImage(countLabel, '#FFFFFF'));
+
+        expect(image).toContain('viewBox="0 0 64 64"');
+        expect(image).toContain(`font-size="${fontSize}"`);
+    });
+
+    it('returns the same string for the same arguments', () => {
+        expect(getCountGlyphImage('300k', '#FFFFFF')).toBe(getCountGlyphImage('300k', '#FFFFFF'));
     });
 });

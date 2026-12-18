@@ -16,7 +16,7 @@
 
 import { lightTheme } from 'bh-shared-ui';
 import {
-    createMockLoadedController,
+    createMockView,
     mockAliceToWorkstationEdgeId,
     mockAliceToWorkstationGroupId,
     mockComputersGroupId,
@@ -30,8 +30,17 @@ import {
     mockUsersGroupEdgeId,
     mockUsersGroupId,
 } from './mocks';
-import { applyProjectionChanges, graphDataToProjectionInput, projectedViewToGraphData } from './projection';
-import { initGraph } from './utils';
+import { applyViewChange, graphDataToProjectionInput, projectedViewToGraphData } from './projection';
+import { initGraph, sequentialLayout, standardLayout } from './utils';
+
+vi.mock('./utils', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('./utils')>();
+    return {
+        ...actual,
+        sequentialLayout: vi.fn(actual.sequentialLayout),
+        standardLayout: vi.fn(actual.standardLayout),
+    };
+});
 
 const { alice, bob, carol, itAdmins, workstation1, workstation2 } = mockNodeIds;
 const userIds = [alice, bob, carol];
@@ -73,7 +82,7 @@ describe('graphDataToProjectionInput', () => {
 describe('projectedViewToGraphData', () => {
     it('converts a collapsed view without raw data', () => {
         const raw = mockMemberOfGraphData();
-        const data = projectedViewToGraphData(createMockLoadedController(raw).getSnapshot()!.view);
+        const data = projectedViewToGraphData(createMockView(raw));
 
         expect(Object.keys(data.nodes).sort()).toEqual([mockUsersGroupId, itAdmins].sort());
         expect(data.nodes[itAdmins]).toBe(raw.nodes[itAdmins]);
@@ -101,17 +110,14 @@ describe('projectedViewToGraphData', () => {
 
     it('returns raw objects with their keys for expanded groups', () => {
         const raw = mockMemberOfGraphData();
-        const controller = createMockLoadedController(raw);
-        controller.expand(mockUsersGroupId);
-
-        const data = projectedViewToGraphData(controller.getSnapshot()!.view);
+        const data = projectedViewToGraphData(createMockView(raw, [mockUsersGroupId]));
 
         expect(data.nodes[alice]).toBe(raw.nodes[alice]);
         expect(data.edges).toEqual(raw.edges.map((edge, index) => ({ ...edge, key: mockMemberOfEdgeKeys[index] })));
     });
 
     it('carries the count and member kinds of collapsed relationships', () => {
-        const data = projectedViewToGraphData(createMockLoadedController(mockParallelGraphData()).getSnapshot()!.view);
+        const data = projectedViewToGraphData(createMockView(mockParallelGraphData()));
 
         expect(data.edges).toContainEqual(
             expect.objectContaining({
@@ -140,79 +146,47 @@ const options = {
 };
 
 const setup = (data = mockMemberOfGraphData()) => {
-    const controller = createMockLoadedController(data);
-    const drawn = controller.getSnapshot()!;
-    const graph = initGraph(projectedViewToGraphData(drawn.view), options);
-    const apply = (layout: 'sequential' | 'standard' = 'sequential') =>
-        applyProjectionChanges(
-            graph,
-            drawn.view,
-            controller.getSnapshot()!.view,
-            controller.getIntentSince(drawn.version),
-            { ...options, layout }
-        );
-    return { controller, graph, apply };
+    const drawn = createMockView(data);
+    const graph = initGraph(projectedViewToGraphData(drawn), options);
+    const apply = (expandedGroupIds: string[], layout: 'sequential' | 'standard' = 'sequential') =>
+        applyViewChange(graph, drawn, createMockView(data, expandedGroupIds), { ...options, layout });
+    const getPositions = () => graph.nodes().map((id) => ({ ...graph.getNodeAttributes(id) }));
+    return { graph, apply, getPositions };
 };
 
-describe('applyProjectionChanges', () => {
+describe('applyViewChange', () => {
     it('replaces the representative with its members in place', () => {
-        const { controller, graph, apply } = setup();
-        const anchorBefore = { ...graph.getNodeAttributes(itAdmins) };
+        const { graph, apply } = setup();
 
-        controller.expand(mockUsersGroupId);
-        apply();
+        apply([mockUsersGroupId]);
 
         expect(graph.hasNode(mockUsersGroupId)).toBe(false);
         expect(graph.hasEdge(mockUsersGroupEdgeId)).toBe(false);
         expect(graph.order).toBe(4);
         for (const edgeKey of mockMemberOfEdgeKeys) expect(graph.hasEdge(edgeKey)).toBe(true);
-        expect(graph.getNodeAttributes(itAdmins)).toMatchObject({ x: anchorBefore.x, y: anchorBefore.y });
     });
 
-    it('places members around the representative position at expand time', () => {
-        const { controller, graph, apply } = setup();
-        graph.mergeNodeAttributes(mockUsersGroupId, { x: 900, y: 900 });
+    it.each([
+        ['sequential', sequentialLayout, standardLayout],
+        ['standard', standardLayout, sequentialLayout],
+    ] as const)('runs the %s layout again when nodes change', (layout, chosenLayout, otherLayout) => {
+        const { graph, apply } = setup(mockTwoGroupGraphData());
+        vi.mocked(chosenLayout).mockClear();
+        vi.mocked(otherLayout).mockClear();
 
-        controller.expand(mockUsersGroupId);
-        apply();
+        apply([mockUsersGroupId, mockComputersGroupId], layout);
 
-        const members = userIds.map((id) => graph.getNodeAttributes(id));
-        for (const member of members) expect(member.x).toBe(900);
-        expect(members.reduce((sum, member) => sum + member.y, 0) / members.length).toBeCloseTo(900);
+        expect(graph.order).toBe(6);
+        for (const id of [...userIds, workstation1, workstation2]) expect(graph.hasNode(id)).toBe(true);
+        expect(chosenLayout).toHaveBeenCalledExactlyOnceWith(graph);
+        expect(otherLayout).not.toHaveBeenCalled();
     });
 
-    it('places members of every merged expansion', () => {
-        const { controller, graph, apply } = setup(mockTwoGroupGraphData());
-        graph.mergeNodeAttributes(mockUsersGroupId, { x: 900, y: 0 });
-        graph.mergeNodeAttributes(mockComputersGroupId, { x: -900, y: 0 });
+    it('curves every edge between two nodes apart after relationships expand, without moving nodes', () => {
+        const { graph, apply, getPositions } = setup(mockParallelGraphData());
+        const positionsBefore = getPositions();
 
-        controller.expand(mockUsersGroupId);
-        controller.expand(mockComputersGroupId);
-        apply();
-
-        for (const id of userIds) expect(graph.getNodeAttribute(id, 'x')).toBe(900);
-        for (const id of [workstation1, workstation2]) expect(graph.getNodeAttribute(id, 'x')).toBe(-900);
-    });
-
-    it('re-lays out the whole graph in place for expand all', () => {
-        const { controller, graph, apply } = setup();
-
-        controller.expandAll();
-        apply('standard');
-
-        expect(graph.order).toBe(4);
-        graph.forEachNode((_id, attributes) => {
-            expect(Number.isFinite(attributes.x)).toBe(true);
-            expect(Number.isFinite(attributes.y)).toBe(true);
-        });
-    });
-
-    it('curves every edge between two nodes apart after relationships expand', () => {
-        const { controller, graph, apply } = setup(mockParallelGraphData());
-        const positionsBefore = graph.nodes().map((id) => ({ ...graph.getNodeAttributes(id) }));
-
-        controller.expand(mockAliceToWorkstationGroupId);
-        apply();
+        apply([mockAliceToWorkstationGroupId]);
 
         const pairEdgeKeys = [...mockParallelEdgeKeys, mockReverseEdgeKey];
         expect(graph.hasEdge(mockAliceToWorkstationEdgeId)).toBe(false);
@@ -220,19 +194,17 @@ describe('applyProjectionChanges', () => {
         const edges = pairEdgeKeys.map((key) => graph.getEdgeAttributes(key));
         for (const edge of edges) expect(edge).toMatchObject({ type: 'curved', groupSize: 4 });
         expect(new Set(edges.map((edge) => edge.groupPosition)).size).toBe(4);
-        expect(graph.nodes().map((id) => ({ ...graph.getNodeAttributes(id) }))).toEqual(positionsBefore);
+        expect(getPositions()).toEqual(positionsBefore);
     });
 
-    it('throws for a reload intent, which needs a new graph', () => {
-        const controller = createMockLoadedController(mockMemberOfGraphData());
-        const { view } = controller.getSnapshot()!;
-        const graph = initGraph(projectedViewToGraphData(view), options);
+    it('changes nothing when the view is the same', () => {
+        const { graph, apply, getPositions } = setup(mockParallelGraphData());
+        const positionsBefore = getPositions();
+        const edgesBefore = graph.edges();
 
-        expect(() =>
-            applyProjectionChanges(graph, view, view, controller.getIntentSince(undefined), {
-                ...options,
-                layout: 'sequential',
-            })
-        ).toThrow();
+        apply([]);
+
+        expect(graph.edges()).toEqual(edgesBefore);
+        expect(getPositions()).toEqual(positionsBefore);
     });
 });

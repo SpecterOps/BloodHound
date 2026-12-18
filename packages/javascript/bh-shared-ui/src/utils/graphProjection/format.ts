@@ -26,6 +26,30 @@ const compactCountFormatter = new Intl.NumberFormat('en-US', { notation: 'compac
 /** Compact, lowercase count for collapsed-group badges: 999, 1k, 10.1k, 300k, 1.5m. */
 export const formatCollapsedCount = (count: number): string => compactCountFormatter.format(count).toLowerCase();
 
+const COUNT_GLYPH_SIZE = 64;
+const countGlyphImageCache = new Map<string, string>();
+
+const countFontSizeFor = (text: string) => (text.length <= 2 ? 36 : text.length === 3 ? 30 : 24);
+
+/**
+ * SVG image of a collapsed group's count, shown inside a round glyph. The text shrinks as the count gets longer, so the
+ * glyph stays a circle instead of stretching to fit the text.
+ */
+export const getCountGlyphImage = (countLabel: string, color: string): string => {
+    const cacheKey = `${color}:${countLabel}`;
+    const cached = countGlyphImageCache.get(cacheKey);
+    if (cached) return cached;
+
+    const svg =
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${COUNT_GLYPH_SIZE}" height="${COUNT_GLYPH_SIZE}" viewBox="0 0 ${COUNT_GLYPH_SIZE} ${COUNT_GLYPH_SIZE}">` +
+        `<text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-family="Figtree, Arial, sans-serif" font-weight="700" font-size="${countFontSizeFor(countLabel)}" fill="${color}">${countLabel}</text>` +
+        `</svg>`;
+    const image = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+
+    countGlyphImageCache.set(cacheKey, image);
+    return image;
+};
+
 /** Label for a collapsed group's representative node, e.g. `10 × User`. */
 export const formatCollapsedLabel = (count: number, kind: string): string => `${formatCollapsedCount(count)} × ${kind}`;
 
