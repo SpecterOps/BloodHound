@@ -36,9 +36,7 @@ const SubNavListItem: FC<{
         <li
             className={cn(
                 'flex items-center min-h-7 rounded focus-within:focus-ring-inset focus-within:[--focus-ring:var(--common-white)]',
-                isActiveRoute
-                    ? 'text-common-white bg-primary dark:text-primary-variant dark:bg-neutral-4'
-                    : navHoverClasses
+                isActiveRoute ? 'text-common-white bg-primary dark:text-interactive dark:bg-neutral-4' : navHoverClasses
             )}>
             {/* Full width ensures that even clicking white space activates the link */}
             {/* Anchor uses block display instead of inline so full width works */}
