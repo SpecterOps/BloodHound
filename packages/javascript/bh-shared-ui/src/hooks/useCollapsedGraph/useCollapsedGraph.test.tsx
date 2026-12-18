@@ -31,13 +31,17 @@ const gid = MEMBER_OF_GROUP_ID;
 
 type Props = { input: ProjectionInput | undefined; selectedId?: string | null };
 
+const DOUBLE_CLICK_MS = 300;
+
 const renderCollapsedGraph = (initialProps: Props) => {
+    const select = vi.fn();
     const clearSelection = vi.fn();
     const hook = renderHook(
-        ({ input, selectedId }: Props) => useCollapsedGraph(input, { selectedId, clearSelection }),
+        ({ input, selectedId }: Props) =>
+            useCollapsedGraph(input, { selectedId, select, clearSelection, doubleClickMs: DOUBLE_CLICK_MS }),
         { initialProps }
     );
-    return { ...hook, clearSelection };
+    return { ...hook, select, clearSelection };
 };
 
 describe('useCollapsedGraph', () => {
@@ -108,6 +112,71 @@ describe('useCollapsedGraph', () => {
         });
     });
 
+    describe('click', () => {
+        beforeEach(() => vi.useFakeTimers());
+        afterEach(() => vi.useRealTimers());
+
+        it('selects a drawn node at once', () => {
+            const { result, select } = renderCollapsedGraph({ input: memberOfInput() });
+
+            act(() => result.current.click('g'));
+
+            expect(select).toHaveBeenCalledExactlyOnceWith('g');
+        });
+
+        it.each([
+            ['a leaf group', memberOfInput, gid],
+            ['a relationship group', parallelEdgesInput, createGroupEdgeId(AB_GROUP_ID)],
+        ])('selects %s once the double-click window has passed', (_name, input, id) => {
+            const { result, select } = renderCollapsedGraph({ input: input() });
+
+            act(() => result.current.click(id));
+            act(() => vi.advanceTimersByTime(DOUBLE_CLICK_MS - 1));
+            expect(select).not.toHaveBeenCalled();
+            act(() => vi.advanceTimersByTime(1));
+
+            expect(select).toHaveBeenCalledExactlyOnceWith(id);
+        });
+
+        // Sigma reports a double-click's second click only as the double-click; ReGraph reports it as a click too.
+        it.each([
+            ['one click', 1],
+            ['two clicks', 2],
+        ])('expands a group double-clicked after %s without selecting it', (_name, clicks) => {
+            const { result, select } = renderCollapsedGraph({ input: memberOfInput() });
+
+            act(() => {
+                for (let i = 0; i < clicks; i++) result.current.click(gid);
+                result.current.activate(gid);
+            });
+            act(() => vi.advanceTimersByTime(DOUBLE_CLICK_MS));
+
+            expect(select).not.toHaveBeenCalled();
+            expect(result.current.view?.nodes.u1).toBeDefined();
+        });
+
+        it('clears the selection on a background click, and drops a group selection still waiting', () => {
+            const { result, select, clearSelection } = renderCollapsedGraph({ input: memberOfInput() });
+
+            act(() => result.current.click(gid));
+            act(() => result.current.click(null));
+            act(() => vi.advanceTimersByTime(DOUBLE_CLICK_MS));
+
+            expect(clearSelection).toHaveBeenCalledOnce();
+            expect(select).not.toHaveBeenCalled();
+        });
+
+        it('selects the last of two items clicked within the window', () => {
+            const { result, select } = renderCollapsedGraph({ input: memberOfInput() });
+
+            act(() => result.current.click(gid));
+            act(() => result.current.click('g'));
+            act(() => vi.advanceTimersByTime(DOUBLE_CLICK_MS));
+
+            expect(select).toHaveBeenCalledExactlyOnceWith('g');
+        });
+    });
+
     describe('expand all and collapse all', () => {
         it('shows every member and fits the graph, then restores the groups and clears the selection', () => {
             const { result, clearSelection } = renderCollapsedGraph({ input: memberOfInput() });
@@ -170,7 +239,11 @@ describe('useCollapsedGraph', () => {
             const memberShown: boolean[] = [];
             const { result, rerender } = renderHook(
                 ({ input }: { input: ProjectionInput }) => {
-                    const collapsedGraph = useCollapsedGraph(input, { clearSelection: () => {} });
+                    const collapsedGraph = useCollapsedGraph(input, {
+                        select: () => {},
+                        clearSelection: () => {},
+                        doubleClickMs: 0,
+                    });
                     memberShown.push(collapsedGraph.view?.nodes.u1 !== undefined);
                     return collapsedGraph;
                 },

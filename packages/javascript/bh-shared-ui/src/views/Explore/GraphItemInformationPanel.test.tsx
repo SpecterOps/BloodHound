@@ -23,7 +23,7 @@ import GraphItemInformationPanel from './GraphItemInformationPanel';
 
 /** Provides the lookup of a collapsed graph with nothing expanded, as the Explore graph views do. */
 const LookupProvider = ({ input, children }: PropsWithChildren<{ input: ProjectionInput }>) => {
-    const { lookup } = useCollapsedGraph(input, { clearSelection: () => {} });
+    const { lookup } = useCollapsedGraph(input, { select: () => {}, clearSelection: () => {}, doubleClickMs: 0 });
     return <CollapsedGraphLookupProvider value={lookup}>{children}</CollapsedGraphLookupProvider>;
 };
 

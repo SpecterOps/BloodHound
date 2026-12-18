@@ -75,6 +75,8 @@ export interface CollapsedGraph<TNode, TEdge> {
     view: ProjectedGraph<TNode, TEdge> | undefined;
     fitTarget: CollapsedGraphFitTarget | null;
     setFitTarget: (target: CollapsedGraphFitTarget | null) => void;
+    /** Single click: selects the item, or clears the selection when nothing was hit. */
+    click: (id?: string | null) => void;
     activate: (id: string) => void;
     reveal: (id: string) => void;
     collapseControls: GraphCollapseControlOptions;
@@ -113,9 +115,17 @@ const getRevealFitTarget = (
     return { type: 'items', ids: [edge.source, edge.target] };
 };
 
+export interface UseCollapsedGraphOptions {
+    selectedId?: string | null;
+    select: (id: string) => void;
+    clearSelection: () => void;
+    /** The renderer's double-click window: how long a click on a group waits before selecting it. */
+    doubleClickMs: number;
+}
+
 export const useCollapsedGraph = <TNode, TEdge>(
     input: ProjectionInput<TNode, TEdge> | undefined,
-    options: { selectedId?: string | null; clearSelection: () => void }
+    options: UseCollapsedGraphOptions
 ): CollapsedGraph<TNode, TEdge> => {
     const selection = options.selectedId || null;
     const plan = useMemo(() => (input ? planCollapse(input, RULES) : undefined), [input]);
@@ -177,9 +187,34 @@ export const useCollapsedGraph = <TNode, TEdge>(
         []
     );
 
+    // A drawn group is selected only once the double-click window has passed. Otherwise the first click of a
+    // double-click would select the group the second click expands, and the info panel would open and close again.
+    const selectRef = useRef(options.select);
+    selectRef.current = options.select;
+    const pendingSelectionRef = useRef<ReturnType<typeof setTimeout>>();
+    const cancelPendingSelection = useCallback(() => clearTimeout(pendingSelectionRef.current), []);
+    useEffect(() => cancelPendingSelection, [cancelPendingSelection]);
+
+    const { doubleClickMs } = options;
+    const click = useCallback(
+        (id?: string | null) => {
+            cancelPendingSelection();
+            if (!id) return clearSelectionRef.current();
+
+            // A clicked group is always a drawn one, so it can expand.
+            if (resolve(id).type === 'group') {
+                pendingSelectionRef.current = setTimeout(() => selectRef.current(id), doubleClickMs);
+            } else {
+                selectRef.current(id);
+            }
+        },
+        [cancelPendingSelection, resolve, doubleClickMs]
+    );
+
     /** Double-click: a drawn group expands. Its members and their neighbour are framed; relationships move nothing. */
     const activate = useCallback(
-        (id: string) =>
+        (id: string) => {
+            cancelPendingSelection();
             changeGroups((currentPlan, expanded) => {
                 const resolved = resolveId(currentPlan, expanded, id);
                 if (resolved.type !== 'group' || !resolved.visible) return undefined;
@@ -192,8 +227,9 @@ export const useCollapsedGraph = <TNode, TEdge>(
                             ? { type: 'items', ids: [group.anchorId, ...group.memberIds], unlessInView: true }
                             : null,
                 };
-            }),
-        [changeGroups]
+            });
+        },
+        [cancelPendingSelection, changeGroups]
     );
 
     /** Search result: open the item's group if it is hidden, then bring it into view. */
@@ -261,6 +297,7 @@ export const useCollapsedGraph = <TNode, TEdge>(
         view,
         fitTarget: state.plan === plan ? state.fitTarget : null,
         setFitTarget,
+        click,
         activate,
         reveal,
         collapseControls,

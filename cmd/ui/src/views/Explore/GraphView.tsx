@@ -58,6 +58,7 @@ import { Helmet } from 'react-helmet-async';
 import { SigmaNodeEventPayload } from 'sigma/sigma';
 import { NoDataFileUploadDialogWithLinks } from 'src/components/NoDataFileUploadDialogWithLinks';
 import SigmaChart from 'src/components/SigmaChart';
+import { SIGMA_DOUBLE_CLICK_TIMEOUT_MS } from 'src/components/SigmaChart/utils';
 import {
     setExploreLayout,
     setIsExploreLayoutSelected,
@@ -141,9 +142,19 @@ const GraphView: FC = () => {
     );
     const collapsedGraph = useCollapsedGraph(projectionInput, {
         selectedId: selectedItem,
+        select: setSelectedItem,
         clearSelection: clearSelectedItem,
+        doubleClickMs: SIGMA_DOUBLE_CLICK_TIMEOUT_MS,
     });
-    const { plan: collapsePlan, view: collapsedView, fitTarget, setFitTarget, activate, reveal } = collapsedGraph;
+    const {
+        plan: collapsePlan,
+        view: collapsedView,
+        fitTarget,
+        setFitTarget,
+        click,
+        activate,
+        reveal,
+    } = collapsedGraph;
 
     const autoDisplayTableEnabled = !isExploreLayoutSelected && !isExploreTableSelected;
     const [autoDisplayTable, setAutoDisplayTable] = useExploreTableAutoDisplay(autoDisplayTableEnabled);
@@ -389,11 +400,11 @@ const GraphView: FC = () => {
             <SigmaChart
                 graph={graphologyGraph}
                 highlightedItem={selectedItem}
-                onClickEdge={setSelectedItem}
-                onClickNode={setSelectedItem}
+                onClickEdge={click}
+                onClickNode={click}
                 onDoubleClickNode={activate}
                 onDoubleClickEdge={activate}
-                onClickStage={clearSelectedItem}
+                onClickStage={() => click()}
                 handleContextMenu={handleContextMenu}
                 showNodeLabels={showNodeLabels}
                 showEdgeLabels={showEdgeLabels}

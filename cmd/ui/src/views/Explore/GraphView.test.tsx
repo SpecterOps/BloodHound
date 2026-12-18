@@ -29,6 +29,7 @@ import { GraphEdge } from 'js-client-library';
 import { rest } from 'msw';
 import { setupServer } from 'msw/node';
 import { QueryClient } from 'react-query';
+import { SIGMA_DOUBLE_CLICK_TIMEOUT_MS } from 'src/components/SigmaChart/utils';
 import { act, render, screen, waitFor, within } from 'src/test-utils';
 import GraphView from './GraphView';
 
@@ -724,6 +725,76 @@ describe('GraphView', () => {
 
             await waitFor(() => expect(graph.hasNode('2')).toBe(true));
             expect(graph.hasNode(representativeId)).toBe(false);
+        });
+
+        const wasEverHighlighted = (id: string) =>
+            captureSigmaProps.mock.calls.some(([props]) => props.highlightedItem === id);
+        const outlastDoubleClickWindow = () =>
+            act(() => new Promise((resolve) => setTimeout(resolve, SIGMA_DOUBLE_CLICK_TIMEOUT_MS + 50)));
+
+        it("selects a group on a single click once Sigma's double-click window has passed", async () => {
+            await renderCollapsedGraph();
+            const { onClickNode } = captureSigmaProps.mock.lastCall?.[0] ?? {};
+
+            act(() => onClickNode(representativeId));
+
+            expect(window.location.search).not.toContain('selectedItem=');
+            await waitFor(() => expect(captureSigmaProps.mock.lastCall?.[0].highlightedItem).toBe(representativeId));
+        });
+
+        // Sigma reports the first click of a double-click as a click: selecting the group then would open its info
+        // panel just before the expansion clears it.
+        it('expands a double-clicked group without selecting it first', async () => {
+            const graph = await renderCollapsedGraph();
+            const { onClickNode, onDoubleClickNode } = captureSigmaProps.mock.lastCall?.[0] ?? {};
+            captureSigmaProps.mockClear();
+
+            act(() => {
+                onClickNode(representativeId);
+                onDoubleClickNode(representativeId);
+            });
+
+            await waitFor(() => expect(graph.hasNode('2')).toBe(true));
+            await outlastDoubleClickWindow();
+            expect(wasEverHighlighted(representativeId)).toBe(false);
+        });
+
+        it('drops a group selection still waiting when the background is clicked', async () => {
+            await renderCollapsedGraph();
+            const { onClickNode, onClickStage } = captureSigmaProps.mock.lastCall?.[0] ?? {};
+            captureSigmaProps.mockClear();
+
+            act(() => {
+                onClickNode(representativeId);
+                onClickStage();
+            });
+            await outlastDoubleClickWindow();
+
+            expect(wasEverHighlighted(representativeId)).toBe(false);
+        });
+
+        it('expands a double-clicked relationship badge without selecting it first', async () => {
+            const aggregateEdgeId = createGroupEdgeId(createRelationshipGroupId('1', '4'));
+            const response = collapsedGraphResponse([1]);
+            response.data.edges.push(
+                { id: 11, source: '1', target: '4', label: 'AdminTo', kind: 'AdminTo', lastSeen: '' },
+                { id: 12, source: '1', target: '4', label: 'GenericAll', kind: 'GenericAll', lastSeen: '' }
+            );
+            server.use(rest.post('/api/v2/graphs/cypher', (_req, res, ctx) => res(ctx.json(response))));
+            render(<GraphView />, { route: '/explore?searchType=cypher&cypherSearch=encodedquery' });
+            await waitFor(() => expect(captureGraph.mock.lastCall?.[0]?.hasEdge(aggregateEdgeId)).toBe(true));
+            const graph = captureGraph.mock.lastCall?.[0] as MultiDirectedGraph;
+            const { onClickEdge, onDoubleClickEdge } = captureSigmaProps.mock.lastCall?.[0] ?? {};
+            captureSigmaProps.mockClear();
+
+            act(() => {
+                onClickEdge(aggregateEdgeId);
+                onDoubleClickEdge(aggregateEdgeId);
+            });
+
+            await waitFor(() => expect(graph.hasEdge('rel_11')).toBe(true));
+            await outlastDoubleClickWindow();
+            expect(wasEverHighlighted(aggregateEdgeId)).toBe(false);
         });
 
         it('fits the whole graph, not a member selected in the table, when the graph is shown again', async () => {
