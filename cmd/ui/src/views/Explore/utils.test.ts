@@ -14,10 +14,19 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { lightTheme } from 'bh-shared-ui';
+import { getCountGlyphImage, lightTheme, TagGlyphs } from 'bh-shared-ui';
 import { commonColors, neutralColors } from 'doodle-ui';
 import { GlyphLocation } from 'src/rendering/programs/node.glyphs';
 import * as dagre from 'src/rendering/utils/dagre';
+import {
+    createMockView,
+    mockAliceToWorkstationEdgeId,
+    mockMemberOfGraphData,
+    mockParallelGraphData,
+    mockUsersGroupEdgeId,
+    mockUsersGroupId,
+} from './mocks';
+import { projectedViewToGraphData } from './projection';
 import { getNodeGlyphs, initGraph } from './utils';
 
 const layoutDagreSpy = vi.spyOn(dagre, 'setDagreLayout');
@@ -114,6 +123,92 @@ describe('Explore utils', () => {
             expect(graph.hasEdge('rel_1')).toBeTruthy();
             expect(graph.hasEdge('rel_2')).toBeTruthy();
             expect(graph.hasEdge('rel_3')).toBeTruthy();
+        });
+
+        describe('collapsed groups', () => {
+            const collapsedGraph = (
+                tagGlyphs: TagGlyphs = { Tag_Tier_Zero: 'zero-glyph', Tag_Tier_One: 'one-glyph' }
+            ) => {
+                return initGraph(projectedViewToGraphData(createMockView(mockMemberOfGraphData())), {
+                    theme: lightTheme,
+                    hideNodes: false,
+                    customIcons: {},
+                    darkMode: false,
+                    tagGlyphs,
+                    pzFeatureFlagEnabled,
+                });
+            };
+
+            it('renders the representative with its label, count glyph and group attributes', () => {
+                const attributes = collapsedGraph().getNodeAttributes(mockUsersGroupId);
+
+                expect(attributes).toMatchObject({
+                    label: '3 × User',
+                    type: 'glyphs',
+                });
+                expect(attributes.glyphs).toContainEqual(
+                    expect.objectContaining({
+                        location: GlyphLocation.TOP_LEFT,
+                        image: getCountGlyphImage('3', commonColors.white),
+                    })
+                );
+            });
+
+            // A group's glyphs are a node's glyphs for its members' combined kinds. Only Tier One has a glyph here, so
+            // bob's Tier Zero is skipped and alice's glyph shows, as it does on alice.
+            it("shows a member's zone glyph, skipping zones without one as ordinary nodes do", () => {
+                const glyphs = collapsedGraph({ Tag_Tier_One: 'one-glyph' }).getNodeAttribute(
+                    mockUsersGroupId,
+                    'glyphs'
+                );
+
+                expect(glyphs).toContainEqual(
+                    expect.objectContaining({ location: GlyphLocation.TOP_RIGHT, image: 'one-glyph' })
+                );
+            });
+
+            it('keys the group edge by its own id and keeps the original label', () => {
+                const graph = collapsedGraph();
+
+                expect(graph.hasEdge(mockUsersGroupEdgeId)).toBe(true);
+                expect(graph.hasEdge(`rel_${mockUsersGroupEdgeId}`)).toBe(false);
+                expect(graph.getEdgeAttribute(mockUsersGroupEdgeId, 'label')).toBe('MemberOf');
+            });
+        });
+
+        describe('collapsed relationships', () => {
+            const parallelGraph = (traversableKinds: string[]) => {
+                return initGraph(projectedViewToGraphData(createMockView(mockParallelGraphData())), {
+                    theme: lightTheme,
+                    hideNodes: false,
+                    customIcons: {},
+                    darkMode: false,
+                    tagGlyphs: {},
+                    pzFeatureFlagEnabled,
+                    edgeTraversability: new Map(
+                        ['AdminTo', 'CanRDP', 'HasSession'].map((kind) => [kind, traversableKinds.includes(kind)])
+                    ),
+                });
+            };
+
+            it('draws the aggregate with a badge in the count badge colors', () => {
+                const attributes = parallelGraph([]).getEdgeAttributes(mockAliceToWorkstationEdgeId);
+
+                expect(attributes).toMatchObject({
+                    label: '3',
+                    labelStyle: 'badge',
+                    badgeBackground: lightTheme.contrast,
+                    badgeText: lightTheme.neutral.primary,
+                });
+            });
+
+            it('draws the aggregate solid when any relationship is traversable', () => {
+                expect(parallelGraph(['CanRDP']).getEdgeAttribute(mockAliceToWorkstationEdgeId, 'dashed')).toBe(false);
+            });
+
+            it('draws the aggregate dashed when no relationship is traversable', () => {
+                expect(parallelGraph([]).getEdgeAttribute(mockAliceToWorkstationEdgeId, 'dashed')).toBe(true);
+            });
         });
     });
 });

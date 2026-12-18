@@ -22,7 +22,7 @@ import { Attributes } from 'graphology-types';
 import { forwardRef, RefAttributes } from 'react';
 import { SigmaNodeEventPayload } from 'sigma/sigma';
 import { MAX_CAMERA_RATIO, MIN_CAMERA_RATIO } from 'src/ducks/graph/utils';
-import drawEdgeLabel from 'src/rendering/programs/edge-label';
+import { getEdgeLabelRenderer } from 'src/rendering/programs/edge-label';
 import EdgeArrowProgram from 'src/rendering/programs/edge.arrow';
 import CurvedEdgeArrowProgram from 'src/rendering/programs/edge.curvedArrow';
 import SelfEdgeArrowProgram from 'src/rendering/programs/edge.selfArrow';
@@ -37,11 +37,14 @@ interface SigmaChartProps {
     graph?: MultiDirectedGraph<Attributes, Attributes, Attributes>;
     highlightedItem: string | null;
     onClickNode: (id: string) => void;
+    onDoubleClickNode?: (id: string) => void;
     onClickEdge: (id: string) => void;
+    onDoubleClickEdge?: (id: string) => void;
     onClickStage: () => void;
     handleContextMenu: (event: SigmaNodeEventPayload) => void;
     showNodeLabels?: boolean;
     showEdgeLabels?: boolean;
+    graphVersion?: number;
 }
 
 const SigmaChart = forwardRef<RefAttributes<HTMLDivElement>, SigmaChartProps>(function SigmaChart(
@@ -49,11 +52,14 @@ const SigmaChart = forwardRef<RefAttributes<HTMLDivElement>, SigmaChartProps>(fu
         graph,
         highlightedItem,
         onClickNode,
+        onDoubleClickNode,
         onClickEdge,
+        onDoubleClickEdge,
         onClickStage,
         handleContextMenu,
         showNodeLabels = true,
         showEdgeLabels = true,
+        graphVersion,
     }: SigmaChartProps,
     ref
 ) {
@@ -85,10 +91,12 @@ const SigmaChart = forwardRef<RefAttributes<HTMLDivElement>, SigmaChartProps>(fu
                         self: SelfEdgeArrowProgram,
                         arrow: EdgeArrowProgram,
                     },
-                    renderEdgeLabels: showEdgeLabels,
+                    // On from the first frame so collapsed relationship badges draw; GraphEvents turns edge labels
+                    // off when nothing would draw, and the renderer skips plain labels while they are hidden.
+                    renderEdgeLabels: true,
                     renderLabels: showNodeLabels,
                     hoverRenderer: drawHover,
-                    edgeLabelRenderer: drawEdgeLabel,
+                    edgeLabelRenderer: getEdgeLabelRenderer(showEdgeLabels),
                     edgeLabelSize: 12,
                     labelSize: 12,
                     labelFont: 'Figtree',
@@ -97,15 +105,17 @@ const SigmaChart = forwardRef<RefAttributes<HTMLDivElement>, SigmaChartProps>(fu
                     maxCameraRatio: MAX_CAMERA_RATIO,
                     minCameraRatio: MIN_CAMERA_RATIO,
                 }}>
-                <GraphEdgeEvents onClickEdge={onClickEdge} />
+                <GraphEdgeEvents onClickEdge={onClickEdge} onDoubleClickEdge={onDoubleClickEdge} />
 
                 <GraphEvents
                     highlightedItem={highlightedItem ?? null}
                     onClickNode={onClickNode}
+                    onDoubleClickNode={onDoubleClickNode}
                     onClickStage={onClickStage}
                     onRightClickNode={handleContextMenu}
                     showNodeLabels={showNodeLabels}
                     showEdgeLabels={showEdgeLabels}
+                    graphVersion={graphVersion}
                     ref={ref}
                 />
             </SigmaContainer>

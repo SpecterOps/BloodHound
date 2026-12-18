@@ -23,6 +23,7 @@ import {
     REL_ID_PREFIX,
     TagGlyphs,
     Theme,
+    getCountGlyphImage,
     getGlyphFromKinds,
     getModifiedSvgUrlFromIcon,
     getNodeSource,
@@ -31,10 +32,11 @@ import { commonColors, darkThemeColors, lightThemeColors } from 'doodle-ui';
 import { MultiDirectedGraph } from 'graphology';
 import { random } from 'graphology-layout';
 import forceAtlas2 from 'graphology-layout-forceatlas2';
-import { GraphData, GraphEdge, GraphEdges, GraphNode, GraphNodes } from 'js-client-library';
+import { GraphNode } from 'js-client-library';
 import { Glyph, GlyphLocation } from 'src/rendering/programs/node.glyphs';
 import { RankDirection, setDagreLayout } from 'src/rendering/utils/dagre';
 import { EdgeDirection, EdgeParams, NodeParams, ThemedOptions } from 'src/utils';
+import type { ExploreGraphData, ExploreGraphEdge, ExploreGraphNode } from './projection';
 
 export const standardLayout = (graph: MultiDirectedGraph) => {
     forceAtlas2.assign(graph, {
@@ -60,7 +62,7 @@ export const sequentialLayout = (graph: MultiDirectedGraph) => {
     assignDagre();
 };
 
-type GraphOptions = {
+export type GraphOptions = {
     theme: Theme;
     darkMode: boolean;
     customIcons: IconDictionary;
@@ -71,29 +73,32 @@ type GraphOptions = {
     edgeTraversability?: EdgeTraversability;
 };
 
-export const initGraph = (items: GraphData, options: GraphOptions) => {
+export type ThemedGraphOptions = GraphOptions & { themedOptions: ThemedOptions };
+
+export const getThemedOptions = (theme: Theme): ThemedOptions => ({
+    labels: {
+        labelColor: theme.contrast,
+        backgroundColor: theme.neutral.primary,
+        highlightedBackground: theme.link,
+        highlightedText: theme.neutral.primary,
+    },
+    nodeBorderColor: theme.contrast,
+    glyph: {
+        colors: {
+            backgroundColor: theme.contrast,
+            color: theme.neutral.primary, //border
+        },
+    },
+});
+
+export const initGraph = (items: ExploreGraphData, options: GraphOptions) => {
     const graph = new MultiDirectedGraph();
 
     const { nodes, edges } = items;
-    const { theme } = options;
-    const themedOptions = {
-        labels: {
-            labelColor: theme.contrast,
-            backgroundColor: theme.neutral.primary,
-            highlightedBackground: theme.link,
-            highlightedText: theme.neutral.primary,
-        },
-        nodeBorderColor: theme.contrast,
-        glyph: {
-            colors: {
-                backgroundColor: theme.contrast,
-                color: theme.neutral.primary, //border
-            },
-        },
-    };
+    const themedOptions = getThemedOptions(options.theme);
 
-    initGraphNodes(graph, nodes, { ...options, themedOptions });
-    initGraphEdges(graph, edges, { ...options, themedOptions });
+    addGraphNodes(graph, nodes, { ...options, themedOptions });
+    addGraphEdges(graph, edges, { ...options, themedOptions });
 
     random.assign(graph, { scale: 1000 });
 
@@ -164,10 +169,31 @@ export const getNodeGlyphs = (
     return glyphs;
 };
 
-const initGraphNodes = (
+/**
+ * Glyphs for a collapsed group's representative: a node's glyphs for its members' combined kinds, plus the count. Groups
+ * follow the node rule rather than one of their own, so they show what their members show.
+ */
+const getRepresentativeGlyphs = (node: ExploreGraphNode, options: ThemedGraphOptions): Glyph[] => {
+    const { themedOptions, darkMode } = options;
+
+    return [
+        ...getNodeGlyphs(node, options, GLYPHS),
+        {
+            location: GlyphLocation.TOP_LEFT,
+            // White text on light backgrounds and black in dark mode, matching the other glyph images.
+            image: getCountGlyphImage(
+                node.collapsed?.countLabel ?? '',
+                darkMode ? commonColors.black : commonColors.white
+            ),
+            ...themedOptions.glyph.colors,
+        },
+    ];
+};
+
+export const addGraphNodes = (
     graph: MultiDirectedGraph,
-    nodes: GraphNodes,
-    options: GraphOptions & { themedOptions: ThemedOptions }
+    nodes: Record<string, ExploreGraphNode>,
+    options: ThemedGraphOptions
 ) => {
     const { themedOptions, customIcons, hideNodes } = options;
 
@@ -188,7 +214,7 @@ const initGraphNodes = (
         nodeParams.color = iconInfo.color;
         nodeParams.image = iconInfo.url || '';
 
-        const glyphs = getNodeGlyphs(node, options, GLYPHS);
+        const glyphs = node.collapsed ? getRepresentativeGlyphs(node, options) : getNodeGlyphs(node, options, GLYPHS);
         if (glyphs.length > 0) {
             nodeParams.glyphs = glyphs;
             nodeParams.type = 'glyphs';
@@ -202,16 +228,19 @@ const initGraphNodes = (
     });
 };
 
-const initGraphEdges = (
-    graph: MultiDirectedGraph,
-    edges: GraphEdges,
-    options: GraphOptions & { themedOptions: ThemedOptions }
-) => {
+/**
+ * Whether an edge is drawn dashed (not traversable). A group edge (`memberKinds`) is dashed only when none of its
+ * relationships is traversable.
+ */
+export const isEdgeDashed = (edgeTraversability: EdgeTraversability, kind: string, memberKinds?: string[]): boolean =>
+    !(memberKinds ?? [kind]).some((memberKind) => edgeTraversability.get(memberKind));
+
+export const addGraphEdges = (graph: MultiDirectedGraph, edges: ExploreGraphEdge[], options: ThemedGraphOptions) => {
     const { themedOptions, edgeTraversability } = options;
 
     // Group edges with the same start and end nodes into arrays. Should be grouped regardless of direction
     const lookupSet = new Set<string>();
-    const groupedEdges = edges.reduce<Record<string, GraphEdges>>((groups, edge) => {
+    const groupedEdges = edges.reduce<Record<string, ExploreGraphEdge[]>>((groups, edge) => {
         const groupKey = getEdgeGroupKey(edge);
         const edgeKey = getEdgeKey(edge);
 
@@ -242,12 +271,20 @@ const initGraphEdges = (
                 type: 'arrow',
                 label: edge.label,
                 kind: edge.kind,
-                dashed: edgeTraversability ? !edgeTraversability.get(edge.kind) : false,
+                dashed: edgeTraversability
+                    ? isEdgeDashed(edgeTraversability, edge.kind, edge.collapsed?.memberKinds)
+                    : false,
                 groupPosition: 0,
                 groupSize: 1,
                 exploreGraphId: key,
                 forceLabel: true,
                 ...themedOptions.labels,
+                ...(edge.collapsed && { memberKinds: edge.collapsed.memberKinds }),
+                ...(edge.collapsed?.labelStyle === 'badge' && {
+                    labelStyle: 'badge',
+                    badgeBackground: themedOptions.glyph.colors.backgroundColor,
+                    badgeText: themedOptions.glyph.colors.color,
+                }),
             };
 
             // Groups with odd-numbered totals should have a straight edge first, then curve the rest
@@ -271,16 +308,17 @@ const initGraphEdges = (
                 edgeParams.groupSize = groupSize;
             }
 
-            graph.addEdgeWithKey(`${REL_ID_PREFIX}${edge.id}`, edge.source, edge.target, edgeParams);
+            graph.addEdgeWithKey(edge.key ?? `${REL_ID_PREFIX}${edge.id}`, edge.source, edge.target, edgeParams);
         }
     }
 };
 
-const getEdgeKey = (edge: GraphEdge) => {
+/** Edges with the same source, kind and target share this key, and the chart draws only the first of them. */
+export const getEdgeKey = (edge: ExploreGraphEdge) => {
     return `${edge.source}_${edge.kind}_${edge.target}`;
 };
 
-const getEdgeGroupKey = (edge: GraphEdge) => {
+const getEdgeGroupKey = (edge: ExploreGraphEdge) => {
     const identifiers = [edge.source, edge.target].sort();
     return `${identifiers[0]}_${identifiers[1]}`;
 };
