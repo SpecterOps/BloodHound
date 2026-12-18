@@ -26,6 +26,7 @@ export * from './Card';
 export * from './Carousel';
 export * from './Checkbox';
 export * from './ComboBadge';
+export * from './Combobox';
 export * from './DataTable';
 export * from './DatePicker';
 export * from './Dialog';
