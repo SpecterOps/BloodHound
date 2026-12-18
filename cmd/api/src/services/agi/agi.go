@@ -17,15 +17,9 @@
 package agi
 
 import (
-	"context"
-	"log/slog"
 	"slices"
 	"strings"
 
-	"github.com/specterops/bloodhound/cmd/api/src/model"
-	"github.com/specterops/bloodhound/packages/go/bhlog/attr"
-	"github.com/specterops/bloodhound/packages/go/bhlog/measure"
-	"github.com/specterops/bloodhound/packages/go/graphschema"
 	"github.com/specterops/bloodhound/packages/go/graphschema/ad"
 	"github.com/specterops/bloodhound/packages/go/graphschema/azure"
 	"github.com/specterops/bloodhound/packages/go/graphschema/common"
@@ -63,62 +57,4 @@ func FetchAssetGroupNodes(tx graph.Transaction, assetGroupTag string, isSystemGr
 	}
 
 	return assetGroupNodes, err
-}
-
-type agiGetter interface {
-	GetAllAssetGroups(ctx context.Context, order string, filter model.SQLFilter) (model.AssetGroups, error)
-	GetPrimaryDisplayKinds(ctx context.Context) (graphschema.PrimaryDisplayKinds, error)
-	CreateAssetGroupCollection(ctx context.Context, collection model.AssetGroupCollection, entries model.AssetGroupCollectionEntries) error
-}
-
-func RunAssetGroupIsolationCollections(ctx context.Context, db agiGetter, graphDB graph.Database, nodeLabelFn func(graphschema.PrimaryDisplayKinds, *graph.Node) string) error {
-	defer measure.ContextMeasureWithThreshold(ctx, slog.LevelInfo, "Asset Group Isolation Collections")()
-
-	if assetGroups, err := db.GetAllAssetGroups(ctx, "", model.SQLFilter{}); err != nil {
-		return err
-	} else if primaryDisplayKinds, err := db.GetPrimaryDisplayKinds(ctx); err != nil {
-		return err
-	} else {
-		return graphDB.WriteTransaction(ctx, func(tx graph.Transaction) error {
-			for _, assetGroup := range assetGroups {
-				if assetGroupNodes, err := FetchAssetGroupNodes(tx, assetGroup.Tag, assetGroup.SystemGroup); err != nil {
-					return err
-				} else {
-					var (
-						entries    = make(model.AssetGroupCollectionEntries, len(assetGroupNodes))
-						collection = model.AssetGroupCollection{
-							AssetGroupID: assetGroup.ID,
-						}
-					)
-
-					idx := 0
-					for _, node := range assetGroupNodes {
-						if objectID, err := node.Properties.Get(common.ObjectID.String()).String(); err != nil {
-							slog.ErrorContext(
-								ctx,
-								"Node that does not have valid property",
-								slog.Uint64("node_id", uint64(node.ID)),
-								slog.String("property", string(common.ObjectID)),
-								attr.Error(err),
-							)
-						} else {
-							entries[idx] = model.AssetGroupCollectionEntry{
-								ObjectID:   objectID,
-								NodeLabel:  nodeLabelFn(primaryDisplayKinds, node),
-								Properties: node.Properties.Map,
-							}
-						}
-						idx++
-					}
-
-					// Enter a collection, even if it's empty to signal that we did do a tagging/collection run
-					if err := db.CreateAssetGroupCollection(ctx, collection, entries); err != nil {
-						return err
-					}
-				}
-			}
-
-			return nil
-		})
-	}
 }
