@@ -443,6 +443,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--cypher-editor-dark-fill': '#002B36',
             '--nav-dark-hover-text': 'var(--interactive)',
             '--nav-dark-divider': dark.divider,
+            '--nav-dark-fill': dark.neutral[1],
 
             // MAIN
             '--primary': dark.primary.main,
@@ -464,7 +465,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--neutral-50': palette.neutral.dark[50],
             '--neutral-100': palette.neutral.dark[100],
             '--neutral-200': palette.neutral.dark[200],
-            '--neutral-300': 'var(--neutral-1)',
+            '--neutral-300': palette.neutral.dark[300],
             '--neutral-400': palette.neutral.dark[400],
             '--neutral-500': palette.neutral.dark[500],
             '--neutral-600': palette.neutral.dark[600],
@@ -768,11 +769,18 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             ///////////// Legacy below //////////
             // Same as --text-main in dark mode. See the light-mode note before consolidating.
             '--contrast': 'var(--text-main)',
-            '--neutral-1': dark.neutral[1],
-            '--neutral-2': dark.neutral[2],
-            '--neutral-3': dark.neutral[3],
-            '--neutral-4': dark.neutral[4],
-            '--neutral-5': dark.neutral[5],
+            '--neutral-1': 'var(--neutral-dark-1)',
+            '--neutral-2': 'var(--neutral-dark-2)',
+            '--neutral-3': 'var(--neutral-dark-3)',
+            '--neutral-4': 'var(--neutral-dark-4)',
+            '--neutral-5': 'var(--neutral-dark-5)',
+
+            // The legacy dark scale resolves to the same values, so dark:*-neutral-dark-N call sites match.
+            '--neutral-dark-1': dark.neutral[1],
+            '--neutral-dark-2': dark.neutral[2],
+            '--neutral-dark-3': dark.neutral[3],
+            '--neutral-dark-4': dark.neutral[4],
+            '--neutral-dark-5': dark.neutral[5],
         },
     });
 

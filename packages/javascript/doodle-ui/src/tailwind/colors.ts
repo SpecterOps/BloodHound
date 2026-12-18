@@ -513,7 +513,7 @@ export const elevation = {
         0: common.black,
         1: dark.surface,
         2: dark.neutral[2],
-        // Levels 3–5 intentionally share the top dark surface: the dark palette has three surface steps.
+        // Design decision: dark levels 3–5 intentionally share one surface value.
         3: dark.neutral[5],
         4: dark.neutral[5],
         5: dark.neutral[5],

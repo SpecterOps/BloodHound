@@ -62,12 +62,12 @@ describe('getNodeRadius', () => {
     });
 
     test.each([1, 0.5, 2])(
-        'The selection halo adds a fixed 3px that does not scale with zoom (zoom ratio %s)',
-        (zoomRatio) => {
+        'The selection halo adds a fixed 3px that does not scale with zoom (inverseSqrtZoomRatio %s)',
+        (inverseSqrtZoomRatio) => {
             const nodeSize = 10;
 
-            expect(getNodeRadius(false, zoomRatio, nodeSize)).toBe(nodeSize * zoomRatio);
-            expect(getNodeRadius(true, zoomRatio, nodeSize)).toBe(nodeSize * zoomRatio + 3);
+            expect(getNodeRadius(false, inverseSqrtZoomRatio, nodeSize)).toBe(nodeSize * inverseSqrtZoomRatio);
+            expect(getNodeRadius(true, inverseSqrtZoomRatio, nodeSize)).toBe(nodeSize * inverseSqrtZoomRatio + 3);
         }
     );
 });
