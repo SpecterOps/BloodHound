@@ -38,6 +38,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--common-black': common.black,
             '--common-dark': common.dark,
             '--common-white': common.white,
+            '--page-background': palette.neutral.light[200],
 
             // Keep the graph tooltip fill and shadow fixed across themes.
             // The closest palette shades replace #333333 and #5E5E5E.
@@ -46,7 +47,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
 
             // Migrate the edge-filter legend and icon off the Sass palette.
             // The context-menu text also uses --graph-menu-fill.
-            '--graph-menu-header-fill': 'var(--neutral-light-4)', // #DDDDDD becomes #DADEE1.
+            '--graph-menu-header-fill': palette.neutral.light[300], // #DDDDDD becomes #DADEE1.
             '--graph-menu-header-text': palette['blue-grey'][300], // #88B1C6 becomes #90A4AE.
 
             '--control-border-light': palette.neutral.light[900],
@@ -105,7 +106,6 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--text-main': common.dark,
             '--text-light': text.light,
             '--text-inverse': common.white,
-            '--text-high-contrast': common.black,
             '--text-faint': text.faint,
 
             // LINKS
@@ -156,11 +156,11 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--details-accordion-accent-fill': palette.grey[300],
 
             // Components/Card
-            '--card-border': 'var(--neutral-light-4)',
+            '--card-border': palette.neutral.light[300],
 
             // Components/Table
             '--table-row-border-width': '1px',
-            '--table-dragging-fill': 'var(--neutral-light-1)',
+            '--table-dragging-fill': 'var(--common-white)',
 
             // Components/Tabs
             '--tabs-text': 'inherit',
@@ -174,17 +174,17 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--breadcrumb-page-text': 'var(--primary)',
 
             // Components/DatePicker
-            '--date-picker-content-border': 'var(--neutral-light-5)',
+            '--date-picker-content-border': palette.neutral.light[400],
 
             // Components/Pagination
             '--pagination-text': 'inherit',
             '--pagination-disabled-text': palette.neutral.light[800],
 
             // Components/Skeleton
-            '--skeleton-fill': 'var(--neutral-light-5)',
+            '--skeleton-fill': palette.neutral.light[400],
 
             // Components/ComboBadge
-            '--combo-badge-fill': 'var(--neutral-light-5)',
+            '--combo-badge-fill': palette.neutral.light[400],
             '--combo-badge-text': 'var(--primary)',
 
             // Components/Dialog
@@ -192,7 +192,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--dialog-text': 'inherit',
 
             // Components/Popover
-            '--popover-text': 'var(--neutral-dark-1)',
+            '--popover-text': 'var(--common-dark)',
 
             // Components/Slider
             '--slider-track-fill': 'var(--neutral-200)',
@@ -245,7 +245,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--multiselect-scrollbar-thumb': 'var(--neutral-400)',
 
             // Components/Tooltip
-            '--tooltip-fill': 'var(--neutral-light-2)',
+            '--tooltip-fill': palette.neutral.light[100],
             '--tooltip-border': palette.grey[500],
 
             // Components/RadioGroup
@@ -291,7 +291,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--data-table-row-hover-fill': 'var(--surface-hover)',
             '--data-table-row-selected-outline': light.primary.main,
             '--data-table-row-selected': 'inset 0px 0px 0px 2px var(--data-table-row-selected-outline)',
-            '--data-table-wrapper-border': 'var(--neutral-light-4)',
+            '--data-table-wrapper-border': palette.neutral.light[300],
             '--data-table-resize-fill': 'var(--elevation-5)',
             '--data-table-resize-active-fill': 'var(--primary)',
             '--data-table-header-border': palette.neutral.light[400],
@@ -388,18 +388,6 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             // The active light-mode values come from light.tertiary in colors.ts.
             // '--tertiary': '#02c577',
             // '--tertiary-variant': '#5cc791',
-
-            '--neutral-light-1': common.white,
-            '--neutral-light-2': palette.neutral.light[100],
-            '--neutral-light-3': palette.neutral.light[200],
-            '--neutral-light-4': palette.neutral.light[300],
-            '--neutral-light-5': palette.neutral.light[400],
-
-            '--neutral-dark-1': palette.neutral.dark[50],
-            '--neutral-dark-2': palette.neutral.dark[400],
-            '--neutral-dark-3': palette.neutral.dark[500],
-            '--neutral-dark-4': palette.neutral.dark[600],
-            '--neutral-dark-5': palette.neutral.dark[700],
         },
 
         '.dark': {
@@ -438,7 +426,6 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--text-main': common.white,
             '--text-light': text.dark,
             '--text-inverse': common.dark,
-            '--text-high-contrast': common.white,
             '--text-faint': dark.text.faint,
 
             // '--text-primary': dark.primary.main,
@@ -496,7 +483,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
 
             // Components/Table
             '--table-row-border-width': '0px',
-            '--table-dragging-fill': 'var(--neutral-dark-1)',
+            '--table-dragging-fill': 'var(--common-dark)',
 
             // Components/Tabs
             '--tabs-text': common.white,
@@ -510,21 +497,21 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--breadcrumb-page-text': 'var(--primary)',
 
             // Components/DatePicker
-            '--date-picker-content-border': 'var(--neutral-light-1)',
+            '--date-picker-content-border': 'var(--common-white)',
 
             // Components/Pagination
             '--pagination-text': common.white,
 
             // Components/Skeleton
-            '--skeleton-fill': 'var(--neutral-dark-5)',
+            '--skeleton-fill': palette.neutral.dark[700],
 
             // Components/ComboBadge
-            '--combo-badge-fill': 'var(--neutral-dark-5)',
-            '--combo-badge-text': 'var(--neutral-light-1)',
+            '--combo-badge-fill': palette.neutral.dark[700],
+            '--combo-badge-text': 'var(--common-white)',
 
             // Components/Dialog
-            '--dialog-fill': 'var(--neutral-dark-2)',
-            '--dialog-text': 'var(--neutral-light-1)',
+            '--dialog-fill': palette.neutral.dark[400],
+            '--dialog-text': 'var(--common-white)',
 
             // Components/Popover
             '--popover-text': common.white,
@@ -582,7 +569,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--multiselect-scrollbar-thumb': 'var(--form-placeholder-text)',
 
             // Components/Tooltip
-            '--tooltip-fill': 'var(--neutral-dark-5)',
+            '--tooltip-fill': palette.neutral.dark[700],
 
             // Components/RadioGroup
             '--radio-label-focus-fill': palette.neutral.dark[600],
@@ -623,7 +610,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--data-table-row-selected-outline': palette.indigo[600],
             '--data-table-row-selected': 'inset 0px 0px 0px 2px var(--data-table-row-selected-outline)',
             '--data-table-wrapper-border': 'var(--neutral-900)',
-            '--data-table-resize-fill': 'var(--neutral-light-5)',
+            '--data-table-resize-fill': palette.neutral.light[400],
             '--data-table-resize-active-fill': 'var(--secondary)',
             '--data-table-header-border': palette.neutral.dark[700],
 

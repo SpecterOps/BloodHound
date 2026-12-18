@@ -42,7 +42,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
     return (
         <Card
             aria-label={name}
-            className='flex h-full flex-col border border-neutral-light-4 bg-white shadow-none transition-shadow hover:shadow-outer-1 dark:border-neutral-dark-4 dark:bg-neutral-dark-2'
+            className='flex h-full flex-col border border-elevation-4 bg-white shadow-none transition-shadow hover:shadow-outer-1 dark:bg-neutral-dark-2'
             role='article'>
             <CardContent className='flex flex-1 flex-col gap-4 p-5'>
                 <div className='flex items-start gap-4'>

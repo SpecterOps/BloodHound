@@ -52,7 +52,7 @@ const CollectorCard: React.FC<CollectorCardProps> = ({
     };
 
     return (
-        <div className='rounded bg-surface border border-solid border-neutral-light-4 dark:border-neutral-900'>
+        <div className='rounded bg-surface border border-solid border-panel'>
             <div className='p-4 flex justify-between flex-wrap gap-y-4'>
                 <div className='overflow-hidden'>
                     <Typography variant='h3'>

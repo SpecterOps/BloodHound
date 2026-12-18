@@ -132,7 +132,7 @@ const SSOProviderInfoPanel: FC<{
                             {ssoProvider?.name}
                         </h5>
                     </div>
-                    <div className='bg-surface overflow-x-hidden overflow-y-auto px-4 py-2 rounded border border-solid border-neutral-light-4 dark:border-neutral-900'>
+                    <div className='bg-surface overflow-x-hidden overflow-y-auto px-4 py-2 rounded border border-solid border-panel'>
                         <div className='font-bold ml-2 text-sm'>Provider Information:</div>
                         <FieldsContainer>
                             {innerInfoPanel}

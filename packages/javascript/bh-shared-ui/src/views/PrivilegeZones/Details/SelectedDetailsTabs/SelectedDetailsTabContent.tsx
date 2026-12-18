@@ -45,7 +45,7 @@ export const SelectedDetailsTabContent: FC<SelectedDetailsTabContent> = ({
         return (
             <div className='h-full'>
                 <EntityInfoPanel
-                    panelClassName='bg-surface border border-solid border-neutral-light-4 dark:border-neutral-900'
+                    panelClassName='bg-surface border border-solid border-panel'
                     selectedNode={selectedNode}
                     showPlaceholderMessage={true}
                     DataTable={EntityInfoDataTable}

@@ -87,7 +87,7 @@ const sortedDevelopmentExtensions = sortByName(developmentExtensions);
 const prereleaseLinkLabel = 'Sign up to learn more';
 
 const formatItemCount = (count: number) => `${count} item${count === 1 ? '' : 's'}`;
-const sectionDividerClasses = 'mt-8 border-t border-neutral-light-4 pt-8 dark:border-neutral-dark-4';
+const sectionDividerClasses = 'mt-8 border-t border-elevation-4 pt-8';
 
 const Marketplace = () => {
     const [search, setSearch] = useState('');
@@ -218,7 +218,7 @@ const Marketplace = () => {
                         </Typography>
                         <div
                             aria-label='Community Extensions disclaimer'
-                            className='mb-5 rounded-md border border-neutral-light-4 bg-neutral-light-1 p-4 dark:border-neutral-dark-4 dark:bg-neutral-dark-2'>
+                            className='mb-5 rounded-md border border-elevation-4 bg-neutral-light-1 p-4 dark:bg-neutral-dark-2'>
                             <Typography className='text-muted-foreground' variant='body2'>
                                 {COMMUNITY_EXTENSIONS_DISCLAIMER}
                             </Typography>

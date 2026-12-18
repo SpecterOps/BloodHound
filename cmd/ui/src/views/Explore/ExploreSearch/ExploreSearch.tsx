@@ -198,7 +198,7 @@ const ExploreSearch: React.FC = () => {
                 value={activeTab}
                 onValueChange={handleTabChange}
                 activationMode='manual'
-                className='flex min-h-0 flex-col rounded-lg bg-surface-subtle border border-solid border-neutral-light-4 dark:border-neutral-900'>
+                className='flex min-h-0 flex-col rounded-lg bg-surface-subtle border border-solid border-panel'>
                 <div
                     className={cn(
                         'h-10 shrink-0 w-full flex gap-1 items-center rounded-t-lg pointer-events-auto text-main bg-surface-subtle',

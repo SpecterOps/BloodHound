@@ -91,7 +91,7 @@ const AssetGroupEdit: FC<{
     };
 
     return (
-        <div className='p-2 rounded bg-surface border border-solid border-neutral-light-4 dark:border-neutral-900'>
+        <div className='p-2 rounded bg-surface border border-solid border-panel'>
             {' '}
             <SubHeader label='Total Count' count={memberCounts?.total_count} />
             {isEditable && (

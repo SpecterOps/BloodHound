@@ -53,7 +53,7 @@ export const EarlyAccessFeatureToggle: React.FC<{
     };
 
     return (
-        <div className='bg-surface border border-solid border-neutral-light-4 dark:border-neutral-900'>
+        <div className='bg-surface border border-solid border-panel'>
             <div className='p-4 flex justify-between gap-4'>
                 <div className='overflow-hidden'>
                     <Typography variant='h6' component='h2'>

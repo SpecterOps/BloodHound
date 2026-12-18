@@ -48,7 +48,7 @@ const ListItemActionMenu: FC<ListItemActionMenuProps> = ({ id, query, deleteQuer
         deleteQuery(id);
     };
 
-    const listItemStyles = 'w-full px-2 py-3 cursor-pointer hover:bg-neutral-light-4 dark:hover:bg-neutral-dark-4';
+    const listItemStyles = 'w-full px-2 py-3 cursor-pointer hover:bg-surface-hover';
 
     return (
         <>

@@ -291,7 +291,7 @@ const CypherSearchInner = ({
         <>
             <div className='flex flex-col h-full' data-testid='cypher-search-section'>
                 {/* PRE BUILT SEARCHES SECTION */}
-                <div className='grow min-h-0 bg-surface-subtle py-0 border-b border-neutral-light-4 dark:border-neutral-900'>
+                <div className='grow min-h-0 bg-surface-subtle py-0 border-b border-panel'>
                     <CommonSearches
                         onSetCypherQuery={setCypherQuery}
                         onPerformCypherSearch={handleSavedSearch}

@@ -41,7 +41,6 @@ export default {
                 muted: 'var(--text-light)',
                 disabled: 'var(--disabled)',
                 inverse: 'var(--text-inverse)',
-                'high-contrast': 'var(--text-high-contrast)',
                 faint: 'var(--text-faint)',
                 'form-placeholder': 'var(--form-placeholder-text)',
             },
@@ -50,17 +49,18 @@ export default {
                 // Prefer a semantic token when one fits.
                 palette: { ...palette, common },
 
-                'neutral-light-1': 'var(--neutral-light-1)',
-                'neutral-light-2': 'var(--neutral-light-2)',
-                'neutral-light-3': 'var(--neutral-light-3)',
-                'neutral-light-4': 'var(--neutral-light-4)',
-                'neutral-light-5': 'var(--neutral-light-5)',
+                // These shades stay fixed in both themes. The neutral-50 through neutral-900 utilities follow the theme.
+                'neutral-light-1': common.white,
+                'neutral-light-2': palette.neutral.light[100],
+                'neutral-light-3': palette.neutral.light[200],
+                'neutral-light-4': palette.neutral.light[300],
+                'neutral-light-5': palette.neutral.light[400],
 
-                'neutral-dark-1': 'var(--neutral-dark-1)',
-                'neutral-dark-2': 'var(--neutral-dark-2)',
-                'neutral-dark-3': 'var(--neutral-dark-3)',
-                'neutral-dark-4': 'var(--neutral-dark-4)',
-                'neutral-dark-5': 'var(--neutral-dark-5)',
+                'neutral-dark-1': common.dark,
+                'neutral-dark-2': palette.neutral.dark[400],
+                'neutral-dark-3': palette.neutral.dark[500],
+                'neutral-dark-4': palette.neutral.dark[600],
+                'neutral-dark-5': palette.neutral.dark[700],
 
                 // New color tokens:
                 primary: 'var(--primary)',
@@ -184,6 +184,7 @@ export default {
             },
             borderColor: {
                 control: 'var(--border-control)',
+                panel: 'var(--card-border)',
                 'input-disabled': 'var(--input-border-disabled)',
                 ...riskBadgeUtilityColors('border'),
             },
