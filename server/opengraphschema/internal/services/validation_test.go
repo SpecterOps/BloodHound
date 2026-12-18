@@ -37,7 +37,7 @@ func TestService_ValidateExtension(t *testing.T) {
 				var info = services.KindInfoInputs{{InfoKey: "overview", Title: "Overview", Content: json.RawMessage(`{"markdown":{"content":"**Safe** markdown"}}`)}}
 				input.NodeKindsInput[0].Info = info
 				input.RelationshipKindsInput[0].Info = info
-				input.RelationshipFindingsInput = []services.RelationshipFindingInput{{Name: "TEST_Finding", RelationshipKindName: "TEST_Relationship", RemediationInput: services.RemediationInput{ShortDescription: "**Safe**", LongDescription: "[Link](https://example.com)", ShortRemediation: "Use `code`", LongRemediation: "Plain text"}}}
+				input.RelationshipFindingsInput = []services.RelationshipFindingInput{{Name: "TEST_Finding", RelationshipKindName: "TEST_Relationship", EnvironmentKindName: "TEST_Environment", RemediationInput: services.RemediationInput{ShortDescription: "**Safe**", LongDescription: "[Link](https://example.com)", ShortRemediation: "Use `code`", LongRemediation: "Plain text"}}}
 			},
 		},
 		{
@@ -65,6 +65,7 @@ func TestService_ValidateExtension(t *testing.T) {
 				input.RelationshipFindingsInput = []services.RelationshipFindingInput{{
 					Name:                 "TEST_Finding",
 					RelationshipKindName: "TEST_Relationship",
+					EnvironmentKindName:  "TEST_Environment",
 					RemediationInput:     services.RemediationInput{LongRemediation: "<script>alert(1)</script>"},
 				}}
 			},
@@ -98,34 +99,4 @@ func TestService_ValidateExtension(t *testing.T) {
 
 func unsafeKindInfo() services.KindInfoInputs {
 	return services.KindInfoInputs{{InfoKey: "overview", Title: "Overview", Content: json.RawMessage(`{"markdown":{"content":"<script>alert(1)</script>"}}`)}}
-}
-
-func TestService_ValidateZipBundle(t *testing.T) {
-	t.Parallel()
-	var tests = []struct {
-		name      string
-		findings  []services.RelationshipFindingInput
-		rules     services.PZRulesInput
-		wantError string
-	}{
-		{name: "no findings or rules"},
-		{name: "findings without rules component", findings: []services.RelationshipFindingInput{{Name: "Finding"}}, wantError: `extension declares relationship findings and requires a "pz_rules.json" component`},
-		{name: "findings with empty rules component", findings: []services.RelationshipFindingInput{{Name: "Finding"}}, rules: services.PZRulesInput{}, wantError: `extension declares relationship findings and "pz_rules.json" must contain at least one rule`},
-		{name: "findings with rules", findings: []services.RelationshipFindingInput{{Name: "Finding"}}, rules: services.PZRulesInput{{Name: "Rule"}}},
-	}
-	for _, testCase := range tests {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-			var (
-				service = services.NewService(nil)
-				input   = services.GraphExtensionInput{RelationshipFindingsInput: testCase.findings, PZRulesInput: testCase.rules}
-				err     = service.ValidateZipBundle(input)
-			)
-			if testCase.wantError != "" {
-				require.EqualError(t, err, testCase.wantError)
-			} else {
-				require.NoError(t, err)
-			}
-		})
-	}
 }

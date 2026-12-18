@@ -541,6 +541,7 @@ func TestOpenGraphSchemaService_UpsertGraphSchemaExtension(t *testing.T) {
 					RelationshipFindingsInput: model.RelationshipFindingsInput{{
 						Name:                 "DEFAULT_Finding_1",
 						RelationshipKindName: "DEFAULT_Relationship_Kind_1",
+						EnvironmentKindName:  "DEFAULT_Domain",
 						RemediationInput: model.RemediationInput{
 							ShortDescription: "<script>alert(1)</script>",
 						},
@@ -578,6 +579,7 @@ func TestOpenGraphSchemaService_UpsertGraphSchemaExtension(t *testing.T) {
 					RelationshipFindingsInput: model.RelationshipFindingsInput{{
 						Name:                 "DEFAULT_Finding_1",
 						RelationshipKindName: "DEFAULT_Relationship_Kind_1",
+						EnvironmentKindName:  "DEFAULT_Domain",
 						RemediationInput: model.RemediationInput{
 							ShortDescription: "A **bold** summary.",
 							LongDescription:  "See [docs](http://example.com).",

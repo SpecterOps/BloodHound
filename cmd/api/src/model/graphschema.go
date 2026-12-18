@@ -640,6 +640,9 @@ func (s GraphExtensionInput) Validate() error {
 		if _, ok := relationshipKinds[relationshipFindingInput.RelationshipKindName]; !ok {
 			return fmt.Errorf("graph schema relationship finding relationship kind %s not declared as a relationship kind", relationshipFindingInput.RelationshipKindName)
 		}
+		if strings.TrimSpace(relationshipFindingInput.EnvironmentKindName) == "" {
+			return fmt.Errorf("graph schema relationship finding %s environment kind is required", relationshipFindingInput.Name)
+		}
 		findings[relationshipFindingInput.Name] = struct{}{}
 	}
 
