@@ -40,7 +40,7 @@ const getRow =
             <div className='min-w-32 space-y-1' key={`status-${job.id}`}>
                 <button
                     type='button'
-                    className='text-secondary dark:text-secondary-variant-2 hover:underline'
+                    className='text-interactive hover:underline'
                     onClick={() => onSelectJob(job)}
                     aria-label={`View ingest ${job.id} details`}>
                     ID {job.id}

@@ -28,6 +28,7 @@ export const alertVariants = cva('flex text-sm w-full rounded px-4 py-2 ', {
             info: 'bg-status-info-fill text-status-info-text [&>div>svg]:text-status-info-main',
             success: 'bg-status-success-fill text-status-success-text [&>div>svg]:text-status-success-main',
             warning: 'bg-status-warning-fill text-status-warning-text [&>div>svg]:text-status-warning-main',
+            loading: 'bg-status-indeterminate-fill text-neutral-1',
         },
     },
     defaultVariants: {

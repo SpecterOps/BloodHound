@@ -25,7 +25,7 @@ export const radioItemLabelClasses = cn(
 
 export const radioItemControlClasses = cn(
     'w-4 h-4 rounded-full border border-[var(--radio-border-default)]',
-    'hover:border-control-accent',
+    'hover:border-interactive',
     'active:border-primary-variant',
     'mr-2 relative',
     'focus:outline-none',

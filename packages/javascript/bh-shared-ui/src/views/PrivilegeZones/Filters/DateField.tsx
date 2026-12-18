@@ -29,16 +29,19 @@ const DateField: FC<{
     form: UseFormReturn;
     name: typeof START_DATE | typeof END_DATE;
 }> = ({ form, name }) => {
+    const label = name === START_DATE ? 'Start Date' : 'End Date';
+
     return (
         <FormField
             name={name}
             control={form.control}
             render={({ field }) => (
                 <FormItem className='w-40 flex flex-col gap-2 justify-start'>
-                    <FormLabel htmlFor={field.name}>{name === START_DATE ? 'Start Date' : 'End Date'}</FormLabel>
+                    <FormLabel htmlFor={field.name}>{label}</FormLabel>
                     <div className='flex gap-2'>
                         <DatePicker
                             {...field}
+                            dateLabel={label}
                             InputElement={MaskedInput}
                             calendarProps={{
                                 className: 'w-11/12',

@@ -11,11 +11,11 @@ export const tokenRows = [
     {
         token: '--breadcrumb-page-text',
         light: light.primary.main,
-        dark: dark.secondary.variant2,
+        dark: dark.primary.main,
         lightReference: 'var(--primary)',
-        darkReference: 'var(--secondary-variant-2)',
+        darkReference: 'var(--primary)',
         lightPalette: 'light.primary.main',
-        darkPalette: 'dark.secondary.variant2',
+        darkPalette: 'dark.primary.main',
         components: ['Breadcrumb'],
     },
     {
@@ -316,15 +316,14 @@ export const tokenRows = [
         components: ['RadioGroup'],
     },
     {
-        token: '--control-accent',
+        token: '--radio-border-hover',
         light: light.secondary.main,
-        dark: dark.secondary.variant2,
-        lightReference: 'var(--secondary)',
-        darkReference: 'var(--secondary-variant-2)',
+        dark: dark.primary.main,
+        lightReference: 'var(--interactive)',
+        darkReference: 'var(--interactive)',
         lightPalette: 'light.secondary.main',
-        darkPalette: '',
-        components: ['Checkbox', 'DatePicker', 'Input', 'MultiSelect', 'RadioGroup', 'Select'],
-        utilities: ['border-control-accent', 'outline-control-accent', 'ring-control-accent'],
+        darkPalette: 'dark.primary.main',
+        components: ['RadioGroup'],
     },
     {
         token: '--radio-disabled-border',
@@ -349,11 +348,11 @@ export const tokenRows = [
     {
         token: '--radio-indicator-fill',
         light: light.primary.main,
-        dark: dark.secondary.variant2,
+        dark: dark.primary.main,
         lightReference: '#2C2677',
-        darkReference: 'var(--secondary-variant-2)',
+        darkReference: 'var(--primary)',
         lightPalette: 'light.primary.main',
-        darkPalette: 'dark.secondary.variant2',
+        darkPalette: 'dark.primary.main',
         components: ['RadioGroup'],
     },
     {
@@ -377,6 +376,19 @@ export const tokenRows = [
         components: ['IconButton', 'Stepper'],
         utilities: ['bg-secondary', 'text-secondary', 'border-secondary'],
     },
+    ...Object.entries(light.riskBadge).flatMap(([severity, colors]) =>
+        Object.entries(colors).map(([part, value]) => ({
+            token: `--risk-badge-${severity}-${part}`,
+            light: value,
+            dark: value,
+            lightReference: '',
+            darkReference: '',
+            lightPalette: `light.riskBadge.${severity}.${part}`,
+            darkPalette: `light.riskBadge.${severity}.${part}`,
+            components: ['RiskBadge'],
+            utilities: part === 'fill' ? [`bg-risk-badge-${severity}`] : [`border-risk-badge-${severity}`],
+        }))
+    ),
     {
         token: '--select-disabled-highlighted-fill',
         light: light.secondary.main,
@@ -541,11 +553,11 @@ export const tokenRows = [
     {
         token: '--tabs-active-accent',
         light: light.primary.main,
-        dark: dark.secondary.variant2,
+        dark: dark.primary.main,
         lightReference: 'var(--primary)',
-        darkReference: 'var(--secondary-variant-2)',
+        darkReference: 'var(--primary)',
         lightPalette: 'light.primary.main',
-        darkPalette: 'dark.secondary.variant2',
+        darkPalette: 'dark.primary.main',
         components: ['Tabs'],
     },
     {
@@ -892,7 +904,6 @@ export const PalettePreview = () => {
             <ColorPalette />
         </div>
     );
-
 };
 
 # Color palette
@@ -907,7 +918,7 @@ Start with the role the color plays. For an existing Doodle component, look for 
 
 -   **Backgrounds** use `bg-surface` for a base background and `bg-surface-subtle` for a tinted background such as a table header.
 -   **Text** uses `text-main` for the default foreground, `text-inverse` on an inverse surface, and `text-disabled` for disabled text.
--   **Controls** use `border border-control` for the standard border. The shared control accent is available as `border-control-accent`, `outline-control-accent`, and `ring-control-accent`.
+-   **Controls** use `border border-control` for the standard border. Use `border-interactive`, `outline-interactive`, or `ring-interactive` for interactive accents.
 
 For example, a standard bordered panel can use the same classes in both themes:
 

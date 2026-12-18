@@ -46,13 +46,17 @@ export const multiSelectRowStyles = 'flex w-full items-center gap-2 rounded-lg p
 export const multiSelectInteractiveRowStyles = cn(
     'group cursor-pointer hover:bg-secondary hover:text-inverse',
     '[&:has(:focus-visible)]:ring-0 [&:has(:focus-visible)]:ring-offset-0 [&:has(:focus-visible)]:outline [&:has(:focus-visible)]:outline-2',
-    '[&:has(:focus-visible)]:outline-offset-2 [&:has(:focus-visible)]:outline-control-accent'
+    '[&:has(:focus-visible)]:outline-offset-2 [&:has(:focus-visible)]:outline-interactive'
 );
 
 // Override Checkbox hover styles because the entire MultiSelect row owns the hover state.
+// While the row is highlighted (bg-secondary), the checkbox inverts so it contrasts with the highlight:
+// unchecked/indeterminate use the inverse text color, checked fills with the inverse color and shows a secondary check.
 export const multiSelectCheckboxStyles = cn(
-    'enabled:data-[state=unchecked]:!border-[var(--input-border-default)]',
-    'group-hover:enabled:!border-current group-hover:enabled:data-[state=checked]:!bg-primary group-hover:enabled:data-[state=checked]:!text-[var(--checkbox-check)] group-hover:enabled:data-[state=indeterminate]:!bg-transparent group-hover:enabled:data-[state=indeterminate]:!text-inverse'
+    'enabled:data-[state=unchecked]:!border-[color:var(--input-border-default)]',
+    'group-hover:enabled:!border-current',
+    'group-hover:enabled:data-[state=checked]:!border-[color:var(--text-contrast)] group-hover:enabled:data-[state=checked]:!bg-[color:var(--text-contrast)] group-hover:enabled:data-[state=checked]:!text-secondary',
+    'group-hover:enabled:data-[state=indeterminate]:!bg-transparent group-hover:enabled:data-[state=indeterminate]:!text-inverse'
 );
 
 // Controls the default, unhovered partial-selection appearance.
@@ -68,9 +72,9 @@ export const multiSelectStateRowClasses = 'px-3 py-2 text-center text-main';
 export const multiSelectContentClasses =
     'w-[var(--radix-popover-trigger-width)] rounded-lg bg-[var(--select-content-fill)] p-0 text-main';
 
-export const multiSelectSearchRowClasses = 'flex items-center gap-2 p-2';
+export const multiSelectSearchRowClasses = 'flex items-center gap-0 p-2';
 
-export const multiSelectSearchIconClasses = 'size-4 shrink-0 text-main';
+export const multiSelectSearchIconClasses = 'size-3.5 shrink-0 text-main';
 
 export const multiSelectSearchInputClasses = cn(
     'h-6 border-none bg-transparent px-2 text-main leading-4',

@@ -18,7 +18,6 @@ import extend from 'lodash/extend';
 import keys from 'lodash/keys';
 import pick from 'lodash/pick';
 import pickBy from 'lodash/pickBy';
-import { mapToRange, toGraphLinkColor, toWidth } from 'src/ducks/graph/colors';
 import { GraphNodeTypes } from 'src/ducks/graph/types';
 import { Index, Items } from 'src/utils';
 
@@ -121,26 +120,6 @@ const combineNodes: (nodes: Index<any>, properties: (string | number)[], parentP
     extend(result, unclassified);
 
     return result;
-};
-
-const withLinkImact = (data: Items): void => {
-    applyImpactPct(data);
-};
-
-const applyImpactPct = (data: Items): void => {
-    const impact = (rel: any) => Math.max(0, Math.log10(Math.round(rel.data.composite_risk_impact_percent * 100)));
-    const rels: Items[] = getLinks(data);
-    const weights = rels.map(impact);
-    weights.sort((a, b) => a - b);
-
-    const sourceRange: [number, number] = [weights[0], weights[weights.length - 1]];
-
-    rels.forEach((rel) => {
-        const imp = impact(rel);
-        rel.color = toGraphLinkColor(imp, sourceRange, 0.4);
-        rel.width = toWidth(imp, sourceRange);
-        rel.data.impact_weighted = mapToRange(imp, sourceRange, [0, 100]);
-    });
 };
 
 const applyRelWidths = (data: Items, width: number): void => {
@@ -260,5 +239,4 @@ export {
     handleLabels,
     ICONS,
     setFontIcons,
-    withLinkImact,
 };

@@ -74,7 +74,7 @@ export const SelectTriggerVariants = cva(
                 underlined: cn(
                     'rounded-sm border-b border-b-[var(--select-border-default)] bg-transparent ring-none',
                     'hover:border-b-2',
-                    'focus-visible:border-b-2 focus-visible:border-control-accent'
+                    'focus-visible:border-b-2 focus-visible:border-interactive'
                 ),
             },
         },

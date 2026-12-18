@@ -21,15 +21,27 @@ const spacing = (value: number = 1) => value * spacingScalar;
 
 const shape = { borderRadius: 8 };
 
-export const lightTheme = {
+export type Theme = {
+    primary: string;
+    primaryVariant: string;
+    secondary: string;
+    link: string;
+    error: string;
+    contrast: string;
+    neutral: { primary: string; secondary: string; tertiary: string; quaternary: string; quinary: string };
+    shape: typeof shape;
+    spacing: typeof spacing;
+};
+
+export const lightTheme: Theme = {
     primary: lightThemeColors.primary.main,
     primaryVariant: lightThemeColors.primary.variant,
     secondary: lightThemeColors.secondary.main,
-    link: lightThemeColors.secondary.main,
+    link: lightThemeColors.secondary.variant,
     error: lightThemeColors.status.error.main,
     contrast: commonColors.black,
     neutral: {
-        primary: commonColors.white as string,
+        primary: commonColors.white,
         secondary: neutralColors.light[100],
         tertiary: neutralColors.light[200],
         quaternary: neutralColors.light[300],
@@ -39,12 +51,12 @@ export const lightTheme = {
     spacing,
 };
 
-export const darkTheme = {
+export const darkTheme: Theme = {
     primary: darkThemeColors.primary.main,
     primaryVariant: darkThemeColors.primary.variant,
     secondary: darkThemeColors.secondary.main,
-    link: darkThemeColors.secondary.main,
-    error: darkThemeColors.legacyErrorText,
+    link: darkThemeColors.primary.variant,
+    error: darkThemeColors.status.error.main,
     contrast: commonColors.white,
     neutral: {
         primary: commonColors.dark,
@@ -58,8 +70,6 @@ export const darkTheme = {
 };
 
 const getHtmlTag = () => (typeof document !== 'undefined' ? document.documentElement : undefined);
-
-export type Theme = typeof lightTheme;
 
 /** Reads the CSS theme for callers that need color values in JavaScript. */
 export const useTheme = () => {
@@ -81,7 +91,7 @@ export const useTheme = () => {
                 primaryVariant: styles.getPropertyValue('--primary-variant'),
                 secondary: styles.getPropertyValue('--secondary'),
                 link: styles.getPropertyValue('--link-main'),
-                error: styles.getPropertyValue('--error'),
+                error: styles.getPropertyValue('--status-error-main'),
                 contrast: styles.getPropertyValue('--contrast'),
                 neutral: {
                     primary: styles.getPropertyValue('--neutral-1'),

@@ -103,8 +103,8 @@ export const palette = {
     grey: {
         50: '#FAFAFA',
         100: '#F5F5F5',
-        200: '#EEEEEE' as const,
-        300: '#E0E0E0' as const,
+        200: '#EEEEEE',
+        300: '#E0E0E0',
         400: '#BDBDBD',
         500: '#9E9E9E',
         600: '#757575',
@@ -135,7 +135,7 @@ export const palette = {
         700: '#0288D1',
         800: '#0277BD',
         900: '#01579B',
-        A300: '#2DCCFF' as const,
+        A300: '#2DCCFF',
     },
     'light-green': {
         50: '#F1F8E9',
@@ -185,7 +185,7 @@ export const palette = {
         700: '#7B1FA2',
         800: '#6A1B9A',
         900: '#4A148C',
-        A300: '#B553EC' as const,
+        A300: '#B553EC',
     },
     red: {
         50: '#FEEBEE',
@@ -198,7 +198,7 @@ export const palette = {
         700: '#D32F2F',
         800: '#C62828',
         900: '#B71C1C',
-        A300: '#FF3838' as const,
+        A300: '#FF3838',
     },
     teal: {
         50: '#E0F2F1',
@@ -216,7 +216,7 @@ export const palette = {
         50: '#FFF6F0',
         100: '#FFDCC4',
         200: '#FFC299',
-        300: '#FFA86D' as const,
+        300: '#FFA86D',
         400: '#E29059',
         500: '#C57A47',
         600: '#A86537',
@@ -235,7 +235,7 @@ export const palette = {
         700: '#FBC02D',
         800: '#F9A825',
         900: '#F57F17',
-        A300: '#FFD64C' as const,
+        A300: '#FFD64C',
     },
     neutral: {
         light: {
@@ -263,10 +263,10 @@ export const palette = {
             900: '#363636',
         },
     },
-};
+} as const;
 
 export const common = {
-    white: '#FFFFFF' as const,
+    white: '#FFFFFF',
     black: '#000000',
     dark: palette.neutral.dark[50],
     disabled: '#A6A6A6',
@@ -276,7 +276,7 @@ export const common = {
     'light-purple': '#D7D6E6',
     // TODO should below and palette.neutral.light[200] be the same?
     'light-blue-gray': '#E3EAF0',
-};
+} as const;
 
 export const riskColors = {
     critical: palette.purple.A300,
@@ -284,7 +284,8 @@ export const riskColors = {
     moderate: palette.brown[300],
     low: palette.yellow.A300,
     resolved: palette['light-blue'].A300,
-    deprecated: palette.grey[300],
+    // Used by the Enterprise severity utility for deprecated and empty values.
+    deprecated: '#D9D9D9',
 } as const;
 
 export const greyColors = palette.grey;
@@ -333,6 +334,19 @@ export const light = {
             fill: '#FFE1D1',
         },
     },
+    riskBadge: {
+        // These finding badge colors are shared by light and dark mode.
+        critical: { border: riskColors.critical, fill: '#E5B6FF' },
+        high: { border: riskColors.high, fill: '#FEB3B3' },
+        moderate: { border: riskColors.moderate, fill: '#FFD1B2' },
+        low: { border: riskColors.low, fill: '#FFEEB6' },
+        resolved: { border: riskColors.resolved, fill: riskColors.resolved },
+        deprecated: { border: riskColors.deprecated, fill: riskColors.deprecated },
+        'muted-critical': { border: '#DAACF3', fill: '#F1D7FF' },
+        'muted-high': { border: '#FFB4B4', fill: '#FFD7D7' },
+        'muted-moderate': { border: '#F2C09D', fill: '#FFE6D6' },
+        'muted-low': { border: '#FFE6D6', fill: '#F9F2D9' },
+    },
     badge: {
         primary: {
             fill: '#A1A0FF',
@@ -371,11 +385,11 @@ export const light = {
         indigo: '#6B5FF5',
         green: '#00AA66',
         magenta: '#D6336C',
-        brown: '#A86B32',
         blue: '#0277BD',
         teal: '#00857A',
-        olive: '#7A7A1F',
         slate: '#5C7A99',
+        olive: '#7A7A1F',
+        brown: '#A86B32',
     },
 };
 
@@ -389,7 +403,6 @@ export const dark = {
     secondary: {
         main: '#66A3FF',
         variant: '#4E95FF',
-        variant2: '#99A3FF',
     },
     tertiary: {
         main: '#57E7AD',
@@ -399,7 +412,6 @@ export const dark = {
     text: {
         faint: '#919191',
     },
-    legacyErrorText: '#E9827C',
     input: {
         border: '#515151',
         placeholder: '#868686',

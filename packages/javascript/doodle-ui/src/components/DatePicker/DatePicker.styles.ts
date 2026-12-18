@@ -24,7 +24,7 @@ export const datePickerInputClasses = cva('bg-surface peer', {
                 'px-2',
                 // Border images ignore border-radius, keeping the underline flat without changing the focus outline.
                 '[border-image:linear-gradient(var(--input-border-default),var(--input-border-default))_1]',
-                'focus:[border-image:linear-gradient(var(--control-accent),var(--control-accent))_1]',
+                'focus:[border-image:linear-gradient(var(--interactive),var(--interactive))_1]',
             ],
         },
     },

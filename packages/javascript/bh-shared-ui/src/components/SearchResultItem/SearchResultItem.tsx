@@ -48,7 +48,7 @@ const SearchResultItem: FC<{
             dense
             style={style}
             className={cn(
-                'group w-[584px] cursor-pointer hover:bg-interactive hover:text-inverse focus:bg-interactive focus:text-inverse focus-visible:bg-interactive focus-visible:text-inverse',
+                'group/search-result w-[584px] cursor-pointer hover:bg-interactive hover:text-inverse focus:bg-interactive focus:text-inverse focus-visible:bg-interactive focus-visible:text-inverse',
                 {
                     'bg-interactive text-inverse': highlightedIndex === index,
                 }
@@ -83,7 +83,7 @@ const SearchResultItem: FC<{
                                     <Typography
                                         variant='caption'
                                         className={cn(
-                                            'line-clamp-1 break-words text-light group-hover:text-inverse group-focus:text-inverse group-focus-visible:text-inverse',
+                                            'line-clamp-1 break-words text-muted group-hover/search-result:text-inverse group-focus/search-result:text-inverse group-focus-visible/search-result:text-inverse',
                                             {
                                                 'text-inverse': highlightedIndex === index,
                                             }

@@ -99,6 +99,9 @@ export const themedComponents = (palette: Palette): ThemeOptions['components'] =
         styleOverrides: {
             root: {
                 color: palette.color.links,
+                // MUI tints the resting underline from palette.primary; use the link color instead.
+                // MUI's own :hover rule still turns the underline solid.
+                textDecorationColor: addOpacityToHex(palette.color.links, 40),
                 borderRadius: '2px',
                 '&:focus-visible': {
                     ...focusRingStyles(palette),
@@ -305,7 +308,7 @@ export const lightPalette = createPalette({
     },
     color: {
         primary: commonColors.dark,
-        links: lightThemeColors.secondary.main,
+        links: lightThemeColors.secondary.variant,
     },
     neutral: {
         primary: commonColors.white,
@@ -332,7 +335,7 @@ export const darkPalette = createPalette({
     },
     color: {
         primary: commonColors.white,
-        links: darkThemeColors.secondary.main,
+        links: darkThemeColors.primary.variant,
     },
     neutral: {
         primary: commonColors.dark,
@@ -342,8 +345,7 @@ export const darkPalette = createPalette({
         quinary: neutralColors.dark[700],
     },
     background: {
-        // BED-10952 follow-up. No exact palette match.
-        paper: '#211F26',
+        paper: neutralColors.dark[300],
         default: commonColors.dark,
     },
 });

@@ -38,10 +38,10 @@ export const InputVariants = cva(inputBaseClasses, {
             underlined: cn(
                 'rounded-sm border-b border-b-[var(--input-border-default)] bg-transparent px-1',
                 'hover:border-b-2',
-                'focus:border-b-2 focus:border-control-accent focus:outline-none focus:focus-ring',
+                'focus:border-b-2 focus:border-interactive focus:outline-none focus:focus-ring',
                 // Border images ignore border-radius, keeping the underline flat without changing the focus outline.
                 '[border-image:linear-gradient(var(--input-border-default),var(--input-border-default))_1]',
-                'focus:[border-image:linear-gradient(var(--control-accent),var(--control-accent))_1]'
+                'focus:[border-image:linear-gradient(var(--interactive),var(--interactive))_1]'
             ),
         },
         intent: {

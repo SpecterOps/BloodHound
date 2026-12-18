@@ -16,6 +16,8 @@
 
 import animate from 'tailwindcss-animate';
 import defaultTheme from 'tailwindcss/defaultTheme';
+import { common, palette } from './colors';
+import { riskBadgeUtilityColors } from './riskBadge';
 
 export default {
     theme: {
@@ -33,6 +35,8 @@ export default {
             },
         },
         extend: {
+            // BED-11018 consolidates text-light into text-muted and keeps text-main for default text.
+            // It uses text-inverse on inverse surfaces and text-high-contrast for black in light mode and white in dark mode.
             textColor: {
                 main: 'var(--text-main)',
                 'nav-dark-hover-text': 'var(--nav-dark-hover-text)',
@@ -42,16 +46,21 @@ export default {
                 faint: 'var(--text-faint)',
                 'form-placeholder': 'var(--form-placeholder-text)',
             },
-            borderColor: {
-                'input-disabled': 'var(--input-border-disabled)',
-                contrast: 'var(--contrast)',
-                control: 'var(--border-control)',
-            },
-            backgroundColor: {
-                'control-disabled': 'var(--button-disabled-fill)',
-                'border-control': 'var(--border-control)',
-            },
+            // TODO
+            // borderColor: {
+            //     'input-disabled': 'var(--input-border-disabled)',
+            //     contrast: 'var(--contrast)',
+            //     control: 'var(--border-control)',
+            // },
+            // backgroundColor: {
+            //     'control-disabled': 'var(--button-disabled-fill)',
+            //     'border-control': 'var(--border-control)',
+            // },
             colors: {
+                // Raw Doodle palette shades, such as bg-palette-indigo-800 or theme('colors.palette.grey.800').
+                // Prefer a semantic token when one fits.
+                palette: { ...palette, common },
+
                 // Legacy
                 'neutral-1': 'var(--neutral-1)',
                 'neutral-2': 'var(--neutral-2)',
@@ -77,7 +86,6 @@ export default {
 
                 secondary: 'var(--secondary)',
                 'secondary-variant': 'var(--secondary-variant)',
-                'secondary-variant-2': 'var(--secondary-variant-2)',
 
                 tertiary: 'var(--tertiary)',
                 'tertiary-variant': 'var(--tertiary-variant)',
@@ -85,15 +93,18 @@ export default {
                 disabled: 'var(--disabled)',
 
                 // Shared control and surface tokens
-                'control-accent': 'var(--control-accent)',
+                // BED-11018 uses border-control in place of border-border-control.
+                'border-control': 'var(--border-control)',
+                interactive: 'var(--interactive)',
                 surface: 'var(--surface)',
                 'surface-subtle': 'var(--surface-subtle)',
                 'surface-hover': 'var(--surface-hover)',
 
                 link: 'var(--link-main)',
                 'link-hover': 'var(--link-hover)',
-                error: 'var(--error)',
+                error: 'var(--status-error-main)',
 
+                // BED-11018 standardizes fixed white, black, and dark text on the text-common-* classes.
                 'common-dark': 'var(--common-dark)',
                 'common-black': 'var(--common-black)',
                 'common-white': 'var(--common-white)',
@@ -184,15 +195,11 @@ export default {
                 // 'icon-contrast': 'var(--icon-contrast)',
                 // divider: 'var(--divider)',
 
-                // 'risk-critical': 'var(--risk-critical)',
-                // 'risk-high': 'var(--risk-high)',
-                // 'risk-moderate': 'var(--risk-moderate)',
-                // 'risk-low': 'var(--risk-low)',
                 // 'risk-mitigated': 'var(--risk-mitigated)',
-                // 'risk-resolved': 'var(--risk-resolved)',
                 // 'risk-accepted': 'var(--risk-accepted)',
-                // 'risk-text': 'var(--risk-text)',
             },
+            backgroundColor: riskBadgeUtilityColors('fill'),
+            borderColor: riskBadgeUtilityColors('border'),
             keyframes: {
                 'progress-indeterminate': {
                     from: { transform: 'translateX(-100%)' },

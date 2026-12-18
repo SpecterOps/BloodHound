@@ -14,7 +14,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { graphLinkColors } from 'bh-shared-ui';
 import { commonColors } from 'doodle-ui';
 import clamp from 'lodash/clamp';
 
@@ -98,26 +97,6 @@ export const toColor: (value: number, range?: [number, number], luminance?: numb
 export const gradeToColor: (grade: number) => string = (grade) => {
     const [r, g, b] = toRgb(thresholds[grade][1]);
     return `rgba(${r}, ${g}, ${b}, 1)`;
-};
-
-export const toGraphLinkColor: (value: number, range?: [number, number], luminance?: number) => string = (
-    value,
-    range = [0, 1],
-    luminance
-) => {
-    const grade: number = toGrade(mapToRange(value, range, [0, 1]));
-    switch (grade) {
-        case 0:
-            return graphLinkColors.default;
-        case 1:
-            return graphLinkColors.warning;
-        case 3:
-            return graphLinkColors.error;
-        default: {
-            const [r, g, b] = toRgb(toHue(mapToRange(value, range, [0, 1])), luminance);
-            return `rgba(${r}, ${g}, ${b}, 1)`;
-        }
-    }
 };
 
 export const percentToColor: (value: number, luminance?: number) => string = (value, luminance = 0.75) =>

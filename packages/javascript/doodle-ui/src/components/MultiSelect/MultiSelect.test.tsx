@@ -64,7 +64,7 @@ const renderControlledMultiSelect = (
 };
 
 describe('MultiSelect', () => {
-    it('uses the input border token and preserves selected colors on row hover', async () => {
+    it('uses the input border token and inverts the selected checkbox on row hover', async () => {
         const user = userEvent.setup();
 
         render(<MultiSelect options={options} value={['a']} onValueChange={vi.fn()} />);
@@ -74,10 +74,11 @@ describe('MultiSelect', () => {
 
         expect(checkbox.closest('label')).toHaveClass('group');
         expect(checkbox).toHaveClass(
-            'enabled:data-[state=unchecked]:!border-[var(--input-border-default)]',
+            'enabled:data-[state=unchecked]:!border-[color:var(--input-border-default)]',
             'group-hover:enabled:!border-current',
-            'group-hover:enabled:data-[state=checked]:!bg-primary',
-            'group-hover:enabled:data-[state=checked]:!text-[var(--checkbox-check)]'
+            'group-hover:enabled:data-[state=checked]:!border-[color:var(--text-contrast)]',
+            'group-hover:enabled:data-[state=checked]:!bg-[color:var(--text-contrast)]',
+            'group-hover:enabled:data-[state=checked]:!text-secondary'
         );
     });
 

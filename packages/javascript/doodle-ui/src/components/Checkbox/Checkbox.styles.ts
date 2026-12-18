@@ -51,15 +51,22 @@ export const CheckboxVariants = cva(
     }
 );
 
-export const checkboxIndicatorClasses = 'group flex items-center justify-center text-current';
+export const checkboxIndicatorClasses = 'group absolute inset-0 flex items-center justify-center text-current';
 
-export const checkboxCheckIconClasses = 'hidden h-full w-full group-data-[state=checked]:block';
+export const checkboxCheckIconClasses = 'hidden group-data-[state=checked]:block';
 
-export const checkboxIndeterminateIconClasses = 'hidden h-full w-full group-data-[state=indeterminate]:block';
+export const checkboxIndeterminateIconClasses = 'hidden group-data-[state=indeterminate]:block';
+
+// Whole-pixel icon sizes keep the glyph centered in the box (inner width minus icon width is an even number of px).
+export const checkboxIconSizeClasses = {
+    lg: 'size-3.5',
+    md: 'size-3',
+    sm: 'size-2',
+};
 
 export const checkboxLabelClasses = cn(
     'inline-flex align-middle items-center gap-2 rounded-sm cursor-pointer has-[:disabled]:cursor-not-allowed',
-    '[&:has(:focus-visible)]:ring-2 [&:has(:focus-visible)]:ring-control-accent',
+    '[&:has(:focus-visible)]:ring-2 [&:has(:focus-visible)]:ring-interactive',
     '[&:has(:focus-visible)]:ring-offset-2',
     '[&:has(:focus-visible)]:ring-offset-[var(--checkbox-unchecked-fill)]'
 );

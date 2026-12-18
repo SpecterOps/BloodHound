@@ -29,9 +29,9 @@ const GraphButton: FC<GraphButtonProps> = (props) => {
         <Button
             {...attributes}
             className={cn(
-                'box-content h-4 min-w-0 rounded p-3 text-base font-medium leading-4 capitalize',
-                'bg-neutral-100 text-common-dark dark:bg-neutral-400 dark:text-common-white',
-                'hover:bg-neutral-200 hover:no-underline dark:hover:bg-neutral-500',
+                'box-content h-4 min-w-0 rounded p-3 text-base text-main font-medium leading-4 capitalize',
+                'bg-neutral-100 dark:bg-neutral-400',
+                'hover:bg-neutral-200 hover:text-main hover:no-underline dark:hover:bg-neutral-500',
                 className
             )}>
             {displayText}
