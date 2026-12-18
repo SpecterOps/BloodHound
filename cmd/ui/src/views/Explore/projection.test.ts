@@ -77,6 +77,22 @@ describe('graphDataToProjectionInput', () => {
             item: raw.edges[0],
         });
     });
+
+    // Four relationships from alice to the workstation, two of them AdminTo with different ids: the chart draws one
+    // AdminTo, so the badge counts 3 and expanding draws 3.
+    it('keeps the first of several edges with the same source, kind and target', () => {
+        const raw = mockParallelGraphData();
+        raw.edges.push({ ...raw.edges[0], id: 15 });
+
+        expect(Object.keys(graphDataToProjectionInput(raw).edges)).toEqual([
+            ...mockParallelEdgeKeys,
+            mockReverseEdgeKey,
+        ]);
+        const badge = projectedViewToGraphData(createMockView(raw)).edges.find(
+            (edge) => edge.key === mockAliceToWorkstationEdgeId
+        );
+        expect(badge?.collapsed?.count).toBe(3);
+    });
 });
 
 describe('projectedViewToGraphData', () => {

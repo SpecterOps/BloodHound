@@ -16,10 +16,9 @@
 
 import { createGroupEdgeId, createRelationshipGroupId } from './ids';
 import { leafNodeRule } from './leafNodeRule';
-import { AB_GROUP_ID, parallelEdgesInput, testEdge } from './mocks';
+import { AB_GROUP_ID, MEMBER_OF_GROUP_ID, parallelEdgesInput, testEdge, testInput, testNode } from './mocks';
 import { planCollapse, project } from './plan';
 import { relationshipRule } from './relationshipRule';
-import { CollapseRule, LeafNodeGroup } from './types';
 
 const rules = [leafNodeRule, relationshipRule];
 
@@ -69,30 +68,32 @@ describe('relationshipRule', () => {
         expect(Object.keys(view.nodes).sort()).toEqual(['a', 'b', 'c']);
     });
 
-    it('skips edges claimed by earlier rules', () => {
-        const claimAb1: CollapseRule<LeafNodeGroup> = {
-            id: 'claim',
-            findGroups: () => [
-                {
-                    id: 'collapsed:test',
-                    type: 'leafNodes',
-                    anchorId: 'b',
-                    direction: 'out',
-                    edgeKind: 'AdminTo',
-                    edgeLabel: 'AdminTo',
-                    nodeKind: 'User',
-                    memberIds: [],
-                    memberEdgeIds: ['ab1'],
-                    hiddenNodeIds: [],
-                    hiddenEdgeIds: ['ab1'],
-                },
+    // The leaf rule and this one never hide the same item: a node joined to its neighbour by two relationships is no
+    // leaf, so its relationships are grouped instead.
+    it("groups a node's two relationships to a neighbour whose leaves are grouped", () => {
+        const input = testInput(
+            [
+                testNode('u1', 'User'),
+                testNode('u2', 'User'),
+                testNode('u3', 'User'),
+                testNode('p', 'User'),
+                testNode('g', 'Group'),
             ],
-            substitute: () => ({ nodes: [], edges: [] }),
-        };
+            [
+                testEdge('e1', 'u1', 'g', 'MemberOf'),
+                testEdge('e2', 'u2', 'g', 'MemberOf'),
+                testEdge('e3', 'u3', 'g', 'MemberOf'),
+                testEdge('pg1', 'p', 'g', 'MemberOf'),
+                testEdge('pg2', 'p', 'g', 'AdminTo'),
+            ]
+        );
+        const pairGroupId = createRelationshipGroupId('p', 'g');
 
-        const plan = planCollapse(parallelEdgesInput(), [claimAb1, relationshipRule]);
+        const plan = planCollapse(input, rules);
 
-        expect(plan.groups[AB_GROUP_ID].hiddenEdgeIds).toEqual(['ab2', 'ab3']);
+        expect(Object.keys(plan.groups).sort()).toEqual([MEMBER_OF_GROUP_ID, pairGroupId].sort());
+        expect(plan.groups[MEMBER_OF_GROUP_ID].hiddenEdgeIds).toEqual(['e1', 'e2', 'e3']);
+        expect(plan.groups[pairGroupId].hiddenEdgeIds).toEqual(['pg1', 'pg2']);
     });
 
     it('expands to the original relationships', () => {

@@ -24,7 +24,6 @@ export { diffViews, planCollapse, project, resolveId } from './plan';
 export type { ResolvedId, ViewDiff } from './plan';
 export { relationshipRule } from './relationshipRule';
 export type {
-    ClaimedItems,
     CollapseDirection,
     CollapseGroup,
     CollapseGroupBase,

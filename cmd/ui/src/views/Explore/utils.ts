@@ -317,7 +317,8 @@ export const addGraphEdges = (graph: MultiDirectedGraph, edges: ExploreGraphEdge
     }
 };
 
-const getEdgeKey = (edge: ExploreGraphEdge) => {
+/** Edges with the same source, kind and target share this key, and the chart draws only the first of them. */
+export const getEdgeKey = (edge: ExploreGraphEdge) => {
     return `${edge.source}_${edge.kind}_${edge.target}`;
 };
 

@@ -48,12 +48,6 @@ export interface ProjectionInput<TNode = unknown, TEdge = unknown> {
     edges: Record<string, ProjectionEdge<TEdge>>;
 }
 
-/** Items already hidden by groups from earlier rules. */
-export interface ClaimedItems {
-    nodeIds: ReadonlySet<string>;
-    edgeIds: ReadonlySet<string>;
-}
-
 /** `out`: members are the edge source (member -> anchor). `in`: the anchor is the edge source. */
 export type CollapseDirection = 'in' | 'out';
 
@@ -151,9 +145,8 @@ export interface GroupSubstitute<TNode = unknown, TEdge = unknown> {
 
 /** A rule decides which groups exist and what each draws while collapsed. */
 export interface CollapseRule<TGroup extends CollapseGroup = CollapseGroup> {
-    id: string;
-    /** Must not return groups hiding claimed items, and enforces its own minimum group size. */
-    findGroups(input: ProjectionInput, claimed: ClaimedItems): TGroup[];
+    /** Enforces its own minimum group size. */
+    findGroups(input: ProjectionInput): TGroup[];
     substitute<TNode, TEdge>(group: TGroup, input: ProjectionInput<TNode, TEdge>): GroupSubstitute<TNode, TEdge>;
 }
 

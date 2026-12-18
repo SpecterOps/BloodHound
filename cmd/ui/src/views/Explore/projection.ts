@@ -25,9 +25,11 @@ import {
 import { MultiDirectedGraph } from 'graphology';
 import { random } from 'graphology-layout';
 import { GraphData, GraphEdge, GraphNode } from 'js-client-library';
+import uniqBy from 'lodash/uniqBy';
 import {
     addGraphEdges,
     addGraphNodes,
+    getEdgeKey,
     getThemedOptions,
     GraphOptions,
     sequentialLayout,
@@ -47,7 +49,11 @@ export type ExploreGraphEdge = Omit<GraphEdge, 'id'> & {
 export type ExploreGraphData = { nodes: Record<string, ExploreGraphNode>; edges: ExploreGraphEdge[] };
 export type ExploreProjectedGraph = ProjectedGraph<GraphNode, GraphEdge>;
 
-/** The projection input for a query's graph data. Edges are identified by their graphology keys. */
+/**
+ * The projection input for a query's graph data. Edges are identified by their graphology keys. Of several edges with
+ * the same source, kind and target only the first is kept, as the chart draws only that one, so a group counts only
+ * what it can draw.
+ */
 export const graphDataToProjectionInput = (data: GraphData): ProjectionInput<GraphNode, GraphEdge> => ({
     nodes: Object.fromEntries(
         Object.entries(data.nodes).map(([id, node]) => [
@@ -65,7 +71,7 @@ export const graphDataToProjectionInput = (data: GraphData): ProjectionInput<Gra
         ])
     ),
     edges: Object.fromEntries(
-        data.edges.map((edge) => {
+        uniqBy(data.edges, getEdgeKey).map((edge) => {
             const id = `${REL_ID_PREFIX}${edge.id}`;
             return [
                 id,

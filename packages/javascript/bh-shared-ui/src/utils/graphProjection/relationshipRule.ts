@@ -16,18 +16,18 @@
 
 import { formatCollapsedCount } from './format';
 import { compareIds, createGroupEdgeId, createRelationshipGroupId } from './ids';
-import { ClaimedItems, CollapseRule, GroupSubstitute, ProjectionInput, RelationshipGroup } from './types';
+import { CollapseRule, GroupSubstitute, ProjectionInput, RelationshipGroup } from './types';
 
 const MINIMUM_GROUP_SIZE = 2;
 
 /** The kind of the edge drawn for collapsed relationships; its members' kinds are on the members. */
 export const RELATIONSHIPS_EDGE_KIND = 'Relationships';
 
-const findRelationshipGroups = (input: ProjectionInput, claimed: ClaimedItems): RelationshipGroup[] => {
+const findRelationshipGroups = (input: ProjectionInput): RelationshipGroup[] => {
     const edgeIdsByPair = new Map<string, { sourceId: string; targetId: string; edgeIds: string[] }>();
 
     for (const edge of Object.values(input.edges)) {
-        if (edge.source === edge.target || claimed.edgeIds.has(edge.id)) continue;
+        if (edge.source === edge.target) continue;
         if (!input.nodes[edge.source] || !input.nodes[edge.target]) continue;
 
         const groupId = createRelationshipGroupId(edge.source, edge.target);
@@ -83,7 +83,6 @@ const substituteRelationshipGroup = <TNode, TEdge>(
  * expands.
  */
 export const relationshipRule: CollapseRule<RelationshipGroup> = {
-    id: 'relationships',
     findGroups: findRelationshipGroups,
     substitute: substituteRelationshipGroup,
 };
