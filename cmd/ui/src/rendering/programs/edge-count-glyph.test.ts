@@ -21,7 +21,7 @@ import { drawEdgeCountGlyph, measureEdgeCountGlyph } from './edge-count-glyph';
 const recordingContext = () => {
     const fills: { color: string; alpha: number }[] = [];
     const texts: { text: string; x: number; y: number; color: string; alpha: number; font: string }[] = [];
-    const arcs: { x: number; y: number; radius: number }[] = [];
+    const shapes: { x: number; y: number; width: number; height: number; radius: number }[] = [];
     const context = {
         fillStyle: '',
         font: '',
@@ -38,11 +38,8 @@ const recordingContext = () => {
         },
         measureText: (text: string) => ({ width: text.length * 10 }),
         beginPath() {},
-        closePath() {},
-        moveTo() {},
-        lineTo() {},
-        arc(x: number, y: number, radius: number) {
-            arcs.push({ x, y, radius });
+        roundRect(x: number, y: number, width: number, height: number, radius: number) {
+            shapes.push({ x, y, width, height, radius });
         },
         fill() {
             fills.push({ color: this.fillStyle, alpha: this.globalAlpha });
@@ -56,7 +53,7 @@ const recordingContext = () => {
             texts.push({ text, x, y, color: this.fillStyle, alpha: this.globalAlpha, font: this.font });
         },
     };
-    return { context: context as unknown as CanvasRenderingContext2D, fills, texts, arcs };
+    return { context: context as unknown as CanvasRenderingContext2D, fills, texts, shapes };
 };
 
 const settings = {
@@ -81,9 +78,25 @@ const glyphEdge: GraphItemData = {
     badgeText: '#FFFFFF',
 };
 
-/** A context whose text is a fixed width, so glyph bounds can be checked without a canvas. */
-const measuringContext = (textWidth: number) =>
-    ({ font: '', measureText: () => ({ width: textWidth }) }) as unknown as CanvasRenderingContext2D;
+/** A context whose text is a fixed width, so glyph bounds can be checked without a canvas. Records the fonts measured in. */
+const measuringContext = (textWidth: number) => {
+    const measuredFonts: string[] = [];
+    const context = {
+        font: 'normal 12px Figtree',
+        saved: [] as string[],
+        save() {
+            this.saved.push(this.font);
+        },
+        restore() {
+            this.font = this.saved.pop() ?? '';
+        },
+        measureText() {
+            measuredFonts.push(this.font);
+            return { width: textWidth };
+        },
+    };
+    return Object.assign(context as unknown as CanvasRenderingContext2D, { measuredFonts });
+};
 
 describe('measureEdgeCountGlyph', () => {
     it('is a circle centered on the edge for a one- or two-digit count', () => {
@@ -110,12 +123,14 @@ describe('measureEdgeCountGlyph', () => {
         });
     });
 
-    it('measures the count in the glyph font', () => {
+    // The hit-test measures badges and ordinary labels with one context, so the glyph font must not leak.
+    it('measures the count in the glyph font and leaves the context font as it found it', () => {
         const context = measuringContext(40);
 
         measureEdgeCountGlyph(context, '1.2k', { x: 100, y: 50 }, 12, 'Figtree');
 
-        expect(context.font).toBe('bold 12px Figtree');
+        expect(context.measuredFonts).toEqual(['bold 12px Figtree']);
+        expect(context.font).toBe('normal 12px Figtree');
     });
 });
 
@@ -130,15 +145,12 @@ describe('drawEdgeCountGlyph', () => {
     });
 
     it('draws a round glyph for a one-digit count', () => {
-        const { context, arcs } = recordingContext();
+        const { context, shapes } = recordingContext();
 
         drawEdgeCountGlyph(context, glyphEdge, settings);
 
-        // Both ends of the capsule share the center when the glyph is as wide as it is tall.
-        expect(arcs).toEqual([
-            { x: 100, y: 50, radius: 10.5 },
-            { x: 100, y: 50, radius: 10.5 },
-        ]);
+        // As wide as it is tall, with corners of half its height: a circle.
+        expect(shapes).toEqual([{ x: 89.5, y: 39.5, width: 21, height: 21, radius: 10.5 }]);
     });
 
     it('leaves the context font as it found it, so label hit-testing measures in the label font', () => {
@@ -180,13 +192,13 @@ describe('drawEdgeCountGlyph', () => {
         expect(texts.map((text) => text.alpha)).toEqual([0.1]);
     });
 
-    it('fades out entirely when zoomed far out', () => {
+    // It can be clicked at any zoom level, so it must be seen at any zoom level, as other edge labels are.
+    it('stays fully visible when zoomed far out', () => {
         const { context, fills, texts } = recordingContext();
 
         drawEdgeCountGlyph(context, { ...glyphEdge, inverseSqrtZoomRatio: 0.01 }, settings);
 
-        expect(fills.map((fill) => fill.alpha)).toEqual([0]);
-        expect(texts.map((text) => text.alpha)).toEqual([0]);
-        expect(context.globalAlpha).toBe(1);
+        expect(fills.map((fill) => fill.alpha)).toEqual([1]);
+        expect(texts.map((text) => text.alpha)).toEqual([1]);
     });
 });

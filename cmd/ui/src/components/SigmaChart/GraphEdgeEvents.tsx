@@ -19,7 +19,6 @@ import { useCreateDisableZoomRef } from 'bh-shared-ui';
 import { FC, useCallback, useMemo } from 'react';
 import {
     calculateEdgeDistanceForLabel,
-    getEdgeDataFromKey,
     getEdgeLabelTextLength,
     getEdgeSourceAndTargetDisplayData,
 } from 'src/ducks/graph/utils';
@@ -54,15 +53,22 @@ export const GraphEdgeEvents: FC<GraphEdgeEventProps> = ({ onClickEdge, onDouble
                 const inverseSqrtZoomRatio = 1 / Math.sqrt(ratio);
                 const size = sigma.getSettings().edgeLabelSize;
                 const graph = sigma.getGraph();
-                const edges = graph.edges();
+                // Badges first: a label box is hit-tested even while labels are hidden, and must not take a click
+                // on a badge it overlaps.
+                const isBadge = (attributes: Record<string, any>) => attributes.labelStyle === 'badge';
+                const edges = [
+                    ...graph.filterEdges((_edge, attributes) => isBadge(attributes)),
+                    ...graph.filterEdges((_edge, attributes) => !isBadge(attributes)),
+                ];
+                // The label bounds are in canvas coordinates.
+                const canvasBounds = edgeLabelsCanvas.getBoundingClientRect();
+                const viewportX = event.clientX - canvasBounds.left;
+                const viewportY = event.clientY - canvasBounds.top;
 
-                for (let i = 0; i < edges.length; i++) {
-                    const edge: string = edges[i];
+                for (const edge of edges) {
                     const attributes = graph.getEdgeAttributes(edge);
-
-                    const edgeData = getEdgeDataFromKey(attributes.exploreGraphId);
-                    if (edgeData === null) continue;
-                    const nodeDisplayData = getEdgeSourceAndTargetDisplayData(edgeData.source, edgeData.target, sigma);
+                    const [sourceId, targetId] = graph.extremities(edge);
+                    const nodeDisplayData = getEdgeSourceAndTargetDisplayData(sourceId, targetId, sigma);
                     if (nodeDisplayData === null) continue;
 
                     const { source, target } = nodeDisplayData;
@@ -76,7 +82,7 @@ export const GraphEdgeEvents: FC<GraphEdgeEventProps> = ({ onClickEdge, onDouble
                         { ...targetCoordinatesViewport, size: target.size }
                     );
                     // A count glyph (collapsed relationships) is drawn whole on any edge, so it is clicked whole.
-                    const isCountGlyph = attributes.labelStyle === 'badge';
+                    const isCountGlyph = isBadge(attributes);
                     const textLength = isCountGlyph
                         ? 0
                         : getEdgeLabelTextLength(context, attributes.label, edgeDistance.distance);
@@ -126,7 +132,6 @@ export const GraphEdgeEvents: FC<GraphEdgeEventProps> = ({ onClickEdge, onDouble
 
                     let x1, y1, x2, y2;
                     if (isCountGlyph) {
-                        const labelFont = context.font;
                         const glyph = measureEdgeCountGlyph(
                             context,
                             attributes.label,
@@ -134,7 +139,6 @@ export const GraphEdgeEvents: FC<GraphEdgeEventProps> = ({ onClickEdge, onDouble
                             size * inverseSqrtZoomRatio,
                             sigma.getSettings().labelFont
                         );
-                        context.font = labelFont;
                         [x1, y1, x2, y2] = [glyph.x, glyph.y, glyph.x + glyph.width, glyph.y + glyph.height];
                     } else {
                         const { deltaX, deltaY, width, height } = getBackgroundBoundInfo(
@@ -148,12 +152,6 @@ export const GraphEdgeEvents: FC<GraphEdgeEventProps> = ({ onClickEdge, onDouble
                         x2 = x1 + width;
                         y2 = y1 + height;
                     }
-
-                    const offsetX = edgeLabelsCanvas.getBoundingClientRect().x;
-                    const { x: viewportX, y: viewportY } = {
-                        x: event.clientX - offsetX,
-                        y: event.clientY,
-                    };
 
                     //Check if the click happened within the bounds of the label
                     if (viewportX > x1 && viewportX < x2 && viewportY > y1 && viewportY < y2) {

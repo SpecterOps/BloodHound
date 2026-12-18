@@ -93,6 +93,8 @@ describe('GraphEvents', () => {
     it('keeps drawing relationship badges while a node is dragged', () => {
         const graph = new Graph();
         graph.addNode('a', { x: 0, y: 0 });
+        graph.addNode('b', { x: 100, y: 0 });
+        graph.addEdge('a', 'b', { labelStyle: 'badge' });
         sigmaMock.graph = graph;
         sigmaMock.setSettings.mockClear();
         const context = {} as CanvasRenderingContext2D;
@@ -122,10 +124,7 @@ describe('GraphEvents', () => {
             save: vi.fn(),
             restore: vi.fn(),
             beginPath: vi.fn(),
-            closePath: vi.fn(),
-            moveTo: vi.fn(),
-            lineTo: vi.fn(),
-            arc: vi.fn(),
+            roundRect: vi.fn(),
             fill: vi.fn(),
             fillText,
             measureText: () => ({ width: 10 }),
@@ -136,6 +135,48 @@ describe('GraphEvents', () => {
 
         renderer(recording, badgeEdge, source, target, settings);
         expect(fillText).toHaveBeenCalledWith('3', 50, 0);
+    });
+
+    const lastRenderEdgeLabels = () =>
+        sigmaMock.setSettings.mock.calls
+            .map(([settings]) => settings)
+            .filter((settings) => 'renderEdgeLabels' in settings)
+            .at(-1)?.renderEdgeLabels;
+
+    const graphWithEdge = (attributes: Record<string, unknown>) => {
+        const graph = new Graph();
+        graph.addNode('a', { x: 0, y: 0 });
+        graph.addNode('b', { x: 100, y: 0 });
+        graph.addEdge('a', 'b', attributes);
+        sigmaMock.graph = graph;
+        sigmaMock.setSettings.mockClear();
+    };
+
+    // Sigma lays out every edge label before the renderer can skip it, so it is turned off when nothing would draw.
+    it.each([
+        { name: 'shown labels', showEdgeLabels: true, attributes: {}, expected: true },
+        { name: 'hidden labels and no badges', showEdgeLabels: false, attributes: {}, expected: false },
+        {
+            name: 'hidden labels and a badge',
+            showEdgeLabels: false,
+            attributes: { labelStyle: 'badge' },
+            expected: true,
+        },
+    ])('renders edge labels only when something would draw: $name', ({ showEdgeLabels, attributes, expected }) => {
+        graphWithEdge(attributes);
+
+        render(<GraphEvents highlightedItem={null} showEdgeLabels={showEdgeLabels} />);
+
+        expect(lastRenderEdgeLabels()).toBe(expected);
+    });
+
+    it('stops rendering edge labels while a node is dragged in a graph without badges', () => {
+        graphWithEdge({});
+
+        render(<GraphEvents highlightedItem={null} />);
+        act(() => sigmaMock.events.downNode({ node: 'a', event: pointerEvent }));
+
+        expect(lastRenderEdgeLabels()).toBe(false);
     });
 
     describe('fitToNodes', () => {

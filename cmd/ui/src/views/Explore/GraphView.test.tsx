@@ -677,6 +677,29 @@ describe('GraphView', () => {
             await waitFor(() => expect(resetCameraSpy).toHaveBeenCalledTimes(2));
         });
 
+        it('removes the relationship badge on expand all and brings it back on collapse all', async () => {
+            const aggregateEdgeId = createGroupEdgeId(createRelationshipGroupId('1', '4'));
+            const response = collapsedGraphResponse([1]);
+            response.data.edges.push(
+                { id: 11, source: '1', target: '4', label: 'AdminTo', kind: 'AdminTo', lastSeen: '' },
+                { id: 12, source: '1', target: '4', label: 'GenericAll', kind: 'GenericAll', lastSeen: '' }
+            );
+            server.use(rest.post('/api/v2/graphs/cypher', (_req, res, ctx) => res(ctx.json(response))));
+            render(<GraphView />, { route: '/explore?searchType=cypher&cypherSearch=encodedquery' });
+            await waitFor(() => expect(captureGraph.mock.lastCall?.[0]?.hasEdge(aggregateEdgeId)).toBe(true));
+            const graph = captureGraph.mock.lastCall?.[0] as MultiDirectedGraph;
+
+            await userEvent.click(screen.getByRole('button', { name: 'Expand All Groups' }));
+            await waitFor(() => expect(graph.hasEdge('rel_11')).toBe(true));
+            expect(graph.hasEdge('rel_12')).toBe(true);
+            expect(graph.hasEdge(aggregateEdgeId)).toBe(false);
+
+            await userEvent.click(screen.getByRole('button', { name: 'Collapse All Groups' }));
+            await waitFor(() => expect(graph.hasEdge(aggregateEdgeId)).toBe(true));
+            expect(graph.hasEdge('rel_11')).toBe(false);
+            expect(graph.hasEdge('rel_12')).toBe(false);
+        });
+
         it('frames a single expanded group with its neighbor, unless it is already in view', async () => {
             const graph = await renderCollapsedGraph();
             await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));

@@ -33,10 +33,7 @@ const recordingContext = () => {
         restore() {},
         measureText: (text: string) => ({ width: text.length * 10 }),
         beginPath() {},
-        closePath() {},
-        moveTo() {},
-        lineTo() {},
-        arc() {},
+        roundRect() {},
         fill() {
             fills.push(this.fillStyle);
         },

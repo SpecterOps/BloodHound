@@ -347,6 +347,11 @@ export const GraphEvents = forwardRef(function GraphEvents(
         [versionedGraph, highlightedItem]
     );
 
+    const hasBadges = useMemo(
+        () => versionedGraph.graph.someEdge((_edge, attributes) => attributes.labelStyle === 'badge'),
+        [versionedGraph]
+    );
+
     useEffect(() => {
         const bgColor = theme.neutral.primary;
         // dimFactor is how much of the original color shows through (1 = full, 0 = fully hidden).
@@ -440,13 +445,15 @@ export const GraphEvents = forwardRef(function GraphEvents(
     }, [sigma, exploreLayout, sigmaChartRef]);
 
     useLayoutEffect(() => {
+        // Plain edge labels are hidden while dragging a node to avoid a performance hit. Collapsed relationship badges
+        // always draw. With neither to draw, Sigma skips edge labels entirely, as it did before badges.
+        const drawPlainLabels = showEdgeLabels && !draggedNode;
         setSettings({
             renderLabels: showNodeLabels,
-            // Plain edge labels are hidden while dragging a node to avoid a performance hit. Hidden edge labels still
-            // draw collapsed relationship badges, so badges stay.
-            edgeLabelRenderer: getEdgeLabelRenderer(showEdgeLabels && !draggedNode),
+            renderEdgeLabels: drawPlainLabels || hasBadges,
+            edgeLabelRenderer: getEdgeLabelRenderer(drawPlainLabels),
         });
-    }, [setSettings, showNodeLabels, showEdgeLabels, draggedNode]);
+    }, [setSettings, showNodeLabels, showEdgeLabels, draggedNode, hasBadges]);
 
     return null;
 });

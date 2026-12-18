@@ -15,7 +15,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { Settings } from 'sigma/settings';
 import { Coordinates } from 'sigma/types';
-import { blendHexColors, calculateLabelOpacity, GraphItemData } from '../utils/utils';
+import { blendHexColors, GraphItemData } from '../utils/utils';
 
 /** Glyph height as a multiple of the font size. */
 const HEIGHT_RATIO = 1.75;
@@ -39,7 +39,9 @@ const getEdgeCountGlyphBounds = (center: Coordinates, textWidth: number, fontSiz
     return { x: center.x - width / 2, y: center.y - height / 2, width, height };
 };
 
-/** Sets the glyph font on the context and returns the glyph's bounds for `count`. */
+const getEdgeCountGlyphFont = (fontSize: number, fontFamily: string) => `bold ${fontSize}px ${fontFamily}`;
+
+/** The glyph's bounds for `count`, measured in the glyph font. Leaves the context as it found it. */
 export const measureEdgeCountGlyph = (
     context: CanvasRenderingContext2D,
     count: string,
@@ -47,8 +49,11 @@ export const measureEdgeCountGlyph = (
     fontSize: number,
     fontFamily: string
 ): EdgeCountGlyphBounds => {
-    context.font = `bold ${fontSize}px ${fontFamily}`;
-    return getEdgeCountGlyphBounds(center, context.measureText(count).width, fontSize);
+    context.save();
+    context.font = getEdgeCountGlyphFont(fontSize, fontFamily);
+    const textWidth = context.measureText(count).width;
+    context.restore();
+    return getEdgeCountGlyphBounds(center, textWidth, fontSize);
 };
 
 /** The glyph's colors: its own unless highlighted; a dimmed glyph fades toward the background like the rest. */
@@ -66,40 +71,27 @@ const getGlyphColors = (data: GraphItemData) => {
     return { background, text: data.badgeText };
 };
 
-const traceCapsule = (context: CanvasRenderingContext2D, { x, y, width, height }: EdgeCountGlyphBounds) => {
-    const radius = height / 2;
-    const left = x + radius;
-    const right = x + width - radius;
-    const centerY = y + radius;
-
-    context.beginPath();
-    context.moveTo(left, y);
-    context.lineTo(right, y);
-    context.arc(right, centerY, radius, -Math.PI / 2, Math.PI / 2);
-    context.lineTo(left, y + height);
-    context.arc(left, centerY, radius, Math.PI / 2, (3 * Math.PI) / 2);
-    context.closePath();
-};
-
-/** Draws a collapsed-relationships count glyph at the middle of its edge (`data.x`, `data.y`). */
+/**
+ * Draws a collapsed-relationships count glyph at the middle of its edge (`data.x`, `data.y`). Like other edge labels it
+ * scales with zoom but never fades out, so it can always be seen where it can be clicked.
+ */
 export const drawEdgeCountGlyph = (context: CanvasRenderingContext2D, data: GraphItemData, settings: Settings) => {
-    const inverseSqrtZoomRatio = data.inverseSqrtZoomRatio || 1;
-    const fontSize = settings.edgeLabelSize * inverseSqrtZoomRatio;
-    const opacity = calculateLabelOpacity(inverseSqrtZoomRatio);
+    const fontSize = settings.edgeLabelSize * (data.inverseSqrtZoomRatio || 1);
+    const { x, y, width, height } = measureEdgeCountGlyph(context, data.label!, data, fontSize, settings.labelFont);
+    const { background, text } = getGlyphColors(data);
 
     // Saving the context restores the font, alignment and alpha for whatever draws next.
     context.save();
 
-    const bounds = measureEdgeCountGlyph(context, data.label!, data, fontSize, settings.labelFont);
-    const { background, text } = getGlyphColors(data);
-
-    context.globalAlpha = opacity;
-    traceCapsule(context, bounds);
+    // A circle, or a pill for a long count: the width is never less than the height.
+    context.beginPath();
+    context.roundRect(x, y, width, height, height / 2);
     context.fillStyle = background ?? '';
     context.fill();
 
     // Like other labels, a dimmed glyph's text fades out.
-    context.globalAlpha = opacity * (data.isDimmed ? data.labelDimFactor ?? 0.1 : 1);
+    if (data.isDimmed) context.globalAlpha = data.labelDimFactor ?? 0.1;
+    context.font = getEdgeCountGlyphFont(fontSize, settings.labelFont);
     context.fillStyle = text ?? '';
     context.textAlign = 'center';
     context.textBaseline = 'middle';

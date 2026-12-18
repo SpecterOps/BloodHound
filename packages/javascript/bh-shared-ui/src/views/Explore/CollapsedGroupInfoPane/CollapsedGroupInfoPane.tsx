@@ -16,7 +16,7 @@
 
 import { faRemove } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { IconButton } from 'doodle-ui';
+import { IconButton, TextButton } from 'doodle-ui';
 import { FC, HTMLProps, PropsWithChildren, useMemo } from 'react';
 import VirtualizedNodeList, { NormalizedNodeItem } from '../../../components/VirtualizedNodeList';
 import { useExploreSelectedItem } from '../../../hooks/useExploreSelectedItem';
@@ -150,12 +150,11 @@ export const RelationshipGroupInfoPane: FC<RelationshipGroupInfoPaneProps> = ({
             <ul>
                 {relationships.map((relationship) => (
                     <li key={relationship.id}>
-                        <button
-                            type='button'
-                            className='w-full truncate rounded py-1 px-2 text-left text-sm hover:bg-neutral-3'
+                        <TextButton
+                            className='flex w-full justify-start rounded-sm text-sm'
                             onClick={() => onSelectRelationship(relationship.id)}>
-                            {relationship.label}
-                        </button>
+                            <span className='truncate'>{relationship.label}</span>
+                        </TextButton>
                     </li>
                 ))}
             </ul>

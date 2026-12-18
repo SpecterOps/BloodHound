@@ -91,8 +91,8 @@ const SigmaChart = forwardRef<RefAttributes<HTMLDivElement>, SigmaChartProps>(fu
                         self: SelfEdgeArrowProgram,
                         arrow: EdgeArrowProgram,
                     },
-                    // Edge labels stay on so collapsed relationship badges always draw; the renderer skips the
-                    // other labels while they are hidden.
+                    // On from the first frame so collapsed relationship badges draw; GraphEvents turns edge labels
+                    // off when nothing would draw, and the renderer skips plain labels while they are hidden.
                     renderEdgeLabels: true,
                     renderLabels: showNodeLabels,
                     hoverRenderer: drawHover,
