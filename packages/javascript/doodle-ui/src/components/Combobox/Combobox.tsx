@@ -199,7 +199,11 @@ const Combobox = ({
                 )}>
                 {triggerLabel}
             </BaseCombobox.Trigger>
-            <BaseCombobox.Portal container={dialogContainer}>
+            <BaseCombobox.Portal
+                container={dialogContainer}
+                // The portal's wrapper div would otherwise be a flex item of the dialog content, and its `gap`
+                // would grow (and re-center) the dialog while the popup is open.
+                className={dialogContainer ? comboboxStyles.dialogPortal : undefined}>
                 <BaseCombobox.Positioner
                     align='start'
                     sideOffset={4}
@@ -239,7 +243,6 @@ const Combobox = ({
                                         <span className='sr-only'>{loadingText}</span>
                                         {Array.from({ length: 6 }, (_, index) => (
                                             <div key={index} aria-hidden='true' className={comboboxStyles.loadingRow}>
-                                                <Skeleton className={comboboxStyles.loadingIndicator} />
                                                 <Skeleton className={comboboxStyles.loadingSkeleton} />
                                             </div>
                                         ))}

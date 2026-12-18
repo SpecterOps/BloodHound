@@ -31,6 +31,7 @@ export const comboboxStyles = {
     trigger: 'disabled:ring-0 aria-[invalid=true]:ring-0',
     // Above Drawer (z-[1403]) and Dialog content (z-[1500]) so the popup is visible when nested in them.
     positioner: 'z-[1500] w-[var(--anchor-width)]',
+    dialogPortal: 'contents',
     popup: cn(multiSelectContentSurfaceClasses, 'shadow outline-none'),
     searchRow: multiSelectSearchRowClasses,
     searchIcon: multiSelectSearchIconClasses,

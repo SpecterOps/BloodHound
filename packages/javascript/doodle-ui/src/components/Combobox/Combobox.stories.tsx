@@ -17,6 +17,17 @@
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
+import { Button } from '../Button';
+import {
+    Dialog,
+    DialogActions,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogPortal,
+    DialogTitle,
+    DialogTrigger,
+} from '../Dialog';
 import { Combobox, type ComboboxProps } from './Combobox';
 
 const itemOptions = [
@@ -119,5 +130,37 @@ export const Variants: Story = {
             <ComboboxExample {...args} variant='outlined' />
             <ComboboxExample {...args} variant='filled' />
         </div>
+    ),
+};
+
+export const InDialog: Story = {
+    parameters: {
+        docs: {
+            description: {
+                story: 'Inside a modal Radix Dialog the popup mounts within the dialog content, so it can be clicked and typed into, and it flips or shifts to stay inside the dialog. Escape closes the combobox first, then the dialog.',
+            },
+        },
+    },
+    render: (args) => (
+        <Dialog>
+            <DialogTrigger asChild>
+                <Button variant='primary'>Open dialog</Button>
+            </DialogTrigger>
+            <DialogPortal>
+                <DialogContent>
+                    <DialogTitle>Assign an item</DialogTitle>
+                    <DialogDescription>
+                        The combobox sits near the bottom of the dialog so the popup has to flip upward to fit.
+                    </DialogDescription>
+                    <div className='h-48' aria-hidden='true' />
+                    <ComboboxExample {...args} />
+                    <DialogActions className='flex justify-end gap-4'>
+                        <DialogClose asChild>
+                            <Button variant='secondary'>Cancel</Button>
+                        </DialogClose>
+                    </DialogActions>
+                </DialogContent>
+            </DialogPortal>
+        </Dialog>
     ),
 };
