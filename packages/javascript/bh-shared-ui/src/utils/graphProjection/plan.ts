@@ -35,9 +35,9 @@ const createRecord = <T>(): Record<string, T> => Object.create(null);
 const hasOwn = (record: object, key: string): boolean => Object.prototype.hasOwnProperty.call(record, key);
 
 /**
- * Run collapse rules in order. Each rule sees the nodes and edges claimed by earlier rules and must leave them alone;
- * a group that hides a claimed item anyway, or reuses a group id, is a rule bug, and is dropped and reported. Builds each group's substitute
- * and placement, and indexes hidden and substitute ids by group.
+ * Run the collapse rules, build each group's substitute, and index hidden and substitute ids by group. No item is ever
+ * hidden by two groups: a leaf's one edge is never among the two or more relationships a pair needs to be grouped, and
+ * relationship groups hide no nodes. Each rule's group ids carry their own prefix.
  */
 export const planCollapse = <TNode, TEdge>(
     input: ProjectionInput<TNode, TEdge>,
@@ -47,35 +47,19 @@ export const planCollapse = <TNode, TEdge>(
         input,
         groups: createRecord(),
         substitutes: createRecord(),
-        placements: createRecord(),
         groupIdByHiddenNodeId: createRecord(),
         groupIdByHiddenEdgeId: createRecord(),
         groupIdBySubstituteId: createRecord(),
     };
-    const claimedNodeIds = new Set<string>();
-    const claimedEdgeIds = new Set<string>();
 
     for (const rule of rules) {
-        const groups = [...rule.findGroups(input, { nodeIds: claimedNodeIds, edgeIds: claimedEdgeIds })].sort(
-            (left, right) => compareIds(left.id, right.id)
-        );
+        const groups = [...rule.findGroups(input)].sort((left, right) => compareIds(left.id, right.id));
 
         for (const group of groups) {
-            if (hasOwn(plan.groups, group.id)) {
-                console.error(`Collapse rule "${rule.id}" returned group "${group.id}", whose id is already taken`);
-                continue;
-            }
-            if (!claimGroup(group, claimedNodeIds, claimedEdgeIds)) {
-                console.error(`Collapse rule "${rule.id}" returned group "${group.id}" hiding claimed items`);
-                continue;
-            }
-
             const substitute = rule.substitute(group, input);
-            const placement = rule.placement?.(group);
 
             plan.groups[group.id] = group;
             plan.substitutes[group.id] = substitute;
-            if (placement) plan.placements[group.id] = placement;
             for (const nodeId of group.hiddenNodeIds) plan.groupIdByHiddenNodeId[nodeId] = group.id;
             for (const edgeId of group.hiddenEdgeIds) plan.groupIdByHiddenEdgeId[edgeId] = group.id;
             for (const item of [...substitute.nodes, ...substitute.edges])
@@ -84,17 +68,6 @@ export const planCollapse = <TNode, TEdge>(
     }
 
     return plan;
-};
-
-const claimGroup = (group: CollapseGroup, claimedNodeIds: Set<string>, claimedEdgeIds: Set<string>): boolean => {
-    const conflicts =
-        group.hiddenNodeIds.some((nodeId) => claimedNodeIds.has(nodeId)) ||
-        group.hiddenEdgeIds.some((edgeId) => claimedEdgeIds.has(edgeId));
-    if (conflicts) return false;
-
-    group.hiddenNodeIds.forEach((nodeId) => claimedNodeIds.add(nodeId));
-    group.hiddenEdgeIds.forEach((edgeId) => claimedEdgeIds.add(edgeId));
-    return true;
 };
 
 /**

@@ -48,12 +48,6 @@ export interface ProjectionInput<TNode = unknown, TEdge = unknown> {
     edges: Record<string, ProjectionEdge<TEdge>>;
 }
 
-/** Items already hidden by groups from earlier rules. */
-export interface ClaimedItems {
-    nodeIds: ReadonlySet<string>;
-    edgeIds: ReadonlySet<string>;
-}
-
 /** `out`: members are the edge source (member -> anchor). `in`: the anchor is the edge source. */
 export type CollapseDirection = 'in' | 'out';
 
@@ -77,8 +71,16 @@ export interface LeafNodeGroup extends CollapseGroupBase {
     memberEdgeIds: string[];
 }
 
-/** Every kind of collapse group. Relationship (parallel-edge) groups join this union. */
-export type CollapseGroup = LeafNodeGroup;
+/** Two or more relationships from one node to another, drawn as one edge. Hides no nodes. */
+export interface RelationshipGroup extends CollapseGroupBase {
+    type: 'relationships';
+    sourceId: string;
+    targetId: string;
+    memberEdgeIds: string[];
+}
+
+/** Every kind of collapse group. */
+export type CollapseGroup = LeafNodeGroup | RelationshipGroup;
 
 /** A node drawn in place of a collapsed group. */
 export interface GroupNodeView<TNode = unknown> {
@@ -95,6 +97,12 @@ export interface GroupNodeView<TNode = unknown> {
     members: ProjectionNode<TNode>[];
 }
 
+/**
+ * How a group edge's label is drawn. `kind`: an ordinary edge label (the relationship kind), shown with edge labels.
+ * `badge`: a count glyph ("3", "1.2k") drawn at the middle of the edge, always shown.
+ */
+export type GroupEdgeLabelStyle = 'kind' | 'badge';
+
 /** An edge drawn in place of a collapsed group's edges. */
 export interface GroupEdgeView<TEdge = unknown> {
     type: 'groupEdge';
@@ -104,6 +112,7 @@ export interface GroupEdgeView<TEdge = unknown> {
     target: string;
     kind: string;
     label: string;
+    labelStyle: GroupEdgeLabelStyle;
     count: number;
     members: ProjectionEdge<TEdge>[];
 }
@@ -125,27 +134,20 @@ export interface ProjectedGraph<TNode = unknown, TEdge = unknown> {
 /** What adapters attach to a drawn group node for badges and lookups. */
 export type CollapsedNodeInfo = Pick<GroupNodeView, 'groupId' | 'count' | 'countLabel'>;
 
+/** What an adapter attaches to a drawn group edge, with its members' kinds for traversability. */
+export type CollapsedEdgeInfo = Pick<GroupEdgeView, 'groupId' | 'count' | 'labelStyle'> & { memberKinds: string[] };
+
 /** The items a group draws while collapsed. */
 export interface GroupSubstitute<TNode = unknown, TEdge = unknown> {
     nodes: GroupNodeView<TNode>[];
     edges: GroupEdgeView<TEdge>[];
 }
 
-/** Where a group's members should appear when it expands: around its representative, next to its anchor. */
-export interface ExpansionPlacement {
-    groupId: string;
-    anchorId: string;
-    representativeId: string;
-    memberIds: string[];
-}
-
-/** A rule decides which groups exist, what each draws while collapsed and how its members are placed on expand. */
+/** A rule decides which groups exist and what each draws while collapsed. */
 export interface CollapseRule<TGroup extends CollapseGroup = CollapseGroup> {
-    id: string;
-    /** Must not return groups hiding claimed items, and enforces its own minimum group size. */
-    findGroups(input: ProjectionInput, claimed: ClaimedItems): TGroup[];
+    /** Enforces its own minimum group size. */
+    findGroups(input: ProjectionInput): TGroup[];
     substitute<TNode, TEdge>(group: TGroup, input: ProjectionInput<TNode, TEdge>): GroupSubstitute<TNode, TEdge>;
-    placement?(group: TGroup): ExpansionPlacement | undefined;
 }
 
 export interface CollapsePlan<TNode = unknown, TEdge = unknown> {
@@ -153,33 +155,7 @@ export interface CollapsePlan<TNode = unknown, TEdge = unknown> {
     groups: Record<string, CollapseGroup>;
     /** By group id. */
     substitutes: Record<string, GroupSubstitute<TNode, TEdge>>;
-    /** By group id, for groups whose rule places members. */
-    placements: Record<string, ExpansionPlacement>;
     groupIdByHiddenNodeId: Record<string, string>;
     groupIdByHiddenEdgeId: Record<string, string>;
     groupIdBySubstituteId: Record<string, string>;
-}
-
-/**
- * How an adapter should lay out the next view: `reload` when the data changed (rebuild as for a query),
- * `relayout` when the same data shows a different visible set (lay everything out again),
- * `incremental` to place expanded members and keep everything else where it is.
- */
-export type LayoutIntent = 'reload' | 'relayout' | 'incremental';
-
-export type CameraIntent = { type: 'fit' } | { type: 'preserve' } | { type: 'focus'; id: string };
-
-export interface ProjectionIntent {
-    layout: LayoutIntent;
-    camera: CameraIntent;
-    /** Groups whose members should be placed next to where the group was drawn. Only for `incremental`. */
-    expansions: ExpansionPlacement[];
-}
-
-export interface ProjectionSnapshot<TNode = unknown, TEdge = unknown> {
-    version: number;
-    input: ProjectionInput<TNode, TEdge>;
-    view: ProjectedGraph<TNode, TEdge>;
-    /** What changed with this snapshot. Adapters that may skip snapshots use getIntentSince instead. */
-    intent: ProjectionIntent;
 }

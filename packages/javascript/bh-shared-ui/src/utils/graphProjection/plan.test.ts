@@ -17,7 +17,7 @@
 import { leafNodeRule } from './leafNodeRule';
 import { MEMBER_OF_GROUP_ID, memberOfInput, testEdge, testInput, testNode } from './mocks';
 import { diffViews, planCollapse, project, resolveId } from './plan';
-import { ClaimedItems, CollapseRule, LeafNodeGroup } from './types';
+import { LeafNodeGroup } from './types';
 
 const gid = MEMBER_OF_GROUP_ID;
 
@@ -75,6 +75,7 @@ describe('planCollapse with leafNodeRule', () => {
             target: 'g',
             kind: 'MemberOf',
             label: 'MemberOf',
+            labelStyle: 'kind',
             count: 3,
         });
         expect(edges[0].members.map((member) => member.id)).toEqual(['e1', 'e2', 'e3']);
@@ -105,15 +106,6 @@ describe('planCollapse with leafNodeRule', () => {
 
         expect(node).toMatchObject({ isTierZero: true, isOwnedObject: true });
         expect(node.kinds).toEqual(['User', 'Tag_Tier_Zero', 'Tag_Owned']);
-    });
-
-    it('provides a placement hint for leaf groups', () => {
-        expect(planCollapse(memberOfInput(), [leafNodeRule]).placements[gid]).toEqual({
-            groupId: gid,
-            anchorId: 'g',
-            representativeId: gid,
-            memberIds: ['u1', 'u2', 'u3'],
-        });
     });
 
     it.each([
@@ -178,7 +170,7 @@ describe('planCollapse with leafNodeRule', () => {
             [testNode('10', 'User'), testNode('9', 'User'), testNode('1', 'Group')],
             [testEdge('99', '10', '1', 'MemberOf'), testEdge('100', '9', '1', 'MemberOf')]
         );
-        const group = planCollapse(input, [leafNodeRule]).groups['collapsed:leaf:1:out:MemberOf:User'];
+        const group = planCollapse(input, [leafNodeRule]).groups['collapsed:leaf:1:out:MemberOf:User'] as LeafNodeGroup;
 
         expect(group.memberIds).toEqual(['9', '10']);
         expect(group.memberEdgeIds).toEqual(['100', '99']);
@@ -193,100 +185,11 @@ describe('planCollapse with leafNodeRule', () => {
             ]
         );
 
-        expect(planCollapse(input, [leafNodeRule]).groups[gid].edgeLabel).toBe('first');
+        expect((planCollapse(input, [leafNodeRule]).groups[gid] as LeafNodeGroup).edgeLabel).toBe('first');
     });
 });
 
 /** A leaf group over memberOfInput's u1-u3, with every field set directly. */
-const fakeGroup = (overrides: Partial<LeafNodeGroup>): LeafNodeGroup => ({
-    id: 'collapsed:fake',
-    type: 'leafNodes',
-    anchorId: 'g',
-    direction: 'out',
-    edgeKind: 'MemberOf',
-    edgeLabel: 'MemberOf',
-    nodeKind: 'User',
-    memberIds: ['u1', 'u2', 'u3'],
-    memberEdgeIds: ['e1', 'e2', 'e3'],
-    hiddenNodeIds: ['u1', 'u2', 'u3'],
-    hiddenEdgeIds: ['e1', 'e2', 'e3'],
-    ...overrides,
-});
-
-const stubRule = (id: string, groups: LeafNodeGroup[]): CollapseRule => ({
-    id,
-    findGroups: () => groups,
-    substitute: () => ({ nodes: [], edges: [] }),
-});
-
-describe('planCollapse rule ordering', () => {
-    it('gives later rules only unclaimed nodes and edges', () => {
-        let received: ClaimedItems | undefined;
-        const recorder: CollapseRule = {
-            id: 'recorder',
-            findGroups: (_input, claimed) => {
-                received = { nodeIds: new Set(claimed.nodeIds), edgeIds: new Set(claimed.edgeIds) };
-                return [];
-            },
-            substitute: () => ({ nodes: [], edges: [] }),
-        };
-
-        planCollapse(memberOfInput(), [leafNodeRule, recorder]);
-
-        expect([...received!.nodeIds]).toEqual(['u1', 'u2', 'u3']);
-        expect([...received!.edgeIds]).toEqual(['e1', 'e2', 'e3']);
-    });
-
-    it('lets an earlier rule claim members so the leaf rule keeps only the rest', () => {
-        const claimU1 = stubRule('claim', [
-            fakeGroup({
-                id: 'collapsed:claim',
-                memberIds: ['u1'],
-                memberEdgeIds: ['e1'],
-                hiddenNodeIds: ['u1'],
-                hiddenEdgeIds: ['e1'],
-            }),
-        ]);
-
-        const plan = planCollapse(memberOfInput(), [claimU1, leafNodeRule]);
-
-        expect(Object.keys(plan.groups)).toEqual(['collapsed:claim', gid]);
-        expect(plan.groups[gid].memberIds).toEqual(['u2', 'u3']);
-    });
-
-    it('drops a group that hides an already-claimed item and logs an error', () => {
-        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-        const conflicting = stubRule('conflict', [fakeGroup({ id: 'collapsed:conflict' })]);
-
-        const plan = planCollapse(memberOfInput(), [leafNodeRule, conflicting]);
-
-        expect(Object.keys(plan.groups)).toEqual([gid]);
-        expect(errorSpy).toHaveBeenCalled();
-        errorSpy.mockRestore();
-    });
-
-    it('drops a group whose id is already taken and logs an error', () => {
-        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-        const single = (nodeId: string, edgeId: string) =>
-            fakeGroup({
-                id: 'collapsed:duplicate',
-                memberIds: [nodeId],
-                memberEdgeIds: [edgeId],
-                hiddenNodeIds: [nodeId],
-                hiddenEdgeIds: [edgeId],
-            });
-
-        const plan = planCollapse(memberOfInput(), [stubRule('duplicate', [single('u1', 'e1'), single('u2', 'e2')])]);
-
-        expect(plan.groups['collapsed:duplicate'].hiddenNodeIds).toEqual(['u1']);
-        expect(project(plan, new Set()).nodes.u1).toBeUndefined();
-        expect(project(plan, new Set()).nodes.u2).toBeDefined();
-        expect(resolveId(plan, new Set(), 'u2')).toEqual({ type: 'item', id: 'u2', itemType: 'node' });
-        expect(errorSpy).toHaveBeenCalled();
-        errorSpy.mockRestore();
-    });
-});
-
 describe('project', () => {
     const plan = () => planCollapse(memberOfInput(), [leafNodeRule]);
 
