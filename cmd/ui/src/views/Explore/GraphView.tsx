@@ -45,7 +45,6 @@ import {
     useGraphHasData,
     useKeybindings,
     useTagGlyphs,
-    useTagPriority,
     useTheme,
     useToggle,
     WebGLDisabledAlert,
@@ -134,7 +133,6 @@ const GraphView: FC = () => {
 
     const { data: pzFeatureFlag } = useFeatureFlag('tier_management_engine');
     const tagGlyphs = useTagGlyphs(glyphUtils, darkMode);
-    const tagPriority = useTagPriority();
 
     const projectionInput = useMemo(
         () => (graphQuery.data ? graphDataToProjectionInput(graphQuery.data) : undefined),
@@ -173,10 +171,9 @@ const GraphView: FC = () => {
             customIcons: customIconsQuery?.data ?? {},
             hideNodes: displayTable,
             tagGlyphs,
-            tagPriority,
             pzFeatureFlagEnabled: pzFeatureFlag?.enabled,
         };
-    }, [theme, darkMode, customIconsQuery.data, displayTable, tagGlyphs, tagPriority, pzFeatureFlag?.enabled]);
+    }, [theme, darkMode, customIconsQuery.data, displayTable, tagGlyphs, pzFeatureFlag?.enabled]);
 
     // Draw the current view. New data or new options build a new graph. Otherwise the graph Sigma already renders is
     // updated: laid out again when the visible nodes changed, edited in place when only relationships changed.

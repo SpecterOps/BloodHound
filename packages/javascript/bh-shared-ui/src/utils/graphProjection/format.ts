@@ -15,11 +15,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * Presentation helpers for drawn groups: count and label text, and the kinds that pick a group node's glyphs.
+ * Presentation helpers for drawn groups: count and label text, and the count glyph image.
  */
-
-import { TagLabelPrefix } from '../../constants';
-import { GroupNodeView } from './types';
 
 const compactCountFormatter = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
 
@@ -52,35 +49,3 @@ export const getCountGlyphImage = (countLabel: string, color: string): string =>
 
 /** Label for a collapsed group's representative node, e.g. `10 × User`. */
 export const formatCollapsedLabel = (count: number, kind: string): string => `${formatCollapsedCount(count)} × ${kind}`;
-
-const UNRANKED_PRIORITY = Number.MAX_SAFE_INTEGER;
-
-export interface RepresentativeGlyphOptions {
-    /** Zone tag kinds by position; lower positions rank first. */
-    tagPriority: Record<string, number>;
-    /** Glyph images by tag kind. Tags without one are skipped, as they are for ordinary nodes. */
-    tagGlyphs: Record<string, string>;
-    /** The owned tag kind, kept apart from the zones. */
-    ownedKind?: string;
-}
-
-/**
- * The kinds that decide a group node's glyphs. A group node carries the union of its members' kinds; reduce that to
- * its own kind, the highest-priority tag that has a glyph (lowest position, then name), and the owned tag if any
- * member had it, so glyph lookups show one zone glyph and the owned glyph.
- */
-export const getRepresentativeGlyphKinds = (
-    node: Pick<GroupNodeView, 'kind' | 'kinds'>,
-    { tagPriority, tagGlyphs, ownedKind }: RepresentativeGlyphOptions
-): string[] => {
-    const tagKinds = node.kinds.filter(
-        (kind) => kind.startsWith(TagLabelPrefix) && kind !== ownedKind && Boolean(tagGlyphs[kind])
-    );
-    const priority = (kind: string) => tagPriority[kind] ?? UNRANKED_PRIORITY;
-    const [zoneKind] = [...tagKinds].sort(
-        (left, right) => priority(left) - priority(right) || left.localeCompare(right)
-    );
-    const hasOwned = ownedKind !== undefined && node.kinds.includes(ownedKind);
-
-    return [node.kind, ...(zoneKind ? [zoneKind] : []), ...(hasOwned && ownedKind ? [ownedKind] : [])];
-};

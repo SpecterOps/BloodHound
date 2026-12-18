@@ -14,7 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { getCountGlyphImage, lightTheme } from 'bh-shared-ui';
+import { getCountGlyphImage, lightTheme, TagGlyphs } from 'bh-shared-ui';
 import { commonColors, neutralColors } from 'doodle-ui';
 import { GlyphLocation } from 'src/rendering/programs/node.glyphs';
 import * as dagre from 'src/rendering/utils/dagre';
@@ -126,14 +126,15 @@ describe('Explore utils', () => {
         });
 
         describe('collapsed groups', () => {
-            const collapsedGraph = (darkMode = false) => {
+            const collapsedGraph = (
+                tagGlyphs: TagGlyphs = { Tag_Tier_Zero: 'zero-glyph', Tag_Tier_One: 'one-glyph' }
+            ) => {
                 return initGraph(projectedViewToGraphData(createMockView(mockMemberOfGraphData())), {
                     theme: lightTheme,
                     hideNodes: false,
                     customIcons: {},
-                    darkMode,
-                    tagGlyphs: { Tag_Tier_Zero: 'zero-glyph', Tag_Tier_One: 'one-glyph' },
-                    tagPriority: { Tag_Tier_Zero: 1, Tag_Tier_One: 2 },
+                    darkMode: false,
+                    tagGlyphs,
                     pzFeatureFlagEnabled,
                 });
             };
@@ -153,11 +154,16 @@ describe('Explore utils', () => {
                 );
             });
 
-            it('shows the highest-priority zone glyph of any member', () => {
-                const glyphs = collapsedGraph().getNodeAttribute(mockUsersGroupId, 'glyphs');
+            // A group's glyphs are a node's glyphs for its members' combined kinds. Only Tier One has a glyph here, so
+            // bob's Tier Zero is skipped and alice's glyph shows, as it does on alice.
+            it("shows a member's zone glyph, skipping zones without one as ordinary nodes do", () => {
+                const glyphs = collapsedGraph({ Tag_Tier_One: 'one-glyph' }).getNodeAttribute(
+                    mockUsersGroupId,
+                    'glyphs'
+                );
 
                 expect(glyphs).toContainEqual(
-                    expect.objectContaining({ location: GlyphLocation.TOP_RIGHT, image: 'zero-glyph' })
+                    expect.objectContaining({ location: GlyphLocation.TOP_RIGHT, image: 'one-glyph' })
                 );
             });
 

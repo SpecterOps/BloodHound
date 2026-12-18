@@ -16,8 +16,7 @@
 
 // The model's public API: plan the groups, project a view for the expanded ones, build and resolve ids, format group
 // labels. The id prefix and the id ordering stay internal.
-export { formatCollapsedCount, formatCollapsedLabel, getCountGlyphImage, getRepresentativeGlyphKinds } from './format';
-export type { RepresentativeGlyphOptions } from './format';
+export { formatCollapsedCount, formatCollapsedLabel, getCountGlyphImage } from './format';
 export { createGroupEdgeId, createLeafGroupId, createRelationshipGroupId, isCollapsedItemId } from './ids';
 export { leafNodeRule } from './leafNodeRule';
 export { diffViews, planCollapse, project, resolveId } from './plan';

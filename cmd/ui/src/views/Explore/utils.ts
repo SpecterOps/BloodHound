@@ -27,7 +27,6 @@ import {
     getGlyphFromKinds,
     getModifiedSvgUrlFromIcon,
     getNodeSource,
-    getRepresentativeGlyphKinds,
 } from 'bh-shared-ui';
 import { commonColors, darkThemeColors, lightThemeColors } from 'doodle-ui';
 import { MultiDirectedGraph } from 'graphology';
@@ -72,8 +71,6 @@ export type GraphOptions = {
     pzFeatureFlagEnabled: boolean | undefined;
     themedOptions?: ThemedOptions;
     edgeTraversability?: EdgeTraversability;
-    /** Tag kind -> priority (lower wins), used to pick a collapsed group's zone glyph. */
-    tagPriority?: Record<string, number>;
 };
 
 export type ThemedGraphOptions = GraphOptions & { themedOptions: ThemedOptions };
@@ -172,16 +169,15 @@ export const getNodeGlyphs = (
     return glyphs;
 };
 
-/** Glyphs for a collapsed group's representative: its members' glyphs reduced to one of each, plus the count. */
+/**
+ * Glyphs for a collapsed group's representative: a node's glyphs for its members' combined kinds, plus the count. Groups
+ * follow the node rule rather than one of their own, so they show what their members show.
+ */
 const getRepresentativeGlyphs = (node: ExploreGraphNode, options: ThemedGraphOptions): Glyph[] => {
-    const { themedOptions, tagGlyphs, tagPriority = {}, darkMode } = options;
-    const glyphNode: GraphNode = {
-        ...node,
-        kinds: getRepresentativeGlyphKinds(node, { tagPriority, tagGlyphs, ownedKind: tagGlyphs.owned }),
-    };
+    const { themedOptions, darkMode } = options;
 
     return [
-        ...getNodeGlyphs(glyphNode, options, GLYPHS),
+        ...getNodeGlyphs(node, options, GLYPHS),
         {
             location: GlyphLocation.TOP_LEFT,
             // White text on light backgrounds and black in dark mode, matching the other glyph images.
