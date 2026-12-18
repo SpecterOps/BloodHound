@@ -28,6 +28,7 @@ export * from './environments';
 export * from './exportGraphData';
 export * from './formValidationRules';
 export * from './freeIconsList';
+export * from './graphProjection';
 export * from './icons';
 export * from './jobs';
 export * from './number';
