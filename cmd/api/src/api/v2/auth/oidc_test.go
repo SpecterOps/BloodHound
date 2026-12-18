@@ -1322,6 +1322,8 @@ func TestManagementResource_OIDCRequiresHTTPS(t *testing.T) {
 			expectedUser.OIDCSubject = null.StringFrom("test-user")
 			if testCase.provisionRole {
 				expectedUser.Roles = model.Roles{provisionedRole}
+				// ETAC is off in the default dogtags service, so a role change grants access to all environments
+				expectedUser.AllEnvironments = true
 			}
 
 			if testCase.expectedError == "" {

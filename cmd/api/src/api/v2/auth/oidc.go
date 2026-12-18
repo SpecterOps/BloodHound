@@ -360,6 +360,7 @@ func (s ManagementResource) OIDCCallbackHandler(response http.ResponseWriter, re
 
 				if autoProvisionConfig.RoleProvision && len(provisionedRoles) == 1 && !user.Roles.Has(provisionedRoles[0]) {
 					user.Roles = provisionedRoles
+					user.AllEnvironments = allEnvironmentsForSSORoles(provisionedRoles, s.DogTags)
 					userChanged = true
 				}
 
