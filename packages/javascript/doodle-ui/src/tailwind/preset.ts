@@ -76,7 +76,6 @@ export default {
 
                 secondary: 'var(--secondary)',
                 'secondary-variant': 'var(--secondary-variant)',
-                'secondary-variant-2': 'var(--secondary-variant-2)',
 
                 tertiary: 'var(--tertiary)',
                 'tertiary-variant': 'var(--tertiary-variant)',
@@ -90,7 +89,7 @@ export default {
                 // Shared control and surface tokens
                 // BED-11018 uses border-control in place of border-border-control.
                 'border-control': 'var(--border-control)',
-                'control-accent': 'var(--control-accent)',
+                interactive: 'var(--interactive)',
                 surface: 'var(--surface)',
                 'surface-subtle': 'var(--surface-subtle)',
                 'surface-hover': 'var(--surface-hover)',

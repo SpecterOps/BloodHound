@@ -48,10 +48,9 @@ const SearchResultItem: FC<{
             dense
             style={style}
             className={cn(
-                'group/search-result w-[584px] cursor-pointer hover:bg-secondary hover:text-common-white hover:dark:bg-secondary-variant-2 hover:dark:text-common-dark focus:bg-secondary focus:text-common-white focus:dark:bg-secondary-variant-2 focus:dark:text-common-dark focus-visible:bg-secondary focus-visible:text-common-white focus-visible:dark:bg-secondary-variant-2 focus-visible:dark:text-common-dark',
+                'group/search-result w-[584px] cursor-pointer hover:bg-secondary hover:text-common-white hover:dark:bg-primary hover:dark:text-common-dark focus:bg-secondary focus:text-common-white focus:dark:bg-primary focus:dark:text-common-dark focus-visible:bg-secondary focus-visible:text-common-white focus-visible:dark:bg-primary focus-visible:dark:text-common-dark',
                 {
-                    'bg-secondary text-common-white dark:bg-secondary-variant-2 dark:text-common-dark':
-                        highlightedIndex === index,
+                    'bg-secondary text-common-white dark:bg-primary dark:text-common-dark': highlightedIndex === index,
                 }
             )}
             key={item.objectId}
