@@ -46,9 +46,9 @@ export const calendarDayClasses = {
     ),
     day_range_end: 'day-range-end day-range',
     day_range_start: 'day-range-start day-range',
-    day_selected: 'bg-primary aria-selected:text-common-white dark:bg-neutral-light-1 [&&]:dark:text-neutral-dark-0',
+    day_selected: 'bg-primary text-neutral-light-1 dark:bg-neutral-light-1 [&&]:dark:text-neutral-dark-0',
     day_today: '[&&]:underline underline-offset-4 decoration-2',
-    day_outside: 'day-outside opacity-50 aria-selected:bg-neutral-dark-1/50 aria-selected:opacity-30',
+    day_outside: 'day-outside opacity-50 aria-selected:opacity-30',
     day_disabled: 'text-neutral-dark-5 opacity-50',
     day_range_middle:
         'aria-selected:bg-neutral-light-3 aria-selected:text-neutral-dark-1 dark:aria-selected:bg-neutral-dark-5 [&&]:dark:aria-selected:text-neutral-light-1 day-range',
