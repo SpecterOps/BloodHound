@@ -259,6 +259,28 @@ describe('useNodeByObjectId', () => {
 });
 
 describe('useGraphItem', () => {
+    it('returns no data for a collapsed id even after a node was loaded', async () => {
+        const { result, rerender } = renderHook(({ itemId }) => useGraphItem(itemId), {
+            initialProps: { itemId: String(MOCK_NODE_ID) },
+        });
+        await waitFor(() => expect(result.current.data).toBeDefined());
+
+        rerender({ itemId: 'collapsed:leaf:42:out:MemberOf:User' });
+
+        expect(result.current.data).toBeUndefined();
+        expect(result.current.isLoading).toBe(false);
+    });
+
+    it('does not request anything for a collapsed id', () => {
+        const getNodeByIDSpy = vi.spyOn(apiClient, 'getNodeByID');
+        const getRelationshipByIDSpy = vi.spyOn(apiClient, 'getRelationshipByID');
+
+        renderHook(() => useGraphItem('collapsed:leaf:42:out:MemberOf:User|edge'));
+
+        expect(getNodeByIDSpy).not.toHaveBeenCalled();
+        expect(getRelationshipByIDSpy).not.toHaveBeenCalled();
+    });
+
     it('returns undefined query state when itemId is null', () => {
         const { result } = renderHook(() => useGraphItem(null));
 
