@@ -14,7 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 import { cva } from 'class-variance-authority';
-import { invalidControlClasses } from '../formControl.styles';
+import { invalidControlClasses, outlinedControlClasses } from '../formControl.styles';
 import { cn } from '../utils';
 
 const inputBaseClasses = cn(
@@ -28,7 +28,8 @@ export const InputVariants = cva(inputBaseClasses, {
     variants: {
         variant: {
             outlined: cn(
-                'rounded-md border border-control bg-surface px-3 py-2 text-sm',
+                outlinedControlClasses,
+                'text-sm',
                 'enabled:hover:border-secondary',
                 'focus:outline-none focus:focus-ring focus:border-control enabled:hover:focus:border-[var(--input-outlined-hover-focus-border)]',
                 'disabled:border-input-disabled disabled:bg-[var(--input-disabled-fill)] disabled:text-disabled disabled:placeholder:text-disabled disabled:opacity-100',

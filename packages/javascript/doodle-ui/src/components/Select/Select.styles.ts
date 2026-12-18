@@ -14,11 +14,12 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 import { cva } from 'class-variance-authority';
-import { invalidControlClasses } from '../formControl.styles';
+import { invalidControlClasses, outlinedControlClasses } from '../formControl.styles';
 import { cn } from '../utils';
 
 const outlinedSelectBaseClasses = cn(
-    'rounded-md border border-control bg-surface px-3 py-2 text-sm',
+    outlinedControlClasses,
+    'text-sm',
     'focus:outline-none focus:focus-ring focus:border-control enabled:hover:focus:border-[var(--input-outlined-hover-focus-border)]'
 );
 

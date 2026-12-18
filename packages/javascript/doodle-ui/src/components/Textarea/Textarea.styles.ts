@@ -13,11 +13,13 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
-import { invalidControlClasses } from '../formControl.styles';
+import { invalidControlClasses, outlinedControlClasses } from '../formControl.styles';
 import { cn } from '../utils';
 
 export const textareaStyles = cn(
-    'w-full resize-none rounded-md border border-control bg-surface px-3 py-2 text-main',
+    'w-full resize-none',
+    outlinedControlClasses,
+    'text-main',
     'placeholder:text-form-placeholder',
     'enabled:hover:border-secondary',
     'focus:outline-none focus:focus-ring focus:border-control enabled:hover:focus:border-[var(--textarea-hover-focus-border)]',
