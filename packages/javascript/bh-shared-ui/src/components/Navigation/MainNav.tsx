@@ -308,7 +308,7 @@ const MainNav: FC<{ mainNavData: MainNavData }> = ({ mainNavData }) => {
                 className={cn(
                     'flex flex-col flex-none font-medium z-nav print:hidden overflow-hidden',
                     'transition-all duration-300 ease-in',
-                    'text-common-white bg-primary-variant dark:text-main dark:bg-neutral-300 dark:border-r dark:border-r-[#222224]',
+                    'text-common-white bg-primary-variant dark:text-main dark:bg-neutral-300 dark:border-r dark:border-r-[var(--nav-dark-divider)]',
                     { 'basis-nav-width': !isExpanded, 'basis-nav-width-expanded': isExpanded }
                 )}>
                 {/* Bloodhound logo */}

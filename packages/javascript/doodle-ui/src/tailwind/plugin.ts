@@ -442,6 +442,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
         '.dark': {
             '--cypher-editor-dark-fill': '#002B36',
             '--nav-dark-hover-text': 'var(--interactive)',
+            '--nav-dark-divider': dark.divider,
 
             // MAIN
             '--primary': dark.primary.main,
@@ -455,7 +456,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             // Shared control and surface tokens
             '--border-control': dark.input.border,
             '--interactive': dark.secondary.variant,
-            '--surface': '#0E0E10',
+            '--surface': dark.surface,
             '--surface-subtle': 'var(--neutral-2)',
             '--surface-hover': 'var(--neutral-3)',
 
@@ -472,7 +473,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--neutral-900': palette.neutral.dark[900],
 
             // TEXT
-            '--text-main': '#F4F4F5',
+            '--text-main': dark.text.main,
             '--text-light': text.dark,
             '--text-contrast': 'var(--neutral-1)',
             '--text-faint': dark.text.faint,
@@ -679,7 +680,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--data-table-wrapper-border': 'var(--neutral-900)',
             '--data-table-resize-fill': 'var(--neutral-light-5)',
             '--data-table-resize-active-fill': 'var(--interactive)',
-            '--data-table-header-border': '#222224',
+            '--data-table-header-border': dark.divider,
 
             // Components/Switch
             '--switch-fill': common.white,
@@ -704,7 +705,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--menu-item-highlight-fill': 'var(--neutral-3)',
             '--menu-item-active-fill': 'var(--neutral-4)',
             '--menu-item-disabled-fill': palette.neutral.dark[700],
-            '--menu-separator-fill': '#222224',
+            '--menu-separator-fill': dark.divider,
             '--menu-content-border': palette.neutral.dark[600],
             '--menu-sub-content-border': palette.neutral.dark[600],
             '--menu-item-highlight-border': 'var(--interactive)',
@@ -767,11 +768,11 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             ///////////// Legacy below //////////
             // Same as --text-main in dark mode. See the light-mode note before consolidating.
             '--contrast': 'var(--text-main)',
-            '--neutral-1': '#09090B',
-            '--neutral-2': '#111113',
-            '--neutral-3': '#18181B',
-            '--neutral-4': '#1C1E33',
-            '--neutral-5': '#3A3A41',
+            '--neutral-1': dark.neutral[1],
+            '--neutral-2': dark.neutral[2],
+            '--neutral-3': dark.neutral[3],
+            '--neutral-4': dark.neutral[4],
+            '--neutral-5': dark.neutral[5],
         },
     });
 

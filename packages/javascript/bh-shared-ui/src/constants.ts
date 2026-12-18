@@ -334,19 +334,19 @@ export const darkPalette = createPalette({
         dark: darkThemeColors.secondary.variant,
     },
     color: {
-        primary: '#F4F4F5',
+        primary: darkThemeColors.text.main,
         links: darkThemeColors.secondary.variant,
     },
     neutral: {
-        primary: '#09090B',
-        secondary: '#111113',
-        tertiary: '#18181B',
-        quaternary: '#1C1E33',
-        quinary: '#3A3A41',
+        primary: darkThemeColors.neutral[1],
+        secondary: darkThemeColors.neutral[2],
+        tertiary: darkThemeColors.neutral[3],
+        quaternary: darkThemeColors.neutral[4],
+        quinary: darkThemeColors.neutral[5],
     },
     background: {
-        paper: '#111113',
-        default: '#0E0E10',
+        paper: darkThemeColors.neutral[2],
+        default: darkThemeColors.surface,
     },
 });
 
