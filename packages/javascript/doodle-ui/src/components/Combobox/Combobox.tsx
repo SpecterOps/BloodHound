@@ -18,7 +18,7 @@
 import { Combobox as BaseCombobox } from '@base-ui/react/combobox';
 import { faCheck, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Input } from '../Input';
 import type { MultiSelectOption, MultiSelectVariant } from '../MultiSelect/MultiSelect';
 import { MultiSelectTrigger } from '../MultiSelect/MultiSelect';
@@ -41,7 +41,10 @@ interface ComboboxProps {
     'aria-labelledby'?: string;
     options: ComboboxOption[];
     value?: string | null;
-    /** Label for `value` when that option is not in `options`, e.g. before an external search has loaded it. */
+    /**
+     * Label for `value` when that option is not in `options`, e.g. before an external search has loaded it.
+     * Takes precedence over the label of the option the user last picked, so keep it in step with `value`.
+     */
     selectedLabel?: string;
     onValueChange: (value: string) => void;
     onSearchValueChange?: (value: string) => void;
@@ -73,9 +76,20 @@ const resolveSelection = (
     if (value == null) return null;
     const match = options.find((option) => option.value === value);
     if (match) return match;
+    if (selectedLabel !== undefined) return { value, label: selectedLabel };
     if (lastSelection?.value === value) return lastSelection;
-    return { value, label: selectedLabel ?? value };
+    return { value, label: value };
 };
+
+// Radix dialog content (Base UI dialogs and drawers use data-open, not data-state).
+const RADIX_DIALOG_SELECTOR = '[role="dialog"][data-state]';
+
+/**
+ * A modal Radix Dialog blocks pointer events and traps focus outside its content, so a popup portaled to
+ * `document.body` cannot be clicked or typed into. Returns the dialog content to portal into instead.
+ */
+const findRadixDialog = (element: Element | null): HTMLElement | undefined =>
+    element?.closest<HTMLElement>(RADIX_DIALOG_SELECTOR) ?? undefined;
 
 const Combobox = ({
     'data-analytics': dataAnalytics,
@@ -102,6 +116,20 @@ const Combobox = ({
 }: ComboboxProps) => {
     const [searchValue, setSearchValue] = useState('');
     const inputRef = useRef<HTMLInputElement>(null);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const [dialogContainer, setDialogContainer] = useState<HTMLElement | undefined>(undefined);
+    const [open, setOpen] = useState(false);
+
+    // Radix closes its dialog on Escape from a document capture listener unless the event is already
+    // defaultPrevented. A window capture listener runs first, so Escape closes only the open popup.
+    useEffect(() => {
+        if (!open || !dialogContainer) return;
+        const keepDialogOpen = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') event.preventDefault();
+        };
+        window.addEventListener('keydown', keepDialogOpen, { capture: true });
+        return () => window.removeEventListener('keydown', keepDialogOpen, { capture: true });
+    }, [open, dialogContainer]);
     // Remembers the chosen option so its label survives when an external search drops it from `options`.
     const lastSelectionRef = useRef<ComboboxOption | null>(null);
 
@@ -137,8 +165,10 @@ const Combobox = ({
             onInputValueChange={(nextSearch, { reason }) => {
                 if (reason === 'input-change') handleSearchChange(nextSearch);
             }}
-            onOpenChange={(open) => {
-                if (!open) handleSearchChange('');
+            onOpenChange={(nextOpen) => {
+                setOpen(nextOpen);
+                if (nextOpen) setDialogContainer(findRadixDialog(triggerRef.current));
+                if (!nextOpen) handleSearchChange('');
             }}
             onValueChange={(option, eventDetails) => {
                 // A typed key on the closed trigger can invoke Base UI's selection typeahead.
@@ -151,6 +181,7 @@ const Combobox = ({
                 if (option.value !== value) onValueChange(option.value);
             }}>
             <BaseCombobox.Trigger
+                ref={triggerRef}
                 data-analytics={dataAnalytics}
                 id={id}
                 // The visible text is the field's value; the accessible name describes the field (APG select-only combobox).
@@ -168,8 +199,13 @@ const Combobox = ({
                 )}>
                 {triggerLabel}
             </BaseCombobox.Trigger>
-            <BaseCombobox.Portal>
-                <BaseCombobox.Positioner align='start' sideOffset={4} className={comboboxStyles.positioner}>
+            <BaseCombobox.Portal container={dialogContainer}>
+                <BaseCombobox.Positioner
+                    align='start'
+                    sideOffset={4}
+                    // The dialog content clips overflow, so flip and shift the popup to stay inside it.
+                    collisionBoundary={dialogContainer}
+                    className={comboboxStyles.positioner}>
                     <BaseCombobox.Popup
                         aria-label={fieldLabel}
                         initialFocus={inputRef}
