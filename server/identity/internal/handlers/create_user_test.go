@@ -33,6 +33,7 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/auth"
 	"github.com/specterops/bloodhound/cmd/api/src/services/dogtags"
 	testutils "github.com/specterops/bloodhound/cmd/api/src/utils/test"
+	"github.com/specterops/bloodhound/server/appcfg"
 	"github.com/specterops/bloodhound/server/audit"
 	"github.com/specterops/bloodhound/server/identity/internal/appdb"
 	"github.com/specterops/bloodhound/server/identity/internal/handlers"
@@ -168,7 +169,7 @@ func TestHandlers_CreateUser_AuditIntentTimeout(t *testing.T) {
 		store        = appdb.NewStore(pool)
 		auditor      = audit.NewAuditLogAdapter(pool, auth.NewIdentityResolver())
 		userCreator  = services.NewCreateUserService(store, nil, dogtags.NewTestService(dogtags.TestOverrides{}), nil, false)
-		identity     = services.NewService(store, services.WithUserCreator(userCreator))
+		identity     = services.NewService(store, appcfg.NewConfigurationReadAdapter(pool), auditor, services.WithUserCreator(userCreator))
 		handlerSet   = handlers.NewHandlersContainer(identity, auth.NewAuthorizer(nil))
 		recorder     = httptest.NewRecorder()
 		request      = httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/v2/bloodhound-users", strings.NewReader(`{"principal":"new-user"}`))

@@ -18,21 +18,62 @@ import { faCalendarDay } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
 import { InputHTMLAttributes, forwardRef, useState } from 'react';
+import { getDateAccessibilityProps } from '../../accessibility';
 import { Calendar, CalendarProps } from '../Calendar';
 import { IconButton } from '../IconButton';
 import { Input, InputProps } from '../Input';
 import { Popover, PopoverContent, PopoverTrigger } from '../Popover';
 import { cn } from '../utils';
-import { datePickerContentClasses, datePickerInputClasses, datePickerTriggerClasses } from './DatePicker.styles';
+import {
+    datePickerContentClasses,
+    datePickerInputClasses,
+    datePickerStyles,
+    datePickerTriggerClasses,
+} from './DatePicker.styles';
 
 interface DatePickerProps extends InputHTMLAttributes<HTMLInputElement>, InputProps {
     calendarProps?: CalendarProps;
+    /**
+     * Closes the calendar and returns focus to the calendar button after a date is picked in `single` mode.
+     * Defaults to `true`.
+     */
+    closeOnSelect?: boolean;
+    /**
+     * Names the date being chosen, such as "Start Date". Screen readers hear it in the calendar button
+     * ("Choose Start Date", or "Change Start Date, <selected date>") and in the calendar dialog's name.
+     * Defaults to "Date".
+     */
+    dateLabel?: string;
     InputElement?: React.ForwardRefExoticComponent<InputProps & React.RefAttributes<HTMLInputElement>>;
     onOpenChange?: (open: boolean) => void;
 }
 
+function getTriggerLabel(dateLabel: string, calendarProps: CalendarProps | undefined): string {
+    const selectedDateLabel =
+        calendarProps?.mode === 'single'
+            ? getDateAccessibilityProps(calendarProps.selected, { locale: calendarProps.locale, weekday: true })?.[
+                  'aria-label'
+              ]
+            : undefined;
+
+    return selectedDateLabel ? `Change ${dateLabel}, ${selectedDateLabel}` : `Choose ${dateLabel}`;
+}
+
+function withCloseOnSelect(calendarProps: CalendarProps | undefined, closeCalendar: () => void) {
+    if (calendarProps?.mode !== 'single') return calendarProps;
+
+    const { onSelect } = calendarProps;
+    return {
+        ...calendarProps,
+        onSelect: (...selectArgs: Parameters<NonNullable<typeof onSelect>>) => {
+            onSelect?.(...selectArgs);
+            closeCalendar();
+        },
+    };
+}
+
 export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
-    ({ calendarProps, InputElement, onOpenChange, ...props }, ref) => {
+    ({ calendarProps, closeOnSelect = true, dateLabel = 'Date', InputElement, onOpenChange, ...props }, ref) => {
         const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
 
         const handleOpenChange = (open: boolean) => {
@@ -40,9 +81,14 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
             onOpenChange?.(open);
         };
 
+        const triggerLabel = getTriggerLabel(dateLabel, calendarProps);
+        const resolvedCalendarProps = closeOnSelect
+            ? withCloseOnSelect(calendarProps, () => handleOpenChange(false))
+            : calendarProps;
+
         return (
             <Popover onOpenChange={handleOpenChange} open={calendarOpen}>
-                <div className='relative'>
+                <div className={datePickerStyles.wrapper}>
                     {InputElement ? (
                         <InputElement
                             {...props}
@@ -58,15 +104,24 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
                     )}
                     <PopoverTrigger asChild>
                         <IconButton
-                            triggerClassName='absolute right-2 top-1/2 -translate-y-1/2'
+                            triggerClassName={datePickerStyles.iconTrigger}
                             className={datePickerTriggerClasses}
-                            aria-label='Choose Date'>
+                            aria-label={triggerLabel}>
                             <FontAwesomeIcon aria-hidden='true' size='lg' icon={faCalendarDay} />
                         </IconButton>
                     </PopoverTrigger>
                 </div>
-                <PopoverContent align='end' alignOffset={-7} className={datePickerContentClasses}>
-                    <Calendar classNames={{ day_selected: 'bg-primary text-neutral-light-1' }} {...calendarProps} />
+                <PopoverContent
+                    align='end'
+                    alignOffset={-7}
+                    className={datePickerContentClasses}
+                    aria-label={`Choose ${dateLabel}`}>
+                    {/* initialFocus moves focus to the selected date, or today, when the calendar opens. */}
+                    <Calendar
+                        classNames={{ day_selected: 'bg-primary text-neutral-light-1' }}
+                        initialFocus
+                        {...resolvedCalendarProps}
+                    />
                 </PopoverContent>
             </Popover>
         );

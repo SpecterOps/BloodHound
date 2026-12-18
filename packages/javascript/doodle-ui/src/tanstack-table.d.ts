@@ -13,14 +13,17 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
-import '@tanstack/react-table';
-import type { RowData } from '@tanstack/react-table';
+import type { getDateAccessibilityProps } from './accessibility';
 
 declare module '@tanstack/react-table' {
-    interface ColumnMeta<TData extends RowData, TValue> {
-        label?: string; // Add your custom property here, making it optional with '?' if needed
-        // You can add other custom properties here as well
-        // exampleProp?: boolean;
+    interface ColumnMeta<TData extends import('@tanstack/react-table').RowData, TValue> {
+        label?: string;
         enableDragging?: boolean;
+        /** Formats the accessor's ISO string or Date. The date-time option includes local time. */
+        dateAccessibility?: 'date-only' | 'date-time';
+        /** Overrides dateAccessibility when the cell needs custom text or a fallback. */
+        getCellAccessibilityProps?: (
+            context: import('@tanstack/react-table').CellContext<TData, TValue>
+        ) => ReturnType<typeof getDateAccessibilityProps>;
     }
 }

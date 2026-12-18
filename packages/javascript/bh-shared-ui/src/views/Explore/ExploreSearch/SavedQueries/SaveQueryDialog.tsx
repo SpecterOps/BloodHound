@@ -139,7 +139,7 @@ const SaveQueryDialog: React.FC<{
         <>
             <Dialog open={open} onOpenChange={(open) => !open && onClose()}>
                 <DialogPortal>
-                    <DialogContent className='p-0 shadow-none bg-transparent' maxWidth='lg'>
+                    <DialogContent className='p-0 shadow-none bg-transparent dark:bg-transparent' maxWidth='lg'>
                         <VisuallyHidden>
                             <DialogTitle>{cardTitle}</DialogTitle>
                             <DialogDescription>{dialogDescription}</DialogDescription>
@@ -181,7 +181,7 @@ const SaveQueryDialog: React.FC<{
                                         <CypherEditor
                                             ref={cypherEditorRef}
                                             className={cn(
-                                                '[&_.cm-content]:saturate-200 flex grow flex-col border border-black/[.23] rounded bg-white dark:bg-[#002b36] min-h-40 max-h-40 overflow-auto [@media(min-height:720px)]:max-h-72 [&_.cm-tooltip]:max-w-lg'
+                                                '[&_.cm-content]:saturate-200 flex grow flex-col border border-black/[.23] rounded bg-common-white dark:bg-[var(--cypher-editor-dark-fill)] min-h-40 max-h-40 overflow-auto [@media(min-height:720px)]:max-h-72 [&_.cm-tooltip]:max-w-lg'
                                             )}
                                             value={localCypherQuery}
                                             onValueChanged={(val: string) => {

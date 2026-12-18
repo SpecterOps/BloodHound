@@ -59,6 +59,7 @@ import {
     dataTableHeaderRowClasses,
     dataTableRowClasses,
     dataTableSelectedRowClasses,
+    dataTableStyles,
     dataTableWrapperClasses,
 } from './DataTable.styles';
 import NoDataFallback from './NoDataFallback';
@@ -66,6 +67,8 @@ import PinDialog from './components/PinDialog';
 import { ResizeIndicator } from './components/ResizeIndicator';
 import { useTableLayout } from './useTableLayout';
 import { getExpandedColWidth, updateColumnOrder } from './utils';
+
+const spacerColumnId = 'empty-column';
 
 interface DataTableProps<TData, TValue> extends React.HTMLAttributes<HTMLDivElement> {
     /**
@@ -172,13 +175,13 @@ const DataTable = <TData, TValue>(props: DataTableProps<TData, TValue>) => {
     });
 
     const columns = useMemo(() => {
-        const columnHelper = createColumnHelper<TData>();
-
         if (growLastColumn && !isOverflowing) {
+            const columnHelper = createColumnHelper<TData>();
             return columnsProp.concat([
                 columnHelper.display({
-                    id: 'empty-column',
-                    header: () => <span className='sr-only'>empty placeholder column</span>,
+                    id: spacerColumnId,
+                    enableResizing: false,
+                    header: () => <span className={dataTableStyles.screenReader}>empty placeholder column</span>,
                 }),
             ]);
         }
@@ -480,36 +483,51 @@ const DataTable = <TData, TValue>(props: DataTableProps<TData, TValue>) => {
                 className={cn(
                     dataTableWrapperClasses,
                     shouldFillHeight &&
-                        (virtualizationOptionsProp.getScrollElement ? 'flex-auto' : 'flex-1 min-h-0 overflow-auto'),
+                        (virtualizationOptionsProp.getScrollElement
+                            ? dataTableStyles.externalScroll
+                            : dataTableStyles.fillHeight),
                     className,
-                    shouldFillEmptyState && 'pb-0'
+                    shouldFillEmptyState && dataTableStyles.emptyWrapper
                 )}
                 {...wrapperRest}
                 ref={parentRef}>
                 <div style={heightContainerStyle} className={cn(heightContainerClassName)}>
                     <Table
                         {...restTableProps}
-                        tableContainerClassName={cn(shouldFillEmptyState && 'h-full', tableContainerClassName)}
+                        tableContainerClassName={cn(
+                            shouldFillEmptyState && dataTableStyles.fillContainer,
+                            tableContainerClassName
+                        )}
                         style={{
                             width: tableWidth,
                         }}
                         className={cn(
                             dataTableClasses,
-                            enableResizing && haveLeftPinnedColumns && 'table-fixed',
-                            shouldFillEmptyState && 'h-full after:hidden',
+                            enableResizing && haveLeftPinnedColumns && dataTableStyles.fixedLayout,
+                            shouldFillEmptyState && dataTableStyles.empty,
                             tableClassName
                         )}>
                         <TableHeader
                             {...restHeaderProps}
-                            className={cn(headerClassName, dataTableHeaderClasses, shouldFillEmptyState && 'h-px')}
+                            className={cn(
+                                headerClassName,
+                                dataTableHeaderClasses,
+                                shouldFillEmptyState && dataTableStyles.emptyHeader
+                            )}
                             ref={tableHeaderRef}>
                             {table.getHeaderGroups().map((headerGroup) => {
+                                const { headers } = headerGroup;
+                                let lastDataHeaderIndex = growLastColumn ? headers.length - 1 : -1;
+                                while (headers[lastDataHeaderIndex]?.column.id === spacerColumnId) {
+                                    lastDataHeaderIndex--;
+                                }
+
                                 return (
                                     <TableRow
                                         key={headerGroup.id}
                                         {...restHeaderRowProps}
                                         className={cn(headerRowClassName, dataTableHeaderRowClasses)}>
-                                        {headerGroup.headers.map((header, index, array) => {
+                                        {headers.map((header, index) => {
                                             let propsClassName,
                                                 tableHeadRest = {};
 
@@ -521,7 +539,7 @@ const DataTable = <TData, TValue>(props: DataTableProps<TData, TValue>) => {
 
                                             let width = `${header.getSize()}px`;
                                             if (growLastColumn) {
-                                                const isLastColumn = index === array.length - 1;
+                                                const isLastColumn = index === headers.length - 1;
 
                                                 const lastColumnStyle = isOverflowing ? width : 'auto';
                                                 width = isLastColumn ? lastColumnStyle : width;
@@ -541,7 +559,7 @@ const DataTable = <TData, TValue>(props: DataTableProps<TData, TValue>) => {
                                                     enableDragging={enableDragAndDrop && isColDraggingEnabled}
                                                     className={cn(
                                                         dataTableHeadClasses,
-                                                        `${header.column.getIsResizing() ? 'isResizing' : ''}`,
+                                                        header.column.getIsResizing() && dataTableStyles.resizingHead,
                                                         propsClassName
                                                     )}
                                                     {...tableHeadRest}
@@ -561,7 +579,7 @@ const DataTable = <TData, TValue>(props: DataTableProps<TData, TValue>) => {
                                                               header.getContext()
                                                           )}
 
-                                                    {header.column.getCanResize() && (
+                                                    {header.column.getCanResize() && index !== lastDataHeaderIndex && (
                                                         <ResizeIndicator
                                                             header={header as Header<TData, TValue>}
                                                             onSetExpanded={setExpanded}
@@ -638,8 +656,8 @@ const DataTable = <TData, TValue>(props: DataTableProps<TData, TValue>) => {
                                                 {
                                                     // Border is tricky on <tr> https://github.com/TanStack/virtual/issues/620
                                                     [dataTableSelectedRowClasses]: row.getIsSelected(),
-                                                    'cursor-pointer': onRowClick,
-                                                    'cursor-default': !onRowClick,
+                                                    [dataTableStyles.pointerRow]: onRowClick,
+                                                    [dataTableStyles.defaultRow]: !onRowClick,
                                                     [dataTableClickableRowClasses]: onRowClick,
                                                 },
 

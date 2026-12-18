@@ -53,6 +53,126 @@ func (_m *MockConfigurationReadAdapter) EXPECT() *MockConfigurationReadAdapter_E
 	return &MockConfigurationReadAdapter_Expecter{mock: &_m.Mock}
 }
 
+// GetConfigAPITokenExpiration provides a mock function for the type MockConfigurationReadAdapter
+func (_mock *MockConfigurationReadAdapter) GetConfigAPITokenExpiration(ctx context.Context) (appcfg.APITokenExpirationParameter, error) {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetConfigAPITokenExpiration")
+	}
+
+	var r0 appcfg.APITokenExpirationParameter
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) (appcfg.APITokenExpirationParameter, error)); ok {
+		return returnFunc(ctx)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context) appcfg.APITokenExpirationParameter); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		r0 = ret.Get(0).(appcfg.APITokenExpirationParameter)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockConfigurationReadAdapter_GetConfigAPITokenExpiration_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetConfigAPITokenExpiration'
+type MockConfigurationReadAdapter_GetConfigAPITokenExpiration_Call struct {
+	*mock.Call
+}
+
+// GetConfigAPITokenExpiration is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *MockConfigurationReadAdapter_Expecter) GetConfigAPITokenExpiration(ctx interface{}) *MockConfigurationReadAdapter_GetConfigAPITokenExpiration_Call {
+	return &MockConfigurationReadAdapter_GetConfigAPITokenExpiration_Call{Call: _e.mock.On("GetConfigAPITokenExpiration", ctx)}
+}
+
+func (_c *MockConfigurationReadAdapter_GetConfigAPITokenExpiration_Call) Run(run func(ctx context.Context)) *MockConfigurationReadAdapter_GetConfigAPITokenExpiration_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockConfigurationReadAdapter_GetConfigAPITokenExpiration_Call) Return(v appcfg.APITokenExpirationParameter, err error) *MockConfigurationReadAdapter_GetConfigAPITokenExpiration_Call {
+	_c.Call.Return(v, err)
+	return _c
+}
+
+func (_c *MockConfigurationReadAdapter_GetConfigAPITokenExpiration_Call) RunAndReturn(run func(ctx context.Context) (appcfg.APITokenExpirationParameter, error)) *MockConfigurationReadAdapter_GetConfigAPITokenExpiration_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetConfigAPITokens provides a mock function for the type MockConfigurationReadAdapter
+func (_mock *MockConfigurationReadAdapter) GetConfigAPITokens(ctx context.Context) (appcfg.APITokensParameter, error) {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetConfigAPITokens")
+	}
+
+	var r0 appcfg.APITokensParameter
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) (appcfg.APITokensParameter, error)); ok {
+		return returnFunc(ctx)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context) appcfg.APITokensParameter); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		r0 = ret.Get(0).(appcfg.APITokensParameter)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockConfigurationReadAdapter_GetConfigAPITokens_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetConfigAPITokens'
+type MockConfigurationReadAdapter_GetConfigAPITokens_Call struct {
+	*mock.Call
+}
+
+// GetConfigAPITokens is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *MockConfigurationReadAdapter_Expecter) GetConfigAPITokens(ctx interface{}) *MockConfigurationReadAdapter_GetConfigAPITokens_Call {
+	return &MockConfigurationReadAdapter_GetConfigAPITokens_Call{Call: _e.mock.On("GetConfigAPITokens", ctx)}
+}
+
+func (_c *MockConfigurationReadAdapter_GetConfigAPITokens_Call) Run(run func(ctx context.Context)) *MockConfigurationReadAdapter_GetConfigAPITokens_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockConfigurationReadAdapter_GetConfigAPITokens_Call) Return(v appcfg.APITokensParameter, err error) *MockConfigurationReadAdapter_GetConfigAPITokens_Call {
+	_c.Call.Return(v, err)
+	return _c
+}
+
+func (_c *MockConfigurationReadAdapter_GetConfigAPITokens_Call) RunAndReturn(run func(ctx context.Context) (appcfg.APITokensParameter, error)) *MockConfigurationReadAdapter_GetConfigAPITokens_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetConfigScheduledAnalysis provides a mock function for the type MockConfigurationReadAdapter
 func (_mock *MockConfigurationReadAdapter) GetConfigScheduledAnalysis(ctx context.Context) (appcfg.ScheduledAnalysisParameter, error) {
 	ret := _mock.Called(ctx)
