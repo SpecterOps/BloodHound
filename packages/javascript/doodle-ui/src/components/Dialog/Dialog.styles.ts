@@ -35,7 +35,7 @@ export const dialogContentClasses = cn(
     'data-[state=open]:zoom-in-95',
     'data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%]',
     'data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]',
-    'rounded-md bg-neutral-light-2 dark:bg-neutral-dark-2 dark:text-neutral-light-1 z-[1500]',
+    'rounded-md bg-surface-subtle dark:text-[var(--dialog-text)] z-[1500]',
     'focus:outline-none focus-visible:focus-ring'
 );
 

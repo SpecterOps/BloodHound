@@ -170,21 +170,18 @@ describe('DataTable', () => {
         expect(container.firstChild).toHaveClass(
             'border',
             'border-solid',
-            'border-[color:var(--data-table-wrapper-border)]',
+            'border-[var(--data-table-wrapper-border)]',
             'bg-neutral-1',
             'shadow-none'
         );
 
-        expect(screen.getByRole('columnheader', { name: 'Name' })).toHaveClass('bg-neutral-2');
+        expect(screen.getByRole('columnheader', { name: 'Name' })).toHaveClass('bg-surface-subtle');
 
         expect(screen.getByRole('row', { name: 'Ada Lovelace' })).toHaveClass(
             'bg-neutral-1',
-            'hover:bg-[color:var(--data-table-row-hover-fill)]'
+            'hover:bg-[var(--data-table-row-hover-fill)]'
         );
 
-        expect(screen.getByRole('row', { name: 'Ada Lovelace' })).not.toHaveClass(
-            'bg-[color:var(--data-table-row-even-fill)]',
-            'bg-[color:var(--data-table-row-odd-fill)]'
-        );
+        expect(screen.getByRole('row', { name: 'Ada Lovelace' })).not.toHaveClass('bg-neutral-3', 'bg-surface-subtle');
     });
 });

@@ -379,7 +379,6 @@ export const light = {
     },
     disabled: palette.grey[700],
     text: {
-        disabled: palette.grey[700],
         faint: '#707070',
     },
     chart: {
@@ -409,9 +408,8 @@ export const dark = {
         main: '#57E7AD',
         variant: '#7BC9A2',
     },
-    disabled: '#A6A6A6',
+    disabled: common.disabled,
     text: {
-        disabled: '#A6A6A6',
         faint: '#919191',
     },
     input: {
@@ -483,7 +481,7 @@ export const text = {
     light: '#505050',
     dark: '#CDCDCD',
     contrast: common.white,
-    placeholder: '#6D6D6D',
+    placeholder: light.disabled,
     primary: light.primary.main,
     secondary: light.secondary.main,
     faint: light.text.faint,

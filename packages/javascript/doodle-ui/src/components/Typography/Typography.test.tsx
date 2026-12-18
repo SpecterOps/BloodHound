@@ -32,7 +32,7 @@ describe('Typography', () => {
             'font-normal',
             'leading-6',
             'tracking-normal',
-            'text-[color:var(--typography-body-text)]',
+            'text-[var(--typography-body-text)]',
         ],
         body2: [
             'font-sans',
@@ -40,7 +40,7 @@ describe('Typography', () => {
             'font-normal',
             'leading-[1.375rem]',
             'tracking-normal',
-            'text-[color:var(--typography-body-text)]',
+            'text-[var(--typography-body-text)]',
         ],
         subtitle1: ['font-sans', 'text-[.9375rem]', 'font-medium', 'leading-6', 'tracking-[.25px]', 'text-main'],
         subtitle2: [
@@ -57,7 +57,7 @@ describe('Typography', () => {
             'font-normal',
             'leading-5',
             'tracking-[.25px]',
-            'text-[color:var(--typography-body-text)]',
+            'text-[var(--typography-body-text)]',
         ],
     } as const;
 
@@ -102,7 +102,7 @@ describe('Typography', () => {
             (variant) => {
                 const classes = TypographyVariants({ variant }).split(' ');
 
-                expect(classes).toContain('text-[color:var(--typography-body-text)]');
+                expect(classes).toContain('text-[var(--typography-body-text)]');
                 expect(classes).not.toContain('dark:text-main');
                 expect(classes).not.toContain('text-[#505050]');
             }

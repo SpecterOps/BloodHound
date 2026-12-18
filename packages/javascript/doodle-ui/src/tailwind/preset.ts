@@ -39,13 +39,23 @@ export default {
             // It uses text-inverse on inverse surfaces and text-high-contrast for black in light mode and white in dark mode.
             textColor: {
                 main: 'var(--text-main)',
-                light: 'var(--text-light)',
+                'nav-dark-hover-text': 'var(--nav-dark-hover-text)',
                 muted: 'var(--text-light)',
-                disabled: 'var(--disabled)',
-                contrast: 'var(--contrast)',
                 inverse: 'var(--text-contrast)',
+                'high-contrast': 'var(--text-high-contrast)',
                 faint: 'var(--text-faint)',
+                'form-placeholder': 'var(--form-placeholder-text)',
             },
+            // TODO
+            // borderColor: {
+            //     'input-disabled': 'var(--input-border-disabled)',
+            //     contrast: 'var(--contrast)',
+            //     control: 'var(--border-control)',
+            // },
+            // backgroundColor: {
+            //     'control-disabled': 'var(--button-disabled-fill)',
+            //     'border-control': 'var(--border-control)',
+            // },
             colors: {
                 // Raw Doodle palette shades, such as bg-palette-indigo-800 or theme('colors.palette.grey.800').
                 // Prefer a semantic token when one fits.
@@ -80,11 +90,7 @@ export default {
                 tertiary: 'var(--tertiary)',
                 'tertiary-variant': 'var(--tertiary-variant)',
 
-                // 'text-primary': 'var(--text-primary)',
-                // 'text-secondary': 'var(--text-secondary)',
-
                 disabled: 'var(--disabled)',
-                contrast: 'var(--contrast)',
 
                 // Shared control and surface tokens
                 // BED-11018 uses border-control in place of border-border-control.
@@ -100,6 +106,7 @@ export default {
 
                 // BED-11018 standardizes fixed white, black, and dark text on the text-common-* classes.
                 'common-dark': 'var(--common-dark)',
+                'common-black': 'var(--common-black)',
                 'common-white': 'var(--common-white)',
 
                 'neutral-50': 'var(--neutral-50)',
@@ -186,7 +193,6 @@ export default {
 
                 icon: 'var(--icon)',
                 // 'icon-contrast': 'var(--icon-contrast)',
-                'icon-disabled': 'var(--icon-disabled)',
                 // divider: 'var(--divider)',
 
                 // 'risk-mitigated': 'var(--risk-mitigated)',

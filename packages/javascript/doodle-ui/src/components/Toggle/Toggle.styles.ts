@@ -17,15 +17,15 @@ import { cva } from 'class-variance-authority';
 
 export const ToggleVariants = cva(
     [
-        'inline-flex items-center justify-center gap-2 rounded border border-[color:var(--toggle-btn-border)] bg-[color:var(--toggle-btn-fill)] text-sm text-main transition-colors',
+        'inline-flex items-center justify-center gap-2 rounded border border-[var(--toggle-btn-border)] bg-[var(--toggle-btn-fill)] text-sm text-main transition-colors',
         '[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
-        'hover:border-[color:var(--toggle-hover-border)] hover:bg-secondary hover:text-[color:var(--toggle-highlight-text)]',
-        'focus:outline-none focus-visible:border-[color:var(--toggle-hover-border)] focus-visible:bg-secondary focus-visible:text-[color:var(--toggle-highlight-text)] focus-visible:focus-ring',
-        'active:border-[color:var(--toggle-active-border)] active:bg-primary-variant active:text-[color:var(--toggle-highlight-text)]',
-        'data-[state=on]:border-[color:var(--toggle-selected-border)] data-[state=on]:bg-primary data-[state=on]:text-[color:var(--toggle-highlight-text)]',
-        'disabled:hover:data-[state=on]:text-[color:var(--toggle-highlight-text)]',
-        'disabled:hover:text-[color:var(--toggle-disabled-hover-text)]',
-        'disabled:cursor-not-allowed disabled:border-[color:var(--toggle-disabled-border)] disabled:bg-[color:var(--button-disabled-fill)] disabled:text-disabled',
+        'hover:border-[var(--toggle-hover-border)] hover:bg-secondary hover:text-[var(--toggle-highlight-text)]',
+        'focus:outline-none focus-visible:border-[var(--toggle-hover-border)] focus-visible:bg-secondary focus-visible:text-[var(--toggle-highlight-text)] focus-visible:focus-ring',
+        'active:border-[var(--toggle-active-border)] active:bg-primary-variant active:text-[var(--toggle-highlight-text)]',
+        'data-[state=on]:border-[var(--toggle-selected-border)] data-[state=on]:bg-primary data-[state=on]:text-[var(--toggle-highlight-text)]',
+        'disabled:hover:data-[state=on]:text-[var(--toggle-highlight-text)]',
+        'disabled:hover:text-[var(--toggle-disabled-hover-text)]',
+        'disabled:cursor-not-allowed disabled:border-[var(--toggle-disabled-border)] disabled:bg-control-disabled disabled:text-disabled',
     ],
     {
         variants: {

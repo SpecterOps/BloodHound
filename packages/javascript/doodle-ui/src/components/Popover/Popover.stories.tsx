@@ -27,7 +27,7 @@ const meta = {
 
     render: (args) => (
         <Popover {...args}>
-            <PopoverTrigger className='dark:text-white'>Open</PopoverTrigger>
+            <PopoverTrigger className='dark:text-common-white'>Open</PopoverTrigger>
             <PopoverContent>Place content for the popover here.</PopoverContent>
         </Popover>
     ),

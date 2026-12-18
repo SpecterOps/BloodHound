@@ -35,6 +35,7 @@ import { FC, useEffect, useState } from 'react';
 import { useQuery } from 'react-query';
 import { LEGACY_MUI_TABLE_CLASS } from '../../styles';
 import { apiClient, cn } from '../../utils';
+import { statusIconColors } from '../../utils/colors';
 import NodeIcon from '../NodeIcon';
 
 const AssetGroupMemberList: FC<{
@@ -170,9 +171,9 @@ const AssetGroupMemberRow: FC<{
             </TableCell>
             <TableCell align='right' className='p-0 flex justify-center items-center h-full'>
                 {member.custom_member ? (
-                    <FontAwesomeIcon icon={faCheck} color='green' size='lg' />
+                    <FontAwesomeIcon icon={faCheck} color={statusIconColors.success} size='lg' />
                 ) : (
-                    <FontAwesomeIcon icon={faTimes} color='red' size='lg' />
+                    <FontAwesomeIcon icon={faTimes} color={statusIconColors.error} size='lg' />
                 )}
             </TableCell>
         </TableRow>

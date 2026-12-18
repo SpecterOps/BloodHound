@@ -13,5 +13,4 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
-export const toggleGroupClasses =
-    'flex items-center justify-center gap-2 p-1 rounded bg-[color:var(--toggle-group-fill)] shadow-outer-1';
+export const toggleGroupClasses = 'flex items-center justify-center gap-2 p-1 rounded bg-surface-subtle shadow-outer-1';

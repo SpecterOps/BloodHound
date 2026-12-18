@@ -288,7 +288,7 @@ const MainNav: FC<{ mainNavData: MainNavData }> = ({ mainNavData }) => {
                     'hover:text-common-white hover:bg-secondary dark:hover:text-main dark:hover:bg-neutral-3',
                     'active:text-common-white active:bg-primary-variant dark:active:text-main dark:active:bg-neutral-2',
                     'focus-visible:text-common-white focus-visible:bg-secondary focus-visible:focus-ring-inset focus-visible:[--focus-ring:var(--common-white)]',
-                    'dark:focus-visible:text-white dark:focus-visible:bg-neutral-3'
+                    'dark:focus-visible:text-common-white dark:focus-visible:bg-neutral-3'
                 )}
                 onClick={handleToggleNav}
                 size={16}

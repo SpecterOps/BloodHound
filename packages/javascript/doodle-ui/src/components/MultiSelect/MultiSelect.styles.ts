@@ -24,14 +24,14 @@ export const MultiSelectTriggerVariants = cva(
         'focus:outline-none focus-visible:focus-ring',
         'enabled:hover:bg-secondary enabled:hover:text-inverse',
         'data-[state=open]:bg-primary data-[state=open]:text-inverse',
-        'disabled:cursor-not-allowed disabled:border disabled:border-[color:var(--input-border-disabled)] disabled:bg-[color:var(--input-disabled-fill)] disabled:text-disabled',
-        'aria-[invalid=true]:[&>svg]:text-main aria-[invalid=true]:border aria-[invalid=true]:border-status-error-main aria-[invalid=true]:bg-[color:var(--select-trigger-outlined-fill)] aria-[invalid=true]:text-[color:var(--input-placeholder-text)] aria-[invalid=true]:enabled:hover:border-status-error-main aria-[invalid=true]:enabled:hover:bg-[color:var(--select-trigger-outlined-fill)] aria-[invalid=true]:data-[state=open]:bg-[color:var(--select-trigger-outlined-fill)] aria-[invalid=true]:enabled:hover:text-[color:var(--input-placeholder-text)] aria-[invalid=true]:data-[state=open]:text-[color:var(--input-placeholder-text)] aria-[invalid=true]:[&:enabled:hover>svg]:text-main aria-[invalid=true]:[&[data-state=open]>svg]:text-main',
+        'disabled:cursor-not-allowed disabled:border disabled:border-input-disabled disabled:bg-[var(--input-disabled-fill)] disabled:text-disabled',
+        'aria-[invalid=true]:[&>svg]:text-main aria-[invalid=true]:border aria-[invalid=true]:border-status-error-main aria-[invalid=true]:bg-surface aria-[invalid=true]:text-form-placeholder aria-[invalid=true]:enabled:hover:border-status-error-main aria-[invalid=true]:enabled:hover:bg-surface aria-[invalid=true]:data-[state=open]:bg-surface aria-[invalid=true]:enabled:hover:text-form-placeholder aria-[invalid=true]:data-[state=open]:text-form-placeholder aria-[invalid=true]:[&:enabled:hover>svg]:text-main aria-[invalid=true]:[&[data-state=open]>svg]:text-main',
     ],
     {
         variants: {
             variant: {
                 outlined:
-                    'ring-1 ring-[color:var(--input-border-default)] bg-[color:var(--select-trigger-outlined-fill)] text-[color:var(--input-placeholder-text)] [&>svg]:text-main [&:enabled:hover>svg]:text-inverse [&[data-state=open]>svg]:text-inverse',
+                    'ring-1 ring-[var(--input-border-default)] bg-surface text-form-placeholder [&>svg]:text-main [&:enabled:hover>svg]:text-inverse [&[data-state=open]>svg]:text-inverse',
                 filled: 'bg-primary text-inverse',
             },
         },
@@ -46,7 +46,7 @@ export const multiSelectRowStyles = 'flex w-full items-center gap-2 rounded-lg p
 export const multiSelectInteractiveRowStyles = cn(
     'group cursor-pointer hover:bg-secondary hover:text-inverse',
     '[&:has(:focus-visible)]:ring-0 [&:has(:focus-visible)]:ring-offset-0 [&:has(:focus-visible)]:outline [&:has(:focus-visible)]:outline-2',
-    '[&:has(:focus-visible)]:outline-offset-2 [&:has(:focus-visible)]:outline-[color:var(--checkbox-focus-ring)]'
+    '[&:has(:focus-visible)]:outline-offset-2 [&:has(:focus-visible)]:outline-interactive'
 );
 
 // Override Checkbox hover styles because the entire MultiSelect row owns the hover state.
@@ -61,7 +61,7 @@ export const multiSelectCheckboxStyles = cn(
 
 // Controls the default, unhovered partial-selection appearance.
 export const multiSelectIndeterminateCheckboxStyles =
-    'enabled:data-[state=indeterminate]:!border-[color:var(--checkbox-border)] enabled:data-[state=indeterminate]:!bg-[color:var(--checkbox-unchecked-fill)] enabled:data-[state=indeterminate]:!text-[color:var(--checkbox-border)]';
+    'enabled:data-[state=indeterminate]:!border-control enabled:data-[state=indeterminate]:!bg-[var(--checkbox-unchecked-fill)] enabled:data-[state=indeterminate]:!text-[var(--border-control)]';
 
 export const multiSelectCaretClasses = 'ml-2 shrink-0 transition-transform duration-200';
 
@@ -70,7 +70,7 @@ export const multiSelectLoadingRowsClasses = 'flex items-center gap-2 mx-1 p-2 p
 export const multiSelectStateRowClasses = 'px-3 py-2 text-center text-main';
 
 export const multiSelectContentClasses =
-    'w-[var(--radix-popover-trigger-width)] rounded-lg bg-[color:var(--select-content-fill)] p-0 text-main';
+    'w-[var(--radix-popover-trigger-width)] rounded-lg bg-[var(--select-content-fill)] p-0 text-main';
 
 export const multiSelectSearchRowClasses = 'flex items-center gap-0 p-2';
 
@@ -78,7 +78,7 @@ export const multiSelectSearchIconClasses = 'size-3.5 shrink-0 text-main';
 
 export const multiSelectSearchInputClasses = cn(
     'h-6 border-none bg-transparent px-2 text-main leading-4',
-    'placeholder:text-[color:var(--input-placeholder-text)]',
+    'placeholder:text-form-placeholder',
     'focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0'
 );
 
@@ -87,7 +87,7 @@ export const multiSelectStyles = {
     openCaret: 'rotate-180',
     optionWrapper: 'p-1',
     optionText: 'text-base font-normal leading-4',
-    disabledRow: 'cursor-not-allowed bg-[color:var(--button-disabled-fill)] text-disabled',
+    disabledRow: 'cursor-not-allowed bg-control-disabled text-disabled',
     optionLabel: 'min-w-0 flex-1 truncate text-inherit',
     loadingSkeleton: 'h-4 flex-1',
     error: 'px-3 py-2 text-status-error-main',
