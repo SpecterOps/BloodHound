@@ -28,7 +28,7 @@ it('lets a fields container opt out of row striping', () => {
     const { rerender } = render(<FieldsContainer className='divide-y'>Field</FieldsContainer>);
     const fields = screen.getByText('Field');
 
-    expect(fields).toHaveClass('[&>:nth-child(even)]:bg-neutral-3', '[&>:nth-child(odd)]:bg-surface-subtle');
+    expect(fields).toHaveClass('[&>:nth-child(even)]:bg-elevation-3', '[&>:nth-child(odd)]:bg-surface-subtle');
 
     rerender(
         <FieldsContainer className='divide-y' striped={false}>

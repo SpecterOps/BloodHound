@@ -113,7 +113,7 @@ const SpacingControl = ({ axis, icon, onChange, value }: SpacingControlProps) =>
             <Tooltip
                 tooltip={<span>{label}</span>}
                 triggerProps={{ asChild: true, className: 'pointer-events-auto' }}
-                contentProps={{ className: 'dark:bg-elevation-4 dark:border-elevation-5 dark:text-white' }}>
+                contentProps={{ className: 'dark:bg-elevation-4 dark:border-elevation-5 dark:text-common-white' }}>
                 <PopoverTrigger asChild>
                     <IconButton
                         hideTooltip

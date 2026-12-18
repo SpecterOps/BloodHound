@@ -182,6 +182,6 @@ describe('DataTable', () => {
             'hover:bg-[var(--data-table-row-hover-fill)]'
         );
 
-        expect(screen.getByRole('row', { name: 'Ada Lovelace' })).not.toHaveClass('bg-neutral-3', 'bg-surface-subtle');
+        expect(screen.getByRole('row', { name: 'Ada Lovelace' })).not.toHaveClass('bg-elevation-3', 'bg-surface-subtle');
     });
 });

@@ -118,7 +118,7 @@ export const FieldsContainer: React.FC<PropsWithChildren<{ className?: string; s
     return (
         <div
             className={cn(
-                striped && '[&>:nth-child(even)]:bg-neutral-3 [&>:nth-child(odd)]:bg-surface-subtle',
+                striped && '[&>:nth-child(even)]:bg-elevation-3 [&>:nth-child(odd)]:bg-surface-subtle',
                 className
             )}>
             {children}

@@ -83,7 +83,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--disabled': light.disabled,
 
             // Shared control and surface tokens
-            '--border-control': palette.grey[700],
+            '--border-control': light.input.border,
             '--interactive': 'var(--secondary)',
             '--surface': common.white,
             '--surface-subtle': palette.neutral.light[100],
@@ -104,7 +104,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             // TEXT
             '--text-main': common.dark,
             '--text-light': text.light,
-            '--text-contrast': common.white,
+            '--text-inverse': common.white,
             '--text-high-contrast': common.black,
             '--text-faint': text.faint,
 
@@ -231,11 +231,11 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--input-disabled-invalid-border': 'var(--status-error-main)',
             '--input-outlined-hover-focus-border': 'var(--secondary)',
             // '--input-label': 'var(--text-main)',
-            '--input-border-default': palette.grey[700],
+            '--input-border-default': light.input.border,
             '--input-border-focus': 'var(--interactive)',
             // '--input-border-hover': 'var(--secondary)',
             '--input-border-disabled': palette.neutral.light[900],
-            '--form-placeholder-text': text.placeholder,
+            '--form-placeholder-text': light.input.placeholder,
 
             // Components/Textarea
             '--textarea-disabled-fill': palette.neutral.light[100],
@@ -271,7 +271,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--select-highlight-text': 'var(--common-white)',
             '--select-placeholder-text': 'inherit',
             '--select-disabled-fill': palette.neutral.light[100],
-            '--select-trigger-placeholder-text': palette.neutral.light[400],
+            '--select-trigger-placeholder-text': light.input.placeholder,
             '--select-border-default': palette.neutral.dark[700],
             '--select-border-focus': 'var(--interactive)',
             '--select-content-border': palette.neutral.light[400],
@@ -378,13 +378,13 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
 
             // Utilities
             '--icon': 'var(--text-main)',
-            // '--icon-contrast': 'var(--text-contrast)',
+            // '--icon-contrast': 'var(--text-inverse)',
             // '--divider': palette.neutral.light[500],
 
             // Future design choice. If graph or chart contrast should vary independently of
             // default text, give theme.contrast its own token. It currently reads --text-main.
 
-            // BED-11018 records these inactive greens as a future tertiary palette decision.
+            // Future design choice. Decide whether to use these greens for the light tertiary palette.
             // The active light-mode values come from light.tertiary in colors.ts.
             // '--tertiary': '#02c577',
             // '--tertiary-variant': '#5cc791',
@@ -437,7 +437,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             // TEXT
             '--text-main': common.white,
             '--text-light': text.dark,
-            '--text-contrast': common.dark,
+            '--text-inverse': common.dark,
             '--text-high-contrast': common.white,
             '--text-faint': dark.text.faint,
 
@@ -489,7 +489,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             // '--brand-secondary-highlight-green': 'var(--tertiary)',
 
             // Components/Accordion
-            '--details-accordion-accent-fill': 'var(--neutral-dark-3)',
+            '--details-accordion-accent-fill': 'var(--surface-subtle)',
 
             // Components/Card
             '--card-border': 'var(--neutral-900)',
@@ -704,7 +704,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
 
             // Utilities
             '--icon': 'var(--text-main)',
-            // '--icon-contrast': 'var(--text-contrast)',
+            // '--icon-contrast': 'var(--text-inverse)',
             // '--divider': palette.neutral.dark[500],
         },
     });

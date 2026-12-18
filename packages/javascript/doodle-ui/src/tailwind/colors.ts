@@ -306,6 +306,14 @@ export const light = {
         main: '#00AA66',
         variant: '#008751',
     },
+    disabled: palette.grey[700],
+    text: {
+        faint: '#707070',
+    },
+    input: {
+        border: palette.grey[700],
+        placeholder: '#6D6D6D',
+    },
     edge: {
         color: '#55595C',
     },
@@ -376,10 +384,6 @@ export const light = {
             fill: palette['light-blue'][200],
             outline: '#0288D1',
         },
-    },
-    disabled: palette.grey[700],
-    text: {
-        faint: '#707070',
     },
     chart: {
         indigo: '#6B5FF5',
@@ -481,7 +485,7 @@ export const text = {
     light: '#505050',
     dark: '#CDCDCD',
     contrast: common.white,
-    placeholder: light.disabled,
+    placeholder: light.input.placeholder,
     primary: light.primary.main,
     secondary: light.secondary.main,
     faint: light.text.faint,

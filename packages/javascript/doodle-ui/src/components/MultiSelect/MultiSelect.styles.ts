@@ -55,7 +55,7 @@ export const multiSelectInteractiveRowStyles = cn(
 export const multiSelectCheckboxStyles = cn(
     'enabled:data-[state=unchecked]:!border-[color:var(--input-border-default)]',
     'group-hover:enabled:!border-current',
-    'group-hover:enabled:data-[state=checked]:!border-[color:var(--text-contrast)] group-hover:enabled:data-[state=checked]:!bg-[color:var(--text-contrast)] group-hover:enabled:data-[state=checked]:!text-secondary',
+    'group-hover:enabled:data-[state=checked]:!border-[color:var(--text-inverse)] group-hover:enabled:data-[state=checked]:!bg-[color:var(--text-inverse)] group-hover:enabled:data-[state=checked]:!text-secondary',
     'group-hover:enabled:data-[state=indeterminate]:!bg-transparent group-hover:enabled:data-[state=indeterminate]:!text-inverse'
 );
 

@@ -18,7 +18,7 @@ import { cn } from '../utils';
 
 export const CheckboxVariants = cva(
     cn(
-        'peer shrink-0 rounded-sm border border-control ring-offset-background',
+        'peer relative shrink-0 rounded-sm border border-control ring-offset-background',
         'enabled:hover:border-[var(--checkbox-hover)] enabled:active:border-primary-variant',
         'focus:outline-none',
         'data-[state=checked]:bg-[var(--checkbox-checked-fill)] data-[state=checked]:text-[var(--checkbox-check)]',

@@ -184,11 +184,11 @@ export const tokenRows = [
     },
     {
         token: '--form-placeholder-text',
-        light: text.placeholder,
+        light: light.input.placeholder,
         dark: dark.input.placeholder,
-        lightReference: text.placeholder,
+        lightReference: light.input.placeholder,
         darkReference: dark.input.placeholder,
-        lightPalette: 'text.placeholder',
+        lightPalette: 'light.input.placeholder',
         darkPalette: 'dark.input.placeholder',
         components: ['Input', 'MultiSelect', 'Select', 'Textarea'],
         utilities: ['text-form-placeholder', 'placeholder:text-form-placeholder'],
@@ -430,6 +430,16 @@ export const tokenRows = [
         components: ['Select'],
     },
     {
+        token: '--select-trigger-placeholder-text',
+        light: light.input.placeholder,
+        dark: dark.input.placeholder,
+        lightReference: light.input.placeholder,
+        darkReference: dark.input.placeholder,
+        lightPalette: 'light.input.placeholder',
+        darkPalette: 'dark.input.placeholder',
+        components: ['Select'],
+    },
+    {
         token: '--select-open-text',
         light: common.white,
         dark: common.white,
@@ -571,7 +581,7 @@ export const tokenRows = [
         components: ['Tabs'],
     },
     {
-        token: '--text-contrast',
+        token: '--text-inverse',
         light: common.white,
         dark: common.dark,
         lightReference: '#FFFFFF',
@@ -604,14 +614,24 @@ export const tokenRows = [
     },
     {
         token: '--border-control',
-        light: palette.grey[700],
+        light: light.input.border,
         dark: dark.input.border,
         lightReference: 'var(--border-control)',
         darkReference: 'var(--border-control)',
-        lightPalette: 'palette.grey[700]',
+        lightPalette: 'light.input.border',
         darkPalette: 'dark.input.border',
         components: ['ButtonGroup', 'Checkbox', 'Input', 'MultiSelect', 'Select', 'Textarea'],
         utilities: ['bg-border-control', 'border-control'],
+    },
+    {
+        token: '--input-border-default',
+        light: light.input.border,
+        dark: palette.neutral.light[400],
+        lightReference: light.input.border,
+        darkReference: palette.neutral.light[400],
+        lightPalette: 'light.input.border',
+        darkPalette: 'palette.neutral.light[400]',
+        components: ['Input', 'Stepper'],
     },
     {
         token: '--textarea-disabled-fill',
@@ -918,7 +938,7 @@ Doodle uses named colors, called **tokens**, to give a color a purpose. Use `bg-
 -   In application code, use shared utilities (for example, `text-main` or `bg-primary`). Do not reference component tokens outside their component; they are implementation details and may be renamed or removed when the component changes.
 -   To change how a component looks, use its props or `className` first. Overriding a component token on a wrapper (for example, `[--tooltip-fill:var(--surface)]`) affects everything inside that wrapper, so use it only as a scoped last resort.
 -   Inside a component module, read component tokens with an arbitrary value and the `color:` type hint, for example `bg-[color:var(--tooltip-fill)]`. The hint tells Tailwind the variable is a color, so it generates the correct property.
--   `text-main` reads `--text-main`. `text-inverse` reads `--text-contrast`. Check the **Utilities** line in the shared tokens table for other mappings.
+-   `text-main` reads `--text-main`. `text-inverse` reads `--text-inverse`. Check the **Utilities** line in the shared tokens table for other mappings.
 -   When adding a token, define it in `plugin.ts`, prefix it with the component name, and add a row to this page. Use a `.dark` override when the value changes by theme. Add it to `preset.ts` only when it is needed outside a single component; it then becomes a shared token.
 
 ### Surfaces and elevation
