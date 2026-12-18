@@ -36,10 +36,11 @@ import (
 )
 
 var (
-	ErrGraphExtensionBuiltIn    = errors.New("cannot modify a built-in graph extension")
-	ErrGraphExtensionValidation = errors.New("graph schema validation error")
-	ErrGraphDBRefreshKinds      = errors.New("error refreshing graph db kinds")
-	ErrFeatureFlag              = errors.New("error checking if feature flag is enabled")
+	ErrGraphExtensionBuiltIn        = errors.New("cannot modify a built-in graph extension")
+	ErrGraphExtensionValidation     = errors.New("graph schema validation error")
+	ErrGraphExtensionSamePrecedence = fmt.Errorf("%w: release already installed", ErrGraphExtensionValidation)
+	ErrGraphDBRefreshKinds          = errors.New("error refreshing graph db kinds")
+	ErrFeatureFlag                  = errors.New("error checking if feature flag is enabled")
 
 	ErrDuplicateGraphSchemaExtensionName         = errors.New("duplicate graph schema extension name")
 	ErrDuplicateGraphSchemaExtensionNamespace    = errors.New("duplicate graph schema extension namespace")
@@ -534,6 +535,9 @@ func (s GraphExtensionInput) Validate() error {
 		relationshipKinds = make(map[string]any, 0)
 		environments      = make(map[string]any, 0)
 		findings          = make(map[string]any, 0)
+		extensionVersion  version.SemVer
+		minimumVersion    version.SemVer
+		err               error
 	)
 
 	// Schema Validation
@@ -541,14 +545,31 @@ func (s GraphExtensionInput) Validate() error {
 		return errors.New("graph schema extension name is required")
 	} else if strings.TrimSpace(s.ExtensionInput.Version) == "" {
 		return errors.New("graph schema extension version is required")
-	} else if _, err := version.Parse(s.ExtensionInput.Version); err != nil {
+	} else if extensionVersion, err = version.ParseSemVer(s.ExtensionInput.Version); err != nil {
 		return fmt.Errorf("graph schema extension version is not valid semver: %w", err)
+	} else if extensionVersion.HasBuildMetadata() {
+		// Build metadata does not affect SemVer precedence, so it could only produce two
+		// different strings for the same release.
+		return fmt.Errorf("graph schema extension version %q must not include build metadata", s.ExtensionInput.Version)
 	} else if strings.TrimSpace(s.ExtensionInput.Namespace) == "" {
 		return errors.New("graph schema extension namespace is required")
 	} else if reservedNamespace, isReserved := MatchReservedGraphKindNamespace(s.ExtensionInput.Namespace); isReserved {
 		return fmt.Errorf("graph schema extension namespace '%s' uses reserved namespace '%s'", s.ExtensionInput.Namespace, reservedNamespace)
 	} else if len(s.NodeKindsInput) == 0 {
 		return errors.New("graph schema node kinds are required")
+	}
+
+	if s.ExtensionInput.MinSupportedVersion != nil {
+		if minimumVersion, err = version.ParseSemVer(*s.ExtensionInput.MinSupportedVersion); err != nil {
+			return fmt.Errorf("graph schema min_supported_version is not valid semver: %w", err)
+		} else if minimumVersion.HasBuildMetadata() {
+			return fmt.Errorf("graph schema min_supported_version %q must not include build metadata", *s.ExtensionInput.MinSupportedVersion)
+		} else if extensionVersion.Compare(minimumVersion) < 0 {
+			// A release cannot require a newer collector release than itself. Prereleases sort
+			// before the final release, per SemVer precedence.
+			return fmt.Errorf("graph schema extension version %q must be greater than or equal to min_supported_version %q",
+				s.ExtensionInput.Version, *s.ExtensionInput.MinSupportedVersion)
+		}
 	}
 
 	// Node kind validation
@@ -744,10 +765,11 @@ type (
 )
 
 type ExtensionInput struct {
-	Name        string
-	DisplayName string
-	Version     string
-	Namespace   string // the required extension prefix for node and edge kind names
+	Name                string
+	DisplayName         string
+	Version             string
+	MinSupportedVersion *string
+	Namespace           string // the required extension prefix for node and edge kind names
 }
 
 func (s ExtensionInput) GetDisplayName() string {
@@ -846,10 +868,11 @@ type PZRulePayload struct {
 type PZRulesPayload []PZRulePayload
 
 type GraphSchemaExtensionPayload struct {
-	Name        string `json:"name"`
-	DisplayName string `json:"display_name"`
-	Version     string `json:"version"`
-	Namespace   string `json:"namespace"`
+	Name                string  `json:"name"`
+	DisplayName         string  `json:"display_name"`
+	Version             string  `json:"version"`
+	MinSupportedVersion *string `json:"min_supported_version,omitempty"`
+	Namespace           string  `json:"namespace"`
 }
 
 type GraphSchemaRelationshipKindsPayload struct {
@@ -959,10 +982,11 @@ func (s GraphExtensionPayload) ToGraphExtensionInput() (GraphExtensionInput, err
 	var (
 		graphExtension = GraphExtensionInput{
 			ExtensionInput: ExtensionInput{
-				Name:        s.GraphSchemaExtension.Name,
-				DisplayName: s.GraphSchemaExtension.DisplayName,
-				Version:     s.GraphSchemaExtension.Version,
-				Namespace:   s.GraphSchemaExtension.Namespace,
+				Name:                s.GraphSchemaExtension.Name,
+				DisplayName:         s.GraphSchemaExtension.DisplayName,
+				Version:             s.GraphSchemaExtension.Version,
+				MinSupportedVersion: s.GraphSchemaExtension.MinSupportedVersion,
+				Namespace:           s.GraphSchemaExtension.Namespace,
 			},
 			NodeKindsInput:         make(NodesInput, 0),
 			RelationshipKindsInput: make(RelationshipsInput, 0),

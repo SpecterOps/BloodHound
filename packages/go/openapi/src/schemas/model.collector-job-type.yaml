@@ -21,6 +21,7 @@ required:
   - key
   - display_name
   - version
+  - min_supported_version
   - params_schema
   - backoff_strategy
   - backoff_base
@@ -45,6 +46,10 @@ properties:
     type: string
   version:
     type: string
+  min_supported_version:
+    type: string
+    nullable: true
+    description: Minimum supported collector release. Null indicates unknown compatibility.
   params_schema:
     type: object
     additionalProperties: true

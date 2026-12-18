@@ -16,7 +16,10 @@
 
 package version
 
-import "testing"
+import (
+	"errors"
+	"testing"
+)
 
 func TestParseVersion(t *testing.T) {
 	if parsed, err := Parse("v1.2.3"); err != nil {
@@ -29,6 +32,25 @@ func TestParseVersion(t *testing.T) {
 		t.Fatalf("Parsing version failed: %v", err)
 	} else if parsed.String() != "v1.2.3-rc1" {
 		t.Fatalf("Expected version to match %s but got %s", "v1.2.3", parsed.String())
+	}
+}
+
+func TestParseSemVer(t *testing.T) {
+	for _, rawVersion := range []string{"1.2.3", "V1.2.3"} {
+		if _, err := ParseSemVer(rawVersion); !errors.Is(err, ErrMissingPrefix) {
+			t.Errorf("ParseSemVer(%q) error = %v; want %v", rawVersion, err, ErrMissingPrefix)
+		}
+	}
+	if _, err := ParseSemVer("v1.2"); !errors.Is(err, ErrUnexpectedVersionFormat) {
+		t.Errorf("ParseSemVer(%q) error = %v; want %v", "v1.2", err, ErrUnexpectedVersionFormat)
+	}
+	if parsed, err := ParseSemVer("v1.2.3-rc.1+build"); err != nil || parsed != "v1.2.3-rc.1+build" {
+		t.Errorf("ParseSemVer(%q) = (%q, %v); want original version and no error", "v1.2.3-rc.1+build", parsed, err)
+	} else if !parsed.HasBuildMetadata() {
+		t.Errorf("HasBuildMetadata(%q) = false; want true", parsed)
+	}
+	if parsed, err := ParseSemVer("v1.2.3-rc.1"); err != nil || parsed.HasBuildMetadata() {
+		t.Errorf("ParseSemVer(%q) = (%q, %v); want no build metadata and no error", "v1.2.3-rc.1", parsed, err)
 	}
 }
 
