@@ -13,10 +13,9 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
-import { faGlobe } from '@fortawesome/free-solid-svg-icons';
+import { faChevronUp, faGlobe } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { ChevronUp } from 'lucide-react';
 import { Badge } from '../Badge';
 import { Button } from '../Button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from './Card';
@@ -119,7 +118,7 @@ export const BloodHoundUICountCard: Story = {
                         <CardContent>
                             <div className='text-4xl font-light mb-3'>20K</div>
                             <div className='flex items-center justify-center gap-1'>
-                                <Badge label='10' icon={<ChevronUp />} color='green' />
+                                <Badge label='10' icon={<FontAwesomeIcon icon={faChevronUp} />} color='green' />
                                 <span className='text-gray-400'>vs last month</span>
                             </div>
                         </CardContent>

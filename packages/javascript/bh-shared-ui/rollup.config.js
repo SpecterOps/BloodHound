@@ -84,7 +84,6 @@ export default {
         'lodash/pick',
         'lodash/startCase',
         'lodash/toString',
-        'lucide-react',
         'luxon',
         'msw',
         'notistack',

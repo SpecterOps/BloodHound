@@ -14,7 +14,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import * as React from 'react';
 import {
     Button as DayButton,
@@ -112,8 +113,8 @@ function CalendarRowWithWeekLabel({ dates, displayMonth, weekNumber }: RowProps)
 const calendarComponents = {
     Day: CalendarDayWithAccessibleLabels,
     Row: CalendarRowWithWeekLabel,
-    IconLeft: () => <ChevronLeft className={calendarIconClasses} />,
-    IconRight: () => <ChevronRight className={calendarIconClasses} />,
+    IconLeft: () => <FontAwesomeIcon icon={faChevronLeft} className={calendarIconClasses} />,
+    IconRight: () => <FontAwesomeIcon icon={faChevronRight} className={calendarIconClasses} />,
     Dropdown: ({ 'aria-label': ariaLabel, caption, children, name, onChange, value }) => (
         <Select
             name={name}
