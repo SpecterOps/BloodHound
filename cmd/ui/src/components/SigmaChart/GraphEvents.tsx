@@ -174,6 +174,9 @@ export const GraphEvents = forwardRef(function GraphEvents(
                     (height - paddingTop - paddingBottom) / Math.max(maxY - minY, 1),
                     3
                 );
+                // A canvas no bigger than the padding has no room to frame the nodes in, so the camera stays.
+                if (zoomIn <= 0) return;
+
                 // Shift the centre down so the extra room below the nodes (for labels) is inside the frame.
                 const center = sigma.viewportToFramedGraph({
                     x: (minX + maxX) / 2,

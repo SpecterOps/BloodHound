@@ -28,6 +28,7 @@ const sigmaMock = vi.hoisted(() => ({
     events: {} as Record<string, (event: any) => void>,
     setSettings: undefined as unknown as ReturnType<typeof vi.fn>,
     camera: { ratio: 1, animate: vi.fn() },
+    dimensions: { width: 1000, height: 800 },
 }));
 
 vi.mock('@react-sigma/core', () => {
@@ -35,10 +36,10 @@ vi.mock('@react-sigma/core', () => {
         getGraph: () => sigmaMock.graph,
         viewportToGraph: (event: { x: number; y: number }) => ({ x: event.x, y: event.y }),
         getCamera: () => sigmaMock.camera,
-        // Graph coordinates are viewport coordinates in these tests, on a 1000 x 800 viewport.
+        // Graph coordinates are viewport coordinates in these tests, on a 1000 x 800 viewport unless a test changes it.
         graphToViewport: (point: { x: number; y: number }) => point,
         viewportToFramedGraph: (point: { x: number; y: number }) => point,
-        getDimensions: () => ({ width: 1000, height: 800 }),
+        getDimensions: () => sigmaMock.dimensions,
         refresh: vi.fn(),
         scheduleRefresh: vi.fn(),
         getNodeDisplayData: vi.fn(),
@@ -186,6 +187,7 @@ describe('GraphEvents', () => {
             graph.addNode('b', b);
             sigmaMock.graph = graph;
             sigmaMock.camera.animate.mockClear();
+            sigmaMock.dimensions = { width: 1000, height: 800 };
             const ref = createRef<{ fitToNodes: (ids: string[], options?: { unlessInView?: boolean }) => void }>();
             render(<GraphEvents ref={ref} highlightedItem={null} />);
             return ref;
@@ -222,6 +224,20 @@ describe('GraphEvents', () => {
             const ref = renderWithRef();
 
             act(() => ref.current?.fitToNodes(['missing']));
+
+            expect(sigmaMock.camera.animate).not.toHaveBeenCalled();
+        });
+
+        // No wider than the side padding (2 x 120px), or no taller than the top and bottom padding (50 + 100px).
+        it.each([
+            [240, 800],
+            [200, 800],
+            [1000, 150],
+        ])('leaves the camera alone on a %i x %i canvas, too small to frame the nodes in', (width, height) => {
+            const ref = renderWithRef();
+            sigmaMock.dimensions = { width, height };
+
+            act(() => ref.current?.fitToNodes(['a', 'b']));
 
             expect(sigmaMock.camera.animate).not.toHaveBeenCalled();
         });
