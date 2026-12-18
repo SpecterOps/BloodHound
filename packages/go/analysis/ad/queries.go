@@ -40,28 +40,6 @@ import (
 type PathDelegate = func(tx graph.Transaction, node *graph.Node) (graph.PathSet, error)
 type ListDelegate = func(tx graph.Transaction, node *graph.Node, skip, limit int) (graph.NodeSet, error)
 
-func FetchGraphDBTierZeroTaggedAssets(ctx context.Context, db graph.Database, domainSID string) (graph.NodeSet, error) {
-	defer measure.ContextMeasureWithThreshold(ctx, slog.LevelInfo, "FetchGraphDBTierZeroTaggedAssets")()
-
-	var (
-		nodes graph.NodeSet
-		err   error
-	)
-
-	return nodes, db.ReadTransaction(ctx, func(tx graph.Transaction) error {
-		nodes, err = ops.FetchNodeSet(tx.Nodes().Filterf(func() graph.Criteria {
-			return query.And(
-				query.Kind(query.Node(), ad.Entity),
-				query.Equals(query.NodeProperty(ad.DomainSID.String()), domainSID),
-				query.StringContains(query.NodeProperty(common.SystemTags.String()), ad.AdminTierZero),
-			)
-		}))
-
-		return err
-	})
-
-}
-
 func FetchAllEnforcedGPOs(ctx context.Context, db graph.Database, targets graph.NodeSet) (graph.NodeSet, error) {
 	defer measure.ContextMeasureWithThreshold(ctx, slog.LevelInfo, "FetchAllEnforcedGPOs")()
 
@@ -73,24 +51,6 @@ func FetchAllEnforcedGPOs(ctx context.Context, db graph.Database, targets graph.
 				return err
 			} else {
 				enforcedGPOs.AddSet(enforced)
-			}
-		}
-
-		return nil
-	})
-}
-
-func FetchOUContainers(ctx context.Context, db graph.Database, targets graph.NodeSet) (graph.NodeSet, error) {
-	defer measure.ContextMeasureWithThreshold(ctx, slog.LevelInfo, "FetchOUContainers")()
-
-	oUs := graph.NewNodeSet()
-
-	return oUs, db.ReadTransaction(ctx, func(tx graph.Transaction) error {
-		for _, attackPathRoot := range targets {
-			if ou, err := FetchOUContainersOfNode(tx, attackPathRoot); err != nil {
-				return err
-			} else if ou != nil {
-				oUs.AddSet(ou)
 			}
 		}
 
@@ -113,76 +73,6 @@ func FetchAllDomains(ctx context.Context, db graph.Database) ([]*graph.Node, err
 
 		return err
 	})
-}
-
-func FetchActiveDirectoryTierZeroRoots(ctx context.Context, db graph.Database, domain *graph.Node, autoTagT0ParentObjectsFlag bool) (graph.NodeSet, error) {
-	defer measure.ContextLogAndMeasureWithThreshold(ctx, slog.LevelInfo, "FetchActiveDirectoryTierZeroRoots")()
-
-	if domainSID, err := domain.Properties.Get(common.ObjectID.String()).String(); err != nil {
-		return nil, err
-	} else {
-		attackPathRoots := graph.NewNodeSet()
-
-		// Add the domain as one of the critical path roots
-		attackPathRoots.Add(domain)
-
-		// Pull in custom tier zero tagged assets
-		if customTierZeroNodes, err := FetchGraphDBTierZeroTaggedAssets(ctx, db, domainSID); err != nil {
-			return nil, err
-		} else {
-			attackPathRoots.AddSet(customTierZeroNodes)
-		}
-
-		// Pull in well known tier zero nodes by SID suffix
-		if wellKnownTierZeroNodes, err := FetchWellKnownTierZeroEntities(ctx, db, domainSID); err != nil {
-			return nil, err
-		} else {
-			attackPathRoots.AddSet(wellKnownTierZeroNodes)
-		}
-
-		// Pull in all group members of attack path roots
-		if allGroupMembers, err := FetchAllGroupMembers(ctx, db, attackPathRoots); err != nil {
-			return nil, err
-		} else {
-			attackPathRoots.AddSet(allGroupMembers)
-		}
-
-		// Add all enforced GPO nodes to the attack path roots
-		if enforcedGPOs, err := FetchAllEnforcedGPOs(ctx, db, attackPathRoots); err != nil {
-			return nil, err
-		} else {
-			attackPathRoots.AddSet(enforcedGPOs)
-		}
-
-		if autoTagT0ParentObjectsFlag {
-			// Add the OUs to the attack path roots
-			if ous, err := FetchOUContainers(ctx, db, attackPathRoots); err != nil {
-				return nil, err
-			} else {
-				attackPathRoots.AddSet(ous)
-			}
-
-			// Add the containers to the attack path roots
-			db.ReadTransaction(ctx, func(tx graph.Transaction) error {
-				for _, attackPathRoot := range attackPathRoots {
-
-					// Do not add container if ACL inheritance is disabled
-					isACLProtected, err := attackPathRoot.Properties.Get(ad.IsACLProtected.String()).Bool()
-					if err != nil || !isACLProtected {
-						if containers, err := FetchContainersOfNode(tx, attackPathRoot); err != nil {
-							return err
-						} else if containers != nil {
-							attackPathRoots.AddSet(containers)
-						}
-					}
-				}
-				return nil
-			})
-		}
-
-		// Find all next-tier assets
-		return attackPathRoots, nil
-	}
 }
 
 func FetchCollectedDomains(tx graph.Transaction) (graph.NodeSet, error) {

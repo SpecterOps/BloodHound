@@ -54,8 +54,6 @@ const (
 	// URI path parameters
 	URIPathVariableApplicationConfigurationParameter = "parameter"
 	URIPathVariableArtifactID                        = "artifact_id"
-	URIPathVariableAssetGroupID                      = "asset_group_id"
-	URIPathVariableAssetGroupSelectorID              = "asset_group_selector_id"
 	URIPathVariableAssetGroupTagID                   = "asset_group_tag_id"
 	URIPathVariableAssetGroupTagSelectorID           = "asset_group_tag_selector_id"
 	URIPathVariableAssetGroupTagMemberID             = "asset_group_tag_member_id"
