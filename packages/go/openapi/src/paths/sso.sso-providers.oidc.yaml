@@ -42,7 +42,7 @@ post:
             issuer:
               type: string
               format: url
-              description: URL of the OIDC issuer. The URL must use HTTPS.
+              description: HTTPS issuer URL, including any port and tenant path. User information, queries, and fragments are prohibited. BloodHound checks DNS destinations at connection time and requires permitted public IP addresses
             client_id:
               type: string
               description: Client ID for the OIDC provider
