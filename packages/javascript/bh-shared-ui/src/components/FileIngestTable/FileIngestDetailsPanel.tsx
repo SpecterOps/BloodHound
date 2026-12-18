@@ -125,7 +125,7 @@ export const FileIngestDetailsPanel = ({ ingest }: Props) => {
             Header={IngestHeader}
             items={ingest}
             openIndex={0}
-            itemClassName='bg-surface border border-solid border-panel rounded-lg overflow-hidden'
+            itemClassName='panel rounded-lg overflow-hidden'
         />
     );
 };

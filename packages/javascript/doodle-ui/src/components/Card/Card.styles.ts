@@ -14,7 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-export const cardClasses = 'rounded-lg text-main bg-surface border border-solid border-panel';
+export const cardClasses = 'rounded-lg text-main panel';
 
 export const cardHeaderClasses = 'flex flex-col space-y-1.5 p-3 pt-0 first:pt-3';
 

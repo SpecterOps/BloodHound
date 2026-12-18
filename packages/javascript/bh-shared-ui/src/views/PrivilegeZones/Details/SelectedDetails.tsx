@@ -34,7 +34,7 @@ export const SelectedDetails: FC = () => {
         return (
             <div className='h-full'>
                 <EntityInfoPanel
-                    panelClassName='bg-surface border border-solid border-panel'
+                    panelClassName='panel'
                     selectedNode={selectedNode}
                     showPlaceholderMessage={true}
                     DataTable={EntityInfoDataTable}

@@ -98,7 +98,7 @@ const GroupManagement = () => {
                 <EntityInfoPanel
                     selectedNode={node}
                     DataTable={EntityInfoDataTable}
-                    panelClassName='bg-surface border border-solid border-panel'
+                    panelClassName='panel'
                 />
             }
             domainSelectorErrorMessage={<>Domains unavailable. {dataCollectionMessage}</>}

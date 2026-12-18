@@ -20,7 +20,7 @@ import { riskBadgeCssVars } from './riskBadge';
 const focusRingWidth = '2px';
 const focusRingOffsetWidth = '2px';
 
-const plugin: PluginCreator = ({ addBase, addUtilities }) => {
+const plugin: PluginCreator = ({ addBase, addComponents, addUtilities }) => {
     addBase({
         // Register angles so the spinner's arc interpolates smoothly between keyframes.
         '@property --doodle-spinner-start': {
@@ -693,6 +693,14 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--icon': 'var(--text-main)',
             // '--icon-contrast': 'var(--text-inverse)',
             // '--divider': palette.neutral.dark[500],
+        },
+    });
+
+    // Tailwind emits the components layer before utilities, so callers can override
+    // the panel background and border with classes like bg-surface-subtle and border-0.
+    addComponents({
+        '.panel': {
+            '@apply bg-surface border border-solid border-panel': {},
         },
     });
 

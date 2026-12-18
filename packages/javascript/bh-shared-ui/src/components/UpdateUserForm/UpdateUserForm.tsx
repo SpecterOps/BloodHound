@@ -53,7 +53,7 @@ export type UpdateUserRequestForm = Omit<UpdateUserRequest, 'sso_provider_id' | 
     roles: number | undefined;
 };
 
-const formPanelClasses = 'rounded-md bg-surface border border-solid border-panel p-6';
+const formPanelClasses = 'rounded-md panel p-6';
 const formStatePanelClasses = `w-[600px] max-w-full m-auto ${formPanelClasses}`;
 const formStateContentClasses = 'flex min-h-40 items-center justify-center py-6';
 
