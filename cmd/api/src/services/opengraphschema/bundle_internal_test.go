@@ -14,7 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package v2
+package opengraphschema
 
 import (
 	"archive/zip"
@@ -23,7 +23,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/specterops/bloodhound/cmd/api/src/api"
 	"github.com/specterops/bloodhound/cmd/api/src/model"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -159,12 +158,12 @@ func newOversizedExtensionZip(t *testing.T, name, baseContent string) []byte {
 	require.NoError(t, zipWriter.Close())
 
 	archive := buf.Bytes()
-	require.Less(t, len(archive), api.DefaultAPIPayloadReadLimitBytes)
+	require.Less(t, len(archive), bundleComponentDecompressedReadLimitBytes)
 
 	return archive
 }
 
-func TestExtractBundleFromZip(t *testing.T) {
+func TestDecodeExtensionBundle(t *testing.T) {
 	type expectedResults struct {
 		errorText    string
 		schemaName   string
@@ -330,6 +329,31 @@ func TestExtractBundleFromZip(t *testing.T) {
 			},
 		},
 		{
+			name: "single top-level folder layout reports only unexpected files",
+			archive: newExtensionZip(t, map[string]string{
+				"cat-cafe-extension_2/schema.json":                    validSchemaWithFindingsJSON,
+				"cat-cafe-extension_2/pz_rules.json":                  validPZRulesComponentJSON,
+				"cat-cafe-extension_2/saved_queries.json":             validSavedQueriesJSON,
+				"cat-cafe-extension_2/Super-Sub Test.json":            "not a component",
+				"__MACOSX/cat-cafe-extension 2/._Super-Sub Test.json": "{ not valid json",
+			}),
+			expected: expectedResults{
+				errorText: `unexpected file "cat-cafe-extension_2/Super-Sub Test.json" in zip archive`,
+			},
+		},
+		{
+			name: "nested hidden files report full paths while root metadata is ignored",
+			archive: newExtensionZip(t, map[string]string{
+				"schema.json":          validSchemaJSON,
+				"__MACOSX/schema.json": "{ not valid json",
+				".DS_Store":            "{ not valid json",
+				"folder/.custom.json":  "{ not valid json",
+			}),
+			expected: expectedResults{
+				errorText: `unexpected file "folder/.custom.json" in zip archive`,
+			},
+		},
+		{
 			name:    "duplicate component (same file name twice) returns an error",
 			archive: newExtensionZipWithDuplicate(t, "schema.json", validSchemaJSON),
 			expected: expectedResults{
@@ -382,7 +406,7 @@ func TestExtractBundleFromZip(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			extension, err := extractBundleFromZip(bytes.NewReader(tt.archive))
+			extension, err := DecodeExtensionBundle(bytes.NewReader(tt.archive))
 			if tt.expected.errorText != "" {
 				if assert.Error(t, err) {
 					assert.ElementsMatch(t, strings.Split(tt.expected.errorText, "\n"), strings.Split(err.Error(), "\n"))
@@ -397,9 +421,9 @@ func TestExtractBundleFromZip(t *testing.T) {
 	}
 }
 
-func TestExtractExtensionDataFromJSON(t *testing.T) {
+func TestDecodeExtensionJSON(t *testing.T) {
 	t.Run("valid schema json yields a schema-only payload", func(t *testing.T) {
-		extension, err := extractExtensionDataFromJSON(bytes.NewReader([]byte(validSchemaJSON)))
+		extension, err := DecodeExtensionJSON(bytes.NewReader([]byte(validSchemaJSON)))
 		require.NoError(t, err)
 		assert.Equal(t, "TestExtension", extension.GraphSchemaExtension.Name)
 		assert.Nil(t, extension.PZRules)
@@ -407,7 +431,7 @@ func TestExtractExtensionDataFromJSON(t *testing.T) {
 	})
 
 	t.Run("schema with saved queries preserves every query field", func(t *testing.T) {
-		extension, err := extractExtensionDataFromJSON(bytes.NewReader([]byte(validSchemaWithEmbeddedSavedQueriesJSON)))
+		extension, err := DecodeExtensionJSON(bytes.NewReader([]byte(validSchemaWithEmbeddedSavedQueriesJSON)))
 		require.NoError(t, err)
 		require.NotNil(t, extension.SavedQueries)
 		require.Len(t, *extension.SavedQueries, 1)
@@ -421,18 +445,71 @@ func TestExtractExtensionDataFromJSON(t *testing.T) {
 	})
 
 	t.Run("schema with findings is valid without pz_rules", func(t *testing.T) {
-		extension, err := extractExtensionDataFromJSON(bytes.NewReader([]byte(validSchemaWithFindingsJSON)))
+		extension, err := DecodeExtensionJSON(bytes.NewReader([]byte(validSchemaWithFindingsJSON)))
 		require.NoError(t, err)
 		assert.Len(t, extension.GraphRelationshipFindings, 1)
 		assert.Nil(t, extension.PZRules)
 	})
 
 	t.Run("invalid json returns a decode error", func(t *testing.T) {
-		_, err := extractExtensionDataFromJSON(bytes.NewReader([]byte("{ not valid json")))
+		_, err := DecodeExtensionJSON(bytes.NewReader([]byte("{ not valid json")))
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "unable to decode graph extension payload")
 	})
 }
+func TestDecodeExtensionFile(t *testing.T) {
+	var tests = []struct {
+		name         string
+		fileName     string
+		content      []byte
+		expectedName string
+		expectedErr  error
+	}{
+		{
+			name:         "json extension decodes as a single document",
+			fileName:     "TestExtension-v1.0.0.json",
+			content:      []byte(validSchemaJSON),
+			expectedName: "TestExtension",
+		},
+		{
+			name:         "zip extension decodes as a bundle",
+			fileName:     "TestExtension-v1.0.0.zip",
+			content:      newExtensionZip(t, map[string]string{"schema.json": validSchemaJSON}),
+			expectedName: "TestExtension",
+		},
+		{
+			name:         "file extension matching is case-insensitive",
+			fileName:     "TestExtension-v1.0.0.ZIP",
+			content:      newExtensionZip(t, map[string]string{"schema.json": validSchemaJSON}),
+			expectedName: "TestExtension",
+		},
+		{
+			name:        "other file extensions are unsupported",
+			fileName:    "TestExtension-v1.0.0.tar.gz",
+			content:     []byte(validSchemaJSON),
+			expectedErr: ErrUnsupportedExtensionFileType,
+		},
+		{
+			name:        "file names without an extension are unsupported",
+			fileName:    "TestExtension",
+			content:     []byte(validSchemaJSON),
+			expectedErr: ErrUnsupportedExtensionFileType,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			extension, err := DecodeExtensionFile(tt.fileName, bytes.NewReader(tt.content))
+			if tt.expectedErr != nil {
+				require.ErrorIs(t, err, tt.expectedErr)
+			} else {
+				require.NoError(t, err)
+				assert.Equal(t, tt.expectedName, extension.GraphSchemaExtension.Name)
+			}
+		})
+	}
+}
+
 func TestValidateZipBundle(t *testing.T) {
 	var (
 		schemaWithFindings = model.GraphExtensionPayload{
