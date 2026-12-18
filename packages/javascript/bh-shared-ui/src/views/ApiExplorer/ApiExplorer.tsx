@@ -17,6 +17,7 @@
 import { ProgressBar } from 'doodle-ui';
 import React, { Suspense } from 'react';
 import 'swagger-ui-react/swagger-ui.css';
+import { FocusableCodePlugin } from './swagger/FocusableCodePlugin';
 import { HideEditionTagsPlugin } from './swagger/HideEditionTagsPlugin';
 import { OperationsEditionPlugin } from './swagger/OperationsEditionPlugin';
 import { OperationsFilterPlugin } from './swagger/OperationsFilterPlugin';
@@ -54,6 +55,7 @@ const ApiExplorer: React.FC = () => {
                     OperationsLayoutPlugin,
                     OperationsFilterPlugin,
                     OperationsEditionPlugin,
+                    FocusableCodePlugin,
                 ]}
                 layout='OperationsLayout'
                 filter={true}

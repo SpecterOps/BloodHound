@@ -155,6 +155,8 @@ export const ManagedDatePicker: FC<Props> = ({
                 aria-label={hint} // "Start date" or "End date"
                 aria-invalid={Boolean(validationError)}
                 aria-describedby={validationError ? `${formatId} ${errorId}` : formatId}
+                // Names the calendar button and dialog, e.g. "Choose Start Date"; the format mask is not a name
+                dateLabel={hint === DATE_FORMAT_MASK ? undefined : hint}
                 id={id}
                 name={name}
                 onBlur={() => {

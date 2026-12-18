@@ -21,6 +21,8 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
+	"time"
 
 	"github.com/gofrs/uuid"
 	"github.com/huandu/go-sqlbuilder"
@@ -1099,4 +1101,42 @@ func (s *Store) ListActiveUsersMinimal(ctx context.Context, queryFilters params.
 	}
 
 	return result, nil
+}
+
+// CreateAuthToken inserts the auth token. Auditing is handled by the service layer.
+func (s *Store) CreateAuthToken(ctx context.Context, authToken services.CreatedAuthToken) (services.CreatedAuthToken, error) {
+	var (
+		insertBuilder = sqlbuilder.PostgreSQL.NewInsertBuilder()
+		now           = time.Now().UTC()
+		insertedRows  pgx.Rows
+		insertedRow   authTokenRow
+		err           error
+	)
+
+	insertBuilder.InsertInto(tableAuthTokens)
+	insertBuilder.Cols("id", "user_id", "name", "key", "hmac_method", "last_access", "expires_at", "created_by", "created_at", "updated_at")
+	insertBuilder.Values(
+		authToken.ID.String(),
+		authToken.UserID,
+		authToken.Name,
+		authToken.Key,
+		authToken.HmacMethod,
+		authToken.LastAccess,
+		authToken.ExpiresAt,
+		authToken.CreatedBy,
+		now,
+		now,
+	)
+	insertBuilder.SQL("RETURNING " + strings.Join(validAuthTokenColumns, ", "))
+
+	sqlQuery, args := insertBuilder.Build()
+
+	// pgx reports constraint violations when the returned row is read, not on Query.
+	if insertedRows, err = s.db.Query(ctx, sqlQuery, args...); err != nil {
+		return services.CreatedAuthToken{}, fmt.Errorf("inserting auth token: %w", err)
+	} else if insertedRow, err = pgx.CollectExactlyOneRow(insertedRows, pgx.RowToStructByName[authTokenRow]); err != nil {
+		return services.CreatedAuthToken{}, fmt.Errorf("inserting auth token: %w", err)
+	}
+
+	return services.CreatedAuthToken{AuthToken: toAuthToken(insertedRow), Key: authToken.Key}, nil
 }

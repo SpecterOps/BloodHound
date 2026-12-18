@@ -35,6 +35,7 @@ import (
 const (
 	FeatureOpenHoundSupport             = services.FeatureOpenHoundSupport
 	FeatureManagedOpenHoundCollection   = services.FeatureManagedOpenHoundCollection
+	FeatureCollectorHealth              = services.FeatureCollectorHealth
 	FeatureAlerts                       = services.FeatureAlerts
 	FeatureArtifactExpirationCleanup    = services.FeatureArtifactExpirationCleanup
 	FeatureOpenGraphExtensionManagement = services.FeatureOpenGraphExtensionManagement

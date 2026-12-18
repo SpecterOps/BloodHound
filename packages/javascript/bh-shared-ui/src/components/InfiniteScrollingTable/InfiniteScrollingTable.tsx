@@ -14,7 +14,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { List, ListItem, Skeleton, Tooltip } from '@mui/material';
+import { List, ListItem, Skeleton } from '@mui/material';
+import { Tooltip } from 'doodle-ui';
 import React, { memo, useMemo, useState } from 'react';
 import { FixedSizeList, ListChildComponentProps, areEqual } from 'react-window';
 import InfiniteLoader from 'react-window-infinite-loader';
@@ -85,7 +86,7 @@ const Row = memo(function Row({
             }}
             data-testid='entity-row'>
             <NodeIcon nodeType={normalizedItem.type} />
-            <Tooltip title={normalizedItem.name}>
+            <Tooltip tooltip={normalizedItem.name}>
                 <div style={{ minWidth: '0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {normalizedItem.name}
                 </div>

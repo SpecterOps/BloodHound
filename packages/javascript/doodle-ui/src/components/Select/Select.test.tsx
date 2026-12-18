@@ -37,7 +37,7 @@ describe('SelectTrigger', () => {
         expect(trigger).toBeDisabled();
         expect(trigger).toHaveAttribute('aria-busy', 'true');
         expect(screen.getByRole('progressbar', { hidden: true })).toBeInTheDocument();
-        expect(trigger.querySelector('[data-icon="chevron-down"]')).not.toBeInTheDocument();
+        expect(screen.queryByText('app-icon-caret-down')).not.toBeInTheDocument();
         // jsdom does not implement pointer capture.
         Object.defineProperty(trigger, 'hasPointerCapture', { value: () => false });
         await user.click(trigger);
@@ -48,7 +48,7 @@ describe('SelectTrigger', () => {
         expect(trigger).toBeEnabled();
         expect(trigger).toHaveAttribute('aria-busy', 'false');
         expect(screen.queryByRole('progressbar', { hidden: true })).not.toBeInTheDocument();
-        expect(trigger.querySelector('[data-icon="chevron-down"]')).toBeInTheDocument();
+        expect(screen.getByText('app-icon-caret-down')).toBeInTheDocument();
     });
 
     it('keeps an explicitly disabled trigger disabled when loading finishes', () => {

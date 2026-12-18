@@ -51,6 +51,8 @@ const (
 	presignedDownloadCacheControl = "private, no-store, no-transform"
 )
 
+var ErrInvalidContinuationToken = errors.New("truncated S3 list response has a missing or repeated continuation token")
+
 type Store struct {
 	bucket string
 	prefix string
@@ -368,6 +370,7 @@ func (s *Store) List(ctx context.Context, name string, options ListOptions) ([]F
 		results             []FileInfo
 		normalizedName      string
 		keyPrefix           string
+		seenTokens          = make(map[string]struct{})
 		err                 error
 	)
 
@@ -415,10 +418,6 @@ func (s *Store) List(ctx context.Context, name string, options ListOptions) ([]F
 				operationDiagnostic.finish(err, slog.Int("result_count", len(results)))
 				return []FileInfo{}, err
 			}
-			if options.Limit > 0 && len(results) >= options.Limit {
-				operationDiagnostic.finish(nil, slog.Int("result_count", len(results)))
-				return results, nil
-			}
 			logicalPath := s.logicalPathFromKey(aws.ToString(obj.Key))
 			if logicalPath == normalizedName {
 				continue
@@ -430,6 +429,20 @@ func (s *Store) List(ctx context.Context, name string, options ListOptions) ([]F
 				ETag:         aws.ToString(obj.ETag),
 				LastModified: aws.ToTime(obj.LastModified),
 			})
+			if options.Limit > 0 && len(results) >= options.Limit {
+				operationDiagnostic.finish(nil, slog.Int("result_count", len(results)))
+				return results, nil
+			}
+		}
+
+		if aws.ToBool(page.IsTruncated) {
+			token := aws.ToString(page.NextContinuationToken)
+			if _, seen := seenTokens[token]; token == "" || seen {
+				err := ErrInvalidContinuationToken
+				operationDiagnostic.finish(err, slog.Int("result_count", len(results)))
+				return nil, err
+			}
+			seenTokens[token] = struct{}{}
 		}
 	}
 	operationDiagnostic.finish(nil, slog.Int("result_count", len(results)))

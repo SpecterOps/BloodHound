@@ -1,4 +1,4 @@
-// Copyright 2023 Specter Ops, Inc.
+// Copyright 2026 Specter Ops, Inc.
 //
 // Licensed under the Apache License, Version 2.0
 // you may not use this file except in compliance with the License.
@@ -13,14 +13,5 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
-
-$light-blue: #88b1c6; // #82b7c7;
-$lighter-blue: #99c1c6;
-$bright-blue: #387afb;
-$docs-blue: #2980b9;
-$grey: #ddd;
-$light-grey: #eee;
-$darker: #3c4451;
-$offblack: #333;
-$red: #e52d2d;
-$green: #03b603;
+export const toggleGroupClasses =
+    'flex items-center justify-center gap-2 p-1 rounded bg-[color:var(--toggle-group-fill)] shadow-outer-1';

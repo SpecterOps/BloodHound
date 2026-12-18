@@ -46,6 +46,15 @@ var ErrPrincipalKindNotFound = errors.New("principal kind not found")
 // ErrEnvironmentPrincipalKindNotFound identifies a missing environment principal kind.
 var ErrEnvironmentPrincipalKindNotFound = errors.New("environment principal kind not found")
 
+type (
+	EnvironmentsInput []EnvironmentInput
+	EnvironmentInput  struct {
+		EnvironmentKindName string
+		SourceKindName      string
+		PrincipalKinds      []string
+	}
+)
+
 // EnvironmentPrincipalKind describes a principal kind configured for an environment.
 type EnvironmentPrincipalKind struct {
 	EnvironmentID   int32

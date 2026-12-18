@@ -60,22 +60,24 @@ describe('ConfirmationDialog', () => {
         expect(testOnConfirm).toHaveBeenCalledTimes(1);
     });
 
-    it('keeps the dialog open when Escape dismissal is disabled', async () => {
+    it('cancels from the backdrop when idle', async () => {
         cleanup();
-        render(
-            <ConfirmationDialog
-                open
-                onConfirm={testOnConfirm}
-                onCancel={testonCancel}
-                text='text-test'
-                title='title-test'
-                canDismissOnEscape={false}
-            />
-        );
-        await user.keyboard('{Escape}');
+        const props = {
+            onConfirm: testOnConfirm,
+            onCancel: testonCancel,
+            text: 'text-test',
+            title: 'title-test',
+        };
+        const { rerender } = render(<ConfirmationDialog {...props} open isLoading />);
+        const backdrop = screen.getByRole('dialog', { name: 'title-test' }).previousElementSibling!;
 
+        await user.click(backdrop);
         expect(testonCancel).not.toHaveBeenCalled();
-        expect(screen.getByRole('dialog', { name: 'title-test' })).toBeVisible();
+
+        rerender(<ConfirmationDialog {...props} open />);
+        await user.click(backdrop);
+        expect(testonCancel).toHaveBeenCalledTimes(1);
+        expect(testOnConfirm).not.toHaveBeenCalled();
     });
 
     it('uses a custom accessible description when provided', () => {
@@ -102,7 +104,7 @@ describe('ConfirmationDialog', () => {
         expect(screen.getByRole('button', { name: 'Retry' })).toBeVisible();
     });
 
-    it('dismisses on Escape by default when idle and restores focus on close', async () => {
+    it('dismisses on Escape when idle and restores focus on close', async () => {
         cleanup();
         const restoreFocus = vi.fn();
         const props = {

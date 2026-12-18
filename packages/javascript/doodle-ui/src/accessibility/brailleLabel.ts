@@ -1,4 +1,4 @@
-// Copyright 2023 Specter Ops, Inc.
+// Copyright 2026 Specter Ops, Inc.
 //
 // Licensed under the Apache License, Version 2.0
 // you may not use this file except in compliance with the License.
@@ -14,19 +14,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-export const colors = {
-    normal: '#a7adb0',
-    active: {
-        text: '#406f8e',
-        icon: '#6798B9',
-    },
-    entityInfo: {
-        header: '#b9cedd',
-    },
-    red: '#e52d2d',
-    green: '#03b603',
-    softRed: '#FF7E79',
-    softRed2: '#E15851',
-    softGreen: '#A8D08D',
-    softGreen2: '#02C577',
-};
+// React 18 forwards this ARIA attribute but warns when it is set through JSX.
+export function setBrailleLabel(element: HTMLElement | null, label?: string) {
+    if (label) element?.setAttribute('aria-braillelabel', label);
+    else element?.removeAttribute('aria-braillelabel');
+}

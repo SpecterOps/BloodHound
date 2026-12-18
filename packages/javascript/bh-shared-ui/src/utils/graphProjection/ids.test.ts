@@ -14,7 +14,14 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { COLLAPSED_ID_PREFIX, compareIds, createGroupEdgeId, createLeafGroupId, isCollapsedItemId } from './ids';
+import {
+    COLLAPSED_ID_PREFIX,
+    compareIds,
+    createGroupEdgeId,
+    createLeafGroupId,
+    createRelationshipGroupId,
+    isCollapsedItemId,
+} from './ids';
 
 const groupId = 'collapsed:leaf:42:out:MemberOf:User';
 
@@ -30,6 +37,17 @@ describe('createLeafGroupId', () => {
         expect(createLeafGroupId({ anchorId: '1:out', direction: 'out', edgeKind: 'A', nodeKind: 'B' })).not.toBe(
             createLeafGroupId({ anchorId: '1', direction: 'out', edgeKind: 'out:A', nodeKind: 'B' })
         );
+    });
+});
+
+describe('createRelationshipGroupId', () => {
+    it('builds the id from the ordered pair', () => {
+        expect(createRelationshipGroupId('a', 'b')).toBe('collapsed:rel:a:b');
+        expect(isCollapsedItemId(createRelationshipGroupId('a', 'b'))).toBe(true);
+    });
+
+    it('keeps pairs distinct when ids contain the separator', () => {
+        expect(createRelationshipGroupId('1:2', '3')).not.toBe(createRelationshipGroupId('1', '2:3'));
     });
 });
 

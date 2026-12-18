@@ -28,3 +28,10 @@ type Remediation struct {
 	ShortRemediation string
 	LongRemediation  string
 }
+
+type RemediationInput struct {
+	ShortDescription string
+	LongDescription  string
+	ShortRemediation string
+	LongRemediation  string
+}

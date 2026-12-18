@@ -17,7 +17,6 @@
 import { formatCollapsedCount, formatCollapsedLabel } from './format';
 import { compareIds, createGroupEdgeId, createLeafGroupId } from './ids';
 import {
-    ClaimedItems,
     CollapseDirection,
     CollapseRule,
     GroupSubstitute,
@@ -38,7 +37,7 @@ interface LeafCandidate {
     members: { nodeId: string; edgeId: string }[];
 }
 
-const findLeafGroups = (input: ProjectionInput, claimed: ClaimedItems): LeafNodeGroup[] => {
+const findLeafGroups = (input: ProjectionInput): LeafNodeGroup[] => {
     const incidentEdges = new Map<string, ProjectionEdge[]>();
     const candidates = new Map<string, LeafCandidate>();
 
@@ -57,7 +56,6 @@ const findLeafGroups = (input: ProjectionInput, claimed: ClaimedItems): LeafNode
         const node = input.nodes[nodeId];
         const edge = edges[0];
         if (!node || edges.length !== 1 || edge.source === edge.target) continue;
-        if (claimed.nodeIds.has(nodeId) || claimed.edgeIds.has(edge.id)) continue;
 
         const direction: CollapseDirection = edge.source === nodeId ? 'out' : 'in';
         const anchorId = direction === 'out' ? edge.target : edge.source;
@@ -137,6 +135,7 @@ const substituteLeafGroup = <TNode, TEdge>(
                 target: group.direction === 'out' ? group.anchorId : group.id,
                 kind: group.edgeKind,
                 label: group.edgeLabel,
+                labelStyle: 'kind',
                 count,
                 members: memberEdges,
             },
@@ -147,16 +146,9 @@ const substituteLeafGroup = <TNode, TEdge>(
 /**
  * Groups leaf nodes (exactly one incident edge, not a self-loop) that share their single neighbor, the edge
  * direction, the edge kind and the node kind. A collapsed group draws one node ("3 × User") and one edge to the
- * neighbor; expanded members are placed around that node.
+ * neighbor.
  */
 export const leafNodeRule: CollapseRule<LeafNodeGroup> = {
-    id: 'leaf',
     findGroups: findLeafGroups,
     substitute: substituteLeafGroup,
-    placement: (group) => ({
-        groupId: group.id,
-        anchorId: group.anchorId,
-        representativeId: group.id,
-        memberIds: group.memberIds,
-    }),
 };

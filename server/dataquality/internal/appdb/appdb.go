@@ -29,3 +29,7 @@ type pgxQuerier interface {
 type Store struct{ db pgxQuerier }
 
 func NewStore(db pgxQuerier) *Store { return &Store{db: db} }
+
+func qualify(tableName, columnName string) string {
+	return tableName + "." + columnName
+}
