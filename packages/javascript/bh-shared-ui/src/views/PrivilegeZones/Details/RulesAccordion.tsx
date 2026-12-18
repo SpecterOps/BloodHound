@@ -83,15 +83,15 @@ export const RulesAccordion: React.FC = () => {
 
     return (
         <div>
-            <div className='flex justify-between items-center pl-4 py-2 pr-12 border-b border-neutral-3'>
+            <div className='flex justify-between items-center pl-4 py-2 pr-12 border-b border-elevation-3'>
                 <span className='text-lg font-bold'>Rules</span>
                 <span>
                     <span className='font-bold'>Total Rules:</span> {selectedTag.counts[RulesKey].toLocaleString()}
                 </span>
             </div>
             <div
-                className={cn('border-b border-neutral-3 relative', {
-                    'bg-neutral-4': !ruleId,
+                className={cn('border-b border-elevation-3 relative', {
+                    'bg-elevation-4': !ruleId,
                 })}>
                 {selectedTag.id && <SelectedHighlight itemId={selectedTag.id} type='tag' />}
                 <TextButton
@@ -108,7 +108,7 @@ export const RulesAccordion: React.FC = () => {
                 type='single'
                 collapsible
                 value={openAccordion}
-                className='w-full min-w-0 rounded-sm bg-neutral-2'
+                className='w-full min-w-0 rounded-sm bg-surface-subtle'
                 data-testid='privilege-zones_details_rules-accordion'>
                 <RuleAccordionItem
                     section={CustomRulesKey}
@@ -146,7 +146,7 @@ const LoadingRow = (_: number, style: React.CSSProperties) => (
     <div
         data-testid='privilege-zones_rule-accordion_loading-skeleton'
         style={style}
-        className='border-b border-neutral-3 relative w-full p-2'>
+        className='border-b border-elevation-3 relative w-full p-2'>
         <Skeleton className='h-full' />
     </div>
 );
@@ -201,12 +201,12 @@ const RuleAccordionItem: React.FC<RuleAccordionItemProps> = ({ section: filterKe
         return (
             <Tooltip
                 tooltip={<span className='text-main'>{item.name}</span>}
-                contentProps={{ className: 'bg-neutral-3' }}>
+                contentProps={{ className: 'bg-elevation-3' }}>
                 <div
                     key={item.id}
                     role='listitem'
-                    className={cn('border-b border-neutral-3 relative', {
-                        'bg-neutral-4': isSelected,
+                    className={cn('border-b border-elevation-3 relative', {
+                        'bg-elevation-4': isSelected,
                     })}
                     style={style}>
                     <SelectedHighlight itemId={item.id} type='rule' />
@@ -225,7 +225,7 @@ const RuleAccordionItem: React.FC<RuleAccordionItemProps> = ({ section: filterKe
             value={filterKey}
             data-testid={`privilege-zones_details_${filterKey}-accordion-item`}
             className='sticky'>
-            <div className='w-full flex items-center justify-between border-b border-neutral-3'>
+            <div className='w-full flex items-center justify-between border-b border-elevation-3'>
                 <div className='w-full flex items-center h-10'>
                     <IconButton
                         triggerClassName='mx-2'
@@ -262,8 +262,8 @@ const RuleAccordionItem: React.FC<RuleAccordionItemProps> = ({ section: filterKe
                     {count.toLocaleString()}
                 </span>
             </div>
-            <AccordionContent className='bg-neutral-2 p-0'>
-                <div className='border-neutral-5'>
+            <AccordionContent className='bg-surface-subtle p-0'>
+                <div className='border-elevation-5'>
                     <InfiniteQueryFixedList<AssetGroupTagSelector>
                         listRef={listRef}
                         itemSize={40}

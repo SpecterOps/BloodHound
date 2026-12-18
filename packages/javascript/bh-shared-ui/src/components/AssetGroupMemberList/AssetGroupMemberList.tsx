@@ -100,8 +100,8 @@ const AssetGroupMemberList: FC<{
                 </colgroup>
                 <TableHead>
                     <TableRow>
-                        <TableCell className='bg-neutral-2'>Name</TableCell>
-                        <TableCell className='bg-neutral-2 text-center' align='right'>
+                        <TableCell className='bg-surface-subtle'>Name</TableCell>
+                        <TableCell className='bg-surface-subtle text-center' align='right'>
                             Custom Member
                         </TableCell>
                     </TableRow>
@@ -132,7 +132,7 @@ const AssetGroupMemberList: FC<{
                     <TableFooter>
                         <TableRow>
                             <TablePagination
-                                className='sticky bottom-0 bg-neutral-2 border-t border-neutral-light-3'
+                                className='sticky bottom-0 bg-surface-subtle border-t border-neutral-light-3'
                                 colSpan={2}
                                 rowsPerPageOptions={[10, 25, 100, 250]}
                                 page={page}

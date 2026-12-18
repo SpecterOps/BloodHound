@@ -53,7 +53,7 @@ export const EarlyAccessFeatureToggle: React.FC<{
     };
 
     return (
-        <div className='bg-neutral-1 border border-solid border-neutral-light-4 dark:border-neutral-900'>
+        <div className='bg-surface border border-solid border-neutral-light-4 dark:border-neutral-900'>
             <div className='p-4 flex justify-between gap-4'>
                 <div className='overflow-hidden'>
                     <Typography variant='h6' component='h2'>
@@ -156,7 +156,7 @@ const EarlyAccessFeatures: FC = () => {
                 }>
                 {!showWarningDialog &&
                     (isLoading ? (
-                        <div className='bg-neutral-2'>
+                        <div className='bg-surface-subtle'>
                             <div className='p-4'>
                                 <Typography variant='h6' component='div'>
                                     <Skeleton />
@@ -172,7 +172,7 @@ const EarlyAccessFeatures: FC = () => {
                             An unexpected error occurred. Please refresh this page or try again later.
                         </Alert>
                     ) : data!.filter((flag) => flag.user_updatable).length === 0 ? (
-                        <div className='bg-neutral-2'>
+                        <div className='bg-surface-subtle'>
                             <div className='p-4'>
                                 <Typography variant='h2'>No Early Access Features Available</Typography>
                                 <Typography variant='body1'>

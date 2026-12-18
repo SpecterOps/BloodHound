@@ -18,8 +18,8 @@ import { cn } from '../utils/theme';
 
 /** Temporary compatibility styling for legacy MUI tables. */
 export const LEGACY_MUI_TABLE_CLASS = cn(
-    'border border-solid border-neutral-light-4 !bg-neutral-1 !shadow-none dark:border-neutral-900',
-    '[&_.MuiTableBody-root]:!bg-neutral-1',
-    '[&_.MuiTableRow-root:not(.Mui-selected)]:!bg-neutral-1',
-    '[&_.MuiTableRow-hover:not(.Mui-selected):hover]:!bg-neutral-3'
+    'border border-solid border-neutral-light-4 !bg-surface !shadow-none dark:border-neutral-900',
+    '[&_.MuiTableBody-root]:!bg-surface',
+    '[&_.MuiTableRow-root:not(.Mui-selected)]:!bg-surface',
+    '[&_.MuiTableRow-hover:not(.Mui-selected):hover]:!bg-elevation-3'
 );

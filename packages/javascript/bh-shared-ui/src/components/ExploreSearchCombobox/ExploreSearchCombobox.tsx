@@ -112,7 +112,7 @@ const ExploreSearchCombobox: React.FC<{
     return (
         <div style={{ position: 'relative' }}>
             <TextField
-                className='rounded bg-neutral-1'
+                className='rounded bg-surface'
                 ref={inputContainerRef}
                 placeholder={labelText}
                 variant={variant}

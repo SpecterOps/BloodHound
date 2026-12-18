@@ -112,7 +112,7 @@ const DownloadCollectors = () => {
                 <Box>
                     <Typography variant='h2'>SharpHound</Typography>
                     {sharpHoundCollectorsQuery.isLoading ? (
-                        <div className='rounded bg-neutral-1 border border-solid border-neutral-light-4 dark:border-neutral-900'>
+                        <div className='rounded bg-surface border border-solid border-neutral-light-4 dark:border-neutral-900'>
                             <Box p={2}>
                                 <Typography variant='h6' component='div'>
                                     <Skeleton variant='text' />

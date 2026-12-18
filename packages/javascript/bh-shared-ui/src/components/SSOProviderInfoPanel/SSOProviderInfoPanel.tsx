@@ -124,7 +124,7 @@ const SSOProviderInfoPanel: FC<{
         <div className='w-[400px] max-w-[400px]' data-testid='sso_provider-info-panel'>
             <div className='flex flex-col overflow-y-hidden h-full'>
                 <div>
-                    <div className='flex items-center bg-neutral-5'>
+                    <div className='flex items-center bg-elevation-5'>
                         <div className='bg-primary w-2 h-14 mr-2'></div>
                         <h5
                             data-testid='sso_provider-info-panel_header-text'
@@ -132,7 +132,7 @@ const SSOProviderInfoPanel: FC<{
                             {ssoProvider?.name}
                         </h5>
                     </div>
-                    <div className='bg-neutral-1 overflow-x-hidden overflow-y-auto px-4 py-2 rounded border border-solid border-neutral-light-4 dark:border-neutral-900'>
+                    <div className='bg-surface overflow-x-hidden overflow-y-auto px-4 py-2 rounded border border-solid border-neutral-light-4 dark:border-neutral-900'>
                         <div className='font-bold ml-2 text-sm'>Provider Information:</div>
                         <FieldsContainer>
                             {innerInfoPanel}

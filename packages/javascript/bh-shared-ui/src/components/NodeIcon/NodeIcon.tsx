@@ -31,9 +31,7 @@ function NodeIcon({ nodeType = '', className }: NodeIconProps) {
     const iconInfo = GetIconInfo(nodeType, customIcons);
 
     return (
-        <Tooltip
-            tooltip={nodeType}
-            contentProps={{ className: 'bg-neutral-5 border-none text-main z-[1400]' }}>
+        <Tooltip tooltip={nodeType} contentProps={{ className: 'bg-elevation-5 border-none text-main z-[1400]' }}>
             <div className='inline-block relative mr-1'>
                 <div
                     className={cn(

@@ -47,7 +47,7 @@ const AssetGroupFilters: FC<Props> = ({ filterParams, handleFilterChange, member
 
     return (
         <div
-            className='p-2 mb-2 rounded bg-neutral-1 border border-solid border-neutral-light-4 dark:border-neutral-900'
+            className='p-2 mb-2 rounded bg-surface border border-solid border-neutral-light-4 dark:border-neutral-900'
             data-testid='asset-group-filters-container'>
             <Button
                 onClick={() => setDisplayFilters((prev) => !prev)}

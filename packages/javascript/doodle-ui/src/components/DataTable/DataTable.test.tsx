@@ -171,14 +171,14 @@ describe('DataTable', () => {
             'border',
             'border-solid',
             'border-[var(--data-table-wrapper-border)]',
-            'bg-neutral-1',
+            'bg-surface',
             'shadow-none'
         );
 
         expect(screen.getByRole('columnheader', { name: 'Name' })).toHaveClass('bg-surface-subtle');
 
         expect(screen.getByRole('row', { name: 'Ada Lovelace' })).toHaveClass(
-            'bg-neutral-1',
+            'bg-surface',
             'hover:bg-[var(--data-table-row-hover-fill)]'
         );
 

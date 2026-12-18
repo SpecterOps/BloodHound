@@ -55,16 +55,16 @@ describe('FileDrop', () => {
         const { dropZone } = setup();
 
         fireEvent.mouseEnter(dropZone);
-        expect(dropZone).toHaveClass('bg-neutral-3');
+        expect(dropZone).toHaveClass('bg-elevation-3');
 
         fireEvent.mouseLeave(dropZone);
-        expect(dropZone).not.toHaveClass('bg-neutral-3');
+        expect(dropZone).not.toHaveClass('bg-elevation-3');
 
         fireEvent.dragEnter(dropZone);
-        expect(dropZone).toHaveClass('bg-neutral-3');
+        expect(dropZone).toHaveClass('bg-elevation-3');
 
         fireEvent.dragLeave(dropZone);
-        expect(dropZone).not.toHaveClass('bg-neutral-3');
+        expect(dropZone).not.toHaveClass('bg-elevation-3');
     });
 
     it('forwards selected and dropped files', () => {

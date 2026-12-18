@@ -15,12 +15,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 export const dataTableWrapperClasses =
-    'w-full border border-solid border-[var(--data-table-wrapper-border)] bg-neutral-1 shadow-none';
+    'w-full border border-solid border-[var(--data-table-wrapper-border)] bg-surface shadow-none';
 export const dataTableClasses = 'after:block after:h-[var(--prevent-vanishing-sticky-header)]';
 export const dataTableHeaderClasses = '[&_tr]:border-0';
 export const dataTableHeaderRowClasses = 'border-0';
 export const dataTableHeadClasses = 'bg-surface-subtle text-main text-nowrap group relative z-10 overflow-x-clip';
-export const dataTableRowClasses = 'bg-neutral-1 hover:bg-[var(--data-table-row-hover-fill)]';
+export const dataTableRowClasses = 'bg-surface hover:bg-[var(--data-table-row-hover-fill)]';
 export const dataTableSelectedRowClasses = 'shadow-[shadow:var(--data-table-row-selected)]';
 export const dataTableClickableRowClasses =
     'focus:outline-none focus-visible:focus-ring focus-visible:bg-[var(--data-table-row-hover-fill)]';

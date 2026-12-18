@@ -41,6 +41,7 @@ export default {
                 main: 'var(--text-main)',
                 'nav-dark-hover-text': 'var(--nav-dark-hover-text)',
                 muted: 'var(--text-light)',
+                disabled: 'var(--disabled)',
                 inverse: 'var(--text-contrast)',
                 'high-contrast': 'var(--text-high-contrast)',
                 faint: 'var(--text-faint)',
@@ -60,13 +61,6 @@ export default {
                 // Raw Doodle palette shades, such as bg-palette-indigo-800 or theme('colors.palette.grey.800').
                 // Prefer a semantic token when one fits.
                 palette: { ...palette, common },
-
-                // Legacy
-                'neutral-1': 'var(--neutral-1)',
-                'neutral-2': 'var(--neutral-2)',
-                'neutral-3': 'var(--neutral-3)',
-                'neutral-4': 'var(--neutral-4)',
-                'neutral-5': 'var(--neutral-5)',
 
                 'neutral-light-1': 'var(--neutral-light-1)',
                 'neutral-light-2': 'var(--neutral-light-2)',

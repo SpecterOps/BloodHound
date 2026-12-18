@@ -292,7 +292,7 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--data-table-row-selected-outline': light.primary.main,
             '--data-table-row-selected': 'inset 0px 0px 0px 2px var(--data-table-row-selected-outline)',
             '--data-table-wrapper-border': 'var(--neutral-light-4)',
-            '--data-table-resize-fill': 'var(--neutral-5)',
+            '--data-table-resize-fill': 'var(--elevation-5)',
             '--data-table-resize-active-fill': 'var(--primary)',
             '--data-table-header-border': palette.neutral.light[400],
 
@@ -381,25 +381,13 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             // '--icon-contrast': 'var(--text-contrast)',
             // '--divider': palette.neutral.light[500],
 
-            // Legacy below
-            // Future design choice. Decide whether contrast needs to vary independently of default text.
-            // It currently matches --text-main in both themes. If they are consolidated, migrate
-            // text-contrast (including Doodle's base CSS), the FileDrop border, and useTheme's
-            // CSS read before removing the legacy preset entries and token. Keep theme.contrast
-            // available to graph and chart renderers, and verify both themes. BED-11018's
-            // text-high-contrast uses pure black in light mode, so it would change the current shade.
-            '--contrast': common.dark,
+            // Future design choice. If graph or chart contrast should vary independently of
+            // default text, give theme.contrast its own token. It currently reads --text-main.
 
             // BED-11018 records these inactive greens as a future tertiary palette decision.
             // The active light-mode values come from light.tertiary in colors.ts.
             // '--tertiary': '#02c577',
             // '--tertiary-variant': '#5cc791',
-
-            '--neutral-1': 'var(--neutral-light-1)',
-            '--neutral-2': 'var(--neutral-light-2)',
-            '--neutral-3': 'var(--neutral-light-3)',
-            '--neutral-4': 'var(--neutral-light-4)',
-            '--neutral-5': 'var(--neutral-light-5)',
 
             '--neutral-light-1': common.white,
             '--neutral-light-2': palette.neutral.light[100],
@@ -718,14 +706,6 @@ const plugin: PluginCreator = ({ addBase, addUtilities }) => {
             '--icon': 'var(--text-main)',
             // '--icon-contrast': 'var(--text-contrast)',
             // '--divider': palette.neutral.dark[500],
-
-            ///////////// Legacy below //////////
-            '--contrast': common.white,
-            '--neutral-1': 'var(--neutral-dark-1)',
-            '--neutral-2': 'var(--neutral-dark-2)',
-            '--neutral-3': 'var(--neutral-dark-3)',
-            '--neutral-4': 'var(--neutral-dark-4)',
-            '--neutral-5': 'var(--neutral-dark-5)',
         },
     });
 

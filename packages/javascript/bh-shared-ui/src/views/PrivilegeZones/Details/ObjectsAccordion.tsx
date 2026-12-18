@@ -51,7 +51,7 @@ export const ObjectsAccordion: React.FC<ObjectsAccordionProps> = ({
 
     return (
         <div>
-            <div className='flex justify-between items-center pl-4 py-2 pr-12 border-b border-neutral-3'>
+            <div className='flex justify-between items-center pl-4 py-2 pr-12 border-b border-elevation-3'>
                 <span className='text-lg font-bold'>Objects</span>
                 <span>
                     <span className='font-bold'>Total Objects:</span> {totalCount.toLocaleString()}
@@ -61,7 +61,7 @@ export const ObjectsAccordion: React.FC<ObjectsAccordionProps> = ({
                 type='single'
                 collapsible
                 value={openAccordion}
-                className='w-full min-w-0 rounded-sm bg-neutral-2'
+                className='w-full min-w-0 rounded-sm bg-surface-subtle'
                 data-testid='privilege-zones_details_objects-accordion'>
                 {Object.entries(kindCounts)
                     .sort((a, b) => a[0].localeCompare(b[0]))
@@ -98,7 +98,7 @@ const LoadingRow = (_: number, style: React.CSSProperties) => (
     <div
         data-testid='privilege-zones_object-accordion_loading-skeleton'
         style={style}
-        className='border-y border-neutral-3 relative w-full p-2'>
+        className='border-y border-elevation-3 relative w-full p-2'>
         <Skeleton className='h-full' />
     </div>
 );
@@ -124,12 +124,12 @@ const ObjectAccordionItem: React.FC<ObjectAccordionItemProps> = ({
         return (
             <Tooltip
                 tooltip={<span className='text-main'>{item.name}</span>}
-                contentProps={{ className: 'bg-neutral-3' }}>
+                contentProps={{ className: 'bg-elevation-3' }}>
                 <div
                     key={index}
                     role='listitem'
-                    className={cn('border-b border-neutral-3 relative', {
-                        'bg-neutral-4': objectId === item.id.toString(),
+                    className={cn('border-b border-elevation-3 relative', {
+                        'bg-elevation-4': objectId === item.id.toString(),
                     })}
                     style={style}>
                     <SelectedHighlight itemId={item.id} type='member' />
@@ -151,7 +151,7 @@ const ObjectAccordionItem: React.FC<ObjectAccordionItemProps> = ({
             value={kind}
             data-testid={`privilege-zones_details_${kind}-accordion-item`}
             className='sticky'>
-            <div className='w-full flex items-center justify-between border-b border-neutral-3'>
+            <div className='w-full flex items-center justify-between border-b border-elevation-3'>
                 <div className='w-full flex items-center gap-2 h-10'>
                     <IconButton
                         triggerClassName='my-1.5 ml-2'
@@ -181,8 +181,8 @@ const ObjectAccordionItem: React.FC<ObjectAccordionItemProps> = ({
                 </div>
                 <span className='mr-12 max-xl:pr-4 max-lg:pr-12 flex-none'>{count.toLocaleString()}</span>
             </div>
-            <AccordionContent className='bg-neutral-2 p-0'>
-                <div className='border-neutral-5'>
+            <AccordionContent className='bg-surface-subtle p-0'>
+                <div className='border-elevation-5'>
                     <InfiniteQueryFixedList<AssetGroupTagMemberListItem>
                         itemSize={40}
                         queryResult={ruleId ? ruleMembersQuery : tagMembersQuery}

@@ -462,7 +462,7 @@ const IndeterminateListItem = ({
                 <div
                     role='button'
                     tabIndex={0}
-                    className='flex items-center gap-2 flex-1 cursor-pointer p-1 text-left rounded-l peer hover:bg-neutral-3'
+                    className='flex items-center gap-2 flex-1 cursor-pointer p-1 text-left rounded-l peer hover:bg-elevation-3'
                     onClick={handleRowClick}
                     onKeyDown={(e) => {
                         if (e.target !== e.currentTarget) return;
@@ -485,7 +485,7 @@ const IndeterminateListItem = ({
                 <button
                     type='button'
                     aria-label={isExpanded ? `minimize-${name}` : `expand-${name}`}
-                    className='px-2 self-stretch flex items-center cursor-pointer bg-transparent border-none rounded-r peer-hover:bg-neutral-3'
+                    className='px-2 self-stretch flex items-center cursor-pointer bg-transparent border-none rounded-r peer-hover:bg-elevation-3'
                     onClick={toggleCollapsibleContent}>
                     <FontAwesomeIcon icon={isExpanded ? faChevronUp : faChevronDown} />
                 </button>

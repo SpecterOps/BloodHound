@@ -154,7 +154,7 @@ const GroupManagementContent: FC<GroupManagementContentProps> = ({
                     <div className='mb-2'>
                         <Grid
                             container
-                            className='bg-neutral-1 border border-solid border-neutral-light-4 dark:border-neutral-900'>
+                            className='bg-surface border border-solid border-neutral-light-4 dark:border-neutral-900'>
                             <Grid item sm={4} className={selectorLabelStyles} alignItems={'center'} paddingLeft={3}>
                                 <Typography className='font-medium text-sm uppercase'>Group:</Typography>
                             </Grid>

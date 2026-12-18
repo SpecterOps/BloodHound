@@ -22,7 +22,7 @@ import { EntityField, cn, format } from '../../utils';
 import { adaptClickHandlerToKeyDown } from '../../utils/adaptClickHandlerToKeyDown';
 
 const accordionCountClassName =
-    'flex h-[1.6rem] min-w-12 items-center justify-center rounded-lg bg-neutral-5 px-2 text-[0.9rem] font-bold leading-[1.6em]';
+    'flex h-[1.6rem] min-w-12 items-center justify-center rounded-lg bg-elevation-5 px-2 text-[0.9rem] font-bold leading-[1.6em]';
 
 export const exclusionList = [
     'gid',
@@ -93,7 +93,7 @@ export const SubHeader: React.FC<{ label: string; count?: number; isLoading?: bo
                 <div className={accordionCountClassName}>
                     <span
                         aria-label={`Loading ${label}`}
-                        className='size-5 animate-spin rounded-full border-2 border-neutral-4 border-t-primary'
+                        className='size-5 animate-spin rounded-full border-2 border-elevation-4 border-t-primary'
                         role='progressbar'
                     />
                 </div>

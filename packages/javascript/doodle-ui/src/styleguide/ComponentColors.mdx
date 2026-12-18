@@ -84,7 +84,7 @@ export const tokenRows = [
         token: '--data-table-resize-fill',
         light: palette.neutral.light[400],
         dark: palette.neutral.light[400],
-        lightReference: 'var(--neutral-5)',
+        lightReference: 'var(--elevation-5)',
         darkReference: 'var(--neutral-light-5)',
         lightPalette: 'palette.neutral.light[400]',
         darkPalette: 'palette.neutral.light[400]',
@@ -904,6 +904,7 @@ export const PalettePreview = () => {
             <ColorPalette />
         </div>
     );
+
 };
 
 # Color palette
@@ -914,50 +915,15 @@ Doodle uses named colors, called **tokens**, to give a color a purpose. Use `bg-
 
 ## Quick start
 
-Start with the role the color plays. For an existing Doodle component, look for a prop or variant that already gives you the appearance you need. When writing your own markup, use shared Tailwind classes.
+-   In application code, use shared utilities (for example, `text-main` or `bg-primary`). Do not reference component tokens outside their component; they are implementation details and may be renamed or removed when the component changes.
+-   To change how a component looks, use its props or `className` first. Overriding a component token on a wrapper (for example, `[--tooltip-fill:var(--surface)]`) affects everything inside that wrapper, so use it only as a scoped last resort.
+-   Inside a component module, read component tokens with an arbitrary value and the `color:` type hint, for example `bg-[color:var(--tooltip-fill)]`. The hint tells Tailwind the variable is a color, so it generates the correct property.
+-   `text-main` reads `--text-main`. `text-inverse` reads `--text-contrast`. Check the **Utilities** line in the shared tokens table for other mappings.
+-   When adding a token, define it in `plugin.ts`, prefix it with the component name, and add a row to this page. Use a `.dark` override when the value changes by theme. Add it to `preset.ts` only when it is needed outside a single component; it then becomes a shared token.
 
--   **Backgrounds** use `bg-surface` for a base background and `bg-surface-subtle` for a tinted background such as a table header.
--   **Text** uses `text-main` for the default foreground, `text-inverse` on an inverse surface, and `text-disabled` for disabled text.
--   **Controls** use `border border-control` for the standard border. Use `border-interactive`, `outline-interactive`, or `ring-interactive` for interactive accents.
+### Surfaces and elevation
 
-For example, a standard bordered panel can use the same classes in both themes:
-
-```tsx
-<section className='rounded border border-control bg-surface p-4 text-main'>
-    <h2>Collection settings</h2>
-</section>
-```
-
-The first `border` sets the width. `border-control` sets the color. Similarly, `bg-` sets a background color and `text-` sets a foreground color. State variants control **when** a class applies. For example, `disabled:text-disabled` applies the disabled foreground when a native control is disabled. Use `dark:` when the rule itself needs to change in dark mode. The shared color classes above already respond to the theme.
-
-## How colors resolve
-
-The color system lives in the Doodle package under `src/tailwind`.
-
-1.  **`colors.ts`** defines the palette. For example, `palette.neutral.light[100]` is `#F4F4F4` and `palette.neutral.dark[400]` is `#222222`.
-2.  **`plugin.ts`** assigns those two palette colors to `--surface-subtle`. Light is the default and `.dark` supplies the dark value.
-3.  **`preset.ts`** registers `surface-subtle` as `var(--surface-subtle)`, which makes `bg-surface-subtle` available as a Tailwind class.
-
-When you use `bg-surface-subtle`, Tailwind generates `background-color: var(--surface-subtle)`. When the theme changes, the browser reads the value of `--surface-subtle` from the new theme.
-
-### Classes, CSS variables, and TypeScript values
-
--   **Named utilities** are the default for shared styling. Check the **Utilities** line in the reference when the class name differs from the CSS variable. For example, `text-inverse` reads `--text-contrast`. Use `text-high-contrast` for pure black in light mode and pure white in dark mode.
--   **CSS variables** work in a stylesheet or React inline style when you need the browser to resolve the theme, for example `style={{ backgroundColor: 'var(--surface-subtle)' }}`.
--   **Component variables** belong to their component. A variable in `plugin.ts` needs a preset entry to produce a named utility. Tooltip uses `bg-[color:var(--tooltip-fill)]` in its stylesheet. The brackets pass a CSS value directly to Tailwind, and `color:` identifies the value as a color.
--   **TypeScript values** work for APIs that require an actual color, such as a graph renderer. Choose `lightThemeColors.edge.color` or `darkThemeColors.edge.color` using the current theme. Use `commonColors` and `riskColors` for fixed values.
-
-## Palette swatches
-
-Use the Storybook theme button in the toolbar to compare the same swatches in light and dark mode. Each swatch shows a utility or TypeScript name and the CSS variable or fixed color behind it. Common and risk swatches show fixed values.
-
-### Elevations and neutrals
-
-Neutral tokens name steps on the palette scale. Elevation tokens name surface layers and already reuse neutral or common colors from `colors.ts`. A layer can use a different neutral step in each theme. For example, `bg-elevation-3` uses neutral 200 in light mode and neutral 500 in dark mode.
-
-For a general-purpose surface, use `bg-surface` or `bg-surface-subtle`. These match `bg-elevation-1` and `bg-elevation-2`, respectively, in both themes. Use an elevation token when the surface has a specific layer.
-
-<PalettePreview />
+Use `bg-surface` for the base surface and `bg-surface-subtle` for a subdued surface. Use `bg-elevation-1` through `bg-elevation-5` when the color represents a layer. The surface tokens match elevation levels 1 and 2, respectively, in both themes. Each elevation level matches the former `neutral-1` through `neutral-5` alias at the same level.
 
 ## Color reference
 

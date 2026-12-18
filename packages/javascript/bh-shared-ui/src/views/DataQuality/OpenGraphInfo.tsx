@@ -26,7 +26,7 @@ import { cn } from '../../utils';
 import LoadContainer from './LoadContainer';
 
 const NoDataMessage: React.FC = () => (
-    <div className='flex items-center justify-center h-[400px] bg-neutral-1 border border-solid border-neutral-light-4 dark:border-neutral-900'>
+    <div className='flex items-center justify-center h-[400px] bg-surface border border-solid border-neutral-light-4 dark:border-neutral-900'>
         {' '}
         <span className='font-bold text-sm text-main leading-normal'>No data to display</span>
     </div>

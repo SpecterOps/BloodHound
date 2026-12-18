@@ -60,7 +60,7 @@ const ManageColumnsListItem = ({ isSelected, item, onClick, itemProps, onPinClic
         </div>
         <div>
             <FontAwesomeIcon
-                color={item.isPinned ? 'grey' : 'var(--neutral-4)'}
+                color={item.isPinned ? 'grey' : 'var(--elevation-4)'}
                 icon={faThumbTack}
                 role='button'
                 tabIndex={0}

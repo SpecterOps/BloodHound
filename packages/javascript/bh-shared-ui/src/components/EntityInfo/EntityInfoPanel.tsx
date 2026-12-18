@@ -60,9 +60,9 @@ const EntityInfoPanel: React.FC<EntityInfoPanelProps> = ({
             <div
                 className={cn(
                     'flex min-h-0 flex-col overflow-hidden pointer-events-auto rounded-lg',
-                    panelClassName ?? 'bg-neutral-1 border border-solid border-neutral-light-4 dark:border-neutral-900'
+                    panelClassName ?? 'bg-surface border border-solid border-neutral-light-4 dark:border-neutral-900'
                 )}>
-                <div className='shrink-0 bg-neutral-2 text-main'>
+                <div className='shrink-0 bg-surface-subtle text-main'>
                     <Header name={getEntityName(selectedNode)} nodeType={primaryKind} />
                 </div>
                 <div className='min-h-0 overflow-x-hidden overflow-y-auto py-1 px-4'>
