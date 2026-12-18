@@ -14,4 +14,10 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-export * from './useGraphProjection';
+export { CollapsedGraphLookupProvider, useCollapsedGraph, useCollapsedGraphLookup } from './useCollapsedGraph';
+export type {
+    CollapsedGraph,
+    CollapsedGraphFitTarget,
+    CollapsedGraphLookup,
+    GraphCollapseControlOptions,
+} from './useCollapsedGraph';

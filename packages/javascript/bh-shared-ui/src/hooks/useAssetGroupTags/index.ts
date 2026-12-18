@@ -18,4 +18,3 @@ export * from './useObjectCounts';
 export * from './useTagGlyphs';
 export * from './useTagLimits';
 export * from './useTagMutations';
-export * from './useTagPriority';

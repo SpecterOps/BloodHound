@@ -17,12 +17,64 @@
 import { HTMLProps } from 'react';
 import { EntityInfoDataTableGraphed, EntityInfoPanel } from '../../components';
 import { isNodeResponse, isRelationshipResponse, useExploreSelectedItem } from '../../hooks';
+import { CollapsedGraphLookup, useCollapsedGraphLookup } from '../../hooks/useCollapsedGraph';
+import { isCollapsedItemId, ProjectionEdge, ProjectionNode } from '../../utils/graphProjection';
+import { LeafGroupInfoPane, RelationshipGroupInfoPane } from './CollapsedGroupInfoPane';
 import { EdgeInfoPane } from './EdgeInfo';
 
 const defaultClasses: HTMLProps<HTMLElement>['className'] = 'bottom-0 top-0 py-4 absolute right-4';
 
+/** Panel content for a selected collapsed group, or null when the id doesn't belong to a group in this graph. */
+const CollapsedGroupPanel = ({
+    lookup,
+    itemId,
+    onSelectMember,
+}: {
+    lookup: CollapsedGraphLookup | null;
+    itemId: string;
+    onSelectMember: (itemId: string) => void;
+}) => {
+    const resolved = lookup?.resolve(itemId);
+    if (!lookup || resolved?.type !== 'group') return null;
+
+    const { group } = resolved;
+
+    switch (group.type) {
+        case 'leafNodes':
+            return (
+                <LeafGroupInfoPane
+                    className={defaultClasses}
+                    group={group}
+                    anchor={lookup.getNode(group.anchorId)}
+                    members={group.memberIds
+                        .map((memberId) => lookup.getNode(memberId))
+                        .filter((member): member is ProjectionNode => member !== undefined)}
+                    onSelectMember={onSelectMember}
+                />
+            );
+        case 'relationships':
+            return (
+                <RelationshipGroupInfoPane
+                    className={defaultClasses}
+                    group={group}
+                    source={lookup.getNode(group.sourceId)}
+                    target={lookup.getNode(group.targetId)}
+                    relationships={group.memberEdgeIds
+                        .map((edgeId) => lookup.getEdge(edgeId))
+                        .filter((relationship): relationship is ProjectionEdge => relationship !== undefined)}
+                    onSelectRelationship={onSelectMember}
+                />
+            );
+    }
+};
+
 const GraphItemInformationPanel = () => {
-    const { selectedItem, selectedItemQuery } = useExploreSelectedItem();
+    const { selectedItem, selectedItemQuery, setSelectedItem } = useExploreSelectedItem();
+    const lookup = useCollapsedGraphLookup();
+
+    if (selectedItem && isCollapsedItemId(selectedItem)) {
+        return <CollapsedGroupPanel lookup={lookup} itemId={selectedItem} onSelectMember={setSelectedItem} />;
+    }
 
     if (!selectedItem || selectedItemQuery.isLoading) {
         return null;
