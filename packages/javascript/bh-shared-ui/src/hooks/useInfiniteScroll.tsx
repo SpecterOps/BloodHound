@@ -21,6 +21,18 @@ type InfiniteScrollOptions = {
     fetchMore: () => Promise<unknown>;
     loadedCount: number;
     threshold?: number;
+    scrollContainer?: HTMLDivElement | null;
+};
+
+const subscribeToScroll = (
+    scrollContainer: HTMLDivElement | null | undefined,
+    onScroll: (scrollContainer: HTMLDivElement) => void
+) => {
+    if (!scrollContainer) return;
+
+    const handleScroll = () => onScroll(scrollContainer);
+    scrollContainer.addEventListener('scroll', handleScroll, { passive: true });
+    return () => scrollContainer.removeEventListener('scroll', handleScroll);
 };
 
 export const useInfiniteScroll = ({
@@ -29,6 +41,7 @@ export const useInfiniteScroll = ({
     fetchMore,
     loadedCount,
     threshold = 100,
+    scrollContainer,
 }: InfiniteScrollOptions) => {
     const scrollRef = useRef<HTMLDivElement>(null);
     const isFetchMorePendingRef = useRef(false);
@@ -51,8 +64,9 @@ export const useInfiniteScroll = ({
     // Checks if we need to fetch more rows immediately after render instead of waiting for onScroll to fire -- handles the case
     // where the first page of results does not fill the table height.
     useEffect(() => {
-        fetchMoreDataOnBottomReached(scrollRef.current);
-    }, [fetchMoreDataOnBottomReached, loadedCount]);
+        fetchMoreDataOnBottomReached(scrollContainer === undefined ? scrollRef.current : scrollContainer);
+        return subscribeToScroll(scrollContainer, fetchMoreDataOnBottomReached);
+    }, [fetchMoreDataOnBottomReached, loadedCount, scrollContainer]);
 
     return {
         scrollRef,
