@@ -208,6 +208,38 @@ describe('DownloadCollectors', () => {
         await waitFor(() => expect((fileDownload as Mock).mock.calls[1][1]).toBe(testChecksumFilename));
     });
 
+    it('links to the GitHub releases when collectors are not embedded (slim image)', async () => {
+        const testExternalCollectors = {
+            data: {
+                latest: '',
+                versions: [],
+                embedded: false,
+            },
+        };
+        server.use(
+            rest.get('/api/v2/collectors/sharphound', (req, res, ctx) => {
+                return res(ctx.json(testExternalCollectors));
+            }),
+            rest.get('/api/v2/collectors/azurehound', (req, res, ctx) => {
+                return res(ctx.json(testExternalCollectors));
+            })
+        );
+
+        render(<DownloadCollectors />);
+
+        const sharpHoundLink = await screen.findByRole('link', { name: 'Download SharpHound from GitHub releases' });
+        expect(sharpHoundLink).toHaveAttribute('href', 'https://github.com/SpecterOps/SharpHound/releases/latest');
+
+        // the collector queries run in parallel, so wait for each link independently
+        const azureHoundLink = await screen.findByRole('link', { name: 'Download AzureHound from GitHub releases' });
+        expect(azureHoundLink).toHaveAttribute('href', 'https://github.com/SpecterOps/AzureHound/releases/latest');
+
+        expect(
+            screen.queryByText('There are currently no versions of SharpHound available for download')
+        ).not.toBeInTheDocument();
+        expect(screen.queryByText(/A browser extension/)).not.toBeInTheDocument();
+    });
+
     it('displays a warning when there is a problem fetching the list of collectors', async () => {
         console.error = vi.fn();
         server.use(
