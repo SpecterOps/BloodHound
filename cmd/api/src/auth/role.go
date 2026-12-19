@@ -20,13 +20,14 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/model"
 )
 
+// Role names are declared in the model package so that model logic can reference them without an import cycle.
 const (
-	RoleUploadOnly    = "Upload-Only"
-	RoleReadOnly      = "Read-Only"
-	RoleAuditor       = "Auditor"
-	RoleUser          = "User"
-	RolePowerUser     = "Power User"
-	RoleAdministrator = "Administrator"
+	RoleUploadOnly    = model.RoleUploadOnly
+	RoleReadOnly      = model.RoleReadOnly
+	RoleAuditor       = model.RoleAuditor
+	RoleUser          = model.RoleUser
+	RolePowerUser     = model.RolePowerUser
+	RoleAdministrator = model.RoleAdministrator
 )
 
 type RoleTemplate struct {

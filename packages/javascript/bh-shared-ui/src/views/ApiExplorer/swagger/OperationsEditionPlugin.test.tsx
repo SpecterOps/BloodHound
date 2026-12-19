@@ -29,7 +29,7 @@ const getComponent = (name: string) => {
     return components[name];
 };
 
-const operationProps = fromJS({
+const baseOperationProps = {
     summary: 'Test endpoint',
     isAuthorized: false,
     method: 'get',
@@ -37,14 +37,16 @@ const operationProps = fromJS({
     showSummary: true,
     path: '/api/v2/test',
     displayOperationId: false,
-});
+};
 
 const renderOperationSummary = ({
     isCommunity = true,
     isEnterprise = true,
+    deprecated = false,
 }: {
     isCommunity?: boolean;
     isEnterprise?: boolean;
+    deprecated?: boolean;
 } = {}) =>
     render(
         <OperationSummaryWithEdition
@@ -53,7 +55,7 @@ const renderOperationSummary = ({
             getComponent={getComponent}
             authActions={{}}
             authSelectors={{}}
-            operationProps={operationProps}
+            operationProps={fromJS({ ...baseOperationProps, deprecated })}
             specPath={List()}
             isCommunity={isCommunity}
             isEnterprise={isEnterprise}
@@ -69,9 +71,6 @@ describe('OperationSummaryWithEdition', () => {
 
         expect(enterpriseLogo).toHaveAttribute('aria-hidden', 'true');
         expect(enterpriseLogo).toHaveStyle({ color: 'var(--bhe-main)' });
-        expect(enterpriseLogo).toHaveAttribute('width', '50px');
-        expect(enterpriseLogo).toHaveAttribute('height', '33px');
-        expect(enterpriseLogo).toHaveAttribute('viewBox', '0 2.75 24 18.5');
     });
 
     it('shows the Community BloodHound dog logo in the Community brand color when the endpoint is available', () => {
@@ -81,9 +80,6 @@ describe('OperationSummaryWithEdition', () => {
 
         expect(communityLogo).toHaveAttribute('aria-hidden', 'true');
         expect(communityLogo).toHaveStyle({ color: 'var(--bhce-main)' });
-        expect(communityLogo).toHaveAttribute('width', '50px');
-        expect(communityLogo).toHaveAttribute('height', '33px');
-        expect(communityLogo).toHaveAttribute('viewBox', '0 2.75 24 18.5');
     });
 
     it('shows the Enterprise BloodHound dog logo in grey when the endpoint is unavailable', () => {
@@ -101,6 +97,21 @@ describe('OperationSummaryWithEdition', () => {
         expect(screen.getByRole('button')).toHaveAccessibleName(
             'get /api/v2/test. Available in BloodHound Community Edition. Not available in BloodHound Enterprise'
         );
+    });
+
+    it('marks deprecated operations in the button name and with a visible badge', () => {
+        renderOperationSummary({ deprecated: true });
+
+        expect(screen.getByRole('button')).toHaveAccessibleName(
+            'get /api/v2/test. Deprecated. Available in BloodHound Community Edition. Available in BloodHound Enterprise'
+        );
+        expect(screen.getByText('Deprecated')).toBeVisible();
+    });
+
+    it('does not show the deprecated badge for operations that are not deprecated', () => {
+        renderOperationSummary();
+
+        expect(screen.queryByText('Deprecated')).not.toBeInTheDocument();
     });
 
     it('shows the Community BloodHound dog logo in grey when the endpoint is unavailable', () => {

@@ -41,8 +41,9 @@ const (
 )
 
 type AuditLogEntry struct {
-	Action Action
-	Fields map[string]any
+	Action      Action
+	Fields      map[string]any
+	LogToStdout bool
 }
 
 type AuditLog struct {
@@ -55,6 +56,7 @@ type AuditLog struct {
 	SourceIPAddress string
 	Status          Status
 	CommitID        uuid.UUID
+	LogToStdout     bool
 }
 
 type Database interface {
@@ -86,7 +88,7 @@ func (s *Service) Begin(ctx context.Context, entry AuditLogEntry) (uuid.UUID, er
 	}
 
 	if err = s.database.CreateAuditLog(ctx, s.newLog(ctx, commitID, entry, StatusIntent, nil)); err != nil {
-		return uuid.Nil, fmt.Errorf("%w: creating audit intent: %s", ErrAuditLog, err)
+		return uuid.Nil, fmt.Errorf("%w: creating audit intent: %w", ErrAuditLog, err)
 	}
 
 	return commitID, nil
@@ -120,6 +122,7 @@ func (s *Service) newLog(ctx context.Context, commitID uuid.UUID, entry AuditLog
 			SourceIPAddress: requestContext.RequestIP,
 			Status:          status,
 			CommitID:        commitID,
+			LogToStdout:     entry.LogToStdout,
 		}
 	)
 

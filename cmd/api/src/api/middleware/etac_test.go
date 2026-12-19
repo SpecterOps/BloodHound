@@ -86,6 +86,75 @@ func TestSupportsETACMiddleware(t *testing.T) {
 			expectNextHit: true,
 		},
 		{
+			name: "Success Administrator with All Environments disabled",
+			setupMocks: func() {
+			},
+			bhCtx: bhctx.Context{
+				AuthCtx: auth.Context{
+					PermissionOverrides: auth.PermissionOverrides{},
+					Owner: model.User{
+						Roles:                            model.Roles{{Name: auth.RoleAdministrator}},
+						AllEnvironments:                  false,
+						EnvironmentTargetedAccessControl: nil,
+					},
+					Session: model.UserSession{},
+				},
+			},
+			dogTagsOverrides: dogtags.TestOverrides{
+				Bools: map[dogtags.BoolDogTag]bool{
+					dogtags.ETAC_ENABLED: true,
+				},
+			},
+			expectedCode:  http.StatusOK,
+			expectNextHit: true,
+		},
+		{
+			name: "Success Power User with All Environments disabled",
+			setupMocks: func() {
+			},
+			bhCtx: bhctx.Context{
+				AuthCtx: auth.Context{
+					PermissionOverrides: auth.PermissionOverrides{},
+					Owner: model.User{
+						Roles:                            model.Roles{{Name: auth.RolePowerUser}},
+						AllEnvironments:                  false,
+						EnvironmentTargetedAccessControl: nil,
+					},
+					Session: model.UserSession{},
+				},
+			},
+			dogTagsOverrides: dogtags.TestOverrides{
+				Bools: map[dogtags.BoolDogTag]bool{
+					dogtags.ETAC_ENABLED: true,
+				},
+			},
+			expectedCode:  http.StatusOK,
+			expectNextHit: true,
+		},
+		{
+			name: "Success Auditor with All Environments disabled",
+			setupMocks: func() {
+			},
+			bhCtx: bhctx.Context{
+				AuthCtx: auth.Context{
+					PermissionOverrides: auth.PermissionOverrides{},
+					Owner: model.User{
+						Roles:                            model.Roles{{Name: auth.RoleAuditor}},
+						AllEnvironments:                  false,
+						EnvironmentTargetedAccessControl: nil,
+					},
+					Session: model.UserSession{},
+				},
+			},
+			dogTagsOverrides: dogtags.TestOverrides{
+				Bools: map[dogtags.BoolDogTag]bool{
+					dogtags.ETAC_ENABLED: true,
+				},
+			},
+			expectedCode:  http.StatusOK,
+			expectNextHit: true,
+		},
+		{
 			name: "Success All Environments disabled and user does have domain in etac list",
 			setupMocks: func() {
 				mockDB.EXPECT().GetEnvironmentTargetedAccessControlForUser(gomock.Any(), gomock.Any()).Return([]model.EnvironmentTargetedAccessControl{
@@ -225,6 +294,75 @@ func TestRequireAllEnvironmentAccessMiddleware(t *testing.T) {
 					PermissionOverrides: auth.PermissionOverrides{},
 					Owner: model.User{
 						AllEnvironments:                  true,
+						EnvironmentTargetedAccessControl: nil,
+					},
+					Session: model.UserSession{},
+				},
+			},
+			dogTagsOverrides: dogtags.TestOverrides{
+				Bools: map[dogtags.BoolDogTag]bool{
+					dogtags.ETAC_ENABLED: true,
+				},
+			},
+			expectedCode:  http.StatusOK,
+			expectNextHit: true,
+		},
+		{
+			name: "Success Administrator with All Environments disabled",
+			setupMocks: func() {
+			},
+			bhCtx: bhctx.Context{
+				AuthCtx: auth.Context{
+					PermissionOverrides: auth.PermissionOverrides{},
+					Owner: model.User{
+						Roles:                            model.Roles{{Name: auth.RoleAdministrator}},
+						AllEnvironments:                  false,
+						EnvironmentTargetedAccessControl: nil,
+					},
+					Session: model.UserSession{},
+				},
+			},
+			dogTagsOverrides: dogtags.TestOverrides{
+				Bools: map[dogtags.BoolDogTag]bool{
+					dogtags.ETAC_ENABLED: true,
+				},
+			},
+			expectedCode:  http.StatusOK,
+			expectNextHit: true,
+		},
+		{
+			name: "Success Power User with All Environments disabled",
+			setupMocks: func() {
+			},
+			bhCtx: bhctx.Context{
+				AuthCtx: auth.Context{
+					PermissionOverrides: auth.PermissionOverrides{},
+					Owner: model.User{
+						Roles:                            model.Roles{{Name: auth.RolePowerUser}},
+						AllEnvironments:                  false,
+						EnvironmentTargetedAccessControl: nil,
+					},
+					Session: model.UserSession{},
+				},
+			},
+			dogTagsOverrides: dogtags.TestOverrides{
+				Bools: map[dogtags.BoolDogTag]bool{
+					dogtags.ETAC_ENABLED: true,
+				},
+			},
+			expectedCode:  http.StatusOK,
+			expectNextHit: true,
+		},
+		{
+			name: "Success Auditor with All Environments disabled",
+			setupMocks: func() {
+			},
+			bhCtx: bhctx.Context{
+				AuthCtx: auth.Context{
+					PermissionOverrides: auth.PermissionOverrides{},
+					Owner: model.User{
+						Roles:                            model.Roles{{Name: auth.RoleAuditor}},
+						AllEnvironments:                  false,
 						EnvironmentTargetedAccessControl: nil,
 					},
 					Session: model.UserSession{},

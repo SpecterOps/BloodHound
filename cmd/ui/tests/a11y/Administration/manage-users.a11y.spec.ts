@@ -67,7 +67,7 @@ const token = {
 const openUserActions = async (page: Page) => {
     await page
         .getByRole('row', { name: /test_admin/ })
-        .getByRole('button', { name: 'Show user actions' })
+        .getByRole('button', { name: `Show options for ${administrator.principal_name}` })
         .click();
 };
 

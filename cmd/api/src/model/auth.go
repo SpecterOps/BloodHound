@@ -177,6 +177,15 @@ func RoleAssociations() []string {
 	}
 }
 
+const (
+	RoleUploadOnly    = "Upload-Only"
+	RoleReadOnly      = "Read-Only"
+	RoleAuditor       = "Auditor"
+	RoleUser          = "User"
+	RolePowerUser     = "Power User"
+	RoleAdministrator = "Administrator"
+)
+
 type Role struct {
 	Name        string      `json:"name"`
 	Description string      `json:"description"`
@@ -282,6 +291,21 @@ func (s Roles) Has(other Role) bool {
 	return false
 }
 
+// environmentUnrestrictedRoleNames lists the roles that may never be restricted by environment targeted access control.
+var environmentUnrestrictedRoleNames = []string{RoleAdministrator, RolePowerUser, RoleAuditor}
+
+// HasEnvironmentUnrestrictedRole reports whether any of the roles always grants access to all environments, regardless
+// of the user's all_environments setting or environment targeted access control list.
+func (s Roles) HasEnvironmentUnrestrictedRole() bool {
+	for _, roleName := range environmentUnrestrictedRoleNames {
+		if s.Has(Role{Name: roleName}) {
+			return true
+		}
+	}
+
+	return false
+}
+
 func (s Roles) RemoveByName(name string) Roles {
 	for idx, role := range s {
 		if role.Name == name {
@@ -328,6 +352,8 @@ func UserAssociations() []string {
 type User struct {
 	SSOProvider                      *SSOProvider                       `json:"-" `
 	SSOProviderID                    null.Int32                         `json:"sso_provider_id,omitempty"`
+	OIDCIssuer                       null.String                        `json:"-" gorm:"column:oidc_issuer"`
+	OIDCSubject                      null.String                        `json:"-" gorm:"column:oidc_subject"`
 	AuthSecret                       *AuthSecret                        `gorm:"constraint:OnDelete:CASCADE;"`
 	AuthTokens                       AuthTokens                         `json:"-" gorm:"constraint:OnDelete:CASCADE;"`
 	Roles                            Roles                              `json:"roles" gorm:"many2many:users_roles"`
@@ -348,6 +374,17 @@ type User struct {
 	EULAAccepted bool `json:"eula_accepted"`
 
 	Unique
+}
+
+// OIDCIdentityIsBound reports whether both an OIDC issuer and subject are bound to the user.
+func (s User) OIDCIdentityIsBound() bool {
+	return s.OIDCIssuer.Valid && s.OIDCSubject.Valid
+}
+
+// OIDCIdentityMatches reports whether a verified issuer and subject agree with every value bound to the user.
+// A value that is not bound yet accepts any verified value, which allows legacy accounts to bind on first login.
+func (s User) OIDCIdentityMatches(issuer null.String, subject null.String) bool {
+	return issuer.ValueOrZero() != "" && subject.ValueOrZero() != "" && (!s.OIDCIssuer.Valid || s.OIDCIssuer.Equal(issuer)) && (!s.OIDCSubject.Valid || s.OIDCSubject.Equal(subject))
 }
 
 func (s *User) AuditData() AuditData {
@@ -377,8 +414,11 @@ func (s *User) GetID() uuid.UUID {
 	return s.ID
 }
 
+// HasAllEnvironments reports whether the user has effective access to all environments. Users holding a role that may
+// never be restricted by environment targeted access control are always unrestricted, even if their stored
+// all_environments value is false.
 func (s *User) HasAllEnvironments() bool {
-	return s.AllEnvironments
+	return s.AllEnvironments || s.Roles.HasEnvironmentUnrestrictedRole()
 }
 
 type Users []User

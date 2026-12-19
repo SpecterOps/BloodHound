@@ -112,7 +112,7 @@ describe('Rule Form', () => {
 
         expect(await screen.findByText('Defining Rule')).toBeInTheDocument();
 
-        const nameInput = screen.getByLabelText('Name');
+        const nameInput = screen.getByRole('textbox', { name: 'Name' });
         expect(nameInput).toBeInTheDocument();
         expect(nameInput).toHaveValue('');
 
@@ -170,7 +170,7 @@ describe('Rule Form', () => {
             { timeout: 5000 }
         );
 
-        const nameInput = screen.getByLabelText('Name');
+        const nameInput = screen.getByRole('textbox', { name: 'Name' });
         expect(nameInput).toBeInTheDocument();
         await waitFor(
             () => {
@@ -295,7 +295,7 @@ describe('Rule Form', () => {
 
         render(<RuleForm />);
 
-        const nameInput = await screen.findByLabelText('Name');
+        const nameInput = await screen.findByRole('textbox', { name: 'Name' });
 
         await user.click(nameInput);
         await user.paste('foo');
@@ -320,7 +320,7 @@ describe('Rule Form', () => {
         // This means that none of the input fields should have any value aside from default values
         render(<RuleForm />);
 
-        const nameInput = await screen.findByLabelText('Name');
+        const nameInput = await screen.findByRole('textbox', { name: 'Name' });
 
         await user.click(nameInput);
         await user.paste('foo');
@@ -579,7 +579,7 @@ describe('Rule Form', () => {
 
         render(<RuleForm />);
 
-        const nameInput = await screen.findByLabelText('Name');
+        const nameInput = await screen.findByRole('textbox', { name: 'Name' });
         await user.click(nameInput);
         await user.paste('test rule');
 

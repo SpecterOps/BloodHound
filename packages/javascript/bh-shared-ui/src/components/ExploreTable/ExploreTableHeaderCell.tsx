@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
-import { Tooltip } from '@mui/material';
+import { Tooltip } from 'doodle-ui';
 import { cn, formatPotentiallyUnknownLabel } from '../../utils';
 import { adaptClickHandlerToKeyDown } from '../../utils/adaptClickHandlerToKeyDown';
 import { AppIcon } from '../AppIcon';
@@ -42,7 +42,7 @@ const ExploreTableHeaderCell = ({
     }
 
     return (
-        <Tooltip title={<p>{label}</p>}>
+        <Tooltip tooltip={label}>
             <div
                 role='button'
                 tabIndex={0}

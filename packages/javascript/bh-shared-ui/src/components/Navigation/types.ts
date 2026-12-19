@@ -35,25 +35,29 @@ export type MainNavLogoDataObject = {
     };
 };
 
-type NavItemBase = {
-    label: string;
+export type NavActionItem = {
+    /** Trailing content; decorative controls must be hidden and made inert by the caller. */
+    control?: ReactNode;
     icon: ReactNode;
+    label: string;
+    onClick?: () => void;
     testId: string;
 };
 
-export type NavActionItem = NavItemBase & {
-    /** Trailing content; decorative controls must be hidden and made inert by the caller. */
-    control?: ReactNode;
-    onClick?: () => void;
-};
-
-export type NavLinkItem = NavItemBase & {
+export type NavLinkItem = {
+    icon: ReactNode;
+    label: string;
     route: string;
     target?: React.HTMLAttributeAnchorTarget;
+    testId: string;
+    variant?: 'outline';
 };
 
-export type NavSubNavItem = NavItemBase & {
+export type NavSubNavItem = {
+    icon: ReactNode;
+    label: string;
     subNav: SubNavSection[];
+    testId: string;
 };
 
 // XOR is associative so type may be nested for a 3 way exclusive or

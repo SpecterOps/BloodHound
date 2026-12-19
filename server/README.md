@@ -453,12 +453,4 @@ Never edit generated mock files by hand.
 
 ## Code standards
 
-See [`bhce/AGENTS.md`](../../AGENTS.md) for the full list. Key points:
-
--   Receiver functions on structs use `s` as the variable name.
--   No named returns — all return variables declared inside the function body.
--   Group `var` declarations in a `var ( ... )` block, hoisted to the top of the function.
--   Use `any` instead of `interface{}`.
--   Prefer descriptive variable names (`databaseInterface` over `db`).
--   Test files testing only exported logic use the `_test` package suffix.
--   Integration test files carry `//go:build integration` (or `serial_integration`).
+See the [`go-code` charter](../docs/charters/go-code/CHARTER.md) for Go code and test standards.

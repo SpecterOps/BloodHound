@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MagnifyingGlass } from '../../styleguide/components/AppIcons/components/MagnifyingGlass';
 import { User } from '../../styleguide/components/AppIcons/components/User';
 import { UserCog } from '../../styleguide/components/AppIcons/components/UserCog';
@@ -74,7 +74,7 @@ type Story = StoryObj<typeof meta>;
 
 const Trigger = () => (
     <MenuTrigger asChild>
-        <button style={{ padding: '8px 12px', border: '1px solid #ccc', borderRadius: 4 }}>Open Menu</button>
+        <button className='rounded border border-neutral-light-5 px-3 py-2'>Open Menu</button>
     </MenuTrigger>
 );
 

@@ -538,8 +538,8 @@ export const TagForm: FC = () => {
                                         }}
                                         render={({ field }) => (
                                             <FormItem>
-                                                <FormLabel>{`${tagTypeDisplay} Information`}</FormLabel>
-                                                <FormControl>
+                                                <FormLabel required>{`${tagTypeDisplay} Information`}</FormLabel>
+                                                <FormControl aria-required='true'>
                                                     <Input
                                                         {...field}
                                                         placeholder='Name'

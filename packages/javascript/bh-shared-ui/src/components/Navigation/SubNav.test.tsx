@@ -129,10 +129,13 @@ describe('SubNav styling', () => {
         render(<SubNav close={() => {}} isExpanded={isExpanded} sections={sections} />);
         expect(screen.getByTestId('sub-nav')).toHaveClass(expectedClass);
     });
-    it('calls close on mouse leave', async () => {
+    it('calls close on mouse leave when focus is outside the submenu', async () => {
         const close = vi.fn();
         const user = userEvent.setup();
         render(<SubNav close={close} isExpanded={false} sections={sections} />);
+        await user.tab();
+        await user.tab();
+        expect(screen.getByTestId('sub-nav')).not.toContainElement(document.activeElement as HTMLElement);
         await user.hover(screen.getByTestId('sub-nav'));
         await user.unhover(screen.getByTestId('sub-nav'));
         expect(close).toHaveBeenCalled();

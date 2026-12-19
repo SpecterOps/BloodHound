@@ -32,11 +32,11 @@ import SetupKeyDialog from '../SetupKeyDialog';
 
 const BarcodeButton = withStyles((theme) => ({
     root: {
-        backgroundColor: '#fff',
+        backgroundColor: 'var(--common-white)',
         padding: theme.spacing(1),
         borderRadius: theme.shape.borderRadius,
         '&:hover': {
-            backgroundColor: '#fff',
+            backgroundColor: 'var(--common-white)',
         },
     },
     label: {

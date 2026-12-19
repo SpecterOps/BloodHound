@@ -17,10 +17,13 @@ package payload
 
 import (
 	"encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
@@ -37,19 +40,11 @@ var (
 	ErrInvalidDataType             = errors.New("invalid data type")
 )
 
-const (
-	delimOpenObject  = json.Delim('{')
-	delimCloseObject = json.Delim('}')
-	delimOpenArray   = json.Delim('[')
-	delimCloseArray  = json.Delim(']')
-)
-
 // Validator Definitions --------------------------------------------------------------------------
 
 type Validator struct {
 	reader  io.Reader
-	decoder *json.Decoder
-	depth   int
+	decoder *jsontext.Decoder
 
 	schema Schema
 
@@ -80,11 +75,15 @@ type opengraphData struct {
 	EdgesValidated int
 }
 
+// NewValidator returns a Validator that reads a single collector payload from reader.
+//
+// The decoder accepts duplicate object names and invalid UTF-8, as encoding/json does. Duplicate top
+// level tags are reported by the validator itself, and collector output is not rejected for bytes that
+// encoding/json has always accepted.
 func NewValidator(reader io.Reader, schema Schema) Validator {
 	return Validator{
 		reader:  reader,
-		decoder: json.NewDecoder(reader),
-		depth:   0,
+		decoder: jsontext.NewDecoder(reader, jsontext.AllowDuplicateNames(true), jsontext.AllowInvalidUTF8(true)),
 
 		schema: schema,
 
@@ -347,8 +346,9 @@ func (s *Validator) readToEnd(loopErr error) error {
 		}
 	}
 
-	// This multireader ensures that bytes included in the json decoder's buffer. This guarantees that ALL bytes are read from the io.Reader
-	_, readToEndErr := io.Copy(io.Discard, io.MultiReader(s.decoder.Buffered(), s.reader))
+	// Callers may read through a tee (upload writes the file as it is validated), so every remaining byte must be
+	// read from the io.Reader. Bytes already in the decoder's buffer were read from it and need no further reading.
+	_, readToEndErr := io.Copy(io.Discard, s.reader)
 	if readToEndErr != nil {
 		s.reportCriticalError("failed to read file to end", readToEndErr)
 	}
@@ -471,7 +471,7 @@ func (s *Validator) parseLoop() error {
 				s.originalData.MetadataFound = true
 
 				var metadata ingest.OriginalMetadata
-				if err := s.decoder.Decode(&metadata); err != nil {
+				if err := s.decodeValue(&metadata); err != nil {
 					s.reportCriticalError("failed to decode original metadata", err)
 					return err
 				}
@@ -482,7 +482,7 @@ func (s *Validator) parseLoop() error {
 				s.opengraphData.MetadataFound = true
 
 				var metadata ingest.OpengraphMetadata
-				if err := s.decoder.Decode(&metadata); err != nil {
+				if err := s.decodeValue(&metadata); err != nil {
 					s.reportCriticalError("failed to decode opengraph metadata", err)
 					return err
 				}
@@ -509,7 +509,7 @@ func (s *Validator) parseLoop() error {
 func (s *Validator) handleOriginalMetadata() (ingest.OriginalMetadata, error) {
 	var originalMetadata ingest.OriginalMetadata
 
-	if err := s.decoder.Decode(&originalMetadata); err != nil {
+	if err := s.decodeValue(&originalMetadata); err != nil {
 		s.reportCriticalError("failed to decode original metadata", err)
 		return ingest.OriginalMetadata{}, err
 	} else if !originalMetadata.Type.IsValidOriginalType() {
@@ -523,16 +523,21 @@ func (s *Validator) handleOriginalMetadata() (ingest.OriginalMetadata, error) {
 // handleOpenGraphMetadata() parses and validates opengraph metadata after the "metadata" tag is found at the top level
 func (s *Validator) handleOpenGraphMetadata() (ingest.OpengraphMetadata, error) {
 	var (
-		rawObject         json.RawMessage
 		metaValidate      any
 		opengraphMetadata ingest.OpengraphMetadata
 		schemaErr         *jsonschema.ValidationError
 	)
 
-	if err := s.decoder.Decode(&rawObject); err != nil {
+	rawValue, err := s.decoder.ReadValue()
+	if err != nil {
 		s.reportCriticalError("failed decoding opengraph metadata to raw object", err)
 		return ingest.OpengraphMetadata{}, err
-	} else if err := json.Unmarshal(rawObject, &metaValidate); err != nil {
+	}
+
+	// ReadValue's result is only valid until the next read from the decoder.
+	rawObject := rawValue.Clone()
+
+	if err := json.Unmarshal(rawObject, &metaValidate); err != nil {
 		s.reportCriticalError("failed unmarshalling json to any", err)
 		return ingest.OpengraphMetadata{}, err
 	} else if err := s.schema.MetaSchema.Validate(metaValidate); errors.As(err, &schemaErr) {
@@ -570,6 +575,11 @@ func (s *Validator) handleData() error {
 
 // handleGraph() parses and validates opengraph specific data after the "graph" tag is found at the top level
 func (s *Validator) handleGraph() error {
+	var (
+		nodeRule = s.schema.openGraphNodeRule()
+		edgeRule = s.schema.openGraphEdgeRule()
+	)
+
 	if err := s.enterObject(); err != nil {
 		s.reportCriticalError("failed to enter graph object", err)
 		return err
@@ -590,7 +600,7 @@ func (s *Validator) handleGraph() error {
 				}
 				s.opengraphData.NodesFound = true
 
-				numItems, err := s.handleOpenGraphArray(tag, s.schema.NodeSchema)
+				numItems, err := s.handleOpenGraphArray(tag, s.schema.NodeSchema, nodeRule)
 				s.opengraphData.NodesValidated = numItems
 				if err != nil {
 					return err
@@ -602,7 +612,7 @@ func (s *Validator) handleGraph() error {
 				}
 				s.opengraphData.EdgesFound = true
 
-				numItems, err := s.handleOpenGraphArray(tag, s.schema.EdgeSchema)
+				numItems, err := s.handleOpenGraphArray(tag, s.schema.EdgeSchema, edgeRule)
 				s.opengraphData.EdgesValidated = numItems
 				if err != nil {
 					return err
@@ -615,22 +625,39 @@ func (s *Validator) handleGraph() error {
 	}
 }
 
-// decodedArrayObject is a helper object to extract the raw JSON string and the unmarshaled Go object
-// for validation
-type decodedArrayObject struct {
-	RawObject string
-	Object    any
-}
+var (
+	// openGraphItemFastOptions keep encoding/json/v2 on its fast path for decoding into any, which applies only
+	// while duplicate object names are rejected.
+	openGraphItemFastOptions = jsontext.AllowInvalidUTF8(true)
 
-func (s *decodedArrayObject) UnmarshalJSON(bytes []byte) error {
-	s.RawObject = string(bytes)
+	// openGraphItemCompatibleOptions decode exactly as encoding/json does, including keeping the last value of a
+	// repeated name, except that errors are reported with v2 semantics. Legacy error semantics validate the syntax
+	// again before decoding, which is redundant because the decoder has just read, and so validated, every item.
+	openGraphItemCompatibleOptions = jsonv2.JoinOptions(json.DefaultOptionsV1(), json.ReportErrorsWithLegacySemantics(false))
+)
 
-	return json.Unmarshal(bytes, &s.Object)
+// unmarshalOpenGraphItem decodes one OpenGraph node or edge into the value schema validation expects, with the
+// result encoding/json would give. Items are decoded on encoding/json/v2's fast path first. An item that fails
+// there, such as one that repeats an object name, is decoded again with encoding/json semantics.
+func unmarshalOpenGraphItem(rawItem jsontext.Value) (any, error) {
+	var (
+		fastItem       any
+		compatibleItem any
+	)
+
+	if err := jsonv2.Unmarshal(rawItem, &fastItem, openGraphItemFastOptions); err == nil {
+		return fastItem, nil
+	}
+
+	err := jsonv2.Unmarshal(rawItem, &compatibleItem, openGraphItemCompatibleOptions)
+	return compatibleItem, err
 }
 
 // handleOpenGraphArray() parses and validates all objects in the "nodes" or "edges" arrays inside the
-// "graph" tag. It is the primary driver for OpenGraph payload validation.
-func (s *Validator) handleOpenGraphArray(arrayName string, schema *jsonschema.Schema) (int, error) {
+// "graph" tag. It is the primary driver for OpenGraph payload validation. An item that rule accepts is valid without
+// consulting schema. Any other item, and every item when rule is nil, is validated against schema, which reports why
+// the item is invalid.
+func (s *Validator) handleOpenGraphArray(arrayName string, schema *jsonschema.Schema, rule openGraphItemRule) (int, error) {
 	index := 0
 
 	if err := s.enterArray(); err != nil {
@@ -638,32 +665,17 @@ func (s *Validator) handleOpenGraphArray(arrayName string, schema *jsonschema.Sc
 		return index, err
 	}
 
-	for s.decoder.More() {
-		var item decodedArrayObject
-
-		if err := s.decoder.Decode(&item); err != nil {
+	for s.decoder.PeekKind() != jsontext.KindEndArray {
+		// rawItem is only valid until the next read from the decoder, which happens after this item is validated.
+		rawItem, err := s.decoder.ReadValue()
+		if err != nil {
 			s.reportCriticalError(fmt.Sprintf("failed to decode %s array object", arrayName), err)
 			return index, err
 		}
 
-		if err := schema.Validate(item.Object); err != nil {
-			var (
-				location  = fmt.Sprintf("/graph/%s[%d]", arrayName, index)
-				schemaErr *jsonschema.ValidationError
-			)
-
-			if ok := errors.As(err, &schemaErr); !ok {
-				s.reportCriticalError(fmt.Sprintf("schema validation returned non validation error at /graph/%s[%d]", arrayName, index), err)
+		if rule == nil || !rule(rawItem) {
+			if err := s.validateOpenGraphItem(arrayName, index, rawItem, schema); err != nil {
 				return index, err
-			} else if errorDetails, err := extractJsonSchemaErrors(schemaErr); err != nil {
-				s.reportCriticalError(fmt.Sprintf("failed extracting json schema errors at /graph/%s[%d]", arrayName, index), err)
-				return index, err
-			} else {
-				s.reportValidationError(ValidationError{
-					Location:  location,
-					RawObject: item.RawObject,
-					Errors:    errorDetails,
-				})
 			}
 		}
 
@@ -677,8 +689,42 @@ func (s *Validator) handleOpenGraphArray(arrayName string, schema *jsonschema.Sc
 	return index, nil
 }
 
+// validateOpenGraphItem() validates one item of the "nodes" or "edges" array against schema and records a validation
+// error when the item is invalid. It returns an error only when the item could not be validated at all.
+func (s *Validator) validateOpenGraphItem(arrayName string, index int, rawItem jsontext.Value, schema *jsonschema.Schema) error {
+	var (
+		location  = fmt.Sprintf("/graph/%s[%d]", arrayName, index)
+		schemaErr *jsonschema.ValidationError
+	)
+
+	item, err := unmarshalOpenGraphItem(rawItem)
+	if err != nil {
+		s.reportCriticalError(fmt.Sprintf("failed to decode %s array object", arrayName), err)
+		return err
+	}
+
+	if err := schema.Validate(item); err == nil {
+		return nil
+	} else if ok := errors.As(err, &schemaErr); !ok {
+		s.reportCriticalError(fmt.Sprintf("schema validation returned non validation error at %s", location), err)
+		return err
+	} else if errorDetails, err := extractJsonSchemaErrors(schemaErr); err != nil {
+		s.reportCriticalError(fmt.Sprintf("failed extracting json schema errors at %s", location), err)
+		return err
+	} else {
+		s.reportValidationError(ValidationError{
+			Location:  location,
+			RawObject: string(rawItem),
+			Errors:    errorDetails,
+		})
+
+		return nil
+	}
+}
+
 // extractJsonSchemaErrors() is a helper function that takes the errors returned by santhosh-tekuri/jsonschema and
-// make turn them into a format agreeable with ValidationReport
+// make turn them into a format agreeable with ValidationReport. For OpenGraph nodes and edges it only sees items that the
+// native rules in opengraph_rules.go rejected, so changes to how errors are reported need test cases with invalid items.
 func extractJsonSchemaErrors(ve *jsonschema.ValidationError) ([]ValidationErrorDetail, error) {
 	var (
 		errMap       = make(map[string]string, 0)
@@ -732,38 +778,78 @@ func extractJsonSchemaErrors(ve *jsonschema.ValidationError) ([]ValidationErrorD
 
 // Scanner functions ------------------------------------------------------------------------------
 
-// skipValue consumes one complete JSON value and returns with the same depth
-// after a nested object or array has been consumed.
-func (s *Validator) skipValue() error {
-	initialDepth := s.depth
+// Depth below means the decoder's stack depth: 1 inside the top level object, 2 inside the "graph"
+// object or the "data" array, and so on.
 
-	token, err := s.nextToken()
+// skipValue consumes one complete JSON value, including everything nested inside it.
+//
+// It rejects a number outside the float64 range anywhere in the value, as the encoding/json token scanner this
+// replaced did, so that the validator accepts the same files. jsontext's SkipValue does not convert numbers.
+func (s *Validator) skipValue() error {
+	return skipValueCheckingNumbers(s.decoder)
+}
+
+// skipValueCheckingNumbers consumes the next complete JSON value from decoder, including everything nested inside it,
+// and returns an error for a number outside the float64 range anywhere in the value.
+func skipValueCheckingNumbers(decoder *jsontext.Decoder) error {
+	startDepth := decoder.StackDepth()
+
+	for {
+		if decoder.PeekKind() == jsontext.KindNumber {
+			if rawNumber, err := decoder.ReadValue(); err != nil {
+				return err
+			} else if err := checkFloat64Range(rawNumber); err != nil {
+				return err
+			}
+		} else if _, err := decoder.ReadToken(); err != nil {
+			return err
+		}
+
+		if decoder.StackDepth() == startDepth {
+			return nil
+		}
+	}
+}
+
+// maxFloat64Digits is the length below which a number without an exponent is always within the float64 range,
+// whose largest value has 309 integer digits.
+const maxFloat64Digits = 309
+
+// checkFloat64Range returns the error encoding/json reports when it converts rawNumber to a float64 and the number
+// is outside the float64 range. Numbers too small to represent convert to zero without an error.
+func checkFloat64Range(rawNumber jsontext.Value) error {
+	if len(rawNumber) < maxFloat64Digits && !slices.ContainsFunc(rawNumber, isExponentMarker) {
+		return nil
+	} else if _, err := strconv.ParseFloat(string(rawNumber), 64); !errors.Is(err, strconv.ErrRange) {
+		return nil
+	}
+
+	var number float64
+	return json.Unmarshal(rawNumber, &number)
+}
+
+func isExponentMarker(character byte) bool {
+	return character == 'e' || character == 'E'
+}
+
+// decodeValue reads the next complete JSON value and unmarshals it into target with encoding/json.
+func (s *Validator) decodeValue(target any) error {
+	rawValue, err := s.decoder.ReadValue()
 	if err != nil {
 		return err
 	}
 
-	delimiter, isDelimiter := token.(json.Delim)
-	if !isDelimiter || (delimiter != delimOpenObject && delimiter != delimOpenArray) {
-		return nil
-	}
-
-	for s.depth > initialDepth {
-		if _, err := s.nextToken(); err != nil {
-			return err
-		}
-	}
-
-	return nil
+	return json.Unmarshal(rawValue, target)
 }
 
 // enterObject() consumes the next JSON token. Returns an error if the next token is not {
 func (s *Validator) enterObject() error {
-	t, err := s.nextToken()
+	token, err := s.decoder.ReadToken()
 	if err != nil {
 		return err
 	}
 
-	if delim, ok := t.(json.Delim); !ok || delim != delimOpenObject {
+	if token.Kind() != jsontext.KindBeginObject {
 		return fmt.Errorf("expected open bracket")
 	}
 
@@ -772,67 +858,54 @@ func (s *Validator) enterObject() error {
 
 // enterArray() consumes the next JSON token. Returns an error if the next token is not [
 func (s *Validator) enterArray() error {
-	t, err := s.nextToken()
+	token, err := s.decoder.ReadToken()
 	if err != nil {
 		return err
 	}
 
-	if delim, ok := t.(json.Delim); !ok || delim != delimOpenArray {
+	if token.Kind() != jsontext.KindBeginArray {
 		return fmt.Errorf("expected open square bracket")
 	}
 
 	return nil
 }
 
-// nextTagAtDepth() consumes tokens until it finds the next tag at the specified depth, returning that token. If
-// nextTagAtDepth exits the specified depth (depth decreases), then the function returns true in the second argument.
+// nextTagAtDepth() consumes input until it finds the next object name at the specified depth, returning that name.
+// If nextTagAtDepth exits the specified depth (depth decreases), then the function returns true in the second argument.
+//
+// A handler may leave the decoder deeper than depth, as handleData() does after entering the "data" array. The
+// rest of that array or object is skipped one whole value at a time.
 func (s *Validator) nextTagAtDepth(depth int) (string, bool, error) {
-	for {
-		t, err := s.nextToken()
-		if err != nil {
-			return "", false, err
-		}
-
-		if s.depth < depth {
-			return "", true, nil
-		}
-
-		tag, ok := t.(string)
-		if !ok {
-			continue
-		}
-
-		if s.depth == depth {
-			return tag, false, nil
+	for s.decoder.StackDepth() > depth {
+		switch s.decoder.PeekKind() {
+		case jsontext.KindEndArray, jsontext.KindEndObject:
+			if _, err := s.decoder.ReadToken(); err != nil {
+				return "", false, err
+			}
+		default:
+			if err := s.skipValue(); err != nil {
+				return "", false, err
+			}
 		}
 	}
-}
 
-// nextToken() consumes the next JSON token, returning it. This function should be the only one used for
-// interacting with the underlying JSON file because it keeps track of file depth.
-func (s *Validator) nextToken() (json.Token, error) {
-	tok, err := s.decoder.Token()
+	token, err := s.decoder.ReadToken()
 	if err != nil {
-		return nil, err
+		return "", false, err
 	}
 
-	if d, ok := tok.(json.Delim); ok {
-		switch d {
-		case delimOpenObject, delimOpenArray:
-			s.depth++
-		case delimCloseObject, delimCloseArray:
-			s.depth--
-		}
+	if s.decoder.StackDepth() < depth {
+		return "", true, nil
 	}
 
-	return tok, nil
+	return token.String(), false, nil
 }
 
 // expectEOF() reads the next JSON token and expects to hit the end of the file. Returns an error otherwise
 func (s *Validator) expectEOF() error {
-	tok, err := s.nextToken()
+	token, err := s.decoder.ReadToken()
 
-	if err == io.EOF {
+	if errors.Is(err, io.EOF) {
 		return nil
 	}
 
@@ -840,5 +913,5 @@ func (s *Validator) expectEOF() error {
 		return err
 	}
 
-	return fmt.Errorf("expected EOF, instead got token: %v", tok)
+	return fmt.Errorf("expected EOF, instead got token: %v", token)
 }

@@ -193,6 +193,8 @@ func Entrypoint(ctx context.Context, cfg config.Configuration, connections boots
 			Pool:             connections.RDMS.Pool(),
 			Graph:            connections.Graph,
 			DogTags:          dogtagsService,
+			Config:           cfg,
+			GraphQuery:       graphQuery,
 			IdentityResolver: auth.NewIdentityResolver(),
 			RateLimitMiddleware: func() mux.MiddlewareFunc {
 				return middleware.MatchedRouteRateLimitMiddleware(connections.RDMS, []string{api.UserInterfacePath}, map[string]int64{

@@ -36,6 +36,7 @@ import (
 const (
 	FeatureOpenHoundSupport             = "openhound_support"
 	FeatureManagedOpenHoundCollection   = "managed_openhound_collection"
+	FeatureCollectorHealth              = "collector_health"
 	FeatureAlerts                       = "alerts"
 	FeatureFindingsPrioritizationV0     = appcfg.FeatureFindingsPrioritizationV0
 	FeatureArtifactExpirationCleanup    = "artifact_expiration_cleanup"

@@ -1,5 +1,6 @@
 {
   "title": "Generic Ingest Edge",
+  "$comment": "Mirrored in native Go by packages/go/chow/payload/opengraph_rules.go, which the validator runs before this schema; this schema only reports why an item is invalid. When changing this schema, update the edge rule there, add matching cases to opengraph_rules_internal_test.go and update pinnedSchemaDigests.",
   "description": "Defines an edge between two nodes in a generic graph ingestion system. Each edge specifies a start and end node using either a unique identifier (id) or a name-based lookup. A kind is required to indicate the relationship type. Optional properties may include custom attributes. You may optionally constrain the start or end node to a specific kind using the kind field inside each reference.",
   "type": "object",
   "$defs": {

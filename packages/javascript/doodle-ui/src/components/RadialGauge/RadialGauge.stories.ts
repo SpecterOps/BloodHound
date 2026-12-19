@@ -13,7 +13,7 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 import { RadialGauge } from './RadialGauge';
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories#default-export
@@ -57,6 +57,7 @@ export const Tertiary: Story = {
 export const Custom: Story = {
     args: {
         value: 80,
+        // BED-10952 follow-up. This shade demonstrates a custom color input.
         color: '#FFB6C1',
     },
 };

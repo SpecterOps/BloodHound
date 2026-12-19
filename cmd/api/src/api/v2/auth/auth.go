@@ -49,7 +49,6 @@ import (
 )
 
 const (
-	ErrResponseDetailsNumRoles               = "a user can only have one role"
 	ErrResponseDetailsInvalidCurrentPassword = "unable to verify current password"
 	ErrResponseDetailsMFAActivated           = "multi-factor authentication already active"
 	ErrResponseDetailsMFAEnrollmentRequired  = "multi-factor authentication enrollment is required before activation"
@@ -85,109 +84,6 @@ func NewManagementResource(authConfig config.Configuration, db database.Database
 	}
 }
 
-func (s ManagementResource) CreateUser(response http.ResponseWriter, request *http.Request) {
-	var (
-		createUserRequest v2.CreateUserRequest
-		userTemplate      model.User
-	)
-
-	if err := api.ReadJSONRequestPayloadLimited(&createUserRequest, request); err != nil {
-		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, err.Error(), request), response)
-	} else if len(createUserRequest.Roles) > 1 {
-		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, ErrResponseDetailsNumRoles, request), response)
-	} else if roles, err := s.db.GetRoles(request.Context(), createUserRequest.Roles); err != nil {
-		api.HandleDatabaseError(request, response, err)
-	} else {
-		userTemplate.Roles = roles
-		userTemplate.FirstName = null.StringFrom(createUserRequest.FirstName)
-		userTemplate.LastName = null.StringFrom(createUserRequest.LastName)
-		userTemplate.EmailAddress = null.StringFrom(createUserRequest.EmailAddress)
-		userTemplate.PrincipalName = createUserRequest.Principal
-		// EULA Acceptance does not pertain to Bloodhound Community Edition; this flag is used for Bloodhound Enterprise users.
-		userTemplate.EULAAccepted = true
-
-		if createUserRequest.Secret != "" {
-			if errs := validation.Validate(createUserRequest.SetUserSecretRequest); errs != nil {
-				api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, errs.Error(), request), response)
-				return
-			} else if secretDigest, err := s.secretDigester.Digest(createUserRequest.Secret); err != nil {
-				slog.ErrorContext(
-					request.Context(),
-					"Error while attempting to digest secret for user",
-					attr.Error(err),
-				)
-				api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusInternalServerError, api.ErrorResponseDetailsInternalServerError, request), response)
-				return
-			} else {
-				passwordExpiration := appcfg.GetPasswordExpiration(request.Context(), s.db)
-
-				userTemplate.AuthSecret = &model.AuthSecret{
-					Digest:       secretDigest.String(),
-					DigestMethod: s.secretDigester.Method(),
-					ExpiresAt:    time.Now().Add(passwordExpiration).UTC(),
-				}
-
-				if createUserRequest.NeedsPasswordReset {
-					userTemplate.AuthSecret.ExpiresAt = time.Time{}
-				}
-			}
-		}
-
-		if createUserRequest.SAMLProviderID != "" {
-			if samlProviderID, err := serde.ParseInt32(createUserRequest.SAMLProviderID); err != nil {
-				api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, fmt.Sprintf("SAML Provider ID must be a number: %v", err.Error()), request), response)
-				return
-			} else if samlProvider, err := s.db.GetSAMLProvider(request.Context(), samlProviderID); err != nil {
-				slog.ErrorContext(
-					request.Context(),
-					"Error while attempting to fetch SAML provider",
-					slog.String("saml_provider_id", createUserRequest.SAMLProviderID),
-					attr.Error(err),
-				)
-				api.HandleDatabaseError(request, response, err)
-				return
-			} else {
-				userTemplate.SSOProviderID = samlProvider.SSOProviderID
-			}
-		} else if createUserRequest.SSOProviderID.Valid {
-			if _, err := s.db.GetSSOProviderById(request.Context(), createUserRequest.SSOProviderID.Int32); err != nil {
-				api.HandleDatabaseError(request, response, err)
-				return
-			} else {
-				userTemplate.SSOProviderID = createUserRequest.SSOProviderID
-			}
-		}
-
-		// ETAC DogTags
-		// This is to handle an edge case where GORM defaults this value to false on user creation
-		// Once ETAC is available to GA, this can be removed
-		userTemplate.AllEnvironments = true
-		if etacEnabled := s.DogTags.GetFlagAsBool(dogtags.ETAC_ENABLED); etacEnabled {
-			// Access to all environments will be denied by default
-			// The migration sets the default for all_environments to true, which will enable all users to have access to all environments until ETAC is explicitly enabled
-			userTemplate.AllEnvironments = false
-
-			if err := handleETACRequest(createUserRequest.UpdateUserRequest, roles, &userTemplate, s.GraphQuery); err != nil {
-				api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, err.Error(), request), response)
-				return
-			}
-		}
-
-		if newUser, err := s.db.CreateUser(request.Context(), userTemplate); err != nil {
-			if errors.Is(err, database.ErrDuplicateUserPrincipal) {
-				api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusConflict, api.ErrorResponseUserDuplicatePrincipal, request), response)
-			} else if errors.Is(err, database.ErrDuplicateEmail) {
-				api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusConflict, api.ErrorResponseUserDuplicateEmail, request), response)
-			} else {
-				api.HandleDatabaseError(request, response, err)
-			}
-		} else {
-			api.WriteBasicResponse(request.Context(), newUser, http.StatusOK, response)
-		}
-
-	}
-}
-
 func (s ManagementResource) UpdateUser(response http.ResponseWriter, request *http.Request) {
 	var (
 		updateUserRequest v2.UpdateUserRequest
@@ -207,6 +103,8 @@ func (s ManagementResource) UpdateUser(response http.ResponseWriter, request *ht
 	} else if roles, err := s.db.GetRoles(request.Context(), updateUserRequest.Roles); err != nil {
 		api.HandleDatabaseError(request, response, err)
 	} else {
+		originalSSOProviderID := user.SSOProviderID
+
 		// PATCH requests may not contain every field, only conditionally update if fields exist
 		if updateUserRequest.FirstName != "" {
 			user.FirstName = null.StringFrom(updateUserRequest.FirstName)
@@ -306,6 +204,24 @@ func (s ManagementResource) UpdateUser(response http.ResponseWriter, request *ht
 			if err := handleETACRequest(updateUserRequest, effectiveRoles, &user, s.GraphQuery); err != nil {
 				api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, err.Error(), request), response)
 				return
+			}
+		}
+
+		// The bound OIDC identity belongs to the previous SSO provider. Clear it so the next login through the new provider
+		// binds its own identity, and end the OIDC sessions that were issued under the old identity.
+		if !user.SSOProviderID.Equal(originalSSOProviderID) && (user.OIDCIssuer.Valid || user.OIDCSubject.Valid) {
+			user.OIDCIssuer = null.String{}
+			user.OIDCSubject = null.String{}
+
+			if userSessions, err := s.db.LookupActiveSessionsByUser(request.Context(), user); err != nil {
+				api.HandleDatabaseError(request, response, err)
+				return
+			} else {
+				for _, session := range userSessions {
+					if session.AuthProviderType == model.SessionAuthProviderOIDC {
+						s.db.EndUserSession(request.Context(), session)
+					}
+				}
 			}
 		}
 
@@ -462,47 +378,6 @@ func (s ManagementResource) ExpireUserAuthSecret(response http.ResponseWriter, r
 			response.WriteHeader(http.StatusOK)
 		}
 	}
-}
-
-func (s ManagementResource) CreateAuthToken(response http.ResponseWriter, request *http.Request) {
-	var (
-		createUserTokenRequest = v2.CreateUserToken{}
-		bhCtx                  = bhctx.FromRequest(request)
-	)
-
-	if !appcfg.GetAPITokensParameter(request.Context(), s.db) {
-		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusForbidden, "API key creation is disabled", request), response)
-		return
-	} else if user, isUser := auth.GetUserFromAuthCtx(bhCtx.AuthCtx); !isUser {
-		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusInternalServerError, api.ErrorResponseDetailsInternalServerError, request), response)
-	} else if err := api.ReadJSONRequestPayloadLimited(&createUserTokenRequest, request); err != nil {
-		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, api.ErrorResponsePayloadUnmarshalError, request), response)
-	} else if user, err := s.db.GetUser(request.Context(), user.ID); err != nil {
-		api.HandleDatabaseError(request, response, err)
-	} else if err := verifyUserID(&createUserTokenRequest, user, bhCtx, s.authorizer); err != nil {
-		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusForbidden, err.Error(), request), response)
-	} else if authToken, err := auth.NewUserAuthToken(createUserTokenRequest.UserID, createUserTokenRequest.TokenName, auth.HMAC_SHA2_256, user.ID); err != nil {
-		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusInternalServerError, api.ErrorResponseDetailsInternalServerError, request), response)
-	} else if newAuthToken, err := s.db.CreateAuthToken(request.Context(), authToken); err != nil {
-		api.HandleDatabaseError(request, response, err)
-	} else {
-		api.WriteBasicResponse(request.Context(), newAuthToken, http.StatusOK, response)
-	}
-}
-
-// This is a helper function that selects the correct user_id to use for the token being created.
-// If no user_id is passed in the request, use the authed user's ID and proceed.
-// If the request contains a user_id other than their own, check to make sure they have permissions to create tokens for other users and reject.
-func verifyUserID(createUserTokenRequest *v2.CreateUserToken, user model.User, bhCtx *bhctx.Context, authorizer auth.Authorizer) error {
-	if createUserTokenRequest.UserID == "" {
-		createUserTokenRequest.UserID = user.ID.String()
-		return nil
-	}
-	if createUserTokenRequest.UserID != user.ID.String() && !authorizer.AllowsPermission(bhCtx.AuthCtx, auth.Permissions().AuthManageUsers) {
-		return errors.New("missing permission to create tokens for other users")
-	}
-
-	return nil
 }
 
 func (s ManagementResource) DeleteAuthToken(response http.ResponseWriter, request *http.Request) {

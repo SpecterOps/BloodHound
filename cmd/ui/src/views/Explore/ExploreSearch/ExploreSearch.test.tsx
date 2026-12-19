@@ -16,7 +16,7 @@
 
 import { rest } from 'msw';
 import { setupServer } from 'msw/node';
-import { act, render, screen } from 'src/test-utils';
+import { act, render, screen, waitFor } from 'src/test-utils';
 import ExploreSearch from './ExploreSearch';
 
 import userEvent from '@testing-library/user-event';
@@ -230,6 +230,62 @@ describe('ExploreSearch sets searchType on tab changing', async () => {
         const endNodeInput = screen.getByPlaceholderText('Destination Node');
         expect(startNodeInput).toBeInTheDocument();
         expect(endNodeInput).toBeInTheDocument();
+    });
+});
+
+describe('ExploreSearch tabs', () => {
+    it('marks only the tab matching the exploreSearchTab param as selected', async () => {
+        const { screen } = await setup('cypher');
+
+        expect(screen.getByRole('tab', { name: /cypher/i })).toHaveAttribute('aria-selected', 'true');
+        expect(screen.getByRole('tab', { name: /search/i })).toHaveAttribute('aria-selected', 'false');
+        expect(screen.getByRole('tab', { name: /pathfinding/i })).toHaveAttribute('aria-selected', 'false');
+    });
+
+    it('renders a single tab panel that is labelled by the active tab', async () => {
+        const { screen } = await setup('pathfinding');
+
+        const panels = screen.getAllByRole('tabpanel');
+        expect(panels).toHaveLength(1);
+        expect(panels[0]).toHaveAccessibleName(/pathfinding/i);
+        expect(screen.getByRole('tab', { name: /pathfinding/i })).toHaveAttribute('aria-controls', panels[0].id);
+    });
+
+    it('does not update query params when the already active tab is clicked', async () => {
+        const { screen, user } = await setup('pathfinding');
+        const searchBefore = window.location.search;
+
+        await user.click(screen.getByRole('tab', { name: /pathfinding/i }));
+
+        expect(window.location.search).toBe(searchBefore);
+    });
+
+    it('expands a collapsed search widget when a tab is clicked', async () => {
+        const { screen, user } = await setup();
+        const searchInput = screen.getByPlaceholderText('Search Nodes');
+
+        await user.click(screen.getByRole('button', { name: /hide search widget/i }));
+        expect(searchInput).not.toBeVisible();
+
+        await user.click(screen.getByRole('tab', { name: /search/i }));
+        expect(searchInput).toBeVisible();
+        expect(screen.getByRole('button', { name: /hide search widget/i })).toBeInTheDocument();
+    });
+
+    it('moves focus with arrow keys and activates the focused tab with Enter', async () => {
+        const { screen, user } = await setup();
+        const searchTab = screen.getByRole('tab', { name: /search/i });
+        const pathfindingTab = screen.getByRole('tab', { name: /pathfinding/i });
+
+        act(() => searchTab.focus());
+        await user.keyboard('{ArrowRight}');
+        await waitFor(() => expect(pathfindingTab).toHaveFocus());
+
+        // Focus alone does not switch tabs (manual activation, matching the previous MUI behavior)
+        expect(window.location.search).not.toContain('exploreSearchTab=pathfinding');
+
+        await user.keyboard('{Enter}');
+        expect(window.location.search).toContain('exploreSearchTab=pathfinding');
     });
 });
 
