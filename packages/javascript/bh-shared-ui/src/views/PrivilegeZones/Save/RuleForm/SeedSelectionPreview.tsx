@@ -14,14 +14,13 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Card, CardContent, CardHeader, TextButton, TextButtonVariants } from 'doodle-ui';
+import { Card, CardContent, CardHeader } from 'doodle-ui';
 import {
     NodeSourceSeed,
     SeedExpansionMethod,
     SeedExpansionMethodAll,
     SeedExpansionMethodChild,
     SeedExpansionMethodNone,
-    SeedTypeCypher,
     SeedTypes,
     SeedTypesMap,
     SelectorSeedRequest,
@@ -30,7 +29,7 @@ import { FC, useEffect } from 'react';
 import { useQuery } from 'react-query';
 import VirtualizedNodeList from '../../../../components/VirtualizedNodeList';
 import { useOwnedTagId, usePZPathParams } from '../../../../hooks';
-import { apiClient, cn } from '../../../../utils';
+import { apiClient } from '../../../../utils';
 import { useRuleFormContext } from './RuleFormContext';
 
 const getRuleExpansionMethod = (
@@ -48,10 +47,9 @@ const EmptySeedResults: FC<{ className: string; displayText: string }> = ({ clas
     return <p className={className}>{displayText}</p>;
 };
 
-export const SeedSelectionPreview: FC<{ seeds: SelectorSeedRequest[]; ruleType: SeedTypes; exploreUrl?: string }> = ({
+export const SeedSelectionPreview: FC<{ seeds: SelectorSeedRequest[]; ruleType: SeedTypes }> = ({
     seeds,
     ruleType,
-    exploreUrl,
 }) => {
     const { tagType, tagId } = usePZPathParams();
 
@@ -92,26 +90,7 @@ export const SeedSelectionPreview: FC<{ seeds: SelectorSeedRequest[]; ruleType: 
     return (
         <Card className='xl:max-w-[26rem] sm:w-96 md:w-96 lg:w-lg grow max-lg:mb-10 2xl:max-w-full min-h-[36rem]'>
             <CardHeader className='pl-6 pr-6 first:py-6 text-xl font-bold'>
-                <div className='flex justify-between items-center min-h-10'>
-                    <span>Sample Results</span>
-                    {/* TODO - replace with AppLink in BED-7636 */}
-                    {exploreUrl && (
-                        <TextButton
-                            render={
-                                <a
-                                    href={exploreUrl}
-                                    target='_blank'
-                                    rel='noreferrer'
-                                    className={cn(
-                                        TextButtonVariants({ fontColor: 'primary' }),
-                                        'text-sm',
-                                        ruleType !== SeedTypeCypher && 'hidden'
-                                    )}>
-                                    View in Explore
-                                </a>
-                            }></TextButton>
-                    )}
-                </div>
+                <div className='flex min-h-10 items-center'>Sample Results</div>
             </CardHeader>
             {sampleResultsFetched ? (
                 <>

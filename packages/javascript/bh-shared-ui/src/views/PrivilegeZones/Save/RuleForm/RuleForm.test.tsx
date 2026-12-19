@@ -380,7 +380,7 @@ describe('Rule Form', () => {
         });
     });
 
-    it('does not show a warning for using labels associated with tags in label forms (also shows correct View in Explore link)', async () => {
+    it('does not show a warning for using labels associated with tags in label forms (also shows correct Open in Explore link)', async () => {
         vi.mocked(useParams).mockReturnValue({ zoneId: '', labelId: '1' });
         render(<RuleForm />);
 
@@ -394,9 +394,9 @@ describe('Rule Form', () => {
             await user.click(cypherOption);
         });
 
-        const viewInExploreButton = screen.queryByRole('link', { name: /View in Explore/ });
+        const exploreLink = screen.queryByRole('link', { name: /Open in Explore/ });
 
-        expect(viewInExploreButton).not.toBeInTheDocument();
+        expect(exploreLink).not.toBeInTheDocument();
         const textBoxes = screen.getAllByRole('textbox');
         const cypherTextBox = textBoxes.find((box) => box.className === 'flex-1');
 
@@ -404,11 +404,13 @@ describe('Rule Form', () => {
 
         await user.paste('match(n) return n limit 5');
 
-        const viewInExploreButtonAfterTyping = screen.queryByRole('link', { name: /View in Explore/ });
-        expect(viewInExploreButtonAfterTyping).not.toHaveClass('hidden');
-        expect(viewInExploreButtonAfterTyping).toHaveAttribute(
+        const exploreLinkAfterTyping = screen.queryByRole('link', { name: /Open in Explore/ });
+        expect(exploreLinkAfterTyping).toBeVisible();
+        expect(exploreLinkAfterTyping).toHaveAttribute('target', '_blank');
+        expect(exploreLinkAfterTyping?.nextElementSibling).toBe(screen.getByRole('button', { name: 'Cancel' }));
+        expect(exploreLinkAfterTyping).toHaveAttribute(
             'href',
-            '/ui/explore?searchType=cypher&exploreSearchTab=cypher&cypherSearch=bWF0Y2gobikgcmV0dXJuIG4gbGltaXQgNQ%3D%3D'
+            '/explore?searchType=cypher&exploreSearchTab=cypher&cypherSearch=bWF0Y2gobikgcmV0dXJuIG4gbGltaXQgNQ%3D%3D'
         );
 
         expect(
@@ -515,6 +517,7 @@ describe('Rule Form', () => {
         expect(await screen.findByText('expanded-object-result')).toBeInTheDocument();
         expect(screen.queryByText('direct-cypher-result')).not.toBeInTheDocument();
         expect(screen.queryByText('expanded-cypher-result')).not.toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: /open in explore/i })).not.toBeInTheDocument();
 
         // Switch back to Cypher rule type
         await user.click(await screen.findByLabelText('Rule Type'));
@@ -545,9 +548,9 @@ describe('Rule Form', () => {
 
         await user.click(cypherOption);
 
-        const viewInExploreButton = screen.queryByRole('link', { name: /View in Explore/ });
+        const exploreLink = screen.queryByRole('link', { name: /Open in Explore/ });
 
-        expect(viewInExploreButton).not.toBeInTheDocument();
+        expect(exploreLink).not.toBeInTheDocument();
         const textBoxes = screen.getAllByRole('textbox');
         const cypherTextBox = textBoxes.find((box) => box.className === 'flex-1');
 
@@ -555,11 +558,11 @@ describe('Rule Form', () => {
 
         await user.paste('hello>world');
 
-        const viewInExploreButtonAfterTyping = screen.queryByRole('link', { name: /View in Explore/ });
+        const exploreLinkAfterTyping = screen.queryByRole('link', { name: /Open in Explore/ });
 
-        expect(viewInExploreButtonAfterTyping).toHaveAttribute(
+        expect(exploreLinkAfterTyping).toHaveAttribute(
             'href',
-            '/ui/explore?searchType=cypher&exploreSearchTab=cypher&cypherSearch=aGVsbG8%2Bd29ybGQ%3D'
+            '/explore?searchType=cypher&exploreSearchTab=cypher&cypherSearch=aGVsbG8%2Bd29ybGQ%3D'
         );
     });
 
