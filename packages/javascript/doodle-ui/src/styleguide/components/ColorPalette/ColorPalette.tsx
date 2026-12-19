@@ -27,7 +27,7 @@ import {
 } from './ColorPalette.styles';
 
 const { colors, textColor } = preset.theme.extend;
-const utilityColors = Object.entries(colors);
+const utilityColors = Object.entries(colors).filter((entry): entry is [string, string] => typeof entry[1] === 'string');
 
 type SwatchGroup = { colors: [string, string][]; usage: string };
 

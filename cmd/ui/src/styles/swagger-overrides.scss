@@ -95,7 +95,7 @@
 
     .models {
         background-color: var(--surface);
-        border-color: var(--neutral-light-4);
+        border: 1px solid var(--neutral-300);
         box-shadow: none;
 
         h4 {
@@ -154,7 +154,7 @@
     }
 
     .opblock {
-        border-color: var(--neutral-light-4);
+        border: 1px solid var(--neutral-300);
         box-shadow: none;
 
         &.opblock-get,
@@ -165,7 +165,7 @@
         &.opblock-options,
         &.opblock-head,
         &.opblock-trace {
-            border-color: var(--neutral-light-4);
+            border-color: var(--neutral-300);
 
             .dark & {
                 border-color: var(--neutral-900);

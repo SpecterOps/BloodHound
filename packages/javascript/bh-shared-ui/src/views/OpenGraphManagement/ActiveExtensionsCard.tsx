@@ -174,7 +174,7 @@ export const ActiveExtensionsCard = () => {
     }
 
     return (
-        <Card className='flex flex-col gap-4 overflow-hidden border border-solid border-neutral-light-4 bg-surface shadow-none dark:border-neutral-900'>
+        <Card className='flex flex-col gap-4 overflow-hidden shadow-none'>
             <header className='flex justify-between items-center pt-6 px-6 gap-3'>
                 <CardTitle className='text-base'>Active Extensions</CardTitle>
                 <SearchInput
