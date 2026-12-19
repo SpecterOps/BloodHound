@@ -1717,6 +1717,11 @@ ADCSESC13: types.#Kind & {
 	schema: "active_directory"
 }
 
+ADCSESC15: types.#Kind & {
+	symbol: "ADCSESC15"
+	schema: "active_directory"
+}
+
 ADCSESC16: types.#Kind & {
 	symbol: "ADCSESC16"
 	schema: "active_directory"
@@ -1870,6 +1875,7 @@ RelationshipKinds: [
 	ADCSESC10a,
 	ADCSESC10b,
 	ADCSESC13,
+	ADCSESC15,
 	ADCSESC16,
 	SyncedToADUser,
 	CoerceAndRelayNTLMToSMB,
@@ -1975,6 +1981,7 @@ PathfindingRelationships: [
 	ADCSESC10a,
 	ADCSESC10b,
 	ADCSESC13,
+	ADCSESC15,
 	ADCSESC16,
 	SyncedToADUser,
 	CoerceAndRelayNTLMToSMB,
@@ -2011,6 +2018,7 @@ EdgeCompositionRelationships: [
 	ADCSESC10a,
 	ADCSESC10b,
 	ADCSESC13,
+	ADCSESC15,
 	ADCSESC16,
 	CoerceAndRelayNTLMToSMB,
 	CoerceAndRelayNTLMToADCS,

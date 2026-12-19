@@ -267,6 +267,11 @@ RETURN p\nLIMIT 1000`,
                 query: `MATCH p = (:Base)-[:Enroll|GenericAll|AllExtendedRights]->(ct:CertTemplate)-[:PublishedTo]->(eca:EnterpriseCA)\nWHERE eca.isuserspecifiessanenabled = True\nRETURN p\nLIMIT 1000`,
             },
             {
+                name: 'Enrollment rights on published ESC15 certificate templates',
+                description: '',
+                query: `MATCH p = (:Base)-[:Enroll|GenericAll|AllExtendedRights]->(ct:CertTemplate)-[:PublishedTo]->(:EnterpriseCA)\nWHERE ct.schemaversion = 1\nAND ct.enrolleesuppliessubject = True\nAND ct.requiresmanagerapproval = False\nAND ct.authenticationenabled = False\nRETURN p\nLIMIT 1000`,
+            },
+            {
                 name: 'Enrollment rights on certificate templates published to Enterprise CA with disabled security extension (ESC16)',
                 description: '',
                 query: `MATCH p = (:Base)-[:Enroll|GenericAll|AllExtendedRights]->(ct:CertTemplate)-[:PublishedTo]->(eca:EnterpriseCA)\nWHERE "1.3.6.1.4.1.311.25.2" IN eca.disabledextensions\nRETURN p\nLIMIT 1000`,
