@@ -35,8 +35,6 @@ import (
 )
 
 func TestDomainServiceEntityDetails(t *testing.T) {
-	t.Parallel()
-
 	suite := setupIntegrationTestSuite(t)
 	defer teardownIntegrationTestSuite(t, &suite)
 
@@ -67,8 +65,6 @@ func TestDomainServiceEntityDetails(t *testing.T) {
 }
 
 func TestManageEntraDSDCA(t *testing.T) {
-	t.Parallel()
-
 	suite := setupIntegrationTestSuite(t)
 	defer teardownIntegrationTestSuite(t, &suite)
 

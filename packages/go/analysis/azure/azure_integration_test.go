@@ -1182,8 +1182,6 @@ func TestListEntityDescendents_NestedManagementGroupToSubscription(t *testing.T)
 }
 
 func TestManageEntraDSRequiresARMAndBothDirectoryRoles(t *testing.T) {
-	t.Parallel()
-
 	suite := setupIntegrationTestSuite(t)
 	defer teardownIntegrationTestSuite(t, &suite)
 
