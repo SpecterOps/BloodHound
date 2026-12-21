@@ -14,40 +14,27 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Link } from '@mui/material';
+import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
         <div className='overflow-x-auto'>
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://specterops.io/wp-content/uploads/sites/3/2022/06/Certified_Pre-Owned.pdf'>
+            <Link href='https://specterops.io/wp-content/uploads/sites/3/2022/06/Certified_Pre-Owned.pdf'>
                 Certified Pre-Owned - Abusing Active Directory Certificate Services
             </Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://book.hacktricks.xyz/windows-hardening/active-directory-methodology/ad-certificates/domain-escalation#misconfigured-certificate-templates-esc1'>
+            <Link href='https://book.hacktricks.xyz/windows-hardening/active-directory-methodology/ad-certificates/domain-escalation#misconfigured-certificate-templates-esc1'>
                 Misconfigured Certificate Templates - ESC1
             </Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://hideandsec.sh/books/cheatsheets-82c/page/active-directory-certificate-services'>
+            <Link href='https://hideandsec.sh/books/cheatsheets-82c/page/active-directory-certificate-services'>
                 HIDEANDSEC - ADCS
             </Link>
             <br />
-            <Link target='_blank' rel='noopener noreferrer' href='https://github.com/ly4k/Certipy'>
-                Certipy
-            </Link>
+            <Link href='https://github.com/ly4k/Certipy'>Certipy</Link>
             <br />
-            <Link target='_blank' rel='noopener noreferrer' href='https://github.com/GhostPack/Rubeus'>
-                Rubeus
-            </Link>
+            <Link href='https://github.com/GhostPack/Rubeus'>Rubeus</Link>
         </div>
     );
 };

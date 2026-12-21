@@ -14,20 +14,16 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box, Link } from '@mui/material';
+import { Box } from '@mui/material';
+import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
         <Box className='overflow-x-auto'>
-            <Link target='_blank' rel='noopener noreferrer' href='https://github.com/BloodHoundAD/BARK'>
-                Andy Robbins - BARK.ps1
-            </Link>
+            <Link href='https://github.com/BloodHoundAD/BARK'>Andy Robbins - BARK.ps1</Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://www.netspi.com/blog/technical/cloud-penetration-testing/extract-credentials-from-azure-kubernetes-service/'>
+            <Link href='https://www.netspi.com/blog/technical/cloud-penetration-testing/extract-credentials-from-azure-kubernetes-service/'>
                 Karl Fosaaen - How To Extract Credentials from Azure Kubernetes Service (AKS)
             </Link>
         </Box>
