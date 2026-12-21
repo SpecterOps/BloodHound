@@ -31,6 +31,33 @@ type Schema struct {
 	NodeSchema *jsonschema.Schema
 	EdgeSchema *jsonschema.Schema
 	MetaSchema *jsonschema.Schema
+
+	// embeddedNodeSchema and embeddedEdgeSchema are set only by LoadSchema, to the schemas it compiled from the embedded
+	// node.json and edge.json. The native OpenGraph rules mirror those files, so they run only while NodeSchema and
+	// EdgeSchema still hold those exact schemas. A Schema built any other way, or one whose NodeSchema or EdgeSchema was
+	// replaced, validates those OpenGraph items against its own JSON Schemas.
+	embeddedNodeSchema *jsonschema.Schema
+	embeddedEdgeSchema *jsonschema.Schema
+}
+
+// openGraphNodeRule returns the native rule for OpenGraph nodes, or nil when NodeSchema is not the embedded node.json
+// that the rule mirrors.
+func (s Schema) openGraphNodeRule() openGraphItemRule {
+	if s.NodeSchema == nil || s.NodeSchema != s.embeddedNodeSchema {
+		return nil
+	}
+
+	return acceptsOpenGraphNode
+}
+
+// openGraphEdgeRule returns the native rule for OpenGraph edges, or nil when EdgeSchema is not the embedded edge.json
+// that the rule mirrors.
+func (s Schema) openGraphEdgeRule() openGraphItemRule {
+	if s.EdgeSchema == nil || s.EdgeSchema != s.embeddedEdgeSchema {
+		return nil
+	}
+
+	return acceptsOpenGraphEdge
 }
 
 func LoadSchema() (Schema, error) {
@@ -45,6 +72,8 @@ func LoadSchema() (Schema, error) {
 		schema.NodeSchema = nodeSchema
 		schema.EdgeSchema = edgeSchema
 		schema.MetaSchema = metaSchema
+		schema.embeddedNodeSchema = nodeSchema
+		schema.embeddedEdgeSchema = edgeSchema
 		return schema, nil
 	}
 }

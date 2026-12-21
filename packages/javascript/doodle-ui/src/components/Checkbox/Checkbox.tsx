@@ -13,9 +13,10 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
+import { faCheck, faMinus } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import * as CheckboxPrimitive from '@radix-ui/react-checkbox';
 import type { VariantProps } from 'class-variance-authority';
-import { Check, Minus } from 'lucide-react';
 import * as React from 'react';
 import { Label } from '../Label';
 import { Typography } from '../Typography';
@@ -23,6 +24,7 @@ import { cn } from '../utils';
 import {
     CheckboxVariants,
     checkboxCheckIconClasses,
+    checkboxIconSizeClasses,
     checkboxIndeterminateIconClasses,
     checkboxIndicatorClasses,
     checkboxLabelClasses,
@@ -52,11 +54,13 @@ const Checkbox = React.forwardRef<React.ElementRef<typeof CheckboxPrimitive.Root
                         icon
                     ) : (
                         <>
-                            <Check className={checkboxCheckIconClasses} absoluteStrokeWidth={true} strokeWidth={3} />
-                            <Minus
-                                className={checkboxIndeterminateIconClasses}
-                                absoluteStrokeWidth={true}
-                                strokeWidth={3}
+                            <FontAwesomeIcon
+                                icon={faCheck}
+                                className={cn(checkboxCheckIconClasses, checkboxIconSizeClasses[size ?? 'md'])}
+                            />
+                            <FontAwesomeIcon
+                                icon={faMinus}
+                                className={cn(checkboxIndeterminateIconClasses, checkboxIconSizeClasses[size ?? 'md'])}
                             />
                         </>
                     )}

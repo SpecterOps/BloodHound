@@ -74,7 +74,7 @@ type Story = StoryObj<typeof meta>;
 
 const Trigger = () => (
     <MenuTrigger asChild>
-        <button style={{ padding: '8px 12px', border: '1px solid #ccc', borderRadius: 4 }}>Open Menu</button>
+        <button className='rounded border border-neutral-light-5 px-3 py-2'>Open Menu</button>
     </MenuTrigger>
 );
 
