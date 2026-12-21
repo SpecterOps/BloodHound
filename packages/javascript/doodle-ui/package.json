@@ -59,7 +59,6 @@
         "embla-carousel": "^8.3.0",
         "embla-carousel-autoplay": "^8.3.0",
         "embla-carousel-react": "^8.3.0",
-        "lucide-react": "^0.436.0",
         "react-day-picker": "8.10.1",
         "react-hook-form": "^7.61.1",
         "tailwind-merge": "^2.3.0",
