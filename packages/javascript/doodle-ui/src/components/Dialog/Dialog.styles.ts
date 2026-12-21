@@ -39,8 +39,10 @@ export const dialogContentClasses = cn(
     'focus:outline-none focus-visible:focus-ring'
 );
 
+// The body scrolls, which clips anything drawn outside its children: rings, focus outlines. Pad it by the
+// focus ring on every side and cancel that with a negative margin, so content stays where it was.
 export const dialogBodyClasses =
-    'flex flex-col gap-4 flex-auto min-h-0 overflow-y-auto px-[calc(var(--focus-ring-width)+var(--focus-ring-offset-width))] -mx-[calc(var(--focus-ring-width)+var(--focus-ring-offset-width))]';
+    'flex flex-col gap-4 flex-auto min-h-0 overflow-y-auto p-[calc(var(--focus-ring-width)+var(--focus-ring-offset-width))] -m-[calc(var(--focus-ring-width)+var(--focus-ring-offset-width))]';
 
 export const dialogActionsClasses = 'flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2';
 

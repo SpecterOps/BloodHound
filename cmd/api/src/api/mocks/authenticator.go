@@ -105,6 +105,18 @@ func (mr *MockAuthenticatorMockRecorder) LoginWithSecret(ctx, loginRequest any) 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LoginWithSecret", reflect.TypeOf((*MockAuthenticator)(nil).LoginWithSecret), ctx, loginRequest)
 }
 
+// RejectSSOLogin mocks base method.
+func (m *MockAuthenticator) RejectSSOLogin(request *http.Request, response http.ResponseWriter, principalNameOrEmail string, user model.User, ssoProvider model.SSOProvider, reason error) {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "RejectSSOLogin", request, response, principalNameOrEmail, user, ssoProvider, reason)
+}
+
+// RejectSSOLogin indicates an expected call of RejectSSOLogin.
+func (mr *MockAuthenticatorMockRecorder) RejectSSOLogin(request, response, principalNameOrEmail, user, ssoProvider, reason any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RejectSSOLogin", reflect.TypeOf((*MockAuthenticator)(nil).RejectSSOLogin), request, response, principalNameOrEmail, user, ssoProvider, reason)
+}
+
 // ValidateBearerToken mocks base method.
 func (m *MockAuthenticator) ValidateBearerToken(ctx context.Context, jwtToken string) (auth.Context, error) {
 	m.ctrl.T.Helper()
