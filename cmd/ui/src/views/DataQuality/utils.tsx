@@ -14,14 +14,11 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Link } from '@mui/material';
+import { Link } from 'doodle-ui';
 
 export const dataCollectionMessage = (
     <>
-        See the{' '}
-        <Link target='_blank' href={'https://bloodhound.specterops.io/collect-data/overview'}>
-            Data Collection
-        </Link>{' '}
-        page to view instructions on how to begin data collection.
+        See the <Link href={'https://bloodhound.specterops.io/collect-data/overview'}>Data Collection</Link> page to
+        view instructions on how to begin data collection.
     </>
 );
