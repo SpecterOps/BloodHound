@@ -202,6 +202,7 @@ BEGIN
 	PERFORM genscript_upsert_kind('AZPrivilegedRoleAdmin');
 	PERFORM genscript_upsert_kind('AZResetPassword');
 	PERFORM genscript_upsert_kind('AZUserAccessAdministrator');
+	PERFORM genscript_upsert_kind('AZRBACAdministrator');
 	PERFORM genscript_upsert_kind('AZOwns');
 	PERFORM genscript_upsert_kind('AZScopedTo');
 	PERFORM genscript_upsert_kind('AZCloudAppAdmin');
@@ -297,6 +298,7 @@ BEGIN
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'AZPrivilegedRoleAdmin', '', true);
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'AZResetPassword', '', true);
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'AZUserAccessAdministrator', '', true);
+	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'AZRBACAdministrator', '', true);
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'AZOwns', '', true);
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'AZScopedTo', '', false);
 	PERFORM genscript_upsert_schema_relationship_kind(extension_id, 'AZCloudAppAdmin', '', true);

@@ -213,6 +213,7 @@ export const BUILTIN_EDGE_CATEGORIES: Category[] = [
                     AzureRelationshipKind.Owner,
                     AzureRelationshipKind.Contributor,
                     AzureRelationshipKind.UserAccessAdministrator,
+                    AzureRelationshipKind.RBACAdministrator,
                     AzureRelationshipKind.VMAdminLogin,
                     AzureRelationshipKind.VMContributor,
                 ],

@@ -792,6 +792,12 @@ UserAccessAdministrator: types.#Kind & {
 	representation: "AZUserAccessAdministrator"
 }
 
+RBACAdministrator: types.#Kind & {
+	symbol:         "RBACAdministrator"
+	schema:         "azure"
+	representation: "AZRBACAdministrator"
+}
+
 AddOwner: types.#Kind & {
 	symbol:         "AddOwner"
 	schema:         "azure"
@@ -858,6 +864,7 @@ RelationshipKinds: [
 	PrivilegedRoleAdmin,
 	ResetPassword,
 	UserAccessAdministrator,
+	RBACAdministrator,
 	Owns,
 	ScopedTo,
 	CloudAppAdmin,
@@ -920,6 +927,7 @@ ControlRelationshipKinds: [
 	PrivilegedRoleAdmin,
 	ResetPassword,
 	UserAccessAdministrator,
+	RBACAdministrator,
 	Owns,
 	CloudAppAdmin,
 	AppAdmin,
@@ -970,6 +978,7 @@ PathfindingRelationships: [
 	PrivilegedRoleAdmin,
 	ResetPassword,
 	UserAccessAdministrator,
+	RBACAdministrator,
 	Owns,
 	CloudAppAdmin,
 	AppAdmin,

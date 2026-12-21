@@ -981,6 +981,7 @@ export enum AzureRelationshipKind {
     PrivilegedRoleAdmin = 'AZPrivilegedRoleAdmin',
     ResetPassword = 'AZResetPassword',
     UserAccessAdministrator = 'AZUserAccessAdministrator',
+    RBACAdministrator = 'AZRBACAdministrator',
     Owns = 'AZOwns',
     ScopedTo = 'AZScopedTo',
     CloudAppAdmin = 'AZCloudAppAdmin',
@@ -1058,6 +1059,8 @@ export function AzureRelationshipKindToDisplay(value: AzureRelationshipKind): st
             return 'ResetPassword';
         case AzureRelationshipKind.UserAccessAdministrator:
             return 'UserAccessAdministrator';
+        case AzureRelationshipKind.RBACAdministrator:
+            return 'RBACAdministrator';
         case AzureRelationshipKind.Owns:
             return 'Owns';
         case AzureRelationshipKind.ScopedTo:
@@ -1280,6 +1283,7 @@ export function AzurePathfindingEdges(): AzureRelationshipKind[] {
         AzureRelationshipKind.PrivilegedRoleAdmin,
         AzureRelationshipKind.ResetPassword,
         AzureRelationshipKind.UserAccessAdministrator,
+        AzureRelationshipKind.RBACAdministrator,
         AzureRelationshipKind.Owns,
         AzureRelationshipKind.CloudAppAdmin,
         AzureRelationshipKind.AppAdmin,

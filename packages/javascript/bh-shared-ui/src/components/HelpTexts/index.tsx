@@ -69,6 +69,7 @@ import AZRoleApprover from './AZRoleApprover/AZRoleApprover';
 import AZRoleEligible from './AZRoleEligible/AZRoleEligible';
 import AZRunsAs from './AZRunsAs/AZRunsAs';
 import AZUserAccessAdministrator from './AZUserAccessAdministrator/AZUserAccessAdministrator';
+import AZRBACAdministrator from './AZRBACAdministrator/AZRBACAdministrator';
 import AZVMAdminLogin from './AZVMAdminLogin/AZVMAdminLogin';
 import AZVMContributor from './AZVMContributor/AZVMContributor';
 import AZWebsiteContributor from './AZWebsiteContributor/AZWebsiteContributor';
@@ -210,6 +211,7 @@ const EdgeInfoComponents = {
     AZPrivilegedRoleAdmin: AZPrivilegedRoleAdmin,
     AZResetPassword: AZResetPassword,
     AZUserAccessAdministrator: AZUserAccessAdministrator,
+    AZRBACAdministrator: AZRBACAdministrator,
     AZGlobalAdmin: AZGlobalAdmin,
     AZAppAdmin: AZAppAdmin,
     AZCloudAppAdmin: AZCloudAppAdmin,
