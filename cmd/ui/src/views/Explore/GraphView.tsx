@@ -16,25 +16,26 @@
 
 import {
     BaseExploreLayoutOptions,
+    baseGraphLayouts,
+    CollapsedGraphLookupProvider,
     ContextMenuPrivilegeZonesEnabled,
     DEFAULT_PINNED_COLUMN_KEYS,
+    defaultGraphLayout,
     EdgeTraversability,
     ExploreTable,
     FeatureFlag,
+    glyphUtils,
     GraphControls,
     GraphItemInformationPanel,
     GraphViewErrorAlert,
-    ManageColumnsComboBoxOption,
-    NodeClickInfo,
-    WebGLDisabledAlert,
-    baseGraphLayouts,
-    defaultGraphLayout,
-    glyphUtils,
     isNodeResponse,
     isWebGLEnabled,
     makeStoreMapFromColumnOptions,
+    ManageColumnsComboBoxOption,
+    NodeClickInfo,
     useAppName,
     useAutomaticGraphActions,
+    useCollapsedGraph,
     useCustomNodeKinds,
     useEdgeTraversability,
     useExploreParams,
@@ -46,6 +47,7 @@ import {
     useTagGlyphs,
     useTheme,
     useToggle,
+    WebGLDisabledAlert,
 } from 'bh-shared-ui';
 import { ProgressBar } from 'doodle-ui';
 import { MultiDirectedGraph } from 'graphology';
@@ -55,6 +57,7 @@ import { Helmet } from 'react-helmet-async';
 import { SigmaNodeEventPayload } from 'sigma/sigma';
 import { NoDataFileUploadDialogWithLinks } from 'src/components/NoDataFileUploadDialogWithLinks';
 import SigmaChart from 'src/components/SigmaChart';
+import { SIGMA_DOUBLE_CLICK_TIMEOUT_MS } from 'src/components/SigmaChart/utils';
 import {
     setExploreLayout,
     setIsExploreLayoutSelected,
@@ -64,9 +67,15 @@ import {
 } from 'src/ducks/global/actions';
 import { useSigmaExploreGraph } from 'src/hooks/useSigmaExploreGraph';
 import { useAppDispatch, useAppSelector } from 'src/store';
-import { initGraph } from 'src/views/Explore/utils';
+import { initGraph, isEdgeDashed } from 'src/views/Explore/utils';
 import ContextMenu from './ContextMenu/ContextMenu';
 import ExploreSearch from './ExploreSearch/ExploreSearch';
+import {
+    applyViewChange,
+    ExploreProjectedGraph,
+    graphDataToProjectionInput,
+    projectedViewToGraphData,
+} from './projection';
 import { transformIconDictionary } from './svgIcons';
 
 const GraphView: FC = () => {
@@ -100,6 +109,15 @@ const GraphView: FC = () => {
     const graphHasDataQuery = useGraphHasData();
 
     const [graphologyGraph, setGraphologyGraph] = useState<MultiDirectedGraph<Attributes, Attributes, Attributes>>();
+    // Increments when the graph is mutated in place (group expand/collapse) instead of replaced.
+    const [graphVersion, setGraphVersion] = useState(0);
+    // The graph Sigma renders, the options it was built with, and the plan and view drawn into it.
+    const drawnRef = useRef<{
+        graph: MultiDirectedGraph;
+        graphOptions: typeof graphOptions;
+        plan: unknown;
+        view: ExploreProjectedGraph;
+    }>();
     const [contextMenu, setContextMenu] = useState<{ mouseX: number; mouseY: number } | null>(null);
 
     const sigmaChartRef = useRef<any>(null);
@@ -115,6 +133,26 @@ const GraphView: FC = () => {
 
     const { data: pzFeatureFlag } = useFeatureFlag('tier_management_engine');
     const tagGlyphs = useTagGlyphs(glyphUtils, darkMode);
+
+    const projectionInput = useMemo(
+        () => (graphQuery.data ? graphDataToProjectionInput(graphQuery.data) : undefined),
+        [graphQuery.data]
+    );
+    const collapsedGraph = useCollapsedGraph(projectionInput, {
+        selectedId: selectedItem,
+        select: setSelectedItem,
+        clearSelection: clearSelectedItem,
+        doubleClickMs: SIGMA_DOUBLE_CLICK_TIMEOUT_MS,
+    });
+    const {
+        plan: collapsePlan,
+        view: collapsedView,
+        fitTarget,
+        setFitTarget,
+        click,
+        activate,
+        reveal,
+    } = collapsedGraph;
 
     const autoDisplayTableEnabled = !isExploreLayoutSelected && !isExploreTableSelected;
     const [autoDisplayTable, setAutoDisplayTable] = useExploreTableAutoDisplay(autoDisplayTableEnabled);
@@ -137,28 +175,73 @@ const GraphView: FC = () => {
         };
     }, [theme, darkMode, customIconsQuery.data, displayTable, tagGlyphs, pzFeatureFlag?.enabled]);
 
-    // Initialize graph data for rendering with sigmajs
+    // Draw the current view. New data or new options build a new graph. Otherwise the graph Sigma already renders is
+    // updated: laid out again when the visible nodes changed, edited in place when only relationships changed.
     useEffect(() => {
-        if (!graphQuery.data) return;
+        if (!collapsePlan || !collapsedView) return;
 
-        const graphData = graphQuery.data;
+        const currentEdgeTraversability = edgeTraversabilityRef.current;
 
         if (graphOptions.hideNodes) {
+            drawnRef.current = undefined;
             setGraphologyGraph(undefined);
-        } else {
-            const currentEdgeTraversability = edgeTraversabilityRef.current;
-            const graph = initGraph(graphData, { ...graphOptions, edgeTraversability: currentEdgeTraversability });
-            appliedEdgeTraversabilityRef.current = currentEdgeTraversability;
-            setGraphologyGraph(graph);
+            return;
         }
-    }, [graphQuery.data, graphOptions]);
+
+        const drawn = drawnRef.current;
+        if (drawn && drawn.graphOptions === graphOptions && drawn.plan === collapsePlan) {
+            if (drawn.view === collapsedView) return;
+
+            applyViewChange(drawn.graph, drawn.view, collapsedView, {
+                ...graphOptions,
+                edgeTraversability: currentEdgeTraversability,
+                layout: exploreLayout === 'standard' ? 'standard' : 'sequential',
+            });
+            drawnRef.current = { ...drawn, view: collapsedView };
+            setGraphVersion((version) => version + 1);
+            return;
+        }
+
+        const graph = initGraph(projectedViewToGraphData(collapsedView), {
+            ...graphOptions,
+            edgeTraversability: currentEdgeTraversability,
+        });
+        appliedEdgeTraversabilityRef.current = currentEdgeTraversability;
+        drawnRef.current = { graph, graphOptions, plan: collapsePlan, view: collapsedView };
+        setGraphologyGraph(graph);
+        // A new graph gets a new Sigma, which fits the whole graph itself (GraphEvents), as on main. A pending camera
+        // move would race that reset, so it is dropped: for example a member selected in the table, framed on return.
+        setFitTarget(null);
+    }, [graphOptions, collapsePlan, collapsedView, exploreLayout, setFitTarget]);
+
+    // Move the camera once Sigma shows the current view. The target is kept until the move runs, so a rerender that
+    // cancels the frame schedules it again.
+    useEffect(() => {
+        const drawn = drawnRef.current;
+        if (!fitTarget || !graphologyGraph || drawn?.graph !== graphologyGraph || drawn.view !== collapsedView) return;
+
+        const frame = requestAnimationFrame(() => {
+            setFitTarget(null);
+            // A lone item (a search result, or a member its group was opened for) is zoomed to, as before.
+            if (fitTarget.type === 'node') sigmaChartRef.current?.zoomTo(fitTarget.id);
+            else if (fitTarget.type === 'items' && fitTarget.ids.length === 1)
+                sigmaChartRef.current?.zoomTo(fitTarget.ids[0]);
+            else if (fitTarget.type === 'items')
+                sigmaChartRef.current?.fitToNodes(fitTarget.ids, { unlessInView: fitTarget.unlessInView });
+            else sigmaChartRef.current?.resetCamera();
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [fitTarget, setFitTarget, graphologyGraph, graphVersion, collapsedView]);
 
     // Update styles when schema metadata arrives without rebuilding the graph or its layout.
     useEffect(() => {
         if (!graphologyGraph || appliedEdgeTraversabilityRef.current === edgeTraversability) return;
 
         graphologyGraph.updateEachEdgeAttributes(
-            (_edgeId, attributes) => ({ ...attributes, dashed: !edgeTraversability.get(attributes.kind) }),
+            (_edgeId, attributes) => ({
+                ...attributes,
+                dashed: isEdgeDashed(edgeTraversability, attributes.kind, attributes.memberKinds),
+            }),
             { attributes: ['dashed'] }
         );
         appliedEdgeTraversabilityRef.current = edgeTraversability;
@@ -167,10 +250,12 @@ const GraphView: FC = () => {
     /* useCallback Event Handlers must appear before return statement */
     const handleContextMenu = useCallback(
         (event: SigmaNodeEventPayload) => {
+            // Node actions apply only to the graph's own nodes, not to a collapsed group.
+            if (collapsedGraph.lookup.resolve(event.node).type !== 'item') return;
             setSelectedItem(event.node);
             setContextMenu({ mouseX: event.event.original.clientX, mouseY: event.event.original.clientY });
         },
-        [setContextMenu, setSelectedItem]
+        [collapsedGraph.lookup, setContextMenu, setSelectedItem]
     );
 
     const handleKebabMenuClick = useCallback(
@@ -312,12 +397,15 @@ const GraphView: FC = () => {
             <SigmaChart
                 graph={graphologyGraph}
                 highlightedItem={selectedItem}
-                onClickEdge={setSelectedItem}
-                onClickNode={setSelectedItem}
-                onClickStage={clearSelectedItem}
+                onClickEdge={click}
+                onClickNode={click}
+                onDoubleClickNode={activate}
+                onDoubleClickEdge={activate}
+                onClickStage={() => click()}
                 handleContextMenu={handleContextMenu}
                 showNodeLabels={showNodeLabels}
                 showEdgeLabels={showEdgeLabels}
+                graphVersion={graphVersion}
                 ref={sigmaChartRef}
             />
 
@@ -337,12 +425,16 @@ const GraphView: FC = () => {
                     onReset={() => sigmaChartRef.current?.resetCamera()}
                     currentNodes={graphQuery.data?.nodes}
                     onSearchedNodeClick={(node) => {
-                        node.id && setSelectedItem(node.id);
-                        sigmaChartRef?.current?.zoomTo(node.id);
+                        if (!node.id) return;
+                        setSelectedItem(node.id);
+                        reveal(node.id);
                     }}
+                    collapseControls={collapsedGraph.collapseControls}
                 />
             </div>
-            <GraphItemInformationPanel />
+            <CollapsedGraphLookupProvider value={collapsedGraph.lookup}>
+                <GraphItemInformationPanel />
+            </CollapsedGraphLookupProvider>
             <FeatureFlag
                 flagKey='tier_management_engine'
                 enabled={

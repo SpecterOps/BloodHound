@@ -16,7 +16,7 @@
 
 import { MultiDirectedGraph } from 'graphology';
 import { buildTestGraph } from 'src/mocks/factories/exploreGraphHighlighting';
-import { getFullPathHighlightedEntities, getIsHighlightedItemInGraph } from './utils';
+import { createEdgeClickClassifier, getFullPathHighlightedEntities, getIsHighlightedItemInGraph } from './utils';
 
 const createEntityArray = (entityList: Set<string>) => [...entityList];
 
@@ -96,5 +96,46 @@ describe('SigmaChart Utils', () => {
             expect(highlightedNodeIds.size).toBe(0);
             expect(highlightedEdgeIds.size).toBe(0);
         });
+    });
+});
+
+describe('createEdgeClickClassifier', () => {
+    it('reports a second click on the same edge within the timeout as a double-click', () => {
+        const { classify } = createEdgeClickClassifier(300);
+
+        expect(classify('edge-a', 1000)).toBe('click');
+        expect(classify('edge-a', 1299)).toBe('doubleClick');
+    });
+
+    it('reports clicks further apart than the timeout as clicks', () => {
+        const { classify } = createEdgeClickClassifier(300);
+
+        expect(classify('edge-a', 1000)).toBe('click');
+        expect(classify('edge-a', 1300)).toBe('click');
+    });
+
+    it('reports quick clicks on different edges as clicks', () => {
+        const { classify } = createEdgeClickClassifier(300);
+
+        expect(classify('edge-a', 1000)).toBe('click');
+        expect(classify('edge-b', 1100)).toBe('click');
+    });
+
+    it('starts over after a double-click', () => {
+        const { classify } = createEdgeClickClassifier(300);
+
+        classify('edge-a', 1000);
+        classify('edge-a', 1100);
+
+        expect(classify('edge-a', 1200)).toBe('click');
+    });
+
+    it('starts over after a click that hits no edge label', () => {
+        const { classify, reset } = createEdgeClickClassifier(300);
+
+        classify('edge-a', 1000);
+        reset();
+
+        expect(classify('edge-a', 1100)).toBe('click');
     });
 });
