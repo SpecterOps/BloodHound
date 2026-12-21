@@ -16,12 +16,19 @@
 
 import { faRemove } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { IconButton } from 'doodle-ui';
+import { IconButton, TextButton } from 'doodle-ui';
 import { FC, HTMLProps, PropsWithChildren, useMemo } from 'react';
 import VirtualizedNodeList, { NormalizedNodeItem } from '../../../components/VirtualizedNodeList';
 import { useExploreSelectedItem } from '../../../hooks/useExploreSelectedItem';
 import { cn } from '../../../utils';
-import { formatCollapsedLabel, LeafNodeGroup, ProjectionNode } from '../../../utils/graphProjection';
+import {
+    formatCollapsedCount,
+    formatCollapsedLabel,
+    LeafNodeGroup,
+    ProjectionEdge,
+    ProjectionNode,
+    RelationshipGroup,
+} from '../../../utils/graphProjection';
 import { commaSeparatedNumber } from '../../../utils/numberFormatting';
 
 export interface LeafGroupInfoPaneProps {
@@ -30,6 +37,15 @@ export interface LeafGroupInfoPaneProps {
     anchor?: ProjectionNode;
     members: ProjectionNode[];
     onSelectMember: (nodeId: string) => void;
+}
+
+export interface RelationshipGroupInfoPaneProps {
+    className?: HTMLProps<HTMLDivElement>['className'];
+    group: RelationshipGroup;
+    source?: ProjectionNode;
+    target?: ProjectionNode;
+    relationships: ProjectionEdge[];
+    onSelectRelationship: (edgeId: string) => void;
 }
 
 const Field: FC<{ label: string; value: string }> = ({ label, value }) => (
@@ -106,6 +122,42 @@ export const LeafGroupInfoPane: FC<LeafGroupInfoPaneProps> = ({
             </dl>
             <h3 className='text-sm font-bold pt-2 pb-1'>Members</h3>
             <VirtualizedNodeList nodes={memberItems} />
+        </GroupInfoPaneShell>
+    );
+};
+
+/** Entity panel content for collapsed relationships between two nodes. */
+export const RelationshipGroupInfoPane: FC<RelationshipGroupInfoPaneProps> = ({
+    className,
+    group,
+    source,
+    target,
+    relationships,
+    onSelectRelationship,
+}) => {
+    const direction = `${source?.label || group.sourceId} → ${target?.label || group.targetId}`;
+
+    return (
+        <GroupInfoPaneShell
+            className={className}
+            title={`${formatCollapsedCount(relationships.length)} relationships`}
+            testId='explore_relationship-group-information-pane'>
+            <dl>
+                <Field label='Relationships' value={commaSeparatedNumber(relationships.length)} />
+                <Field label='Direction' value={direction} />
+            </dl>
+            <h3 className='text-sm font-bold pt-2 pb-1'>Relationships</h3>
+            <ul>
+                {relationships.map((relationship) => (
+                    <li key={relationship.id}>
+                        <TextButton
+                            className='flex w-full justify-start rounded-sm text-sm'
+                            onClick={() => onSelectRelationship(relationship.id)}>
+                            <span className='truncate'>{relationship.label}</span>
+                        </TextButton>
+                    </li>
+                ))}
+            </ul>
         </GroupInfoPaneShell>
     );
 };

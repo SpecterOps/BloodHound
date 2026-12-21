@@ -17,17 +17,20 @@
 // The model's public API: plan the groups, project a view for the expanded ones, build and resolve ids, format group
 // labels. The id prefix and the id ordering stay internal.
 export { formatCollapsedCount, formatCollapsedLabel, getCountGlyphImage } from './format';
-export { createGroupEdgeId, createLeafGroupId, isCollapsedItemId } from './ids';
+export { createGroupEdgeId, createLeafGroupId, createRelationshipGroupId, isCollapsedItemId } from './ids';
 export { leafNodeRule } from './leafNodeRule';
 export { diffViews, planCollapse, project, resolveId } from './plan';
 export type { ResolvedId, ViewDiff } from './plan';
+export { relationshipRule } from './relationshipRule';
 export type {
     CollapseDirection,
     CollapseGroup,
     CollapseGroupBase,
     CollapsePlan,
     CollapseRule,
+    CollapsedEdgeInfo,
     CollapsedNodeInfo,
+    GroupEdgeLabelStyle,
     GroupEdgeView,
     GroupNodeView,
     GroupSubstitute,
@@ -36,6 +39,7 @@ export type {
     ProjectionEdge,
     ProjectionInput,
     ProjectionNode,
+    RelationshipGroup,
     ViewEdge,
     ViewNode,
 } from './types';

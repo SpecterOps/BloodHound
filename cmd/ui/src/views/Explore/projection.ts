@@ -14,7 +14,14 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { CollapsedNodeInfo, diffViews, ProjectedGraph, ProjectionInput, REL_ID_PREFIX } from 'bh-shared-ui';
+import {
+    CollapsedEdgeInfo,
+    CollapsedNodeInfo,
+    diffViews,
+    ProjectedGraph,
+    ProjectionInput,
+    REL_ID_PREFIX,
+} from 'bh-shared-ui';
 import { MultiDirectedGraph } from 'graphology';
 import { random } from 'graphology-layout';
 import { GraphData, GraphEdge, GraphNode } from 'js-client-library';
@@ -34,7 +41,11 @@ export type ExploreGraphNode = GraphNode & { collapsed?: CollapsedNodeInfo };
  * `key` is the graphology edge key, which is also the edge's id in the projection; it defaults to `rel_<id>`. Group
  * edges have string ids; raw API edges have numeric ids.
  */
-export type ExploreGraphEdge = Omit<GraphEdge, 'id'> & { id: number | string; key?: string };
+export type ExploreGraphEdge = Omit<GraphEdge, 'id'> & {
+    id: number | string;
+    key?: string;
+    collapsed?: CollapsedEdgeInfo;
+};
 export type ExploreGraphData = { nodes: Record<string, ExploreGraphNode>; edges: ExploreGraphEdge[] };
 export type ExploreProjectedGraph = ProjectedGraph<GraphNode, GraphEdge>;
 
@@ -101,6 +112,12 @@ export const projectedViewToGraphData = (view: ExploreProjectedGraph): ExploreGr
                   label: edge.label,
                   kind: edge.kind,
                   lastSeen: '',
+                  collapsed: {
+                      groupId: edge.groupId,
+                      count: edge.count,
+                      labelStyle: edge.labelStyle,
+                      memberKinds: edge.members.map((member) => member.kind),
+                  },
               }
     );
 
@@ -109,10 +126,13 @@ export const projectedViewToGraphData = (view: ExploreProjectedGraph): ExploreGr
 
 export type ExpansionGraphLayout = 'sequential' | 'standard';
 
+/** Edges between the same two nodes are drawn as a set (curved apart), so they are added and removed as one. */
+const getPairKey = (source: string, target: string) => [source, target].sort().join('\u0000');
+
 /**
  * Bring the graph Sigma is rendering from the drawn view to the next one, in place so Sigma keeps its camera. When
- * the visible nodes change, the graph is laid out again. When only relationships change, they are swapped in place and
- * nothing moves.
+ * the visible nodes change, the graph is laid out again. When only relationships change, the node pairs whose edges
+ * changed are redrawn and nothing moves.
  */
 export const applyViewChange = (
     graph: MultiDirectedGraph,
@@ -134,13 +154,24 @@ export const applyViewChange = (
         return;
     }
 
+    // Every node pair that gains or loses an edge is redrawn whole, so its edges are curved apart again.
+    const changedPairKeys = new Set<string>();
     for (const edgeId of diff.removedEdgeIds) {
-        if (graph.hasEdge(edgeId)) graph.dropEdge(edgeId);
+        if (graph.hasEdge(edgeId)) changedPairKeys.add(getPairKey(graph.source(edgeId), graph.target(edgeId)));
     }
     const addedEdgeIds = new Set(diff.addedEdgeIds);
+    for (const edge of data.edges) {
+        if (edge.key !== undefined && addedEdgeIds.has(edge.key)) {
+            changedPairKeys.add(getPairKey(edge.source, edge.target));
+        }
+    }
+
+    graph
+        .filterEdges((_edgeId, _attributes, source, target) => changedPairKeys.has(getPairKey(source, target)))
+        .forEach((edgeId) => graph.dropEdge(edgeId));
     addGraphEdges(
         graph,
-        data.edges.filter((edge) => edge.key !== undefined && addedEdgeIds.has(edge.key)),
+        data.edges.filter((edge) => changedPairKeys.has(getPairKey(edge.source, edge.target))),
         themedOptions
     );
 };

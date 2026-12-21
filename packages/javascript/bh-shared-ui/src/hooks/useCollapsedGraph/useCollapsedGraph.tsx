@@ -32,6 +32,7 @@ import {
 import { isCollapsedItemId } from '../../utils/graphProjection/ids';
 import { leafNodeRule } from '../../utils/graphProjection/leafNodeRule';
 import { planCollapse, project, ResolvedId, resolveId } from '../../utils/graphProjection/plan';
+import { relationshipRule } from '../../utils/graphProjection/relationshipRule';
 import {
     CollapsePlan,
     ProjectedGraph,
@@ -40,7 +41,7 @@ import {
     ProjectionNode,
 } from '../../utils/graphProjection/types';
 
-const RULES = [leafNodeRule];
+const RULES = [leafNodeRule, relationshipRule];
 const NO_GROUPS: ReadonlySet<string> = new Set();
 
 /**

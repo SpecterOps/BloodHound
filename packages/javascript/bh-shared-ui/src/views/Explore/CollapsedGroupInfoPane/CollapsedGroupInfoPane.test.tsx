@@ -16,10 +16,18 @@
 
 import userEvent from '@testing-library/user-event';
 import { render, screen } from '../../../test-utils';
-import { LeafNodeGroup, leafNodeRule } from '../../../utils/graphProjection';
-import { MEMBER_OF_GROUP_ID, memberOfInput, testEdge, testInput, testNode } from '../../../utils/graphProjection/mocks';
+import { LeafNodeGroup, leafNodeRule, RelationshipGroup, relationshipRule } from '../../../utils/graphProjection';
+import {
+    AB_GROUP_ID,
+    MEMBER_OF_GROUP_ID,
+    memberOfInput,
+    parallelEdgesInput,
+    testEdge,
+    testInput,
+    testNode,
+} from '../../../utils/graphProjection/mocks';
 import { planCollapse } from '../../../utils/graphProjection/plan';
-import { LeafGroupInfoPane } from './CollapsedGroupInfoPane';
+import { LeafGroupInfoPane, RelationshipGroupInfoPane } from './CollapsedGroupInfoPane';
 
 const setupLeaf = (input = memberOfInput(), groupId = MEMBER_OF_GROUP_ID) => {
     const group = planCollapse(input, [leafNodeRule]).groups[groupId] as LeafNodeGroup;
@@ -61,5 +69,47 @@ describe('LeafGroupInfoPane', () => {
         await user.click(screen.getByText('U2@CORP'));
 
         expect(onSelectMember).toHaveBeenCalledWith('u2');
+    });
+});
+
+const setupRelationship = () => {
+    const input = parallelEdgesInput();
+    const group = planCollapse(input, [relationshipRule]).groups[AB_GROUP_ID] as RelationshipGroup;
+    const onSelectRelationship = vi.fn();
+    render(
+        <RelationshipGroupInfoPane
+            group={group}
+            source={input.nodes[group.sourceId]}
+            target={input.nodes[group.targetId]}
+            relationships={group.memberEdgeIds.map((edgeId) => input.edges[edgeId])}
+            onSelectRelationship={onSelectRelationship}
+        />
+    );
+    return { onSelectRelationship, user: userEvent.setup() };
+};
+
+describe('RelationshipGroupInfoPane', () => {
+    it('summarizes the aggregate', () => {
+        setupRelationship();
+
+        expect(screen.getByRole('heading', { name: '3 relationships' })).toBeInTheDocument();
+        expect(screen.getByText('A@CORP → B@CORP')).toBeInTheDocument();
+        expect(screen.getByText('3')).toBeInTheDocument();
+    });
+
+    it('lists each relationship by kind', () => {
+        setupRelationship();
+
+        expect(screen.getByRole('button', { name: 'AdminTo' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'CanRDP' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'HasSession' })).toBeInTheDocument();
+    });
+
+    it('selects a relationship when it is clicked', async () => {
+        const { onSelectRelationship, user } = setupRelationship();
+
+        await user.click(screen.getByRole('button', { name: 'CanRDP' }));
+
+        expect(onSelectRelationship).toHaveBeenCalledWith('ab2');
     });
 });

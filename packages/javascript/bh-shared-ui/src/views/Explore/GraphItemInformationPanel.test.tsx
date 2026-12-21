@@ -17,8 +17,8 @@
 import { PropsWithChildren } from 'react';
 import { CollapsedGraphLookupProvider, useCollapsedGraph } from '../../hooks/useCollapsedGraph';
 import { render, screen } from '../../test-utils';
-import { ProjectionInput } from '../../utils/graphProjection';
-import { MEMBER_OF_GROUP_ID, memberOfInput } from '../../utils/graphProjection/mocks';
+import { createGroupEdgeId, ProjectionInput } from '../../utils/graphProjection';
+import { AB_GROUP_ID, MEMBER_OF_GROUP_ID, memberOfInput, parallelEdgesInput } from '../../utils/graphProjection/mocks';
 import GraphItemInformationPanel from './GraphItemInformationPanel';
 
 /** Provides the lookup of a collapsed graph with nothing expanded, as the Explore graph views do. */
@@ -60,5 +60,12 @@ describe('GraphItemInformationPanel with collapsed groups', () => {
 
         expect(screen.queryByRole('heading')).not.toBeInTheDocument();
         expect(screen.queryByTestId('explore_collapsed-group-information-pane')).not.toBeInTheDocument();
+    });
+
+    it('shows the relationship summary when an aggregate edge is selected', () => {
+        renderPanel(createGroupEdgeId(AB_GROUP_ID), true, parallelEdgesInput());
+
+        expect(screen.getByTestId('explore_relationship-group-information-pane')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: '3 relationships' })).toBeInTheDocument();
     });
 });
