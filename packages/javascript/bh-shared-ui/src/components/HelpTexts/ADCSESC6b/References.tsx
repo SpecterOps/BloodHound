@@ -25,7 +25,7 @@ const References: FC = () => {
                 Certified Pre-Owned
             </Link>
             <br />
-            <Link href=' https://research.ifcr.dk/certipy-4-0-esc9-esc10-bloodhound-gui-new-authentication-and-request-methods-and-more-7237d88061f7'>
+            <Link href='https://research.ifcr.dk/certipy-4-0-esc9-esc10-bloodhound-gui-new-authentication-and-request-methods-and-more-7237d88061f7'>
                 Certipy 4.0
             </Link>
             <br />
