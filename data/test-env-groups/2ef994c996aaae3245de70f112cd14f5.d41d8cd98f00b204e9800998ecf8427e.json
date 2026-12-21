@@ -1,1 +1,1 @@
-{"id":"2ef994c996aaae3245de70f112cd14f5.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/packages/go/storage/s3_test.go:TestDetectContentType","name":"TestDetectContentType","status":"passed","testResultsByEnv":{"default":"944fa315d819f9b6e721413aa65a2495"}}
+{"id":"2ef994c996aaae3245de70f112cd14f5.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/packages/go/storage/s3_test.go:TestDetectContentType","name":"TestDetectContentType","status":"passed","testResultsByEnv":{"default":"157e78789d98890f343a47c573cd3f7f"}}
