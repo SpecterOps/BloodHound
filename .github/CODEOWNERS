@@ -20,3 +20,8 @@
 docs/charters/               @SpecterOps/security-champions @SpecterOps/engineering-admins
 
 **/CODEOWNERS                @SpecterOps/engineering-admins
+
+## CI
+.github/workflows/**         @SpecterOps/security-champions @SpecterOps/engineering-admins
+.github/actions/**           @SpecterOps/security-champions @SpecterOps/engineering-admins
+.github/workflows/actions.lock  @SpecterOps/security-champions @SpecterOps/engineering-admins
