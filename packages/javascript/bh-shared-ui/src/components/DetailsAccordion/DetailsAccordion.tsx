@@ -107,8 +107,7 @@ export const DetailsAccordion = <T extends Record<string, unknown>>({
                 return (
                     <AccordionItem
                         className={
-                            itemClassName ??
-                            'bg-surface-subtle border-t dark:border-neutral-dark-4 first:border-none'
+                            itemClassName ?? 'bg-surface-subtle border-t dark:border-neutral-dark-4 first:border-none'
                         }
                         disabled={isDisabled}
                         key={key}

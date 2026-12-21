@@ -46,9 +46,7 @@ const AssetGroupFilters: FC<Props> = ({ filterParams, handleFilterChange, member
     const active = !!filterParams.primary_kind || !!filterParams.custom_member;
 
     return (
-        <div
-            className='p-2 mb-2 rounded panel'
-            data-testid='asset-group-filters-container'>
+        <div className='p-2 mb-2 rounded panel' data-testid='asset-group-filters-container'>
             <Button
                 onClick={() => setDisplayFilters((prev) => !prev)}
                 data-testid='display-filters-button'

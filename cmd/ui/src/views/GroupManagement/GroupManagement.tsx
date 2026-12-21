@@ -95,11 +95,7 @@ const GroupManagement = () => {
             tierZeroTag={TIER_ZERO_TAG}
             // Both these components should eventually be moved into the shared UI library
             entityPanelComponent={
-                <EntityInfoPanel
-                    selectedNode={node}
-                    DataTable={EntityInfoDataTable}
-                    panelClassName='panel'
-                />
+                <EntityInfoPanel selectedNode={node} DataTable={EntityInfoDataTable} panelClassName='panel' />
             }
             domainSelectorErrorMessage={<>Domains unavailable. {dataCollectionMessage}</>}
             onShowNodeInExplore={handleShowNodeInExplore}

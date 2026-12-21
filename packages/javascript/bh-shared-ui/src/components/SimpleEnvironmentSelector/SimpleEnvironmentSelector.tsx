@@ -88,9 +88,7 @@ const SelectorListItemContent: React.FC<{
                         <span className={cn('max-w-96 truncate', { uppercase: isUpperCase })}>{displayName}</span>
                     </TooltipTrigger>
                     <TooltipPortal>
-                        <TooltipContent
-                            side='left'
-                            className={cn('border-0', { uppercase: isUpperCase })}>
+                        <TooltipContent side='left' className={cn('border-0', { uppercase: isUpperCase })}>
                             <span>{displayName}</span>
                         </TooltipContent>
                     </TooltipPortal>

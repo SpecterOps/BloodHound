@@ -119,9 +119,7 @@ export const Inner: React.FC = () => {
                     role='main'
                     tabIndex={-1}
                     className='bg-surface grow overflow-y-auto overflow-x-hidden'>
-                    {showNavBar && (
-                        <SkipLink href='#global-navigation'>Skip to navigation</SkipLink>
-                    )}
+                    {showNavBar && <SkipLink href='#global-navigation'>Skip to navigation</SkipLink>}
                     <Content />
                 </div>
                 <AppNotifications />
