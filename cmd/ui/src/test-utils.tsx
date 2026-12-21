@@ -25,7 +25,6 @@ import { HelmetProvider } from 'react-helmet-async';
 import { QueryClient, QueryClientProvider } from 'react-query';
 import { Provider } from 'react-redux';
 import { BrowserRouter } from 'react-router-dom';
-import createSagaMiddleware from 'redux-saga';
 import { AppState, rootReducer, store } from 'src/store';
 
 const defaultTheme = createTheme({ palette: darkPalette });
@@ -44,9 +43,7 @@ const createDefaultStore = (state: AppState): typeof store => {
     return configureStore({
         reducer: rootReducer,
         preloadedState: state,
-        middleware: (getDefaultMiddleware) => {
-            return [...getDefaultMiddleware({ serializableCheck: false }), createSagaMiddleware()];
-        },
+        middleware: (getDefaultMiddleware) => getDefaultMiddleware({ serializableCheck: false }),
     });
 };
 
