@@ -183,10 +183,6 @@ const plugin: PluginCreator = ({ addBase, addComponents, addUtilities }) => {
             // Components/Skeleton
             '--skeleton-fill': palette.neutral.light[400],
 
-            // Components/ComboBadge
-            '--combo-badge-fill': palette.neutral.light[400],
-            '--combo-badge-text': 'var(--primary)',
-
             // Components/Dialog
             '--dialog-overlay-fill': 'rgb(0 0 0 / 0.4)',
             '--dialog-text': 'inherit',
@@ -504,10 +500,6 @@ const plugin: PluginCreator = ({ addBase, addComponents, addUtilities }) => {
 
             // Components/Skeleton
             '--skeleton-fill': palette.neutral.dark[700],
-
-            // Components/ComboBadge
-            '--combo-badge-fill': palette.neutral.dark[700],
-            '--combo-badge-text': 'var(--common-white)',
 
             // Components/Dialog
             '--dialog-fill': palette.neutral.dark[400],

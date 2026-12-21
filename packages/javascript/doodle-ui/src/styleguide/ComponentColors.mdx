@@ -52,26 +52,6 @@ export const tokenRows = [
         utilities: ['border-panel', 'divide-panel'],
     },
     {
-        token: '--combo-badge-fill',
-        light: palette.neutral.light[400],
-        dark: palette.neutral.dark[700],
-        lightReference: palette.neutral.light[400],
-        darkReference: palette.neutral.dark[700],
-        lightPalette: 'palette.neutral.light[400]',
-        darkPalette: 'palette.neutral.dark[700]',
-        components: ['ComboBadge'],
-    },
-    {
-        token: '--combo-badge-text',
-        light: light.primary.main,
-        dark: common.white,
-        lightReference: 'var(--primary)',
-        darkReference: 'var(--common-white)',
-        lightPalette: 'light.primary.main',
-        darkPalette: 'common.white',
-        components: ['ComboBadge'],
-    },
-    {
         token: '--data-table-resize-active-fill',
         light: light.primary.main,
         dark: dark.secondary.main,
@@ -945,6 +925,8 @@ Doodle uses named colors, called **tokens**, to give a color a purpose. Use `bg-
 ### Surfaces and elevation
 
 Use `bg-surface` for the base surface and `bg-surface-subtle` for a subdued surface. Use `bg-elevation-1` through `bg-elevation-5` when the color represents a layer. The surface tokens match elevation levels 1 and 2, respectively, in both themes. Each elevation level matches the former `neutral-1` through `neutral-5` alias at the same level.
+
+The ComboBadge label uses `bg-elevation-5` for its fill and `text-primary dark:text-common-white` for its text.
 
 Use `neutral-light-1` through `neutral-light-5` or `neutral-dark-1` through `neutral-dark-5` for a fixed palette shade. For example, `bg-neutral-light-4` stays light gray in both themes. Use `bg-neutral-300` when the gray should follow the theme.
 
