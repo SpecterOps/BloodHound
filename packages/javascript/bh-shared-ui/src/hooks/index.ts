@@ -19,6 +19,7 @@ export * from './useAssetGroupTags';
 export * from './useAutomaticGraphActions';
 export * from './useAvailableEnvironments';
 export * from './useBloodHoundUsers';
+export * from './useCollapsedGraph';
 export * from './useConfiguration';
 export { default as useCreateDisableZoomRef } from './useCreateDisableZoomRef';
 export * from './useCustomNodeKinds';
