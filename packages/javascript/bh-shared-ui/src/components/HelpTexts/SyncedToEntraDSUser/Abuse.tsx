@@ -23,19 +23,13 @@ const SyncedToEntraDSUserAbuse: FC = () => {
             An attacker may authenticate as the Microsoft Entra Domain Services (Entra DS) user using the Entra user's
             credentials:
             <ol style={{ listStyleType: 'decimal', paddingLeft: '1.5em' }}>
-                <li>
-                    Obtain the Entra user's current password.
-                </li>
+                <li>Obtain the Entra user's current password.</li>
                 <li>
                     If the account is cloud-only and has not completed a qualifying password change while the managed
                     domain is active, perform that change.
                 </li>
-                <li>
-                    Wait for the legacy Kerberos and NTLM password material to synchronize.
-                </li>
-                <li>
-                    Authenticate with the Entra UPN and the changed password.
-                </li>
+                <li>Wait for the legacy Kerberos and NTLM password material to synchronize.</li>
+                <li>Authenticate with the Entra UPN and the changed password.</li>
             </ol>
         </Typography>
     );

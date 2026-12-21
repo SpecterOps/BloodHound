@@ -234,7 +234,6 @@ export const BUILTIN_EDGE_CATEGORIES: Category[] = [
                     AzureRelationshipKind.SyncedToEntraDSUser,
                     AzureRelationshipKind.AddEntraDSGroupMember,
                     AzureRelationshipKind.ManageEntraDSSync,
-                    AzureRelationshipKind.ManageEntraDSSyncFilter,
                 ],
             },
         ],
