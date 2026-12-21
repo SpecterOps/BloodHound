@@ -16,4 +16,7 @@
 **/go.work                   @SpecterOps/security-champions @SpecterOps/engineering-admins
 **/go.work.sum               @SpecterOps/security-champions @SpecterOps/engineering-admins
 
+# Charters
+docs/charters/               @SpecterOps/security-champions @SpecterOps/engineering-admins
+
 **/CODEOWNERS                @SpecterOps/engineering-admins

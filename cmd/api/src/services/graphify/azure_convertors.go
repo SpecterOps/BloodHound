@@ -30,6 +30,7 @@ import (
 	"github.com/specterops/bloodhound/packages/go/bhlog/attr"
 	"github.com/specterops/bloodhound/packages/go/ein"
 	"github.com/specterops/bloodhound/packages/go/graphschema/azure"
+	"github.com/specterops/bloodhound/packages/go/ingestjson"
 )
 
 const (
@@ -165,7 +166,7 @@ func getKindConverter(kind enums.Kind) func(json.RawMessage, *ConvertedAzureData
 
 func convertAzureApp(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.App
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "application"),
@@ -179,7 +180,7 @@ func convertAzureApp(raw json.RawMessage, converted *ConvertedAzureData, ingestT
 
 func convertAzureVMScaleSet(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.VMScaleSet
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "virtual machine scale set"),
@@ -194,7 +195,7 @@ func convertAzureVMScaleSet(raw json.RawMessage, converted *ConvertedAzureData, 
 func convertAzureVMScaleSetRoleAssignment(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.AzureRoleAssignments
 
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "virtual machine scale set role assignments"),
@@ -210,7 +211,7 @@ func convertAzureAppOwner(raw json.RawMessage, converted *ConvertedAzureData, in
 		data models.AppOwners
 	)
 
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "app owner"),
@@ -221,7 +222,7 @@ func convertAzureAppOwner(raw json.RawMessage, converted *ConvertedAzureData, in
 			var (
 				owner azureModels.DirectoryObject
 			)
-			if err := json.Unmarshal(raw.Owner, &owner); err != nil {
+			if err := ingestjson.Unmarshal(raw.Owner, &owner); err != nil {
 				slog.Error(
 					SerialError,
 					slog.String("type", "app owner"),
@@ -251,7 +252,7 @@ func convertAzureAppFIC(raw json.RawMessage, converted *ConvertedAzureData, inge
 		data models.AppFICs
 	)
 
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "app federated identity credential wrapper"),
@@ -262,7 +263,7 @@ func convertAzureAppFIC(raw json.RawMessage, converted *ConvertedAzureData, inge
 			var (
 				federatedIdentifyCredential models.FICData
 			)
-			if err := json.Unmarshal(rawFIC.FIC, &federatedIdentifyCredential); err != nil {
+			if err := ingestjson.Unmarshal(rawFIC.FIC, &federatedIdentifyCredential); err != nil {
 				slog.Error(
 					SerialError,
 					slog.String("type", "app federated identity credential data"),
@@ -280,7 +281,7 @@ func convertAzureAppFIC(raw json.RawMessage, converted *ConvertedAzureData, inge
 func convertAzureAppRoleAssignment(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.AppRoleAssignment
 
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "app role assignment"),
@@ -296,7 +297,7 @@ func convertAzureAppRoleAssignment(raw json.RawMessage, converted *ConvertedAzur
 
 func convertAzureDevice(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.Device
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "device"),
@@ -310,7 +311,7 @@ func convertAzureDevice(raw json.RawMessage, converted *ConvertedAzureData, inge
 
 func convertAzureFunctionApp(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.FunctionApp
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "function app"),
@@ -325,7 +326,7 @@ func convertAzureFunctionApp(raw json.RawMessage, converted *ConvertedAzureData,
 func convertAzureFunctionAppRoleAssignment(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.AzureRoleAssignments
 
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "function app role assignments"),
@@ -365,7 +366,7 @@ func convertAzureDomainServiceRoleAssignment(raw json.RawMessage, converted *Con
 
 func convertAzureGroup(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.Group
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "group"),
@@ -382,7 +383,7 @@ func convertAzureGroupMember(raw json.RawMessage, converted *ConvertedAzureData,
 		data models.GroupMembers
 	)
 
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "group members"),
@@ -397,7 +398,7 @@ func convertAzureGroupOwner(raw json.RawMessage, converted *ConvertedAzureData, 
 	var (
 		data models.GroupOwners
 	)
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "group owners"),
@@ -410,7 +411,7 @@ func convertAzureGroupOwner(raw json.RawMessage, converted *ConvertedAzureData, 
 
 func convertAzureKeyVault(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.KeyVault
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "keyvault"),
@@ -428,7 +429,7 @@ func convertAzureKeyVaultAccessPolicy(raw json.RawMessage, converted *ConvertedA
 		data models.KeyVaultAccessPolicy
 	)
 
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "key vault access policy"),
@@ -444,7 +445,7 @@ func convertAzureKeyVaultContributor(raw json.RawMessage, converted *ConvertedAz
 		data models.KeyVaultContributors
 	)
 
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "keyvault contributor"),
@@ -460,7 +461,7 @@ func convertAzureKeyVaultKVContributor(raw json.RawMessage, converted *Converted
 		data models.KeyVaultKVContributors
 	)
 
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "keyvault kvcontributor"),
@@ -476,7 +477,7 @@ func convertAzureKeyVaultOwner(raw json.RawMessage, converted *ConvertedAzureDat
 		data models.KeyVaultOwners
 	)
 
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "keyvault owner"),
@@ -489,7 +490,7 @@ func convertAzureKeyVaultOwner(raw json.RawMessage, converted *ConvertedAzureDat
 
 func convertAzureKeyVaultUserAccessAdmin(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.KeyVaultUserAccessAdmins
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "keyvault user access admin"),
@@ -502,7 +503,7 @@ func convertAzureKeyVaultUserAccessAdmin(raw json.RawMessage, converted *Convert
 
 func convertAzureManagementGroupDescendant(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data azureModels.DescendantInfo
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "management group descendant list"),
@@ -515,7 +516,7 @@ func convertAzureManagementGroupDescendant(raw json.RawMessage, converted *Conve
 
 func convertAzureManagementGroupOwner(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.ManagementGroupOwners
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "management group owner"),
@@ -528,7 +529,7 @@ func convertAzureManagementGroupOwner(raw json.RawMessage, converted *ConvertedA
 
 func convertAzureManagementGroupContributor(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.ManagementGroupContributors
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "management group contributor"),
@@ -541,7 +542,7 @@ func convertAzureManagementGroupContributor(raw json.RawMessage, converted *Conv
 
 func convertAzureManagementGroupUserAccessAdmin(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.ManagementGroupUserAccessAdmins
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "management group user access admin"),
@@ -554,7 +555,7 @@ func convertAzureManagementGroupUserAccessAdmin(raw json.RawMessage, converted *
 
 func convertAzureManagementGroup(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.ManagementGroup
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "management group"),
@@ -569,7 +570,7 @@ func convertAzureManagementGroup(raw json.RawMessage, converted *ConvertedAzureD
 
 func convertAzureResourceGroup(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.ResourceGroup
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "resource group"),
@@ -584,7 +585,7 @@ func convertAzureResourceGroup(raw json.RawMessage, converted *ConvertedAzureDat
 
 func convertAzureResourceGroupOwner(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.ResourceGroupOwners
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "resource group owner"),
@@ -597,7 +598,7 @@ func convertAzureResourceGroupOwner(raw json.RawMessage, converted *ConvertedAzu
 
 func convertAzureResourceGroupContributor(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.ResourceGroupContributors
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "resource group contributor"),
@@ -610,7 +611,7 @@ func convertAzureResourceGroupContributor(raw json.RawMessage, converted *Conver
 
 func convertAzureResourceGroupUserAccessAdmin(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.ResourceGroupUserAccessAdmins
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "resource group user access admin"),
@@ -623,7 +624,7 @@ func convertAzureResourceGroupUserAccessAdmin(raw json.RawMessage, converted *Co
 
 func convertAzureRole(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.Role
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "role"),
@@ -638,7 +639,7 @@ func convertAzureRole(raw json.RawMessage, converted *ConvertedAzureData, ingest
 
 func convertAzureRoleAssignment(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.RoleAssignments
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "role assignment"),
@@ -660,7 +661,7 @@ func convertAzureRoleAssignment(raw json.RawMessage, converted *ConvertedAzureDa
 
 func convertAzureServicePrincipal(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.ServicePrincipal
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "service principal"),
@@ -677,7 +678,7 @@ func convertAzureServicePrincipalOwner(raw json.RawMessage, converted *Converted
 	var (
 		data models.ServicePrincipalOwners
 	)
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "service principal owners"),
@@ -690,7 +691,7 @@ func convertAzureServicePrincipalOwner(raw json.RawMessage, converted *Converted
 
 func convertAzureSubscription(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data azureModels.Subscription
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "subscription"),
@@ -705,7 +706,7 @@ func convertAzureSubscription(raw json.RawMessage, converted *ConvertedAzureData
 
 func convertAzureSubscriptionOwner(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.SubscriptionOwners
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "subscription owner"),
@@ -718,7 +719,7 @@ func convertAzureSubscriptionOwner(raw json.RawMessage, converted *ConvertedAzur
 
 func convertAzureSubscriptionContributor(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.SubscriptionContributors
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "subscription contributor"),
@@ -731,7 +732,7 @@ func convertAzureSubscriptionContributor(raw json.RawMessage, converted *Convert
 
 func convertAzureSubscriptionUserAccessAdmin(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.SubscriptionUserAccessAdmins
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "subscription user access admin"),
@@ -744,7 +745,7 @@ func convertAzureSubscriptionUserAccessAdmin(raw json.RawMessage, converted *Con
 
 func convertAzureTenant(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.Tenant
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "tenant"),
@@ -757,7 +758,7 @@ func convertAzureTenant(raw json.RawMessage, converted *ConvertedAzureData, inge
 
 func convertAzureUser(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.User
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "user"),
@@ -772,7 +773,7 @@ func convertAzureUser(raw json.RawMessage, converted *ConvertedAzureData, ingest
 
 func convertAzureVirtualMachine(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.VirtualMachine
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "virtual machine"),
@@ -787,7 +788,7 @@ func convertAzureVirtualMachine(raw json.RawMessage, converted *ConvertedAzureDa
 
 func convertAzureVirtualMachineAdminLogin(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.VirtualMachineAdminLogins
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "virtual machine admin login"),
@@ -800,7 +801,7 @@ func convertAzureVirtualMachineAdminLogin(raw json.RawMessage, converted *Conver
 
 func convertAzureVirtualMachineAvereContributor(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.VirtualMachineAvereContributors
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "virtual machine avere contributor"),
@@ -813,7 +814,7 @@ func convertAzureVirtualMachineAvereContributor(raw json.RawMessage, converted *
 
 func convertAzureVirtualMachineContributor(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.VirtualMachineContributors
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "virtual machine contributor"),
@@ -826,7 +827,7 @@ func convertAzureVirtualMachineContributor(raw json.RawMessage, converted *Conve
 
 func convertAzureVirtualMachineVMContributor(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.VirtualMachineVMContributors
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "virtual machine vm contributor"),
@@ -839,7 +840,7 @@ func convertAzureVirtualMachineVMContributor(raw json.RawMessage, converted *Con
 
 func convertAzureVirtualMachineOwner(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.VirtualMachineOwners
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "virtual machine owner"),
@@ -852,7 +853,7 @@ func convertAzureVirtualMachineOwner(raw json.RawMessage, converted *ConvertedAz
 
 func convertAzureVirtualMachineUserAccessAdmin(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.VirtualMachineUserAccessAdmins
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "virtual machine user access admin"),
@@ -865,7 +866,7 @@ func convertAzureVirtualMachineUserAccessAdmin(raw json.RawMessage, converted *C
 
 func convertAzureManagedCluster(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.ManagedCluster
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "managed cluster"),
@@ -889,7 +890,7 @@ func convertAzureManagedCluster(raw json.RawMessage, converted *ConvertedAzureDa
 func convertAzureManagedClusterRoleAssignment(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.AzureRoleAssignments
 
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "managed cluster role assignments"),
@@ -902,7 +903,7 @@ func convertAzureManagedClusterRoleAssignment(raw json.RawMessage, converted *Co
 
 func convertAzureContainerRegistry(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.ContainerRegistry
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "container registry"),
@@ -917,7 +918,7 @@ func convertAzureContainerRegistry(raw json.RawMessage, converted *ConvertedAzur
 
 func convertAzureWebApp(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.WebApp
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "web app"),
@@ -933,7 +934,7 @@ func convertAzureWebApp(raw json.RawMessage, converted *ConvertedAzureData, inge
 func convertAzureContainerRegistryRoleAssignment(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.AzureRoleAssignments
 
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "container registry role assignments"),
@@ -947,7 +948,7 @@ func convertAzureContainerRegistryRoleAssignment(raw json.RawMessage, converted 
 func convertAzureWebAppRoleAssignment(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.AzureRoleAssignments
 
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "web app role assignments"),
@@ -960,7 +961,7 @@ func convertAzureWebAppRoleAssignment(raw json.RawMessage, converted *ConvertedA
 
 func convertAzureLogicApp(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.LogicApp
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "logic app"),
@@ -976,7 +977,7 @@ func convertAzureLogicApp(raw json.RawMessage, converted *ConvertedAzureData, in
 func convertAzureLogicAppRoleAssignment(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.AzureRoleAssignments
 
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "logic app role assignments"),
@@ -989,7 +990,7 @@ func convertAzureLogicAppRoleAssignment(raw json.RawMessage, converted *Converte
 
 func convertAzureAutomationAccount(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.AutomationAccount
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "automation account"),
@@ -1005,7 +1006,7 @@ func convertAzureAutomationAccount(raw json.RawMessage, converted *ConvertedAzur
 func convertAzureAutomationAccountRoleAssignment(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.AzureRoleAssignments
 
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "automation account role assignments"),
@@ -1020,7 +1021,7 @@ func convertAzureAutomationAccountRoleAssignment(raw json.RawMessage, converted 
 func convertAzureRoleManagementPolicyAssignment(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.RoleManagementPolicyAssignment
 
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "role management policy assignments"),
@@ -1036,7 +1037,7 @@ func convertAzureRoleManagementPolicyAssignment(raw json.RawMessage, converted *
 func convertAzureRoleEligibilityScheduleInstance(raw json.RawMessage, converted *ConvertedAzureData, ingestTime time.Time) {
 	var data models.RoleEligibilityScheduleInstance
 
-	if err := json.Unmarshal(raw, &data); err != nil {
+	if err := ingestjson.Unmarshal(raw, &data); err != nil {
 		slog.Error(
 			SerialError,
 			slog.String("type", "role eligibility schedule instance"),

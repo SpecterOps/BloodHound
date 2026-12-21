@@ -103,6 +103,7 @@ export class OperationSummaryWithEdition extends PureComponent<{
             operationId,
             originalOperationId,
             displayOperationId,
+            deprecated,
         } = operationProps.toJS();
 
         const { summary: resolvedSummary } = op;
@@ -134,7 +135,7 @@ export class OperationSummaryWithEdition extends PureComponent<{
         return (
             <div className={`opblock-summary opblock-summary-${method}`}>
                 <button
-                    aria-label={`${method} ${path}. ${
+                    aria-label={`${method} ${path}. ${deprecated ? 'Deprecated. ' : ''}${
                         isCommunity ? 'Available' : 'Not available'
                     } in BloodHound Community Edition. ${
                         isEnterprise ? 'Available' : 'Not available'
@@ -153,6 +154,12 @@ export class OperationSummaryWithEdition extends PureComponent<{
                     )}
 
                     <span className='flex justify-end items-center'>
+                        {deprecated ? (
+                            <span className='mr-4 rounded border border-current px-2 py-0.5 text-xs font-semibold uppercase text-main'>
+                                Deprecated
+                            </span>
+                        ) : null}
+
                         {editionAvailability.map(({ name, isAvailable, color, marginRight }) => (
                             <AppIcon.BHLogo
                                 aria-hidden='true'

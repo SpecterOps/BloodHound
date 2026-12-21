@@ -21,7 +21,6 @@ import { AssetGroupTagSelector, CustomRulesKey, DefaultRulesKey, DisabledRulesKe
 import { useEffect, useRef, useState } from 'react';
 import { FixedSizeList } from 'react-window';
 import { SortableHeader } from '../../../components/ColumnHeaders';
-import { optionStyles } from '../../../components/DropdownSelector/constants';
 import { InfiniteQueryFixedList, InfiniteQueryFixedListProps } from '../../../components/InfiniteQueryFixedList';
 import { useRuleInfo, useRulesInfiniteQuery } from '../../../hooks/useAssetGroupTags';
 import { useEnvironmentIdList } from '../../../hooks/useEnvironmentIdList';
@@ -31,7 +30,7 @@ import { ENVIRONMENT_AGGREGATION_SUPPORTED_ROUTES } from '../../../routes';
 import { SortOrder, SortOrderAscending, SortOrderDescending } from '../../../types';
 import { cn, useAppNavigate } from '../../../utils';
 import { RuleTabValue, TagTabValue } from '../utils';
-import { disabledStylesOverride } from './constants';
+import { accordionOptionStyles, disabledStylesOverride } from './constants';
 import { useSelectedDetailsTabsContext } from './SelectedDetailsTabs/SelectedDetailsTabsContext';
 import { SelectedHighlight } from './SelectedHighlight';
 
@@ -49,11 +48,13 @@ const filterLabels = {
     [DisabledRulesKey]: 'Disabled Rules',
 } as const;
 
+const ruleOptionStyles = cn(accordionOptionStyles, 'pr-10');
+
 const SelectedCaretRight = () => {
     return (
-        <div className='absolute right-4 bottom-2 text-sm'>
+        <span aria-hidden='true' className='pointer-events-none absolute inset-y-0 right-4 flex items-center text-sm'>
             <FontAwesomeIcon icon={faCaretRight} />
-        </div>
+        </span>
     );
 };
 
@@ -94,7 +95,7 @@ export const RulesAccordion: React.FC = () => {
                 })}>
                 {selectedTag.id && <SelectedHighlight itemId={selectedTag.id} type='tag' />}
                 <TextButton
-                    className={cn(optionStyles, 'block text-left h-10 px-1')}
+                    className={ruleOptionStyles}
                     onClick={() => {
                         setSelectedDetailsTab(TagTabValue);
                         navigate(tagDetailsLink(tagId));
@@ -209,7 +210,7 @@ const RuleAccordionItem: React.FC<RuleAccordionItemProps> = ({ section: filterKe
                     })}
                     style={style}>
                     <SelectedHighlight itemId={item.id} type='rule' />
-                    <TextButton className={cn(optionStyles, 'px-1')} onClick={() => handleClick(item.id)}>
+                    <TextButton className={ruleOptionStyles} onClick={() => handleClick(item.id)}>
                         <span className='pl-8 text-base ml-3.5'>{item.name}</span>
                     </TextButton>
                     {isSelected && <SelectedCaretRight />}

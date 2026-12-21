@@ -13,9 +13,10 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
+import { faCheck, faMinus } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import * as CheckboxPrimitive from '@radix-ui/react-checkbox';
 import type { VariantProps } from 'class-variance-authority';
-import { Check, Minus } from 'lucide-react';
 import * as React from 'react';
 import { Label } from '../Label';
 import { Typography } from '../Typography';
@@ -23,9 +24,11 @@ import { cn } from '../utils';
 import {
     CheckboxVariants,
     checkboxCheckIconClasses,
+    checkboxIconSizeClasses,
     checkboxIndeterminateIconClasses,
     checkboxIndicatorClasses,
     checkboxLabelClasses,
+    checkboxStyles,
 } from './Checkbox.styles';
 
 interface CheckboxProps
@@ -51,11 +54,13 @@ const Checkbox = React.forwardRef<React.ElementRef<typeof CheckboxPrimitive.Root
                         icon
                     ) : (
                         <>
-                            <Check className={checkboxCheckIconClasses} absoluteStrokeWidth={true} strokeWidth={3} />
-                            <Minus
-                                className={checkboxIndeterminateIconClasses}
-                                absoluteStrokeWidth={true}
-                                strokeWidth={3}
+                            <FontAwesomeIcon
+                                icon={faCheck}
+                                className={cn(checkboxCheckIconClasses, checkboxIconSizeClasses[size ?? 'md'])}
+                            />
+                            <FontAwesomeIcon
+                                icon={faMinus}
+                                className={cn(checkboxIndeterminateIconClasses, checkboxIconSizeClasses[size ?? 'md'])}
                             />
                         </>
                     )}
@@ -105,9 +110,9 @@ const CheckboxWithLabel = React.forwardRef<React.ElementRef<typeof Checkbox>, Ch
                 <Typography
                     variant='caption'
                     className={cn(
-                        'cursor-pointer font-normal leading-[18px]',
-                        error && 'peer-data-[state=unchecked]:text-status-error-main',
-                        disabled && 'cursor-not-allowed',
+                        checkboxStyles.labelText,
+                        error && checkboxStyles.labelError,
+                        disabled && checkboxStyles.disabledLabel,
                         labelClassName
                     )}>
                     {label}

@@ -15,10 +15,15 @@
 # SPDX-License-Identifier: Apache-2.0
 
 allOf:
-  - $ref: './model.components.int32.id.yaml'
   - $ref: './model.components.timestamps.yaml'
   - type: object
     properties:
+      id:
+        type: integer
+        format: int32
+        nullable: true
+        readOnly: true
+        description: Stored row ID when an environment kind is supplied. Grouped results return null.
       run_id:
         type: string
       extension_id:
@@ -27,6 +32,8 @@ allOf:
       environment_kind_id:
         type: integer
         format: int32
+        nullable: true
+        description: The requested environment kind ID. Grouped results return null.
       metric_type:
         type: string
         description: |
