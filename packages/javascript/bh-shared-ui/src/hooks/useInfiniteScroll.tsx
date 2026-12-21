@@ -21,12 +21,12 @@ type InfiniteScrollOptions = {
     fetchMore: () => Promise<unknown>;
     loadedCount: number;
     threshold?: number;
-    scrollContainer?: HTMLDivElement | null;
+    scrollContainer?: HTMLElement | null;
 };
 
 const subscribeToScroll = (
-    scrollContainer: HTMLDivElement | null | undefined,
-    onScroll: (scrollContainer: HTMLDivElement) => void
+    scrollContainer: HTMLElement | null | undefined,
+    onScroll: (scrollContainer: HTMLElement) => void
 ) => {
     if (!scrollContainer) return;
 
@@ -47,7 +47,7 @@ export const useInfiniteScroll = ({
     const isFetchMorePendingRef = useRef(false);
 
     const fetchMoreDataOnBottomReached = useCallback(
-        (e?: HTMLDivElement | null) => {
+        (e?: HTMLElement | null) => {
             if (!e || isFetching || isFetchMorePendingRef.current || !canFetchMore) return;
 
             if (e.scrollHeight - e.scrollTop - e.clientHeight < threshold) {

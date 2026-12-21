@@ -141,8 +141,8 @@ describe('useInfiniteScroll', () => {
         const fetchMore = vi.fn().mockResolvedValue(undefined);
         const firstContainer = makeScrollElement({ scrollTop: 0 });
         const replacementContainer = makeScrollElement({ scrollTop: 0 });
-        const { rerender } = renderHook(
-            ({ scrollContainer }: { scrollContainer: HTMLDivElement | null }) =>
+        const { rerender } = renderHook<ReturnType<typeof useInfiniteScroll>, { scrollContainer: HTMLElement | null }>(
+            ({ scrollContainer }) =>
                 useInfiniteScroll({
                     canFetchMore: true,
                     isFetching: false,
@@ -170,7 +170,7 @@ describe('useInfiniteScroll', () => {
     });
 
     it('checks an underfilled external container and respects terminal and fetching states', async () => {
-        const pageContainer = makeScrollElement({ scrollHeight: 50 });
+        const pageContainer = makeScrollElement({ scrollHeight: 50, scrollTop: 0 });
         const { fetchMore } = setup({ scrollContainer: pageContainer });
         await waitFor(() => expect(fetchMore).toHaveBeenCalledTimes(1));
         const blockedFetch = vi.fn().mockResolvedValue(undefined);
