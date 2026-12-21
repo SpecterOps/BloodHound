@@ -171,7 +171,7 @@ var edgeRuleAssertions = []openGraphRuleAssertion{
 	{name: "number out of range", raw: `{"start":{"value":"node-1"},"end":{"value":"node-2"},"kind":"RELATED","properties":{"size":-1e400}}`, valid: false},
 }
 
-// pinnedSchemaDigests are the SHA-256 digests of the schema files the native rules mirror.
+// pinnedSchemaDigests are the SHA-256 digests of the schema files the native rules mirror, using LF line endings.
 var pinnedSchemaDigests = map[string]string{
 	"jsonschema/node.json": "5fdb4d16674399eadf5ee06f0dc311a336a5de2d9d671f2a581b644a896ce278",
 	"jsonschema/edge.json": "5cbcaf2539dc4e6b45a24f8832f5bab6af52f74bf7a7cd4e03df1c3e2d5b0afa",
@@ -266,7 +266,7 @@ func TestOpenGraphRuleSchemasArePinned(t *testing.T) {
 		rawSchema, err := fs.ReadFile(schemaFiles, path)
 		require.NoError(t, err)
 
-		digest := sha256.Sum256(rawSchema)
+		digest := sha256.Sum256(bytes.ReplaceAll(rawSchema, []byte("\r\n"), []byte("\n")))
 		assert.Equal(t, pinnedDigest, hex.EncodeToString(digest[:]),
 			"%s changed: update the native rules in opengraph_rules.go to match it, add assertions for the change in "+
 				"opengraph_rules_internal_test.go, then update pinnedSchemaDigests", path)
