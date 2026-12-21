@@ -32,18 +32,6 @@ const emptyMembersResponse = {
 };
 
 const handlers = [
-    rest.get('/api/v2/features', async (_req, res, ctx) => {
-        return res(
-            ctx.json({
-                data: [
-                    {
-                        key: 'tier_management_engine',
-                        enabled: true,
-                    },
-                ],
-            })
-        );
-    }),
     rest.get('/api/v2/asset-group-tags', async (_, res, ctx) => {
         return res(
             ctx.json({
@@ -65,18 +53,6 @@ const handlers = [
 
     rest.get('/api/v2/asset-group-tags/:tagId/selectors/:selectorId/members', async (_, res, ctx) => {
         return res(ctx.json(emptyMembersResponse));
-    }),
-    rest.get('/api/v2/features', async (_req, res, ctx) => {
-        return res(
-            ctx.json({
-                data: [
-                    {
-                        key: 'tier_management_engine',
-                        enabled: true,
-                    },
-                ],
-            })
-        );
     }),
 ];
 
