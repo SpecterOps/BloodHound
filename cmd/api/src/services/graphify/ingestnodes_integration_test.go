@@ -24,7 +24,10 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/daemons/changelog"
 	"github.com/specterops/bloodhound/cmd/api/src/services/graphify"
 	"github.com/specterops/bloodhound/cmd/api/src/services/graphify/endpoint"
+	"github.com/specterops/bloodhound/cmd/api/src/test/integration"
 	"github.com/specterops/bloodhound/packages/go/ein"
+	"github.com/specterops/bloodhound/packages/go/graphschema"
+	"github.com/specterops/bloodhound/packages/go/graphschema/azure"
 	"github.com/specterops/bloodhound/packages/go/graphschema/common"
 	"github.com/specterops/dawgs/graph"
 	"github.com/specterops/dawgs/query"
@@ -120,7 +123,13 @@ func verifyNodeExists(t *testing.T, suite IntegrationTestSuite, nodeData testNod
 				for key, expectedValue := range nodeData.Properties {
 					actualValue := node.Properties.Get(key)
 					require.NotNil(t, actualValue, "Property %s should exist", key)
-					require.EqualValues(t, expectedValue, actualValue.Any())
+					if expectedStrings, ok := expectedValue.([]string); ok {
+						actualStrings, err := actualValue.StringSlice()
+						require.NoError(t, err)
+						require.Equal(t, expectedStrings, actualStrings)
+					} else {
+						require.EqualValues(t, expectedValue, actualValue.Any())
+					}
 				}
 			}
 			return nil
@@ -187,5 +196,58 @@ func TestIngestNode(t *testing.T) {
 
 		// Verify only one node exists (deduplication worked)
 		verifyNodeExists(t, testSuite, nodeData)
+	})
+}
+
+func TestRefreshEntraDSIngestProperties(t *testing.T) {
+	testSuite := IntegrationTestSuite{
+		Context: context.Background(),
+		GraphDB: integration.OpenGraphDB(t, graphschema.DefaultGraphSchema()),
+	}
+	t.Cleanup(func() { require.NoError(t, testSuite.GraphDB.Close(testSuite.Context)) })
+
+	t.Run("Entra DS filter evidence is replaced on reingest", func(t *testing.T) {
+		nodeData := testNodeData{ObjectID: "ENTRA-DS-FILTER", SourceKind: azure.Entity, Labels: graph.Kinds{azure.EntraDS}}
+		property := azure.FilteredSyncEnabled.String()
+		for _, update := range []map[string]any{{property: true}, {property: false}, {property: true}, {}} {
+			nodeData.Properties = update
+			ingestTestNode(t, testSuite, nodeData, false)
+			if _, exists := update[property]; !exists {
+				nodeData.Properties = map[string]any{property: false}
+			}
+			verifyNodeExists(t, testSuite, nodeData)
+		}
+	})
+
+	t.Run("Entra invitation state distinguishes null and omitted", func(t *testing.T) {
+		nodeData := testNodeData{ObjectID: "ENTRA-DS-USER", SourceKind: azure.Entity, Labels: graph.Kinds{azure.User}}
+		nodeData.Properties = map[string]any{"externaluserstate": "PendingAcceptance"}
+		ingestTestNode(t, testSuite, nodeData, false)
+
+		nodeData.Properties = map[string]any{"externaluserstate": nil}
+		ingestTestNode(t, testSuite, nodeData, false)
+		nodeData.Properties = map[string]any{"externaluserstate": ""}
+		verifyNodeExists(t, testSuite, nodeData)
+
+		nodeData.Properties = nil
+		ingestTestNode(t, testSuite, nodeData, false)
+		nodeData.Properties = map[string]any{"externaluserstate": "Unknown"}
+		verifyNodeExists(t, testSuite, nodeData)
+	})
+
+	t.Run("Entra sign-in identities are cleared on reingest", func(t *testing.T) {
+		nodeData := testNodeData{ObjectID: "ENTRA-DS-IDENTITIES", SourceKind: azure.Entity, Labels: graph.Kinds{azure.User}}
+		property := azure.SignInIdentities.String()
+		identities := []string{`{"issuer":"example.com","signInType":"userPrincipalName"}`}
+		for _, replacement := range []map[string]any{{property: []string{}}, {}} {
+			nodeData.Properties = map[string]any{property: identities}
+			ingestTestNode(t, testSuite, nodeData, false)
+			verifyNodeExists(t, testSuite, nodeData)
+
+			nodeData.Properties = replacement
+			ingestTestNode(t, testSuite, nodeData, false)
+			nodeData.Properties = map[string]any{property: []string{}}
+			verifyNodeExists(t, testSuite, nodeData)
+		}
 	})
 }

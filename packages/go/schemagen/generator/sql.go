@@ -137,6 +137,10 @@ var nodeIcons = map[string]nodeIcon{
 		Icon:  "bolt",
 		Color: "#F4BA44",
 	},
+	"AZEntraDS": {
+		Icon:  "globe",
+		Color: "#54F2F2",
+	},
 	"AZContainerRegistry": {
 		Icon:  "box-open",
 		Color: "#0885D7",

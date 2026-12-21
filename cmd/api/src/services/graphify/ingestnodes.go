@@ -19,6 +19,7 @@ package graphify
 import (
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"time"
 
@@ -26,6 +27,7 @@ import (
 	"github.com/specterops/bloodhound/packages/go/bhlog/attr"
 	"github.com/specterops/bloodhound/packages/go/ein"
 	"github.com/specterops/bloodhound/packages/go/graphschema/ad"
+	"github.com/specterops/bloodhound/packages/go/graphschema/azure"
 	"github.com/specterops/bloodhound/packages/go/graphschema/common"
 	"github.com/specterops/dawgs/graph"
 	"github.com/specterops/dawgs/util"
@@ -50,18 +52,30 @@ func IngestNodes(ingestCtx *IngestContext, baseKind graph.Kind, nodes []ein.Inge
 
 func IngestNode(ic *IngestContext, baseKind graph.Kind, nextNode ein.IngestibleNode) error {
 	ic.Stats.NodesAttempted.Add(1)
-
-	var (
-		nodeKinds            = MergeNodeKinds(baseKind, nextNode.Labels...)
-		normalizedProperties = normalizeEinNodeProperties(nextNode.PropertyMap, nextNode.ObjectID, ic.IngestTime, ic.UseRawObjectIDs)
-		nodeUpdate           = graph.NodeUpdate{
-			Node:         graph.PrepareNode(graph.AsProperties(normalizedProperties), nodeKinds...),
-			IdentityKind: baseKind,
-			IdentityProperties: []string{
-				common.ObjectID.String(),
-			},
+	nodeKinds := MergeNodeKinds(baseKind, nextNode.Labels...)
+	properties := normalizeEinNodeProperties(nextNode.PropertyMap, nextNode.ObjectID, ic.IngestTime, ic.UseRawObjectIDs)
+	if slices.Contains(nodeKinds, azure.User) {
+		// Ingestion merges properties, so a new record without identity evidence
+		// must supersede evidence from an earlier collection.
+		if properties[azure.SignInIdentities.String()] == nil {
+			properties[azure.SignInIdentities.String()] = []any{}
 		}
-	)
+		if state, present := properties[azure.ExternalUserState.String()]; !present {
+			properties[azure.ExternalUserState.String()] = "Unknown"
+		} else if state == nil {
+			// Graph returns null when there is no invitation state.
+			properties[azure.ExternalUserState.String()] = ""
+		}
+	}
+	if slices.Contains(nodeKinds, azure.EntraDS) && properties[azure.FilteredSyncEnabled.String()] == nil {
+		// A new collection without filter evidence must supersede a previously enabled filter.
+		properties[azure.FilteredSyncEnabled.String()] = false
+	}
+	nodeUpdate := graph.NodeUpdate{
+		Node:               graph.PrepareNode(graph.AsProperties(properties), nodeKinds...),
+		IdentityKind:       baseKind,
+		IdentityProperties: []string{common.ObjectID.String()},
+	}
 
 	if err := validateNodeKinds(nodeUpdate.Node.ID.String(), nodeKinds); err != nil {
 		return err

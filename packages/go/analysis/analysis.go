@@ -318,14 +318,25 @@ func adPostProcessingOperation(run analysisPipelineRun) (pipelineStepStatus, []e
 }
 
 func azurePostProcessingOperation(run analysisPipelineRun) (pipelineStepStatus, []error) {
-	var collectedErrors []error
+	var (
+		collectedErrors            []error
+		entraDomainServicesEnabled bool
+	)
 
-	if stats, err := azureAnalysis.Post(run.ctx, run.graphDB, appcfg.GetUseRawObjectIDsEnabled(run.ctx, run.db)); err != nil {
+	if flag, err := run.db.GetFlagByKey(run.ctx, appcfg.FeatureEntraDomainServices); err != nil {
+		collectedErrors = append(collectedErrors, fmt.Errorf("error retrieving Microsoft Entra Domain Services feature flag: %w", err))
+	} else {
+		entraDomainServicesEnabled = flag.Enabled
+	}
+
+	stats, err := azureAnalysis.Post(run.ctx, run.graphDB, appcfg.GetUseRawObjectIDsEnabled(run.ctx, run.db), entraDomainServicesEnabled)
+	stats.LogStats()
+	if err != nil {
 		collectedErrors = append(collectedErrors, fmt.Errorf("error during azure post: %w", err))
+	}
+	if len(collectedErrors) > 0 {
 		run.analysisErrs.azurePost = true
 		return pipelineStepStatusFailed, collectedErrors
-	} else {
-		stats.LogStats()
 	}
 
 	return pipelineStepStatusSuccess, collectedErrors
