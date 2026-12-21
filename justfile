@@ -350,12 +350,37 @@ goose-status:
 
 gh-actions-lockfile-check:
   #!/usr/bin/env bash
-  current_head=$(git rev-parse --short HEAD)
-  previews_head=$(git rev-list --reverse main.. | head -n 1)
-  grepWorkflowDiffs=$(git diff $previews_head $current_head  | grep ".github/workflows" | grep -vw "actions" | wc -l)
-  grepAuditCount=$(git diff $previews_head $current_head | grep .github/workflows/actions | wc -l)
-  echo $grepAuditCount
-  if [[ $grepAuditCount -eq 1 && $grepWorkflowDiffs -gt 1  ]]; then
-    echo "Missing updates for actions.lock"
+  set -euo pipefail
+  BASE_REF="${BASE_REF:-origin/main}"
+  LOCK=".github/workflows/actions.lock"
+  WF_GLOBS=('.github/workflows/*.yml' '.github/workflows/*.yaml')
+
+  # Deleted workflows: warn if their entry is still in the lockfile.
+  while read -r deletedFile; do
+    # ignore empty lines
+    [[ -n "$deletedFile" ]] || continue
+    if [[ -f "$LOCK" ]] && grep -qF "$(basename "$deletedFile")" "$LOCK"; then
+      echo "::Warning file=$deletedFile:: Workflow is deleted but is still in actions.lock. Run a full 'gh actions-lock' to prune it."
+    fi
+  done < <(git diff --name-only --diff-filter=D $BASE_REF...HEAD -- "${WF_GLOBS[@]}")
+
+  # Capture any added, copied, modified or renamed workflows.
+  mapfile -t changedWFs < <(git diff --name-only --diff-filter=ACMR "$BASE_REF"...HEAD -- "${WF_GLOBS[@]}")
+
+  onboarded=()
+  for wf in "${changedWFs[@]}"; do
+    # ignore deleted files
+    [[ -f "$wf" ]] || continue
+    if [[ -f "$LOCK" ]] && grep -qF "$(basename "$wf")" "$LOCK"; then
+      onboarded+=("$wf")
+    else
+      echo "::Warning file=$wf::Workflow is not onboarded to actions.lock yet (allowed during rollout)."
+    fi
+  done
+
+  [[ ${#onboarded[@]} -eq 0 ]] && exit 0
+
+  if ! gh actions-lock --verify-local "${onboarded[@]}"; then
+    echo "::Error::Onboarded workflow changed but actions.lock does not cover it. Run: gh actions-lock ${onboarded[*]}"
     exit 1
   fi
