@@ -138,21 +138,6 @@ func (s Resources) ListAssetGroups(response http.ResponseWriter, request *http.R
 	}
 }
 
-func (s Resources) GetAssetGroup(response http.ResponseWriter, request *http.Request) {
-	var (
-		pathVars        = mux.Vars(request)
-		rawAssetGroupID = pathVars[api.URIPathVariableAssetGroupID]
-	)
-
-	if assetGroupID, err := strconv.Atoi(rawAssetGroupID); err != nil {
-		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, api.ErrorResponseDetailsIDMalformed, request), response)
-	} else if assetGroup, err := s.DB.GetAssetGroup(request.Context(), int32(assetGroupID)); err != nil {
-		api.HandleDatabaseError(request, response, err)
-	} else {
-		api.WriteBasicResponse(request.Context(), assetGroup, http.StatusOK, response)
-	}
-}
-
 func (s Resources) GetAssetGroupCustomMemberCount(response http.ResponseWriter, request *http.Request) {
 	var (
 		pathVars        = mux.Vars(request)

@@ -31,6 +31,7 @@ import (
 	"github.com/specterops/bloodhound/server/alerts"
 	"github.com/specterops/bloodhound/server/analysis"
 	"github.com/specterops/bloodhound/server/appcfg"
+	"github.com/specterops/bloodhound/server/assetgroups"
 	"github.com/specterops/bloodhound/server/audit"
 	serverauth "github.com/specterops/bloodhound/server/auth"
 	"github.com/specterops/bloodhound/server/dataquality"
@@ -119,4 +120,5 @@ func Register(deps Deps) {
 	opengraphschema.Register(deps.Router, deps.Pool, featureFlagAdapter)
 	dataquality.Register(deps.Router, deps.Pool, etacService)
 	savedqueries.Register(deps.Router, deps.Pool)
+	assetgroups.Register(deps.Router, deps.Pool)
 }

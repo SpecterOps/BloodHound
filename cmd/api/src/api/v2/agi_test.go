@@ -158,50 +158,6 @@ func TestResources_ListAssetGroups(t *testing.T) {
 		})
 }
 
-func TestResources_GetAssetGroup(t *testing.T) {
-	var (
-		mockCtrl  = gomock.NewController(t)
-		mockDB    = dbmocks.NewMockDatabase(mockCtrl)
-		resources = v2.Resources{DB: mockDB}
-	)
-	defer mockCtrl.Finish()
-
-	requestTemplate := test.Request(t).
-		WithMethod(http.MethodGet).
-		WithURL("https://example.com/api/v2/asset-groups/{asset_group_id}")
-
-	// Error where AG ID is not a valid int
-	requestTemplate.
-		WithURLPathVars(map[string]string{
-			"asset_group_id": "test",
-		}).
-		OnHandlerFunc(resources.GetAssetGroup).
-		Require().
-		ResponseStatusCode(http.StatusBadRequest)
-
-	// DB fails
-	mockDB.EXPECT().GetAssetGroup(gomock.Any(), int32(1234)).Return(model.AssetGroup{}, fmt.Errorf("explosions"))
-
-	requestTemplate.
-		WithURLPathVars(map[string]string{
-			"asset_group_id": "1234",
-		}).
-		OnHandlerFunc(resources.GetAssetGroup).
-		Require().
-		ResponseStatusCode(http.StatusInternalServerError)
-
-	// Happy path
-	mockDB.EXPECT().GetAssetGroup(gomock.Any(), int32(1234)).Return(model.AssetGroup{}, nil)
-
-	requestTemplate.
-		WithURLPathVars(map[string]string{
-			"asset_group_id": "1234",
-		}).
-		OnHandlerFunc(resources.GetAssetGroup).
-		Require().
-		ResponseStatusCode(http.StatusOK)
-}
-
 func TestResources_GetAssetGroupMemberCount_IDMalformed(t *testing.T) {
 	mockCtrl := gomock.NewController(t)
 	defer mockCtrl.Finish()

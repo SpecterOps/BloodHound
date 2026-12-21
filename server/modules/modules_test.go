@@ -227,6 +227,7 @@ func TestRegister_WiresFeatureModuleRoutes(t *testing.T) {
 		path   string
 	}{
 		{"analysis status", http.MethodGet, "/api/v2/analysis/status"},
+		{"asset group request", http.MethodGet, "/api/v2/asset-groups/1"},
 		{"data quality aggregations", http.MethodGet, "/api/v2/data-quality-stats-aggregations"},
 		{"datapipe status", http.MethodGet, "/api/v2/datapipe/status"},
 		{"feature flags list", http.MethodGet, "/api/v2/features"},
