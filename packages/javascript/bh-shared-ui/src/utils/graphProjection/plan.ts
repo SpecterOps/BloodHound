@@ -35,9 +35,8 @@ const createRecord = <T>(): Record<string, T> => Object.create(null);
 const hasOwn = (record: object, key: string): boolean => Object.prototype.hasOwnProperty.call(record, key);
 
 /**
- * Run the collapse rules, build each group's substitute, and index hidden and substitute ids by group. No item is ever
- * hidden by two groups: a leaf's one edge is never among the two or more relationships a pair needs to be grouped, and
- * relationship groups hide no nodes. Each rule's group ids carry their own prefix.
+ * Run the collapse rules, build each group's substitute, and index hidden and substitute ids by group. Each rule's
+ * group ids carry their own prefix.
  */
 export const planCollapse = <TNode, TEdge>(
     input: ProjectionInput<TNode, TEdge>,

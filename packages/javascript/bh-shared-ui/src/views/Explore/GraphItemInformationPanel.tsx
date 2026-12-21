@@ -18,8 +18,8 @@ import { HTMLProps } from 'react';
 import { EntityInfoDataTableGraphed, EntityInfoPanel } from '../../components';
 import { isNodeResponse, isRelationshipResponse, useExploreSelectedItem } from '../../hooks';
 import { CollapsedGraphLookup, useCollapsedGraphLookup } from '../../hooks/useCollapsedGraph';
-import { isCollapsedItemId, ProjectionEdge, ProjectionNode } from '../../utils/graphProjection';
-import { LeafGroupInfoPane, RelationshipGroupInfoPane } from './CollapsedGroupInfoPane';
+import { isCollapsedItemId, ProjectionNode } from '../../utils/graphProjection';
+import { LeafGroupInfoPane } from './CollapsedGroupInfoPane';
 import { EdgeInfoPane } from './EdgeInfo';
 
 const defaultClasses: HTMLProps<HTMLElement>['className'] = 'bottom-0 top-0 py-4 absolute right-4';
@@ -32,7 +32,7 @@ const CollapsedGroupPanel = ({
 }: {
     lookup: CollapsedGraphLookup | null;
     itemId: string;
-    onSelectMember: (itemId: string) => void;
+    onSelectMember: (nodeId: string) => void;
 }) => {
     const resolved = lookup?.resolve(itemId);
     if (!lookup || resolved?.type !== 'group') return null;
@@ -50,19 +50,6 @@ const CollapsedGroupPanel = ({
                         .map((memberId) => lookup.getNode(memberId))
                         .filter((member): member is ProjectionNode => member !== undefined)}
                     onSelectMember={onSelectMember}
-                />
-            );
-        case 'relationships':
-            return (
-                <RelationshipGroupInfoPane
-                    className={defaultClasses}
-                    group={group}
-                    source={lookup.getNode(group.sourceId)}
-                    target={lookup.getNode(group.targetId)}
-                    relationships={group.memberEdgeIds
-                        .map((edgeId) => lookup.getEdge(edgeId))
-                        .filter((relationship): relationship is ProjectionEdge => relationship !== undefined)}
-                    onSelectRelationship={onSelectMember}
                 />
             );
     }

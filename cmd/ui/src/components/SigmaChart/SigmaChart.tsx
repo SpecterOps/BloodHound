@@ -22,7 +22,7 @@ import { Attributes } from 'graphology-types';
 import { forwardRef, RefAttributes } from 'react';
 import { SigmaNodeEventPayload } from 'sigma/sigma';
 import { MAX_CAMERA_RATIO, MIN_CAMERA_RATIO } from 'src/ducks/graph/utils';
-import { getEdgeLabelRenderer } from 'src/rendering/programs/edge-label';
+import drawEdgeLabel from 'src/rendering/programs/edge-label';
 import EdgeArrowProgram from 'src/rendering/programs/edge.arrow';
 import CurvedEdgeArrowProgram from 'src/rendering/programs/edge.curvedArrow';
 import SelfEdgeArrowProgram from 'src/rendering/programs/edge.selfArrow';
@@ -39,7 +39,6 @@ interface SigmaChartProps {
     onClickNode: (id: string) => void;
     onDoubleClickNode?: (id: string) => void;
     onClickEdge: (id: string) => void;
-    onDoubleClickEdge?: (id: string) => void;
     onClickStage: () => void;
     handleContextMenu: (event: SigmaNodeEventPayload) => void;
     showNodeLabels?: boolean;
@@ -54,7 +53,6 @@ const SigmaChart = forwardRef<RefAttributes<HTMLDivElement>, SigmaChartProps>(fu
         onClickNode,
         onDoubleClickNode,
         onClickEdge,
-        onDoubleClickEdge,
         onClickStage,
         handleContextMenu,
         showNodeLabels = true,
@@ -91,12 +89,10 @@ const SigmaChart = forwardRef<RefAttributes<HTMLDivElement>, SigmaChartProps>(fu
                         self: SelfEdgeArrowProgram,
                         arrow: EdgeArrowProgram,
                     },
-                    // On from the first frame so collapsed relationship badges draw; GraphEvents turns edge labels
-                    // off when nothing would draw, and the renderer skips plain labels while they are hidden.
-                    renderEdgeLabels: true,
+                    renderEdgeLabels: showEdgeLabels,
                     renderLabels: showNodeLabels,
                     hoverRenderer: drawHover,
-                    edgeLabelRenderer: getEdgeLabelRenderer(showEdgeLabels),
+                    edgeLabelRenderer: drawEdgeLabel,
                     edgeLabelSize: 12,
                     labelSize: 12,
                     labelFont: 'Figtree',
@@ -105,7 +101,7 @@ const SigmaChart = forwardRef<RefAttributes<HTMLDivElement>, SigmaChartProps>(fu
                     maxCameraRatio: MAX_CAMERA_RATIO,
                     minCameraRatio: MIN_CAMERA_RATIO,
                 }}>
-                <GraphEdgeEvents onClickEdge={onClickEdge} onDoubleClickEdge={onDoubleClickEdge} />
+                <GraphEdgeEvents onClickEdge={onClickEdge} />
 
                 <GraphEvents
                     highlightedItem={highlightedItem ?? null}

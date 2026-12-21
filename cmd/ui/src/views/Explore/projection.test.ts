@@ -17,15 +17,10 @@
 import { lightTheme } from 'bh-shared-ui';
 import {
     createMockView,
-    mockAliceToWorkstationEdgeId,
-    mockAliceToWorkstationGroupId,
     mockComputersGroupId,
     mockMemberOfEdgeKeys,
     mockMemberOfGraphData,
     mockNodeIds,
-    mockParallelEdgeKeys,
-    mockParallelGraphData,
-    mockReverseEdgeKey,
     mockTwoGroupGraphData,
     mockUsersGroupEdgeId,
     mockUsersGroupId,
@@ -77,22 +72,6 @@ describe('graphDataToProjectionInput', () => {
             item: raw.edges[0],
         });
     });
-
-    // Four relationships from alice to the workstation, two of them AdminTo with different ids: the chart draws one
-    // AdminTo, so the badge counts 3 and expanding draws 3.
-    it('keeps the first of several edges with the same source, kind and target', () => {
-        const raw = mockParallelGraphData();
-        raw.edges.push({ ...raw.edges[0], id: 15 });
-
-        expect(Object.keys(graphDataToProjectionInput(raw).edges)).toEqual([
-            ...mockParallelEdgeKeys,
-            mockReverseEdgeKey,
-        ]);
-        const badge = projectedViewToGraphData(createMockView(raw)).edges.find(
-            (edge) => edge.key === mockAliceToWorkstationEdgeId
-        );
-        expect(badge?.collapsed?.count).toBe(3);
-    });
 });
 
 describe('projectedViewToGraphData', () => {
@@ -130,25 +109,6 @@ describe('projectedViewToGraphData', () => {
 
         expect(data.nodes[alice]).toBe(raw.nodes[alice]);
         expect(data.edges).toEqual(raw.edges.map((edge, index) => ({ ...edge, key: mockMemberOfEdgeKeys[index] })));
-    });
-
-    it('carries the count and member kinds of collapsed relationships', () => {
-        const data = projectedViewToGraphData(createMockView(mockParallelGraphData()));
-
-        expect(data.edges).toContainEqual(
-            expect.objectContaining({
-                key: mockAliceToWorkstationEdgeId,
-                source: alice,
-                target: workstation1,
-                label: '3',
-                collapsed: {
-                    groupId: mockAliceToWorkstationGroupId,
-                    count: 3,
-                    labelStyle: 'badge',
-                    memberKinds: ['AdminTo', 'CanRDP', 'HasSession'],
-                },
-            })
-        );
     });
 });
 
@@ -198,23 +158,8 @@ describe('applyViewChange', () => {
         expect(otherLayout).not.toHaveBeenCalled();
     });
 
-    it('curves every edge between two nodes apart after relationships expand, without moving nodes', () => {
-        const { graph, apply, getPositions } = setup(mockParallelGraphData());
-        const positionsBefore = getPositions();
-
-        apply([mockAliceToWorkstationGroupId]);
-
-        const pairEdgeKeys = [...mockParallelEdgeKeys, mockReverseEdgeKey];
-        expect(graph.hasEdge(mockAliceToWorkstationEdgeId)).toBe(false);
-        expect(graph.edges().sort()).toEqual([...pairEdgeKeys].sort());
-        const edges = pairEdgeKeys.map((key) => graph.getEdgeAttributes(key));
-        for (const edge of edges) expect(edge).toMatchObject({ type: 'curved', groupSize: 4 });
-        expect(new Set(edges.map((edge) => edge.groupPosition)).size).toBe(4);
-        expect(getPositions()).toEqual(positionsBefore);
-    });
-
     it('changes nothing when the view is the same', () => {
-        const { graph, apply, getPositions } = setup(mockParallelGraphData());
+        const { graph, apply, getPositions } = setup();
         const positionsBefore = getPositions();
         const edgesBefore = graph.edges();
 

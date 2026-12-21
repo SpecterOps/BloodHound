@@ -18,14 +18,7 @@ import { getCountGlyphImage, lightTheme, TagGlyphs } from 'bh-shared-ui';
 import { commonColors, neutralColors } from 'doodle-ui';
 import { GlyphLocation } from 'src/rendering/programs/node.glyphs';
 import * as dagre from 'src/rendering/utils/dagre';
-import {
-    createMockView,
-    mockAliceToWorkstationEdgeId,
-    mockMemberOfGraphData,
-    mockParallelGraphData,
-    mockUsersGroupEdgeId,
-    mockUsersGroupId,
-} from './mocks';
+import { createMockView, mockMemberOfGraphData, mockUsersGroupEdgeId, mockUsersGroupId } from './mocks';
 import { projectedViewToGraphData } from './projection';
 import { getNodeGlyphs, initGraph } from './utils';
 
@@ -173,41 +166,6 @@ describe('Explore utils', () => {
                 expect(graph.hasEdge(mockUsersGroupEdgeId)).toBe(true);
                 expect(graph.hasEdge(`rel_${mockUsersGroupEdgeId}`)).toBe(false);
                 expect(graph.getEdgeAttribute(mockUsersGroupEdgeId, 'label')).toBe('MemberOf');
-            });
-        });
-
-        describe('collapsed relationships', () => {
-            const parallelGraph = (traversableKinds: string[]) => {
-                return initGraph(projectedViewToGraphData(createMockView(mockParallelGraphData())), {
-                    theme: lightTheme,
-                    hideNodes: false,
-                    customIcons: {},
-                    darkMode: false,
-                    tagGlyphs: {},
-                    pzFeatureFlagEnabled,
-                    edgeTraversability: new Map(
-                        ['AdminTo', 'CanRDP', 'HasSession'].map((kind) => [kind, traversableKinds.includes(kind)])
-                    ),
-                });
-            };
-
-            it('draws the aggregate with a badge in the count badge colors', () => {
-                const attributes = parallelGraph([]).getEdgeAttributes(mockAliceToWorkstationEdgeId);
-
-                expect(attributes).toMatchObject({
-                    label: '3',
-                    labelStyle: 'badge',
-                    badgeBackground: lightTheme.contrast,
-                    badgeText: lightTheme.neutral.primary,
-                });
-            });
-
-            it('draws the aggregate solid when any relationship is traversable', () => {
-                expect(parallelGraph(['CanRDP']).getEdgeAttribute(mockAliceToWorkstationEdgeId, 'dashed')).toBe(false);
-            });
-
-            it('draws the aggregate dashed when no relationship is traversable', () => {
-                expect(parallelGraph([]).getEdgeAttribute(mockAliceToWorkstationEdgeId, 'dashed')).toBe(true);
             });
         });
     });

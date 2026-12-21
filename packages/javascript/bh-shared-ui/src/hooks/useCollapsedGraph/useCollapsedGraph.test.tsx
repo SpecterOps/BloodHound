@@ -15,16 +15,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { act, renderHook } from '@testing-library/react';
-import { createGroupEdgeId, createLeafGroupId, ProjectionInput } from '../../utils/graphProjection';
-import {
-    AB_GROUP_ID,
-    MEMBER_OF_GROUP_ID,
-    memberOfInput,
-    parallelEdgesInput,
-    testEdge,
-    testInput,
-    testNode,
-} from '../../utils/graphProjection/mocks';
+import { createLeafGroupId, ProjectionInput } from '../../utils/graphProjection';
+import { MEMBER_OF_GROUP_ID, memberOfInput, testEdge, testInput, testNode } from '../../utils/graphProjection/mocks';
 import { useCollapsedGraph } from './useCollapsedGraph';
 
 const gid = MEMBER_OF_GROUP_ID;
@@ -77,16 +69,6 @@ describe('useCollapsedGraph', () => {
             });
         });
 
-        it('expands relationships without moving the camera', () => {
-            const { result } = renderCollapsedGraph({ input: parallelEdgesInput() });
-
-            act(() => result.current.activate(createGroupEdgeId(AB_GROUP_ID)));
-
-            expect(result.current.view?.edges[createGroupEdgeId(AB_GROUP_ID)]).toBeUndefined();
-            for (const edgeId of ['ab1', 'ab2', 'ab3']) expect(result.current.view?.edges[edgeId]).toBeDefined();
-            expect(result.current.fitTarget).toBeNull();
-        });
-
         it.each([
             ['a raw node', 'g'],
             ['an unknown id', 'missing'],
@@ -124,18 +106,15 @@ describe('useCollapsedGraph', () => {
             expect(select).toHaveBeenCalledExactlyOnceWith('g');
         });
 
-        it.each([
-            ['a leaf group', memberOfInput, gid],
-            ['a relationship group', parallelEdgesInput, createGroupEdgeId(AB_GROUP_ID)],
-        ])('selects %s once the double-click window has passed', (_name, input, id) => {
-            const { result, select } = renderCollapsedGraph({ input: input() });
+        it('selects a leaf group once the double-click window has passed', () => {
+            const { result, select } = renderCollapsedGraph({ input: memberOfInput() });
 
-            act(() => result.current.click(id));
+            act(() => result.current.click(gid));
             act(() => vi.advanceTimersByTime(DOUBLE_CLICK_MS - 1));
             expect(select).not.toHaveBeenCalled();
             act(() => vi.advanceTimersByTime(1));
 
-            expect(select).toHaveBeenCalledExactlyOnceWith(id);
+            expect(select).toHaveBeenCalledExactlyOnceWith(gid);
         });
 
         // Sigma reports a double-click's second click only as the double-click; ReGraph reports it as a click too.
@@ -193,20 +172,6 @@ describe('useCollapsedGraph', () => {
             expect(result.current.view?.nodes[gid]).toBeDefined();
             expect(result.current.fitTarget).toEqual({ type: 'all' });
             expect(clearSelection).toHaveBeenCalledTimes(1);
-        });
-
-        it('hides the relationship badge on expand all and brings it back on collapse all, keeping the camera', () => {
-            const { result } = renderCollapsedGraph({ input: parallelEdgesInput() });
-            const badgeId = createGroupEdgeId(AB_GROUP_ID);
-            expect(result.current.view?.edges[badgeId]).toBeDefined();
-
-            act(() => result.current.collapseControls.onExpandAll());
-            expect(result.current.view?.edges[badgeId]).toBeUndefined();
-            expect(result.current.fitTarget).toBeNull();
-
-            act(() => result.current.collapseControls.onCollapseAll());
-            expect(result.current.view?.edges[badgeId]).toBeDefined();
-            expect(result.current.fitTarget).toBeNull();
         });
     });
 
@@ -274,7 +239,6 @@ describe('useCollapsedGraph', () => {
         it.each([
             ['a member', memberOfInput, 'u1'],
             ['a relationship that a leaf group hides', memberOfInput, 'e1'],
-            ['a relationship that a relationship group hides', parallelEdgesInput, 'ab2'],
         ])('opens the group of %s selected on first load and fits the whole graph', (_name, createInput, itemId) => {
             const { result } = renderCollapsedGraph({ input: createInput(), selectedId: itemId });
 
@@ -289,16 +253,6 @@ describe('useCollapsedGraph', () => {
 
             expect(result.current.view?.edges.e2).toBeDefined();
             expect(result.current.fitTarget).toEqual({ type: 'items', ids: ['u2', 'g'] });
-        });
-
-        it('keeps the camera for a selected relationship that a relationship group hides', () => {
-            const { result, rerender } = renderCollapsedGraph({ input: parallelEdgesInput(), selectedId: null });
-            act(() => result.current.setFitTarget(null));
-
-            rerender({ input: result.current.plan?.input, selectedId: 'ab2' });
-
-            expect(result.current.view?.edges.ab2).toBeDefined();
-            expect(result.current.fitTarget).toBeNull();
         });
 
         // The selection and the data can change in the same render, e.g. a search that runs a new query and selects
@@ -379,15 +333,6 @@ describe('useCollapsedGraph', () => {
 
             expect(result.current.view?.edges.e3).toBeDefined();
             expect(result.current.fitTarget).toEqual({ type: 'items', ids: ['u3', 'g'] });
-        });
-
-        it('keeps the camera for a relationship that a relationship group hides', () => {
-            const { result } = renderCollapsedGraph({ input: parallelEdgesInput() });
-
-            act(() => result.current.reveal('ab1'));
-
-            expect(result.current.view?.edges.ab1).toBeDefined();
-            expect(result.current.fitTarget).toBeNull();
         });
 
         it('zooms to an item that is already drawn', () => {

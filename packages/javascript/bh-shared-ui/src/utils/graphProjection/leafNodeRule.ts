@@ -135,7 +135,6 @@ const substituteLeafGroup = <TNode, TEdge>(
                 target: group.direction === 'out' ? group.anchorId : group.id,
                 kind: group.edgeKind,
                 label: group.edgeLabel,
-                labelStyle: 'kind',
                 count,
                 members: memberEdges,
             },

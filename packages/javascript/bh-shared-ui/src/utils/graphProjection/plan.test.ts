@@ -75,7 +75,6 @@ describe('planCollapse with leafNodeRule', () => {
             target: 'g',
             kind: 'MemberOf',
             label: 'MemberOf',
-            labelStyle: 'kind',
             count: 3,
         });
         expect(edges[0].members.map((member) => member.id)).toEqual(['e1', 'e2', 'e3']);
@@ -170,7 +169,7 @@ describe('planCollapse with leafNodeRule', () => {
             [testNode('10', 'User'), testNode('9', 'User'), testNode('1', 'Group')],
             [testEdge('99', '10', '1', 'MemberOf'), testEdge('100', '9', '1', 'MemberOf')]
         );
-        const group = planCollapse(input, [leafNodeRule]).groups['collapsed:leaf:1:out:MemberOf:User'] as LeafNodeGroup;
+        const group = planCollapse(input, [leafNodeRule]).groups['collapsed:leaf:1:out:MemberOf:User'];
 
         expect(group.memberIds).toEqual(['9', '10']);
         expect(group.memberEdgeIds).toEqual(['100', '99']);
@@ -185,7 +184,7 @@ describe('planCollapse with leafNodeRule', () => {
             ]
         );
 
-        expect((planCollapse(input, [leafNodeRule]).groups[gid] as LeafNodeGroup).edgeLabel).toBe('first');
+        expect(planCollapse(input, [leafNodeRule]).groups[gid].edgeLabel).toBe('first');
     });
 });
 

@@ -16,27 +16,24 @@
 
 import { useSigma } from '@react-sigma/core';
 import { useCreateDisableZoomRef } from 'bh-shared-ui';
-import { FC, useCallback, useMemo } from 'react';
+import { FC, useCallback } from 'react';
 import {
     calculateEdgeDistanceForLabel,
+    getEdgeDataFromKey,
     getEdgeLabelTextLength,
     getEdgeSourceAndTargetDisplayData,
 } from 'src/ducks/graph/utils';
-import { measureEdgeCountGlyph } from 'src/rendering/programs/edge-count-glyph';
 import { getBackgroundBoundInfo, getSelfEdgeStartingPoint } from 'src/rendering/programs/edge-label';
 import { getControlPointsFromGroupSize } from 'src/rendering/programs/edge.self';
 import { bezier } from 'src/rendering/utils/bezier';
 import handleWheelFromSigma from './sigma-functions';
-import { createEdgeClickClassifier } from './utils';
 
 interface GraphEdgeEventProps {
     onClickEdge?: (id: string) => void;
-    onDoubleClickEdge?: (id: string) => void;
 }
 
-export const GraphEdgeEvents: FC<GraphEdgeEventProps> = ({ onClickEdge, onDoubleClickEdge }) => {
+export const GraphEdgeEvents: FC<GraphEdgeEventProps> = ({ onClickEdge }) => {
     const sigma = useSigma();
-    const edgeClicks = useMemo(() => createEdgeClickClassifier(), []);
     const canvases = sigma.getCanvases();
     const sigmaContainer = document.getElementById('sigma-container');
     const mouseCanvas = canvases.mouse;
@@ -53,22 +50,15 @@ export const GraphEdgeEvents: FC<GraphEdgeEventProps> = ({ onClickEdge, onDouble
                 const inverseSqrtZoomRatio = 1 / Math.sqrt(ratio);
                 const size = sigma.getSettings().edgeLabelSize;
                 const graph = sigma.getGraph();
-                // Badges first: a label box is hit-tested even while labels are hidden, and must not take a click
-                // on a badge it overlaps.
-                const isBadge = (attributes: Record<string, any>) => attributes.labelStyle === 'badge';
-                const edges = [
-                    ...graph.filterEdges((_edge, attributes) => isBadge(attributes)),
-                    ...graph.filterEdges((_edge, attributes) => !isBadge(attributes)),
-                ];
-                // The label bounds are in canvas coordinates.
-                const canvasBounds = edgeLabelsCanvas.getBoundingClientRect();
-                const viewportX = event.clientX - canvasBounds.left;
-                const viewportY = event.clientY - canvasBounds.top;
+                const edges = graph.edges();
 
-                for (const edge of edges) {
+                for (let i = 0; i < edges.length; i++) {
+                    const edge: string = edges[i];
                     const attributes = graph.getEdgeAttributes(edge);
-                    const [sourceId, targetId] = graph.extremities(edge);
-                    const nodeDisplayData = getEdgeSourceAndTargetDisplayData(sourceId, targetId, sigma);
+
+                    const edgeData = getEdgeDataFromKey(attributes.exploreGraphId);
+                    if (edgeData === null) continue;
+                    const nodeDisplayData = getEdgeSourceAndTargetDisplayData(edgeData.source, edgeData.target, sigma);
                     if (nodeDisplayData === null) continue;
 
                     const { source, target } = nodeDisplayData;
@@ -81,12 +71,8 @@ export const GraphEdgeEvents: FC<GraphEdgeEventProps> = ({ onClickEdge, onDouble
                         { ...sourceCoordinatesViewport, size: source.size },
                         { ...targetCoordinatesViewport, size: target.size }
                     );
-                    // A count glyph (collapsed relationships) is drawn whole on any edge, so it is clicked whole.
-                    const isCountGlyph = isBadge(attributes);
-                    const textLength = isCountGlyph
-                        ? 0
-                        : getEdgeLabelTextLength(context, attributes.label, edgeDistance.distance);
-                    if (!isCountGlyph && !textLength) continue;
+                    const textLength = getEdgeLabelTextLength(context, attributes.label, edgeDistance.distance);
+                    if (!textLength) continue;
 
                     let point = { x: edgeDistance.cx, y: edgeDistance.cy };
                     if (attributes.type === 'curved') {
@@ -130,34 +116,28 @@ export const GraphEdgeEvents: FC<GraphEdgeEventProps> = ({ onClickEdge, onDouble
                         );
                     }
 
-                    let x1, y1, x2, y2;
-                    if (isCountGlyph) {
-                        const glyph = measureEdgeCountGlyph(
-                            context,
-                            attributes.label,
-                            point,
-                            size * inverseSqrtZoomRatio,
-                            sigma.getSettings().labelFont
-                        );
-                        [x1, y1, x2, y2] = [glyph.x, glyph.y, glyph.x + glyph.width, glyph.y + glyph.height];
-                    } else {
-                        const { deltaX, deltaY, width, height } = getBackgroundBoundInfo(
-                            inverseSqrtZoomRatio,
-                            textLength,
-                            attributes.size * inverseSqrtZoomRatio,
-                            size
-                        );
-                        x1 = point.x + deltaX;
-                        y1 = point.y + deltaY;
-                        x2 = x1 + width;
-                        y2 = y1 + height;
-                    }
+                    const { deltaX, deltaY, width, height } = getBackgroundBoundInfo(
+                        inverseSqrtZoomRatio,
+                        textLength,
+                        attributes.size * inverseSqrtZoomRatio,
+                        size
+                    );
+
+                    const x1 = point.x + deltaX;
+                    const y1 = point.y + deltaY;
+                    const x2 = x1 + width;
+                    const y2 = y1 + height;
+
+                    const offsetX = edgeLabelsCanvas.getBoundingClientRect().x;
+                    const { x: viewportX, y: viewportY } = {
+                        x: event.clientX - offsetX,
+                        y: event.clientY,
+                    };
 
                     //Check if the click happened within the bounds of the label
                     if (viewportX > x1 && viewportX < x2 && viewportY > y1 && viewportY < y2) {
                         if (event.type === 'click') {
-                            if (edgeClicks.classify(edge, event.timeStamp) === 'doubleClick') onDoubleClickEdge?.(edge);
-                            else onClickEdge?.(edge);
+                            onClickEdge?.(edge);
                         } else {
                             //Hover the edge label
                             if (sigmaContainer) sigmaContainer.style.cursor = 'pointer';
@@ -168,8 +148,6 @@ export const GraphEdgeEvents: FC<GraphEdgeEventProps> = ({ onClickEdge, onDouble
                 }
             }
 
-            // The click missed every edge label, so the next edge click is a single click.
-            if (event.type === 'click') edgeClicks.reset();
             if (sigmaContainer && sigmaContainer.style.cursor === 'pointer') sigmaContainer.style.cursor = 'default';
 
             const customEvent = new Event(event.type, { bubbles: true });
@@ -183,7 +161,7 @@ export const GraphEdgeEvents: FC<GraphEdgeEventProps> = ({ onClickEdge, onDouble
             mouseCanvas.dispatchEvent(customEvent);
             sigma.scheduleRefresh();
         },
-        [edgeLabelsCanvas, sigmaContainer, mouseCanvas, sigma, onClickEdge, onDoubleClickEdge, edgeClicks]
+        [edgeLabelsCanvas, sigmaContainer, mouseCanvas, sigma, onClickEdge]
     );
 
     const edgeEventsRef = useCreateDisableZoomRef<HTMLCanvasElement>((e) => {
