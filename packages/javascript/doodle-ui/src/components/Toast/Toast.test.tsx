@@ -69,7 +69,7 @@ describe('Toast', () => {
 
         const toastElement = screen.getByRole('dialog');
         expect(toastElement).toHaveClass(fillClass);
-        expect(toastElement.querySelector(`.${fillClass}`)).not.toBeNull();
+        expect(toastElement.querySelector(`.${fillClass}`)).toHaveClass(type ? 'text-main' : 'text-inverse');
         expect(toastElement).toHaveTextContent(iconName);
     });
 

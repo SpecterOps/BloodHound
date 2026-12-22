@@ -281,7 +281,7 @@ const Marketplace = () => {
                         </Typography>
                         <div
                             aria-label='BloodHound Enterprise extension capabilities'
-                            className='mb-5 flex flex-col gap-4 rounded-md bg-info-fill p-4 text-info lg:flex-row lg:items-center lg:justify-between'
+                            className='mb-5 flex flex-col gap-4 rounded-md bg-info-fill p-4 lg:flex-row lg:items-center lg:justify-between'
                             role='note'>
                             <div className='flex items-start gap-3'>
                                 <AppIcon.Info aria-hidden='true' className='mt-0.5 shrink-0 text-info' size={24} />
@@ -289,7 +289,7 @@ const Marketplace = () => {
                                     <Typography component='h3' variant='h3'>
                                         Unlock automated analysis with BloodHound Enterprise
                                     </Typography>
-                                    <Typography className='mt-1' variant='body2'>
+                                    <Typography className='mt-1 text-main' variant='body2'>
                                         Generally available extensions can be used in BloodHound Community Edition with
                                         manual collection and data maintenance. Beta access is available through
                                         BloodHound Enterprise. Enterprise adds automated analysis with findings and
@@ -374,7 +374,7 @@ const Marketplace = () => {
                         </Typography>
                         <div
                             aria-label='BloodHound Enterprise integration capabilities'
-                            className='mb-5 flex flex-col gap-4 rounded-md bg-info-fill p-4 text-info lg:flex-row lg:items-center lg:justify-between'
+                            className='mb-5 flex flex-col gap-4 rounded-md bg-info-fill p-4 lg:flex-row lg:items-center lg:justify-between'
                             role='note'>
                             <div className='flex items-start gap-3'>
                                 <AppIcon.Info aria-hidden='true' className='mt-0.5 shrink-0 text-info' size={24} />
@@ -382,7 +382,7 @@ const Marketplace = () => {
                                     <Typography component='h3' variant='h3'>
                                         Connect your security ecosystem with BloodHound Enterprise
                                     </Typography>
-                                    <Typography className='mt-1' variant='body2'>
+                                    <Typography className='mt-1 text-main' variant='body2'>
                                         Enterprise Integrations are listed here for discovery. They connect BloodHound
                                         Enterprise with supported security, automation, and IT operations platforms and
                                         are not available in BloodHound Community Edition.

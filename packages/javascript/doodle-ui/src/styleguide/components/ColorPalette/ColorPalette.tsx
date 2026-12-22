@@ -47,7 +47,7 @@ const sections: (SwatchGroup & { title: string })[] = [
         ],
         usage: 'bg-',
     },
-    { title: 'Text', colors: Object.entries({ ...textColor, disabled: colors.disabled }), usage: 'text-' },
+    { title: 'Text', colors: Object.entries(textColor), usage: 'text-' },
     {
         title: 'Surfaces and controls',
         colors: [
@@ -65,13 +65,7 @@ const sections: (SwatchGroup & { title: string })[] = [
     { title: 'Elevations', colors: utilityColors.filter(([name]) => name.startsWith('elevation-')), usage: 'bg-' },
     {
         title: 'Status backgrounds',
-        colors: [
-            ['error-fill', backgroundColor['error-fill']],
-            ['success-fill', backgroundColor['success-fill']],
-            ['warning-fill', backgroundColor['warning-fill']],
-            ['info-fill', backgroundColor['info-fill']],
-            ['indeterminate-fill', backgroundColor['indeterminate-fill']],
-        ],
+        colors: Object.entries(backgroundColor).filter(([, value]) => value.startsWith('var(--status-')),
         usage: 'bg-',
     },
     { title: 'Charts', colors: utilityColors.filter(([name]) => name.startsWith('chart-')), usage: 'bg-' },
