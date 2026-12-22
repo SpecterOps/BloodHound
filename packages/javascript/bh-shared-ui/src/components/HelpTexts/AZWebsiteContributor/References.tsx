@@ -14,27 +14,20 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box, Link } from '@mui/material';
+import { Box } from '@mui/material';
+import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
         <Box className='overflow-x-auto'>
-            <Link target='_blank' rel='noopener noreferrer' href='https://github.com/BloodHoundAD/BARK'>
-                Andy Robbins - BARK.ps1
-            </Link>
+            <Link href='https://github.com/BloodHoundAD/BARK'>Andy Robbins - BARK.ps1</Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://www.netspi.com/blog/technical/cloud-penetration-testing/lateral-movement-azure-app-services/'>
+            <Link href='https://www.netspi.com/blog/technical/cloud-penetration-testing/lateral-movement-azure-app-services/'>
                 Karl Fosaaen - Lateral Movement in Azure App Services
             </Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://posts.specterops.io/abusing-azure-app-service-managed-identity-assignments-c3adefccff95'>
+            <Link href='https://posts.specterops.io/abusing-azure-app-service-managed-identity-assignments-c3adefccff95'>
                 Andy Robbins - Abusing Azure App Service Managed Identity Assignments
             </Link>
         </Box>
