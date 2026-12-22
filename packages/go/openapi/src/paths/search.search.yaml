@@ -18,7 +18,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 get:
   operationId: Search
-  summary: Search for objects
+  summary: Search For Objects
   description: Search for graph objects by name or object ID, filtered by type.
   tags:
     - Search

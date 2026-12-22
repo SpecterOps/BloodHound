@@ -19,7 +19,7 @@ parameters:
 
 get:
   operationId: ListCollectorJobProfiles
-  summary: List collector job profiles
+  summary: List Collector Job Profiles
   tags:
     - Collector Jobs (Experimental)
     - Enterprise
@@ -92,7 +92,7 @@ get:
 
 post:
   operationId: CreateCollectorJobProfile
-  summary: Create a collector job profile
+  summary: Create Collector Job Profile
   tags:
     - Collector Jobs (Experimental)
     - Enterprise

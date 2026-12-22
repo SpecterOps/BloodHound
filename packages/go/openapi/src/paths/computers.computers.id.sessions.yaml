@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetComputerEntitySessions
-  summary: Get computer entity sessions
+  summary: Get Computer Entity Sessions
   description: Get a list, graph, or count of the principals with active sessions on this computer.
   tags:
     - Computers

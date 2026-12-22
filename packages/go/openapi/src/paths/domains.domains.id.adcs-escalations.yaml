@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetDomainEntityAdcsEscalations
-  summary: Get ADCS escalations of Domain entity
+  summary: Get ADCS Escalations Of Domain Entity
   description: Get a list, graph, or count of the ADCS escalations of this Domain.
   tags:
     - Domains

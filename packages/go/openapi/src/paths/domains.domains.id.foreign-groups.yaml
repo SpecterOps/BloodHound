@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetDomainEntityForeignGroups
-  summary: Get domain entity foregin groups
+  summary: Get Domain Entity Foreign Groups
   description: |
     Get a list, graph, or count of the groups outside of this domain that are members
     of groups inside this domain.

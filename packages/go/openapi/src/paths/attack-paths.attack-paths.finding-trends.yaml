@@ -19,7 +19,7 @@ parameters:
 
 get:
   operationId: FindingTrendsForEnvironment
-  summary: List finding trends
+  summary: List Finding Trends
   description: Lists findings and their changes in between two dates for an environment
   tags:
     - Attack Paths

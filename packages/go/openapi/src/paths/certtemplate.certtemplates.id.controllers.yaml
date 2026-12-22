@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetCertTemplateEntityControllers
-  summary: Get Cert Template entity controllers
+  summary: Get Cert Template Entity Controllers
   description: Get a list, graph, or count of the principals that can control this Cert Template.
   tags:
     - Cert Templates

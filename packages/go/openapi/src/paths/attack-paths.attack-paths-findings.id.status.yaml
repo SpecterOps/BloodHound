@@ -25,7 +25,7 @@ parameters:
 
 put:
   operationId: UpdateAttackPathFindingStatus
-  summary: Update finding status
+  summary: Update Finding Status
   description: Updates an open attack path finding status to active or in_progress.
   tags:
     - Attack Paths

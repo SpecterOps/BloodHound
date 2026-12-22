@@ -16,7 +16,7 @@
 
 get:
   operationId: GetRetentionPolicies
-  summary: Get configured graph retention policies
+  summary: Get Configured Graph Retention Policies
   description: Requires admin permissions. Includes the base policy and persisted extension overrides only; no filtering is supported.
   tags: [Graph Retention Policies, Enterprise]
   responses:
@@ -40,7 +40,7 @@ get:
       $ref: './../responses/internal-server-error.yaml'
 put:
   operationId: UpdateRetentionPolicies
-  summary: Create or replace included graph retention policies
+  summary: Create Or Replace Included Graph Retention Policies
   description: Requires admin permissions. Each included policy is a full replacement requiring enabled and ttl; extension policies also require extension_id. Omitted policies remain unchanged. All replacements and the successful-change audit are committed atomically; errors never partially apply the request. Empty updates, duplicate extension IDs, missing required fields, invalid IDs, unknown extensions, unknown fields, and invalid TTLs return 400. This endpoint cannot reset or delete policies; extension reset belongs to the dedicated extension DELETE endpoint. HasSession settings are separate and are not accepted or returned.
   tags: [Graph Retention Policies, Enterprise]
   requestBody:

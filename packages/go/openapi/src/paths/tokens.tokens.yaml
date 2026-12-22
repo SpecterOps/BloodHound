@@ -90,7 +90,7 @@ get:
 
 post:
   operationId: CreateAuthToken
-  summary: Create Token for User
+  summary: Create Token For User
   description: Create a new token to use with request signing based authentication
     for a given user.
   tags:

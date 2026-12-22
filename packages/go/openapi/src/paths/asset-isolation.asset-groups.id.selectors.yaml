@@ -27,7 +27,7 @@ parameters:
 post:
   operationId: UpdateAssetGroupSelectorsDeprecated
   deprecated: true
-  summary: Update asset group selectors
+  summary: Update Asset Group Selectors Deprecated
   description: DEPRECATED use PUT instead. Updates asset group selectors.
   tags:
     - Asset Isolation
@@ -77,7 +77,7 @@ post:
 
 put:
   operationId: UpdateAssetGroupSelectors
-  summary: Update asset group selectors
+  summary: Update Asset Group Selectors
   description: Updates asset group selectors
   tags:
     - Asset Isolation

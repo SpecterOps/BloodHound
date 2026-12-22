@@ -26,7 +26,7 @@ parameters:
 
 get:
   operationId: GetMfaActivationStatus
-  summary: Returns MFA activation status for a user
+  summary: Get MFA Activation Status For User
   description: Returns multi-factor authentication status for a user
   tags:
     - BloodHound Users
@@ -60,7 +60,7 @@ get:
 
 post:
   operationId: ActivateUserMfa
-  summary: Activates MFA for an enrolled user
+  summary: Activate MFA For Enrolled User
   description: Activates multi-factor authentication for an enrolled user
   tags:
     - BloodHound Users

@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetComputerEntityPsRemoteRights
-  summary: Get computer entity remote PowerShell rights
+  summary: Get Computer Entity Remote PowerShell Rights
   description: Get a list, graph, or count of the systems this computer has remote PowerShell rights on.
   tags:
     - Computers

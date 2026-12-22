@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetMetaEntity
-  summary: Get Meta entity info
+  summary: Get Meta Entity Info
   description: Get info and counts for this Meta node.
   tags:
     - Meta Entities

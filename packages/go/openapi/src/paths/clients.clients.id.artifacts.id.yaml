@@ -33,7 +33,7 @@ parameters:
 
 get:
   operationId: DownloadClientArtifact
-  summary: Download a management operation artifact for the client
+  summary: Download Client Artifact
   description: |
     Downloads an operation artifact associated with the client.
   tags:
@@ -101,7 +101,7 @@ get:
 
 delete:
   operationId: DeleteClientArtifact
-  summary: Delete a management operation artifact for the client
+  summary: Delete Client Artifact
   description: |
     Deletes an operation artifact associated with the client.
   tags:

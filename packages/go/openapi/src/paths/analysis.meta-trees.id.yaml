@@ -25,7 +25,7 @@ parameters:
   - $ref: './../parameters/query.asset-group-tag-id.yaml'
 get:
   operationId: GetComboTreeGraph
-  summary: Get the graph for meta tree
+  summary: Get Graph For Meta Tree
   # TODO: Somebody who understands this endpoint better should improve this description
   # It appears to do two different things base on whether node_id is set
   description: Gets meta nodes and connecting edges

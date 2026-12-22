@@ -24,7 +24,7 @@ parameters:
       type: string
 get:
   operationId: ExportAttackPathFindings
-  summary: Export attack path findings
+  summary: Export Attack Path Findings
   description: Export the finding table for a given attack path
   deprecated: true
   tags:

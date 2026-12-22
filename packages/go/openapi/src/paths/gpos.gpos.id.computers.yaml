@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetGpoEntityComputers
-  summary: Get GPO entity computer
+  summary: Get GPO Entity Computer
   description: Get a list, graph, or count of the computers affected by this GPO.
   tags:
     - GPOs

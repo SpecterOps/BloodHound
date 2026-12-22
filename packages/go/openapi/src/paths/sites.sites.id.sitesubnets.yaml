@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetSiteEntitySiteSubnets
-  summary: Get Site entity site subnets
+  summary: Get Site Entity Site Subnets
   description: Get a list, graph, or count of the site subnets linked to this Site.
   tags:
     - Sites

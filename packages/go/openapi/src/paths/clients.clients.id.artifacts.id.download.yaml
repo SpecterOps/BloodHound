@@ -33,7 +33,7 @@ parameters:
 
 get:
   operationId: PresignedDownloadClientArtifact
-  summary: Download a management operation artifact for the client
+  summary: Download Client Artifact With Token
   description: |
     Downloads an operation artifact associated with the client using a
     previously issued artifact download token.

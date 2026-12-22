@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetEnterpriseCaEntityPkiHierarchy
-  summary: Get PKI hierarchy of Enterprise CA entity
+  summary: Get PKI Hierarchy Of Enterprise CA Entity
   description: Get a list, graph, or count of the PKI hierarchy of this Enterprise CA.
   tags:
     - Enterprise CAs

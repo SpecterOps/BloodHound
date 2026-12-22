@@ -33,7 +33,7 @@ parameters:
 
 post:
   operationId: GetClientArtifactDownloadURL
-  summary: Get a client artifact download URL
+  summary: Get Client Artifact Download URL
   description: |
     Issues a presigned URL that can be used to download an operation artifact associated
     with the client

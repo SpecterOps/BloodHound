@@ -25,7 +25,7 @@ parameters:
 
 get:
   operationId: GetCollectorJobProfile
-  summary: Get a collector job profile
+  summary: Get Collector Job Profile
   tags:
     - Collector Jobs (Experimental)
     - Enterprise
@@ -61,7 +61,7 @@ get:
 
 patch:
   operationId: UpdateCollectorJobProfile
-  summary: Update a collector job profile
+  summary: Update Collector Job Profile
   description: Partially updates a profile. `job_type_id` is immutable;
     `schedule_ids`, when present, atomically replaces all schedule links.
   tags:
@@ -142,7 +142,7 @@ patch:
 
 delete:
   operationId: DeleteCollectorJobProfile
-  summary: Delete a collector job profile
+  summary: Delete Collector Job Profile
   tags:
     - Collector Jobs (Experimental)
     - Enterprise

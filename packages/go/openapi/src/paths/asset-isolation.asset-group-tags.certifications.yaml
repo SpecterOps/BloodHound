@@ -19,7 +19,7 @@ parameters:
 
 post:
   operationId: CertifyOrRevokeObjects
-  summary: Certify or Revoke Certification of Objects
+  summary: Certify Or Revoke Certification Of Objects
   description: Manually certify/revoke certification of objects as belonging to the Zone they're selected by
   tags:
     - Asset Isolation
@@ -68,7 +68,7 @@ post:
 
 get:
   operationId: GetAssetGroupTagsCertifications
-  summary: Get certifications for privilege zones
+  summary: Get Certifications For Privilege Zones
   description: Retrieves certification status for nodes selected by a zone
   tags:
     - Asset Isolation

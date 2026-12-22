@@ -19,7 +19,7 @@ parameters:
 
 post:
   operationId: CreateClientArtifactUploadSession
-  summary: Create an artifact upload session
+  summary: Create Artifact Upload Session
   description: |
     Endpoint for clients to create an artifact upload session and associate it
     with a running management operation.

@@ -16,7 +16,7 @@
 
 post:
   operationId: CreateSamlProvider
-  summary: Create a New SAML Provider from Metadata
+  summary: Create SAML Provider Deprecated
   description: >
     **Deprecated**: This endpoint will no longer be supported in a future release.
     Please use `POST /api/v2/sso-providers/saml` instead.

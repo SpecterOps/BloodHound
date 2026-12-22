@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetRootCaEntity
-  summary: Get Root CA entity info
+  summary: Get Root CA Entity Info
   description: Get info and counts for this Root CA node.
   tags:
     - Root CAs

@@ -32,7 +32,7 @@ parameters:
       type: boolean
 get:
   operationId: GetRelationshipByID
-  summary: Get Relationship by Graph Relationship ID
+  summary: Get Relationship By Graph Relationship ID
   description: "**Experimental** - Returns the details of a graph relationship identified by its graph-assigned integer ID"
   tags:
     - OpenGraph (Experimental)

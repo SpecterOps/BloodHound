@@ -18,7 +18,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 get:
   operationId: GetApiVersion
-  summary: Get API version
+  summary: Get API Version
   description: Returns the supported API versions.
   tags:
     - API Info

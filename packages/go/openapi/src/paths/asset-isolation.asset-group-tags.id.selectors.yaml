@@ -26,7 +26,7 @@ parameters:
 
 get:
   operationId: GetAssetGroupTagSelectors
-  summary: Get Asset Group Tag selectors
+  summary: Get Asset Group Tag Selectors
   description: Get a list of selectors for this group.
   tags:
     - Asset Isolation

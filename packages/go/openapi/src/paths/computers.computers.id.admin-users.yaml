@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetComputerEntityAdmins
-  summary: Get computer entity admins
+  summary: Get Computer Entity Admins
   description: Get a list, graph, or count of the principals that have admin rights on this computer.
   tags:
     - Computers

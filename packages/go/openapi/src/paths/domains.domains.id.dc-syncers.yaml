@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetDomainEntityDcSyncers
-  summary: Get domain entity DC Syncers
+  summary: Get Domain Entity DC Syncers
   description: Get a list, graph, or count of the principals that can DC sync this domain.
   tags:
     - Domains

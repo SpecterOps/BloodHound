@@ -18,7 +18,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 post:
   operationId: Login
-  summary: Login to BloodHound
+  summary: Login To BloodHound
   description: Login to BloodHound with user credentials or a one time password.
   tags:
     - Auth

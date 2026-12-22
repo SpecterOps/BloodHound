@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetGroupEntityDcomRights
-  summary: Get Group entity DCOMRights
+  summary: Get Group Entity DCOM Rights
   description: Get a list, graph, or count of the systems this group can execute DCOM on.
   tags:
     - Groups

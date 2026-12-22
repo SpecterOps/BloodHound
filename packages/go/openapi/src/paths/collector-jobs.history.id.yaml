@@ -20,7 +20,7 @@ parameters:
     
 get:
   operationId: GetCollectorJobHistoryRecord
-  summary: Get a collector job history record
+  summary: Get Collector Job History Record
   tags:
     - Collector Jobs (Experimental)
     - Enterprise

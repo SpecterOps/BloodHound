@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetRootCaEntityPkiHierarchy
-  summary: Get PKI hierarchy of Root CA entity
+  summary: Get PKI Hierarchy Of Root CA Entity
   description: Get a list, graph, or count of the PKI hierarchy of this Root CA.
   tags:
     - Root CAs

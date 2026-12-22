@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetComputerEntityDcomUsers
-  summary: Get computer entity DCOM users
+  summary: Get Computer Entity DCOM Users
   description: Get a list, graph, or count of the principals that can execute DCOM on this computer.
   tags:
     - Computers

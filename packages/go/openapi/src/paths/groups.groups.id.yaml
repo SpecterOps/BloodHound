@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetGroupEntity
-  summary: Get Group entity info
+  summary: Get Group Entity Info
   description: Get info and counts for this Group node.
   tags:
     - Groups

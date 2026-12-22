@@ -24,7 +24,7 @@ parameters:
       $ref: './../schemas/enum.client-type.yaml'
 get:
   operationId: GetCollectorManifest
-  summary: Get collector manifest
+  summary: Get Collector Manifest
   description: Retrieves the version manifest for a given collector
   tags:
     - Collectors

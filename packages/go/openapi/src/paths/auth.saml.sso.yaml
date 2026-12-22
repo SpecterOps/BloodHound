@@ -18,7 +18,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 get:
   operationId: GetSamlSignSignOnEndpoints
-  summary: Get all SAML sign on endpoints
+  summary: Get All SAML Sign On Endpoints
   description: >
     **Deprecated**: This endpoint will no longer be supported in a future release.
     Please use `GET /api/v2/sso-providers` instead to list available SSO endpoints.

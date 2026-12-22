@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetDomainEntityGpos
-  summary: Get domain entity GPOs
+  summary: Get Domain Entity GPOs
   description: Get a list or count of the GPOs in this domain.
   tags:
     - Domains

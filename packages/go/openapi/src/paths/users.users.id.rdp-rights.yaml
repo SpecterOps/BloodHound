@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetUserEntityRdpRights
-  summary: Get User entity RDP rights
+  summary: Get User Entity RDP Rights
   description: Get a list, graph, or count of the systems this user has RDP rights to.
   tags:
     - AD Users

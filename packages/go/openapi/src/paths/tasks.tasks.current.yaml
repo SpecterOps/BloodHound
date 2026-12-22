@@ -19,7 +19,7 @@ parameters:
 get:
   operationId: GetClientCurrentTask
   deprecated: true
-  summary: Get client current task
+  summary: Get Client Current Task
   description: >
     **Deprecated**: This endpoint will no longer be supported in future releases.
     Please use `GET /api/v2/jobs/current` instead.

@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetUserEntityAdminRights
-  summary: Get User entity admin rights
+  summary: Get User Entity Admin Rights
   description: Get a list, graph, or count of the systems this user has admin rights to.
   tags:
     - AD Users

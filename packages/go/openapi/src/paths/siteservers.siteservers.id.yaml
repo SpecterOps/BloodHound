@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetSiteServerEntity
-  summary: Get Site Server entity info
+  summary: Get Site Server Entity Info
   description: Get info and counts for this Site Server node.
   tags:
     - Site Servers

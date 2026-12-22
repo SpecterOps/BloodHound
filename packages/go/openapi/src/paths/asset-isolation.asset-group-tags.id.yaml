@@ -98,7 +98,7 @@ patch:
 
 delete:
   operationId: DeleteAssetGroupTag
-  summary: Delete an Asset Group Tag
+  summary: Delete Asset Group Tag
   description: Deletes an asset group tag
   tags:
     - Asset Isolation

@@ -18,7 +18,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 post:
   operationId: RunCypherQuery
-  summary: Run a cypher query
+  summary: Run Cypher Query
   description: Runs a manual cypher query directly against the database. 
   tags:
     - Cypher

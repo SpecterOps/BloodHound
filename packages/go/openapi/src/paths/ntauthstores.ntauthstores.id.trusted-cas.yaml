@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetNtAuthStoreEntityTrustedCas
-  summary: Get trusted Enterprise CAs of NT Auth Store entity
+  summary: Get NT Auth Store Trusted Enterprise CAs
   description: Get a list, graph, or count of the trusted Enterprise CAs of this NT Auth Store.
   tags:
     - NT Auth Stores

@@ -27,7 +27,7 @@ parameters:
 post:
   operationId: CreateClientScheduledTask
   deprecated: true
-  summary: Creates a scheduled task
+  summary: Create Scheduled Task
   description: >
     **Deprecated**: This endpoint will no longer be supported in future releases.
     Please use `POST /api/v2/clients/{client_id}/jobs` instead.

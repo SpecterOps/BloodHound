@@ -25,7 +25,7 @@ parameters:
       format: int32
 get:
   operationId: GetSavedQuery
-  summary: Return a saved query
+  summary: Get Saved Query
   description: Returns an existing saved query by ID
   tags:
     - Cypher
@@ -63,7 +63,7 @@ get:
       $ref: './../responses/internal-server-error.yaml'
 delete:
   operationId: DeleteSavedQuery
-  summary: Delete a saved query
+  summary: Delete Saved Query
   description: >
     Delete an existing saved query by ID.
     Note that only queries owned by the requesting user
@@ -99,7 +99,7 @@ delete:
       $ref: './../responses/internal-server-error.yaml'
 put:
   operationId: UpdateSavedQuery
-  summary: Update a saved query
+  summary: Update Saved Query
   description: >
     Update an existing saved query by ID.
     Note that only queries owned by the requesting user

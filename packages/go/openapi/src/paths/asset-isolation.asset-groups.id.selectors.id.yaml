@@ -33,7 +33,7 @@ parameters:
 
 delete:
   operationId: DeleteAssetGroupSelector
-  summary: Delete an asset group selector
+  summary: Delete Asset Group Selector
   description: Deletes an asset group selector
   tags:
     - Asset Isolation

@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetGpoEntityTierZero
-  summary: Get GPO entity tier-zero
+  summary: Get GPO Entity Tier Zero
   description: Get a list, graph, or count of the tier-zero principals associated with this GPO.
   tags:
     - GPOs

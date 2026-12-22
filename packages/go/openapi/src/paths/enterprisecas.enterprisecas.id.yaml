@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetEnterpriseCaEntity
-  summary: Get Enterprise CA entity info
+  summary: Get Enterprise CA Entity Info
   description: Get info and counts for this Enterprise CA node.
   tags:
     - Enterprise CAs

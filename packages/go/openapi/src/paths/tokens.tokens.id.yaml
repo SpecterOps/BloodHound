@@ -25,7 +25,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 delete:
   operationId: DeleteAuthToken
-  summary: Delete a User Token
+  summary: Delete User Token
   description: Delete a request signing token for a given user.
   tags:
     - API Tokens

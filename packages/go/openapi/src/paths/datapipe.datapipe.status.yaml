@@ -18,7 +18,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 get:
   operationId: GetDatapipeStatus
-  summary: Get datapipe status
+  summary: Get Datapipe Status
   description: Gets the current status of the datapipe
   tags:
     - Datapipe

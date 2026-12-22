@@ -18,7 +18,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 get:
   operationId: ListSavedQueries
-  summary: List saved queries
+  summary: List Saved Queries
   description: Get all saved queries for the current user
   tags:
     - Cypher
@@ -95,7 +95,7 @@ get:
       $ref: './../responses/internal-server-error.yaml'
 post:
   operationId: CreateSavedQuery
-  summary: Create a saved query
+  summary: Create Saved Query
   description: Create a new saved query
   tags:
     - Cypher

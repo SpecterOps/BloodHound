@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetUserEntitySqlAdminRights
-  summary: Get User entity SQL admin rights
+  summary: Get User Entity SQL Admin Rights
   deprecated: true
   description: The SQLAdmin relationship has been retired. Returns an empty list or graph.
   tags:

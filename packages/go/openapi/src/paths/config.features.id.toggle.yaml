@@ -25,7 +25,7 @@ parameters:
       format: int32
 put:
   operationId: ToggleFeatureFlag
-  summary: Toggle a feature flag's enabled status to either enable or disable it.
+  summary: Toggle Feature Flag
   description: Writes application configuration parameters for this instance
   tags:
     - Config

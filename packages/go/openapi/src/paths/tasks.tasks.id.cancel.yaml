@@ -26,7 +26,7 @@ parameters:
 put:
   operationId: CancelClientTask
   deprecated: true
-  summary: Cancels a scheduled task
+  summary: Cancel Scheduled Task
   description: >
     **Deprecated**: This endpoint will no longer be supported in future releases.
     Please use `PUT /api/v2/jobs/{job_id}/cancel` instead.

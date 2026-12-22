@@ -18,7 +18,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 get:
   operationId: GetKennelEnterpriseManifest
-  summary: Get kennel enterprise manifest
+  summary: Get Kennel Enterprise Manifest
   description: Retrieves a manifest of enterprise collectors
   tags:
     - Collectors

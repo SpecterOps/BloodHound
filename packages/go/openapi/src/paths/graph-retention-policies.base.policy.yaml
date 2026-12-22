@@ -92,7 +92,7 @@ put:
 
 patch:
   operationId: PatchBaseRetentionPolicy
-  summary: Enable/Disable Base Retention Policy
+  summary: Toggle Base Retention Policy
   description: >
     Requires admin permissions.
     Disabling the base retention policy stops graph data pruning and causes

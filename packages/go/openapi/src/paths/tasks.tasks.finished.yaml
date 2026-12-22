@@ -19,7 +19,7 @@ parameters:
 get:
   operationId: ListClientFinishedTasks
   deprecated: true
-  summary: List finished tasks
+  summary: List Finished Tasks
   description: >
     **Deprecated**: This endpoint will no longer be supported in future releases.
     Please use `GET /api/v2/jobs/finished` instead.

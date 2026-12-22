@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetDomainEntityLinkedGpos
-  summary: Get domain entity linked GPOs
+  summary: Get Domain Entity Linked GPOs
   description: Get a list, graph, or count of the GPOs linked to this domain.
   tags:
     - Domains

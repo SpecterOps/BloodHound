@@ -25,7 +25,7 @@ parameters:
       format: int64
 put:
   operationId: CancelClientJob
-  summary: Cancels a scheduled job
+  summary: Cancel Scheduled Job
   description: Cancels a scheduled job
   tags:
     - Jobs

@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetUserEntityPsRemoteRights
-  summary: Get User entity PowerShell remote rights
+  summary: Get User Entity PowerShell Remote Rights
   description: Get a list, graph, or count of the systems this user can execute PowerShell remote on.
   tags:
     - AD Users

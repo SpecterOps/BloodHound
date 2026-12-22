@@ -56,7 +56,7 @@ parameters:
 
 delete:
   operationId: CancelCollectorJob
-  summary: Cancel a live collector job
+  summary: Cancel Live Collector Job
   description: Atomically records a cancelled history outcome and deletes the
     queue entry from any non-terminal state.
   tags:

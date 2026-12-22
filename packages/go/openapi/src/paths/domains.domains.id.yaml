@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetDomainEntity
-  summary: Get domain entity info
+  summary: Get Domain Entity Info
   description: Get basic info and counts for this domain node.
   tags:
     - Domains
@@ -45,7 +45,7 @@ get:
 
 patch:
   operationId: UpdateDomainEntity
-  summary: Update the Domain entity
+  summary: Update Domain Entity
   description: Updates the supported properties on the Domain entity.
   tags:
     - Domains

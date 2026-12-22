@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetAiaCaEntityPkiHierarchy
-  summary: Get PKI hierarchy of AIA CA entity
+  summary: Get PKI Hierarchy Of AIA CA Entity
   description: Get a list, graph, or count of the PKI hierarchy of this AIA CA.
   tags:
     - AIA CAs

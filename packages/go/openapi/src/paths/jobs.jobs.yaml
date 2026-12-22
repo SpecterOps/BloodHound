@@ -18,7 +18,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 get:
   operationId: GetClientJobs
-  summary: Get jobs
+  summary: Get Jobs
   description: Gets client jobs
   tags:
     - Jobs

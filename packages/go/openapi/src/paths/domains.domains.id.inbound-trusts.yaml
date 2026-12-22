@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetDomainEntityInboundTrusts
-  summary: Get domain entity inbound trusts
+  summary: Get Domain Entity Inbound Trusts
   description: Get a list, graph, or count of the inbound trusts for this domain.
   tags:
     - Domains

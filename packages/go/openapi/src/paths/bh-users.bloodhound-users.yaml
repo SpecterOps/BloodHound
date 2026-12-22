@@ -84,7 +84,7 @@ get:
       $ref: './../responses/internal-server-error.yaml'
 post:
   operationId: CreateUser
-  summary: Create a New User
+  summary: Create New User
   description: Create a new BloodHound user.
   tags:
     - BloodHound Users

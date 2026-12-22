@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetOuEntityGroups
-  summary: Get OU entity groups
+  summary: Get OU Entity Groups
   description: Get a list, graph, or count of the groups contained by this OU.
   tags:
     - OUs

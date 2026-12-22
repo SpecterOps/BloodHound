@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetComputerEntityDcomRights
-  summary: Get computer entity DCOM rights
+  summary: Get Computer Entity DCOM Rights
   description: Get a list, graph, or count of the systems this computer can execute DCOM on.
   tags:
     - Computers

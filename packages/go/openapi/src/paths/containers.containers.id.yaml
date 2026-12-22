@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetContainerEntity
-  summary: Get container entity info
+  summary: Get Container Entity Info
   description: Get basic info and counts for this container node.
   tags:
     - Containers

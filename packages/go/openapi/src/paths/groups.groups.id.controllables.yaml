@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetGroupEntityControllables
-  summary: Get Group entity controllables
+  summary: Get Group Entity Controllables
   description: Get a list, graph, or count of the principals this group can control.
   tags:
     - Groups

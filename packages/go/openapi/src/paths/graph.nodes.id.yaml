@@ -24,7 +24,7 @@ parameters:
       format: int64
 get:
   operationId: GetNodeByID
-  summary: Get Node by Graph Node ID
+  summary: Get Node By Graph Node ID
   description: "**Experimental** - Returns the details of a graph node identified by its graph-assigned integer ID"
   tags:
     - OpenGraph (Experimental)

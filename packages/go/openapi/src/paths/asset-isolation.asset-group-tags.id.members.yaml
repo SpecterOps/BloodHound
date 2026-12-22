@@ -26,7 +26,7 @@ parameters:
 
 get:
   operationId: ListAssetGroupTagMembersById
-  summary: List asset group tag members by ID
+  summary: List Asset Group Tag Members By ID
   description: List members of an asset group tag by ID
   tags:
     - Asset Isolation

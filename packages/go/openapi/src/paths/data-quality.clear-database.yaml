@@ -18,7 +18,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 post:
   operationId: DeleteBloodHoundDatabase
-  summary: Delete your BloodHound data
+  summary: Delete Your BloodHound Data
   description:
     Wipes your BloodHound data permanently. Specify the data to delete in the request body.
     Possible data includes collected graph data, relationships of specific types, custom high value selectors,

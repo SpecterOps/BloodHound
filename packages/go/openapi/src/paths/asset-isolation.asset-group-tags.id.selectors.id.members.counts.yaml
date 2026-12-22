@@ -33,7 +33,7 @@ parameters:
 
 get:
   operationId: GetAssetGroupSelectorMemberCountsByKind
-  summary: List asset group tag selector member count by kind
+  summary: List Asset Group Tag Selector Member Counts
   description: List counts of members of an asset group tag selector by primary kind.
   tags:
     - Asset Isolation

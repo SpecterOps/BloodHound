@@ -19,7 +19,7 @@ parameters:
 post:
   operationId: StartClientTask
   deprecated: true
-  summary: Notifies the API of a task start
+  summary: Start Task
   description: >
     **Deprecated**: This endpoint will no longer be supported in future releases.
     Please use `POST /api/v2/jobs/start` instead.

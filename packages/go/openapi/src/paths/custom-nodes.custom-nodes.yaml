@@ -18,7 +18,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 get:
   operationId: GetCustomNodes
-  summary: Get custom nodes
+  summary: Get Custom Nodes
   description: |
     Retrieve a list of all custom node configurations.
     This endpoint returns the current set of registered node kinds and their display settings.
@@ -60,7 +60,7 @@ get:
       $ref: './../responses/internal-server-error.yaml'
 post:
   operationId: CreateCustomNodes
-  summary: Create custom nodes
+  summary: Create Custom Nodes
   description: |
     This endpoint registers new node kinds along with optional display metadata such as icons and colors.
     The provided configuration controls how nodes of the specified kinds are interpreted and rendered in the UI.

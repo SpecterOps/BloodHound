@@ -24,7 +24,7 @@ parameters:
       type: string
 get:
   operationId: GetKennelAsset
-  summary: Download asset
+  summary: Download Asset
   description: Downloads an enterprise asset (collector or checksum)
   tags:
     - Collectors

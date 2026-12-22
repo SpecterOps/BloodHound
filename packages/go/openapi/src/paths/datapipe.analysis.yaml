@@ -19,7 +19,7 @@ parameters:
 
 get:
   operationId: GetAnalysisRequest
-  summary: Gets analysis request information
+  summary: Get Analysis Request Information
   description: |
     Returns the current analysis request information. Always returns 200 OK with
     the request details. When no request is pending, returns a zero-valued response
@@ -73,7 +73,7 @@ get:
 
 put:
   operationId: StartAnalysis
-  summary: Start analysis
+  summary: Start Analysis
   description: |
     Submits an analysis request attributed to the authenticated user. The
     endpoint is idempotent — at most one analysis request can be pending at a
@@ -96,7 +96,7 @@ put:
 
 delete:
   operationId: CancelAnalysisRequest
-  summary: Cancels an analysis request
+  summary: Cancel Analysis Request
   description: Flags the API to request the cancellation of analyzing ingest data.
   tags:
     - Datapipe

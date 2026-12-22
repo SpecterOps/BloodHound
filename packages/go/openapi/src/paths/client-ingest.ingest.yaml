@@ -18,7 +18,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 post:
   operationId: IngestData
-  summary: Endpoint for data ingestion
+  summary: Ingest Data
   description: Ingests data from collector clients
   tags:
     - Client Ingest

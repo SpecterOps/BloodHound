@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetUserEntityControllables
-  summary: Get User entity controllables
+  summary: Get User Entity Controllables
   description: Get a list, graph, or count of the principals this user can control.
   tags:
     - AD Users

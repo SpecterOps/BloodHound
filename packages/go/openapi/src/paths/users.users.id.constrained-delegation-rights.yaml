@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetUserEntityConstrainedDelegationRights
-  summary: Get User entity constrained delegation rights
+  summary: Get User Entity Constrained Delegation Rights
   description: Get a list, graph, or count of the systems this user has constrained delegation rights to.
   tags:
     - AD Users

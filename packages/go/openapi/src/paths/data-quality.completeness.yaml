@@ -18,7 +18,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 get:
   operationId: GetCompletenessStats
-  summary: Get database completeness stats
+  summary: Get Database Completeness Stats
   description: Get the percentage of local admins and sessions collected
   tags:
     - Data Quality

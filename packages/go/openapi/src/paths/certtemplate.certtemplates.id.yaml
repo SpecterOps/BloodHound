@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetCertTemplateEntity
-  summary: Get Cert Template entity info
+  summary: Get Cert Template Entity Info
   description: Get info and counts for this Cert Template node.
   tags:
     - Cert Templates

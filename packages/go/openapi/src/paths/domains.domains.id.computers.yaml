@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetDomainEntityComputers
-  summary: Get domain entity computers
+  summary: Get Domain Entity Computers
   description: Get a list or count of the computers that belong to this domain.
   tags:
     - Domains

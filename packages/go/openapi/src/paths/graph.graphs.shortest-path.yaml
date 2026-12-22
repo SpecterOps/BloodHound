@@ -18,7 +18,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 get:
   operationId: GetShortestPath
-  summary: Get the shortest path graph
+  summary: Get Shortest Path Graph
   description: A graph of the shortest path from `start_node` to `end_node`.
   tags:
     - Graph

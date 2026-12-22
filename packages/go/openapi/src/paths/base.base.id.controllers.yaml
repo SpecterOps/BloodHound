@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetEntityControllers
-  summary: Get entity controllers
+  summary: Get Entity Controllers
   description: Get a list, graph, or count of the principals that can control this node.
   tags:
     - AD Base Entities

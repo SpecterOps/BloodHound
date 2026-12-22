@@ -26,7 +26,7 @@ parameters:
 
 get:
   operationId: GetClientArtifactUploadSession
-  summary: Get an artifact upload session
+  summary: Get Artifact Upload Session
   description: |
     Endpoint for clients to get artifact upload-session state.
 

@@ -100,7 +100,7 @@ put:
 
 patch:
   operationId: PatchExtensionRetentionPolicy
-  summary: Enable/Disable Extension Retention Policy
+  summary: Toggle Extension Retention Policy
   description: >-
     Requires admin permissions.
     Changes only the enabled state of an existing extension retention policy,

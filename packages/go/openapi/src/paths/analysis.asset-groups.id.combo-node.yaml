@@ -26,7 +26,7 @@ parameters:
 get:
   operationId: GetAssetGroupComboNode
   deprecated: true
-  summary: Get the combo tree for an asset group
+  summary: Get Combo Tree For Asset Group
   description: >
     **Deprecated**: This endpoint will no longer be supported in future releases.
   tags:

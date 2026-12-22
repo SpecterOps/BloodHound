@@ -19,7 +19,7 @@ parameters:
 
 get:
   operationId: ListClientSchedules
-  summary: List events
+  summary: List Events
   description: Gets all client scheduled events.
   tags:
     - Events (Schedules)

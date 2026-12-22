@@ -18,7 +18,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 post:
   operationId: EndClientManagementOperation
-  summary: Notifies the API of a management operation ending
+  summary: End Management Operation
   description: |
     Endpoint for clients to end a management operation and mark the completed time.
 

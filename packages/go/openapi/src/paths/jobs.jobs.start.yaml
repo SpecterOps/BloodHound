@@ -18,7 +18,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 post:
   operationId: StartClientJob
-  summary: Notifies the API of a job start
+  summary: Start Job
   description: |
     Endpoint for clients to start a new job and mark the start time.
 

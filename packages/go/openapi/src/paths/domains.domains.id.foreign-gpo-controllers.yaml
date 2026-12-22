@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetDomainEntityForeignGpoControllers
-  summary: Get domain entity foreign GPO controllers
+  summary: Get Domain Entity Foreign GPO Controllers
   description: |
     Get a list, graph, or count of the principals outside of this domain that can control
     GPOs inside this domain.

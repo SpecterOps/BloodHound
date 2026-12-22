@@ -20,7 +20,7 @@ parameters:
 
 post:
   operationId: StartCollectorJob
-  summary: Start a claimed collector job
+  summary: Start Claimed Collector Job
   description: Moves a claimed job to running and renews `claim_expires_at`.
     Duplicate starts are idempotent.
   tags:

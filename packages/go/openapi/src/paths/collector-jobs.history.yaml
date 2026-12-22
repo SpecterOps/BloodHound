@@ -19,7 +19,7 @@ parameters:
     
 get:
   operationId: ListCollectorJobHistoryRecords
-  summary: List collector job history
+  summary: List Collector Job History
   description: Returns immutable terminal collector job records. Filter
     `outcome=failed` to triage dead-lettered jobs.
   tags:

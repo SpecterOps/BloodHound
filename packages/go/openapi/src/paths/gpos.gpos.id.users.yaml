@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetGpoEntityUsers
-  summary: Get GPO entity users
+  summary: Get GPO Entity Users
   description: Get a list, graph, or count of the users affected by this GPO.
   tags:
     - GPOs

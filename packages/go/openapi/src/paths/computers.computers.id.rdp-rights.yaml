@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetComputerEntityRdpRights
-  summary: Get computer entity RDP rights
+  summary: Get Computer Entity RDP Rights
   description: Get a list, graph, or count of the systems this computer can RDP to.
   tags:
     - Computers

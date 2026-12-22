@@ -18,7 +18,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 get:
   operationId: ListAcceptedFileUploadTypes
-  summary: List accepted file upload types
+  summary: List Accepted File Upload Types
   description: List accepted file types for collection file uploads
   tags:
     - Collection Uploads

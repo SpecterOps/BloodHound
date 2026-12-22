@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetDomainEntityForeignUsers
-  summary: Get domain entity foreign users
+  summary: Get Domain Entity Foreign Users
   description: |
     Get a list, graph, or count of the users outside of this domain that are members
     of groups inside this domain.

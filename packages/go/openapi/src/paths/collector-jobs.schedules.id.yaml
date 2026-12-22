@@ -25,7 +25,7 @@ parameters:
 
 get:
   operationId: GetCollectorJobSchedule
-  summary: Get a collector job schedule
+  summary: Get Collector Job Schedule
   tags:
     - Collector Jobs (Experimental)
     - Enterprise
@@ -61,7 +61,7 @@ get:
 
 patch:
   operationId: UpdateCollectorJobSchedule
-  summary: Update a collector job schedule
+  summary: Update Collector Job Schedule
   description: Partially updates a schedule. `profile_ids`, when present,
     atomically replaces all profile links; enabling recomputes the next future
     run.
@@ -137,7 +137,7 @@ patch:
 
 delete:
   operationId: DeleteCollectorJobSchedule
-  summary: Delete a collector job schedule
+  summary: Delete Collector Job Schedule
   tags:
     - Collector Jobs (Experimental)
     - Enterprise

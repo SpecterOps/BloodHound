@@ -24,7 +24,7 @@ parameters:
       type: string
 get:
   operationId: GetCustomNode
-  summary: Get custom node
+  summary: Get Custom Node
   description: |
     Retrieve the configuration for a specific custom node kind.
     Returns the display settings and metadata for the requested node kind.
@@ -55,7 +55,7 @@ get:
       $ref: './../responses/internal-server-error.yaml'
 put:
   operationId: UpdateCustomNode
-  summary: Update custom node
+  summary: Update Custom Node
   description: |
     This endpoint updates an existing node kind along with optional display metadata such as icons and colors.
     The provided configuration controls how nodes of the specified kinds are interpreted and rendered in the UI.
@@ -111,7 +111,7 @@ put:
 delete:
   operationId: DeleteCustomNode
   deprecated: true
-  summary: Delete custom node (Deprecated)
+  summary: Delete Custom Node
   description: |
     **Deprecated**: This endpoint is no longer supported and will return 410 Gone.
   tags:

@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetUserEntityMembership
-  summary: Get User entity membership
+  summary: Get User Entity Membership
   description: Get a list, graph, or count of the groups this user is a member of.
   tags:
     - AD Users

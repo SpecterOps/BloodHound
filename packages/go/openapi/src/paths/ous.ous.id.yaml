@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetOuEntity
-  summary: Get OU entity info
+  summary: Get OU Entity Info
   description: Get info and counts for this OU node.
   tags:
     - OUs

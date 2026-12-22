@@ -19,7 +19,7 @@ parameters:
 
 get:
   operationId: GetZoneProtectedAssetScore
-  summary: Get zone protected asset score
+  summary: Get Zone Protected Asset Score
   description: |
     Gets a per-day series describing how much of a zone is free of open findings
     over the requested time range. For each day in the range, the score is the

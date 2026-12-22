@@ -17,7 +17,7 @@ parameters:
   - $ref: "./../parameters/header.prefer.yaml"
 get:
   operationId: ListAttackPathFindingTypes
-  summary: List attack path finding types
+  summary: List Attack Path Finding Types
   description: |
     Returns distinct attack path finding types available to the caller.
     Finding types are included even when all of their findings are archived

@@ -20,7 +20,7 @@ parameters:
 
 post:
   operationId: ClaimCollectorJob
-  summary: Claim a collector job
+  summary: Claim Collector Job
   description: Atomically claims an eligible ready job. Re-claim by the current
     holder is idempotent.
   tags:

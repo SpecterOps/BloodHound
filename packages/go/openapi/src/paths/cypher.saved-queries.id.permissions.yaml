@@ -25,7 +25,7 @@ parameters:
       format: int32
 get:
   operationId: GetSavedQueryPermissions
-  summary: Retrieves saved query permissions for provided query id
+  summary: Get Saved Query Permissions
   description: Retrieves saved query permissions for provided query id
   tags:
     - Cypher
@@ -63,7 +63,7 @@ get:
       $ref: './../responses/internal-server-error.yaml'
 delete:
   operationId: DeleteSavedQueryPermissions
-  summary: Revokes permission of a saved query from users
+  summary: Revoke Saved Query Permissions
   description: Revokes permission of a saved query from a given set of users
   tags:
     - Cypher
@@ -108,7 +108,7 @@ delete:
       $ref: './../responses/internal-server-error.yaml'
 put:
   operationId: ShareSavedQuery
-  summary: Share a saved query or set it to public
+  summary: Share Saved Query
   description: Shares an existing saved query or makes it public
   tags:
     - Cypher

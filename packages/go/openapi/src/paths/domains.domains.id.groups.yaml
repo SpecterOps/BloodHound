@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetDomainEntityGroups
-  summary: Get domain entity groups
+  summary: Get Domain Entity Groups
   description: Get a list or count of the groups in this domain.
   tags:
     - Domains

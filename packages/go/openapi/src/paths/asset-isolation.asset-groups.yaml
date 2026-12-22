@@ -18,7 +18,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 get:
   operationId: ListAssetGroups
-  summary: List all asset isolation groups
+  summary: List All Asset Isolation Groups
   description: Lists all asset isolation groups.
   tags:
     - Asset Isolation
@@ -81,7 +81,7 @@ get:
 
 post:
   operationId: CreateAssetGroup
-  summary: Create an asset group
+  summary: Create Asset Group
   description: Creates an asset group
   tags:
     - Asset Isolation

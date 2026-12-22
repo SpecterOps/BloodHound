@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetDomainEntityControllers
-  summary: Get domain entity controllers
+  summary: Get Domain Entity Controllers
   description: Get a list, graph, or count of the principals that can control this domain.
   tags:
     - Domains

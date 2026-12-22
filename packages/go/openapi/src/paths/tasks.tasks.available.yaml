@@ -19,7 +19,7 @@ parameters:
 get:
   operationId: ListAvailableClientTasks
   deprecated: true
-  summary: List available client tasks
+  summary: List Available Client Tasks
   description: >
     **Deprecated**: This endpoint will no longer be supported in future releases.
     Please use `GET /api/v2/jobs/available` instead.

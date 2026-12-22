@@ -25,7 +25,7 @@ parameters:
       format: int64
 get:
   operationId: GetClientJob
-  summary: Get client job
+  summary: Get Client Job
   description: Gets client job
   tags:
     - Jobs

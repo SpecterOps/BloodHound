@@ -23,7 +23,7 @@ parameters:
       format: int32
 get:
   operationId: ExportSavedQuery
-  summary: Export a saved query
+  summary: Export Saved Query
   description: Export an existing saved query by ID
   tags:
     - Cypher

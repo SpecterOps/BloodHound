@@ -26,7 +26,7 @@ parameters:
 
 post:
   operationId: AddUserMfa
-  summary: Enrolls user in multi-factor authentication
+  summary: Enroll User In MFA
   description: Enrolls user in multi-factor authentication
   tags:
     - BloodHound Users
@@ -72,7 +72,7 @@ post:
 
 delete:
   operationId: RemoveUserMfa
-  summary: Unenroll user from multi-factor authentication
+  summary: Unenroll User From MFA
   description: Unenrolls user from multi-factor authentication
   tags:
     - BloodHound Users

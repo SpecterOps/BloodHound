@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetUserEntityDcomRights
-  summary: Get User entity DCOM rights
+  summary: Get User Entity DCOM Rights
   description: Get a list, graph, or count of the systems this user can execute DCOM on.
   tags:
     - AD Users

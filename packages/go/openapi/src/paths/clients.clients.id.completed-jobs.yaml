@@ -26,7 +26,7 @@ parameters:
 
 get:
   operationId: ListClientCompletedJobs
-  summary: List all completed jobs for a client
+  summary: List All Completed Jobs For Client
   description: List all completed jobs for a client
   tags:
     - Clients

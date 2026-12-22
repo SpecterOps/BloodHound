@@ -26,7 +26,7 @@ parameters:
 
 get:
   operationId: ListAssetGroupCollections
-  summary: List asset group collections
+  summary: List Asset Group Collections
   description: Returns all historical memberships if no URL params are specified.
   tags:
     - Asset Isolation

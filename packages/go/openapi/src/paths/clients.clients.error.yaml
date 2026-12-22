@@ -18,7 +18,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 post:
   operationId: LogClientError
-  summary: Client Error
+  summary: Report Client Error
   description: |
     Endpoint for clients to log enumeration errors.
 

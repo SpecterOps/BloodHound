@@ -39,7 +39,7 @@
       ],
       "post": {
         "operationId": "Login",
-        "summary": "Login to BloodHound",
+        "summary": "Login To BloodHound",
         "description": "Login to BloodHound with user credentials or a one time password.",
         "tags": [
           "Auth",
@@ -149,7 +149,7 @@
       ],
       "post": {
         "operationId": "Logout",
-        "summary": "Logout of BloodHound",
+        "summary": "Logout Of BloodHound",
         "description": "Logout of BloodHound and delete the user session JWT.",
         "tags": [
           "Auth",
@@ -191,7 +191,7 @@
       ],
       "get": {
         "operationId": "GetSelf",
-        "summary": "Get self",
+        "summary": "Get Self",
         "description": "Get the currently authenticated requester details. For Community, this will only ever be valid for users. In Enterprise, this could be either a BloodHound user or a client (collector).\n",
         "tags": [
           "Auth",
@@ -279,7 +279,7 @@
       ],
       "get": {
         "operationId": "GetSamlSignSignOnEndpoints",
-        "summary": "Get all SAML sign on endpoints",
+        "summary": "Get All SAML Sign On Endpoints",
         "description": "**Deprecated**: This endpoint will no longer be supported in a future release. Please use `GET /api/v2/sso-providers` instead to list available SSO endpoints.\n",
         "deprecated": true,
         "tags": [
@@ -324,7 +324,7 @@
     "/api/v2/saml/providers": {
       "post": {
         "operationId": "CreateSamlProvider",
-        "summary": "Create a New SAML Provider from Metadata",
+        "summary": "Create SAML Provider Deprecated",
         "description": "**Deprecated**: This endpoint will no longer be supported in a future release. Please use `POST /api/v2/sso-providers/saml` instead.\n",
         "deprecated": true,
         "tags": [
@@ -447,7 +447,7 @@
       },
       "delete": {
         "operationId": "DeleteSamlProvider",
-        "summary": "Delete a SAML Provider",
+        "summary": "Delete SAML Provider",
         "description": "**Deprecated**: This endpoint will no longer be supported in a future release. Please use `DELETE /api/v2/sso-providers/{sso_provider_id}` instead.\n",
         "deprecated": true,
         "tags": [
@@ -662,7 +662,7 @@
     "/api/v2/sso-providers/saml": {
       "post": {
         "operationId": "CreateSSOSAMLProvider",
-        "summary": "Create a New SAML Provider from Metadata",
+        "summary": "Create SAML SSO Provider",
         "description": "Creates a new SAML provider with the given name and metadata XML.",
         "tags": [
           "Auth",
@@ -1445,7 +1445,7 @@
       },
       "post": {
         "operationId": "CreateAuthToken",
-        "summary": "Create Token for User",
+        "summary": "Create Token For User",
         "description": "Create a new token to use with request signing based authentication for a given user.",
         "tags": [
           "API Tokens",
@@ -1524,7 +1524,7 @@
       ],
       "delete": {
         "operationId": "DeleteAuthToken",
-        "summary": "Delete a User Token",
+        "summary": "Delete User Token",
         "description": "Delete a request signing token for a given user.",
         "tags": [
           "API Tokens",
@@ -1672,7 +1672,7 @@
       },
       "post": {
         "operationId": "CreateUser",
-        "summary": "Create a New User",
+        "summary": "Create New User",
         "description": "Create a new BloodHound user.",
         "tags": [
           "BloodHound Users",
@@ -1844,7 +1844,7 @@
       ],
       "get": {
         "operationId": "GetUser",
-        "summary": "Get a user",
+        "summary": "Get User",
         "description": "Get a BloodHound user's details.",
         "tags": [
           "BloodHound Users",
@@ -1889,7 +1889,7 @@
       },
       "patch": {
         "operationId": "UpdateUser",
-        "summary": "Update a User",
+        "summary": "Update User",
         "description": "Update a BloodHound user's properties'.",
         "tags": [
           "BloodHound Users",
@@ -1933,7 +1933,7 @@
       },
       "delete": {
         "operationId": "DeleteUser",
-        "summary": "Delete a User",
+        "summary": "Delete User",
         "description": "Deletes an existing BloodHound user.",
         "tags": [
           "BloodHound Users",
@@ -1986,7 +1986,7 @@
       ],
       "put": {
         "operationId": "CreateOrSetUserSecret",
-        "summary": "Create or Set User Secret",
+        "summary": "Create Or Set User Secret",
         "description": "Create or set a user's secret to use as a login password.",
         "tags": [
           "BloodHound Users",
@@ -2080,7 +2080,7 @@
       ],
       "post": {
         "operationId": "AddUserMfa",
-        "summary": "Enrolls user in multi-factor authentication",
+        "summary": "Enroll User In MFA",
         "description": "Enrolls user in multi-factor authentication",
         "tags": [
           "BloodHound Users",
@@ -2149,7 +2149,7 @@
       },
       "delete": {
         "operationId": "RemoveUserMfa",
-        "summary": "Unenroll user from multi-factor authentication",
+        "summary": "Unenroll User From MFA",
         "description": "Unenrolls user from multi-factor authentication",
         "tags": [
           "BloodHound Users",
@@ -2232,7 +2232,7 @@
       ],
       "get": {
         "operationId": "GetMfaActivationStatus",
-        "summary": "Returns MFA activation status for a user",
+        "summary": "Get MFA Activation Status For User",
         "description": "Returns multi-factor authentication status for a user",
         "tags": [
           "BloodHound Users",
@@ -2282,7 +2282,7 @@
       },
       "post": {
         "operationId": "ActivateUserMfa",
-        "summary": "Activates MFA for an enrolled user",
+        "summary": "Activate MFA For Enrolled User",
         "description": "Activates multi-factor authentication for an enrolled user",
         "tags": [
           "BloodHound Users",
@@ -2364,7 +2364,7 @@
       ],
       "get": {
         "operationId": "GetCollectorManifest",
-        "summary": "Get collector manifest",
+        "summary": "Get Collector Manifest",
         "description": "Retrieves the version manifest for a given collector",
         "tags": [
           "Collectors",
@@ -2425,7 +2425,7 @@
       ],
       "get": {
         "operationId": "DownloadCollector",
-        "summary": "Get collector download by version",
+        "summary": "Get Collector Download By Version",
         "description": "Retrieves the download for a given collector with given version",
         "tags": [
           "Collectors",
@@ -2474,7 +2474,7 @@
       ],
       "get": {
         "operationId": "GetCollectorChecksum",
-        "summary": "Get collector checksum by version",
+        "summary": "Get Collector Checksum By Version",
         "description": "Retrieves the checksum file for a given collector with given version",
         "tags": [
           "Collectors",
@@ -2505,7 +2505,7 @@
       ],
       "get": {
         "operationId": "GetKennelManifest",
-        "summary": "Get kennel manifest",
+        "summary": "Get Kennel Manifest",
         "description": "Retrieves a manifest of community collectors",
         "tags": [
           "Collectors",
@@ -2547,7 +2547,7 @@
       ],
       "get": {
         "operationId": "GetKennelEnterpriseManifest",
-        "summary": "Get kennel enterprise manifest",
+        "summary": "Get Kennel Enterprise Manifest",
         "description": "Retrieves a manifest of enterprise collectors",
         "tags": [
           "Collectors",
@@ -2598,7 +2598,7 @@
       ],
       "get": {
         "operationId": "GetKennelAsset",
-        "summary": "Download asset",
+        "summary": "Download Asset",
         "description": "Downloads an enterprise asset (collector or checksum)",
         "tags": [
           "Collectors",
@@ -2983,7 +2983,7 @@
       ],
       "get": {
         "operationId": "ListAcceptedFileUploadTypes",
-        "summary": "List accepted file upload types",
+        "summary": "List Accepted File Upload Types",
         "description": "List accepted file types for collection file uploads",
         "tags": [
           "Collection Uploads",
@@ -3026,7 +3026,7 @@
       ],
       "get": {
         "operationId": "GetCustomNodes",
-        "summary": "Get custom nodes",
+        "summary": "Get Custom Nodes",
         "description": "Retrieve a list of all custom node configurations.\nThis endpoint returns the current set of registered node kinds and their display settings.\n",
         "tags": [
           "Custom Node Management",
@@ -3088,7 +3088,7 @@
       },
       "post": {
         "operationId": "CreateCustomNodes",
-        "summary": "Create custom nodes",
+        "summary": "Create Custom Nodes",
         "description": "This endpoint registers new node kinds along with optional display metadata such as icons and colors.\nThe provided configuration controls how nodes of the specified kinds are interpreted and rendered in the UI.\nOnly free, solid-style Font Awesome icons are supported. Hex color codes must follow the format #RGB or #RRGGBB.\nIf no valid icon or color is provided, the system will fall back to a question mark icon and a white background color.\nBatch input is supported; you may submit multiple configuration objects in a single request.\n",
         "tags": [
           "Custom Node Management",
@@ -3200,7 +3200,7 @@
       ],
       "get": {
         "operationId": "GetCustomNode",
-        "summary": "Get custom node",
+        "summary": "Get Custom Node",
         "description": "Retrieve the configuration for a specific custom node kind.\nReturns the display settings and metadata for the requested node kind.\n",
         "tags": [
           "Custom Node Management",
@@ -3242,7 +3242,7 @@
       },
       "put": {
         "operationId": "UpdateCustomNode",
-        "summary": "Update custom node",
+        "summary": "Update Custom Node",
         "description": "This endpoint updates an existing node kind along with optional display metadata such as icons and colors.\nThe provided configuration controls how nodes of the specified kinds are interpreted and rendered in the UI.\nOnly free, solid-style Font Awesome icons are supported. Hex color codes must follow the format #RGB or #RRGGBB.\nIf no valid icon or color is provided, the system will fall back to a question mark icon and a white background color.\n",
         "tags": [
           "Custom Node Management",
@@ -3319,7 +3319,7 @@
       "delete": {
         "operationId": "DeleteCustomNode",
         "deprecated": true,
-        "summary": "Delete custom node (Deprecated)",
+        "summary": "Delete Custom Node",
         "description": "**Deprecated**: This endpoint is no longer supported and will return 410 Gone.\n",
         "tags": [
           "Custom Node Management",
@@ -3351,7 +3351,7 @@
       ],
       "get": {
         "operationId": "GetApiVersion",
-        "summary": "Get API version",
+        "summary": "Get API Version",
         "description": "Returns the supported API versions.",
         "tags": [
           "API Info",
@@ -3451,7 +3451,7 @@
       ],
       "get": {
         "operationId": "Search",
-        "summary": "Search for objects",
+        "summary": "Search For Objects",
         "description": "Search for graph objects by name or object ID, filtered by type.",
         "tags": [
           "Search",
@@ -3528,7 +3528,7 @@
       ],
       "get": {
         "operationId": "GetAvailableDomains",
-        "summary": "Get available domains",
+        "summary": "Get Available Domains",
         "description": "Gets available domains along with their collection status",
         "tags": [
           "Search",
@@ -3611,7 +3611,7 @@
       ],
       "get": {
         "operationId": "ListAuditLogs",
-        "summary": "List audit logs",
+        "summary": "List Audit Logs",
         "description": "Returns a list of audit logs.",
         "tags": [
           "Audit",
@@ -3762,7 +3762,7 @@
       ],
       "get": {
         "operationId": "ListAppConfigParams",
-        "summary": "List application config parameters",
+        "summary": "List Application Config Parameters",
         "description": "Lists application configuration parameters for this instance",
         "tags": [
           "Config",
@@ -3817,7 +3817,7 @@
       },
       "put": {
         "operationId": "SetAppConfigParam",
-        "summary": "Write application configuration parameters",
+        "summary": "Update Application Configuration",
         "description": "Writes application configuration parameters for this instance",
         "tags": [
           "Config",
@@ -3885,7 +3885,7 @@
       ],
       "get": {
         "operationId": "ListFeatureFlags",
-        "summary": "List feature flags",
+        "summary": "List Feature Flags",
         "description": "Lists all feature flags for this instance",
         "tags": [
           "Config",
@@ -3944,7 +3944,7 @@
       ],
       "put": {
         "operationId": "ToggleFeatureFlag",
-        "summary": "Toggle a feature flag's enabled status to either enable or disable it.",
+        "summary": "Toggle Feature Flag",
         "description": "Writes application configuration parameters for this instance",
         "tags": [
           "Config",
@@ -4001,7 +4001,7 @@
       ],
       "get": {
         "operationId": "ListAssetGroups",
-        "summary": "List all asset isolation groups",
+        "summary": "List All Asset Isolation Groups",
         "description": "Lists all asset isolation groups.",
         "tags": [
           "Asset Isolation",
@@ -4105,7 +4105,7 @@
       },
       "post": {
         "operationId": "CreateAssetGroup",
-        "summary": "Create an asset group",
+        "summary": "Create Asset Group",
         "description": "Creates an asset group",
         "tags": [
           "Asset Isolation",
@@ -4175,7 +4175,7 @@
       ],
       "get": {
         "operationId": "GetAssetGroup",
-        "summary": "Get asset group by ID",
+        "summary": "Get Asset Group By ID",
         "description": "Retrieve asset group by ID",
         "tags": [
           "Asset Isolation",
@@ -4220,7 +4220,7 @@
       },
       "put": {
         "operationId": "UpdateAssetGroup",
-        "summary": "Update an asset group",
+        "summary": "Update Asset Group",
         "description": "Updates an asset group",
         "tags": [
           "Asset Isolation",
@@ -4281,7 +4281,7 @@
       },
       "delete": {
         "operationId": "DeleteAssetGroup",
-        "summary": "Delete an asset group",
+        "summary": "Delete Asset Group",
         "description": "Deletes an asset group",
         "tags": [
           "Asset Isolation",
@@ -4352,7 +4352,7 @@
       ],
       "get": {
         "operationId": "ListAssetGroupCollections",
-        "summary": "List asset group collections",
+        "summary": "List Asset Group Collections",
         "description": "Returns all historical memberships if no URL params are specified.",
         "tags": [
           "Asset Isolation",
@@ -4443,7 +4443,7 @@
       "post": {
         "operationId": "UpdateAssetGroupSelectorsDeprecated",
         "deprecated": true,
-        "summary": "Update asset group selectors",
+        "summary": "Update Asset Group Selectors Deprecated",
         "description": "DEPRECATED use PUT instead. Updates asset group selectors.",
         "tags": [
           "Asset Isolation",
@@ -4516,7 +4516,7 @@
       },
       "put": {
         "operationId": "UpdateAssetGroupSelectors",
-        "summary": "Update asset group selectors",
+        "summary": "Update Asset Group Selectors",
         "description": "Updates asset group selectors",
         "tags": [
           "Asset Isolation",
@@ -4616,7 +4616,7 @@
       ],
       "delete": {
         "operationId": "DeleteAssetGroupSelector",
-        "summary": "Delete an asset group selector",
+        "summary": "Delete Asset Group Selector",
         "description": "Deletes an asset group selector",
         "tags": [
           "Asset Isolation",
@@ -4687,7 +4687,7 @@
       ],
       "get": {
         "operationId": "GetAssetGroupCustomMemberCount",
-        "summary": "Get asset group custom member count",
+        "summary": "Get Asset Group Custom Member Count",
         "description": "Get asset group custom member count",
         "tags": [
           "Asset Isolation",
@@ -4750,7 +4750,7 @@
       "get": {
         "operationId": "ListAssetGroupMembers",
         "deprecated": true,
-        "summary": "List all asset isolation group members",
+        "summary": "List All Asset Isolation Group Members",
         "description": "**Deprecated**: This endpoint will no longer be supported in a future release. Please use `GET /api/v2/asset-group-tags/{asset_group_tag_id}/members` or `GET /api/v2/asset-group-tags/{asset_group_tag_id}/selectors/{asset_group_tag_selector_id}/members` instead.\n",
         "tags": [
           "Asset Isolation",
@@ -4885,7 +4885,7 @@
       ],
       "get": {
         "operationId": "ListAssetGroupMemberCountByKind",
-        "summary": "List asset group member count by kind",
+        "summary": "List Asset Group Member Count By Kind",
         "description": "List counts of members of an asset isolation group by primary kind.",
         "tags": [
           "Asset Isolation",
@@ -5012,7 +5012,7 @@
       ],
       "get": {
         "operationId": "GetAssetGroupSelectorsByMemberId",
-        "summary": "Get asset group tag selectors of a specific object by member id",
+        "summary": "Get Asset Group Tag Member Selectors",
         "description": "Get a list of selectors for an object by member id.",
         "tags": [
           "Asset Isolation",
@@ -5462,7 +5462,7 @@
       },
       "delete": {
         "operationId": "DeleteAssetGroupTag",
-        "summary": "Delete an Asset Group Tag",
+        "summary": "Delete Asset Group Tag",
         "description": "Deletes an asset group tag",
         "tags": [
           "Asset Isolation",
@@ -5511,7 +5511,7 @@
       ],
       "get": {
         "operationId": "ListAssetGroupTagMembersById",
-        "summary": "List asset group tag members by ID",
+        "summary": "List Asset Group Tag Members By ID",
         "description": "List members of an asset group tag by ID",
         "tags": [
           "Asset Isolation",
@@ -5634,7 +5634,7 @@
       ],
       "get": {
         "operationId": "ListAssetGroupTagMemberCountByKind",
-        "summary": "List asset group tag member count by kind",
+        "summary": "List Asset Group Tag Member Count By Kind",
         "description": "List counts of members of an asset group tag by primary kind.",
         "tags": [
           "Asset Isolation",
@@ -5719,7 +5719,7 @@
       ],
       "get": {
         "operationId": "ListAssetGroupTagMembersBySelector",
-        "summary": "List asset group tag members by selector",
+        "summary": "List Asset Group Tag Members By Selector",
         "description": "List members of an asset group tag by selector",
         "tags": [
           "Asset Isolation",
@@ -5873,7 +5873,7 @@
       ],
       "get": {
         "operationId": "GetAssetGroupSelectorMemberCountsByKind",
-        "summary": "List asset group tag selector member count by kind",
+        "summary": "List Asset Group Tag Selector Member Counts",
         "description": "List counts of members of an asset group tag selector by primary kind.",
         "tags": [
           "Asset Isolation",
@@ -5958,7 +5958,7 @@
       ],
       "get": {
         "operationId": "GetAssetGroupTagSelectors",
-        "summary": "Get Asset Group Tag selectors",
+        "summary": "Get Asset Group Tag Selectors",
         "description": "Get a list of selectors for this group.",
         "tags": [
           "Asset Isolation",
@@ -6588,7 +6588,7 @@
       ],
       "get": {
         "operationId": "GetAssetGroupTagHistory",
-        "summary": "Get history records",
+        "summary": "Get History Records",
         "description": "Retrieves history records for actions on asset group tags",
         "tags": [
           "Asset Isolation",
@@ -6709,7 +6709,7 @@
       },
       "post": {
         "operationId": "SearchAssetGroupTagHistory",
-        "summary": "Search history records",
+        "summary": "Search History Records",
         "description": "Retrieves history records via search string input and filtering by action, asset_group_tag_id, email, and actor",
         "tags": [
           "Asset Isolation",
@@ -6838,7 +6838,7 @@
       ],
       "post": {
         "operationId": "CertifyOrRevokeObjects",
-        "summary": "Certify or Revoke Certification of Objects",
+        "summary": "Certify Or Revoke Certification Of Objects",
         "description": "Manually certify/revoke certification of objects as belonging to the Zone they're selected by",
         "tags": [
           "Asset Isolation",
@@ -6904,7 +6904,7 @@
       },
       "get": {
         "operationId": "GetAssetGroupTagsCertifications",
-        "summary": "Get certifications for privilege zones",
+        "summary": "Get Certifications For Privilege Zones",
         "description": "Retrieves certification status for nodes selected by a zone",
         "tags": [
           "Asset Isolation",
@@ -7023,7 +7023,7 @@
       ],
       "get": {
         "operationId": "GetKinds",
-        "summary": "Get kinds",
+        "summary": "Get Kinds",
         "description": "Gets kinds",
         "tags": [
           "Graph",
@@ -7092,7 +7092,7 @@
       "get": {
         "operationId": "Pathfinding",
         "deprecated": true,
-        "summary": "Get pathfinding result",
+        "summary": "Get Pathfinding Result",
         "description": "DEPRECATED use GetShortestPath instead. Get the result of pathfinding between two nodes in graph format.",
         "tags": [
           "Graph",
@@ -7161,7 +7161,7 @@
       ],
       "get": {
         "operationId": "GetSearchResult",
-        "summary": "Get search result",
+        "summary": "Get Search Result",
         "description": "Get the result of searching a graph for a node by name",
         "tags": [
           "Graph",
@@ -7252,7 +7252,7 @@
       ],
       "get": {
         "operationId": "GetRelationshipByID",
-        "summary": "Get Relationship by Graph Relationship ID",
+        "summary": "Get Relationship By Graph Relationship ID",
         "description": "**Experimental** - Returns the details of a graph relationship identified by its graph-assigned integer ID",
         "tags": [
           "OpenGraph (Experimental)",
@@ -7318,7 +7318,7 @@
       ],
       "get": {
         "operationId": "GetNodeByID",
-        "summary": "Get Node by Graph Node ID",
+        "summary": "Get Node By Graph Node ID",
         "description": "**Experimental** - Returns the details of a graph node identified by its graph-assigned integer ID",
         "tags": [
           "OpenGraph (Experimental)",
@@ -7502,7 +7502,7 @@
       ],
       "get": {
         "operationId": "GetShortestPath",
-        "summary": "Get the shortest path graph",
+        "summary": "Get Shortest Path Graph",
         "description": "A graph of the shortest path from `start_node` to `end_node`.",
         "tags": [
           "Graph",
@@ -7588,7 +7588,7 @@
       ],
       "get": {
         "operationId": "GetPathComposition",
-        "summary": "Get path composition",
+        "summary": "Get Path Composition",
         "description": "Returns a graph representing the various nodes and edges that make up the complex post-processed edge.",
         "tags": [
           "Graph",
@@ -7668,7 +7668,7 @@
       ],
       "get": {
         "operationId": "GetRelayTargets",
-        "summary": "Get relay targets",
+        "summary": "Get Relay Targets",
         "description": "Returns a graph representing the various nodes that are valid relay targets for this edge",
         "tags": [
           "Graph",
@@ -7751,7 +7751,7 @@
       ],
       "get": {
         "operationId": "GetACLInheritancePath",
-        "summary": "Get ACL inheritance path",
+        "summary": "Get ACL Inheritance Path",
         "description": "Returns a graph representing the path that an ACE is inherited through for a given edge.",
         "tags": [
           "Graph",
@@ -7829,7 +7829,7 @@
     "/api/v2/graph-retention-policies": {
       "get": {
         "operationId": "GetRetentionPolicies",
-        "summary": "Get configured graph retention policies",
+        "summary": "Get Configured Graph Retention Policies",
         "description": "Requires admin permissions. Includes the base policy and persisted extension overrides only; no filtering is supported.",
         "tags": [
           "Graph Retention Policies",
@@ -7868,7 +7868,7 @@
       },
       "put": {
         "operationId": "UpdateRetentionPolicies",
-        "summary": "Create or replace included graph retention policies",
+        "summary": "Create Or Replace Included Graph Retention Policies",
         "description": "Requires admin permissions. Each included policy is a full replacement requiring enabled and ttl; extension policies also require extension_id. Omitted policies remain unchanged. All replacements and the successful-change audit are committed atomically; errors never partially apply the request. Empty updates, duplicate extension IDs, missing required fields, invalid IDs, unknown extensions, unknown fields, and invalid TTLs return 400. This endpoint cannot reset or delete policies; extension reset belongs to the dedicated extension DELETE endpoint. HasSession settings are separate and are not accepted or returned.",
         "tags": [
           "Graph Retention Policies",
@@ -8031,7 +8031,7 @@
       },
       "patch": {
         "operationId": "PatchBaseRetentionPolicy",
-        "summary": "Enable/Disable Base Retention Policy",
+        "summary": "Toggle Base Retention Policy",
         "description": "Requires admin permissions. Disabling the base retention policy stops graph data pruning and causes more-specific retention policies to be ignored. The TTL remains unchanged. Returns 404 if the base policy does not exist.\n",
         "tags": [
           "Graph Retention Policies",
@@ -8231,7 +8231,7 @@
       },
       "patch": {
         "operationId": "PatchExtensionRetentionPolicy",
-        "summary": "Enable/Disable Extension Retention Policy",
+        "summary": "Toggle Extension Retention Policy",
         "description": "Requires admin permissions. Changes only the enabled state of an existing extension retention policy, its TTL remains unchanged. Returns 404 if the extension is unknown or its policy does not exist.",
         "tags": [
           "Graph Retention Policies",
@@ -8362,7 +8362,7 @@
           "Enterprise"
         ],
         "operationId": "UpsertOpenGraphExtension",
-        "summary": "Upserts the OpenGraph Extension",
+        "summary": "Upload OpenGraph Extension",
         "requestBody": {
           "description": "An OpenGraph extension JSON payload or ZIP bundle.",
           "required": true,
@@ -8983,7 +8983,7 @@
       ],
       "get": {
         "operationId": "ListSavedQueries",
-        "summary": "List saved queries",
+        "summary": "List Saved Queries",
         "description": "Get all saved queries for the current user",
         "tags": [
           "Cypher",
@@ -9113,7 +9113,7 @@
       },
       "post": {
         "operationId": "CreateSavedQuery",
-        "summary": "Create a saved query",
+        "summary": "Create Saved Query",
         "description": "Create a new saved query",
         "tags": [
           "Cypher",
@@ -9183,7 +9183,7 @@
       ],
       "get": {
         "operationId": "GetSavedQuery",
-        "summary": "Return a saved query",
+        "summary": "Get Saved Query",
         "description": "Returns an existing saved query by ID",
         "tags": [
           "Cypher",
@@ -9240,7 +9240,7 @@
       },
       "delete": {
         "operationId": "DeleteSavedQuery",
-        "summary": "Delete a saved query",
+        "summary": "Delete Saved Query",
         "description": "Delete an existing saved query by ID. Note that only queries owned by the requesting user and public queries if requested by an admin can be deleted. Queries associated with an extension cannot be deleted.\n",
         "tags": [
           "Cypher",
@@ -9285,7 +9285,7 @@
       },
       "put": {
         "operationId": "UpdateSavedQuery",
-        "summary": "Update a saved query",
+        "summary": "Update Saved Query",
         "description": "Update an existing saved query by ID. Note that only queries owned by the requesting user and public queries if requested by an admin can be updated. Queries associated with an extension cannot be updated.\n",
         "tags": [
           "Cypher",
@@ -9370,7 +9370,7 @@
       ],
       "get": {
         "operationId": "GetSavedQueryPermissions",
-        "summary": "Retrieves saved query permissions for provided query id",
+        "summary": "Get Saved Query Permissions",
         "description": "Retrieves saved query permissions for provided query id",
         "tags": [
           "Cypher",
@@ -9427,7 +9427,7 @@
       },
       "delete": {
         "operationId": "DeleteSavedQueryPermissions",
-        "summary": "Revokes permission of a saved query from users",
+        "summary": "Revoke Saved Query Permissions",
         "description": "Revokes permission of a saved query from a given set of users",
         "tags": [
           "Cypher",
@@ -9493,7 +9493,7 @@
       },
       "put": {
         "operationId": "ShareSavedQuery",
-        "summary": "Share a saved query or set it to public",
+        "summary": "Share Saved Query",
         "description": "Shares an existing saved query or makes it public",
         "tags": [
           "Cypher",
@@ -9593,7 +9593,7 @@
       ],
       "get": {
         "operationId": "ExportSavedQuery",
-        "summary": "Export a saved query",
+        "summary": "Export Saved Query",
         "description": "Export an existing saved query by ID",
         "tags": [
           "Cypher",
@@ -9644,7 +9644,7 @@
     "/api/v2/saved-queries/import": {
       "post": {
         "operationId": "ImportSavedQueries",
-        "summary": "Import one or more cypher queries.",
+        "summary": "Import Saved Queries",
         "description": "Import one or more cypher queries.\n\nThe request body should be a json file containing a single query or a Zip consisting of multiple JSON files each containing a single query.\n\nThe underlying JSON file(s) is expected to have the following structure:\n```json\n{\n \"name\": \"Return_Nodes\",\n \"query\": \"MATCH (n) RETURN n\",\n \"description\": \"Returns all nodes in a given graph\"\n}\n```\n",
         "tags": [
           "Cypher",
@@ -9717,7 +9717,7 @@
       ],
       "get": {
         "operationId": "ExportSavedQueries",
-        "summary": "Export one or more saved queries",
+        "summary": "Export Saved Queries",
         "description": "Export existing saved queries using the scope parameter.",
         "tags": [
           "Cypher",
@@ -9773,7 +9773,7 @@
       ],
       "post": {
         "operationId": "RunCypherQuery",
-        "summary": "Run a cypher query",
+        "summary": "Run Cypher Query",
         "description": "Runs a manual cypher query directly against the database.",
         "tags": [
           "Cypher",
@@ -9848,7 +9848,7 @@
       ],
       "get": {
         "operationId": "GetAzureEntity",
-        "summary": "Get Azure entity",
+        "summary": "Get Azure Entity",
         "description": "Retrieves entity information for the given Azure object ID.\nIf `related_entity_type` parameter is not set, this endpoint will return information\nabout a single entity. Using the `counts` boolean parameter will further modify the response.\nIf `related_entity_type` parameter is set, this endpoint will return information about entities\nrelated to a single entity. The `type` parameter will morph the response data structure. The `list`\nvalue for the `type` parameter also accepts `skip` and `limit` parameters.\n",
         "tags": [
           "Azure Entities",
@@ -10034,7 +10034,7 @@
       ],
       "get": {
         "operationId": "GetEntity",
-        "summary": "Get entity info",
+        "summary": "Get Entity Info",
         "description": "Get basic info and counts for this node.",
         "tags": [
           "AD Base Entities",
@@ -10082,7 +10082,7 @@
       ],
       "get": {
         "operationId": "GetEntityControllables",
-        "summary": "Get entity controllables",
+        "summary": "Get Entity Controllables",
         "description": "Get a list, graph, or count of the principals this node can control.",
         "tags": [
           "AD Base Entities",
@@ -10136,7 +10136,7 @@
       ],
       "get": {
         "operationId": "GetEntityControllers",
-        "summary": "Get entity controllers",
+        "summary": "Get Entity Controllers",
         "description": "Get a list, graph, or count of the principals that can control this node.",
         "tags": [
           "AD Base Entities",
@@ -10190,7 +10190,7 @@
       ],
       "get": {
         "operationId": "GetComputerEntity",
-        "summary": "Get computer entity info",
+        "summary": "Get Computer Entity Info",
         "description": "Get info and counts for this computer node.",
         "tags": [
           "Computers",
@@ -10238,7 +10238,7 @@
       ],
       "get": {
         "operationId": "GetComputerEntityAdminRights",
-        "summary": "Get computer entity admin rights",
+        "summary": "Get Computer Entity Admin Rights",
         "description": "Get a list, graph, or count of the systems this computer has admin rights to.",
         "tags": [
           "Computers",
@@ -10292,7 +10292,7 @@
       ],
       "get": {
         "operationId": "GetComputerEntityAdmins",
-        "summary": "Get computer entity admins",
+        "summary": "Get Computer Entity Admins",
         "description": "Get a list, graph, or count of the principals that have admin rights on this computer.",
         "tags": [
           "Computers",
@@ -10346,7 +10346,7 @@
       ],
       "get": {
         "operationId": "GetComputerEntityConstrainedDelegationRights",
-        "summary": "Get computer entity constrained delegation rights",
+        "summary": "Get Computer Entity Constrained Delegation Rights",
         "description": "Get a list, graph, or count of the principals that this computer has constrained delegations rights to.",
         "tags": [
           "Computers",
@@ -10400,7 +10400,7 @@
       ],
       "get": {
         "operationId": "GetComputerEntityConstrainedUsers",
-        "summary": "Get computer entity constrained users",
+        "summary": "Get Computer Entity Constrained Users",
         "description": "Get a list, graph, or count of the principals that have constrained delegation rights to this computer.",
         "tags": [
           "Computers",
@@ -10454,7 +10454,7 @@
       ],
       "get": {
         "operationId": "GetComputerEntityControllables",
-        "summary": "Get computer entity controllables",
+        "summary": "Get Computer Entity Controllables",
         "description": "Get a list, graph, or count of the principals this computer can control.",
         "tags": [
           "Computers",
@@ -10508,7 +10508,7 @@
       ],
       "get": {
         "operationId": "GetComputerEntityControllers",
-        "summary": "Get computer entity controllers",
+        "summary": "Get Computer Entity Controllers",
         "description": "Get a list, graph, or count of the principals that can control this computer.",
         "tags": [
           "Computers",
@@ -10562,7 +10562,7 @@
       ],
       "get": {
         "operationId": "GetComputerEntityDcomRights",
-        "summary": "Get computer entity DCOM rights",
+        "summary": "Get Computer Entity DCOM Rights",
         "description": "Get a list, graph, or count of the systems this computer can execute DCOM on.",
         "tags": [
           "Computers",
@@ -10616,7 +10616,7 @@
       ],
       "get": {
         "operationId": "GetComputerEntityDcomUsers",
-        "summary": "Get computer entity DCOM users",
+        "summary": "Get Computer Entity DCOM Users",
         "description": "Get a list, graph, or count of the principals that can execute DCOM on this computer.",
         "tags": [
           "Computers",
@@ -10670,7 +10670,7 @@
       ],
       "get": {
         "operationId": "GetComputerEntityGroupMembership",
-        "summary": "Get computer entity group membership",
+        "summary": "Get Computer Entity Group Membership",
         "description": "Get a list, graph, or count of the groups this computer is a member of.",
         "tags": [
           "Computers",
@@ -10724,7 +10724,7 @@
       ],
       "get": {
         "operationId": "GetComputerEntityPsRemoteRights",
-        "summary": "Get computer entity remote PowerShell rights",
+        "summary": "Get Computer Entity Remote PowerShell Rights",
         "description": "Get a list, graph, or count of the systems this computer has remote PowerShell rights on.",
         "tags": [
           "Computers",
@@ -10778,7 +10778,7 @@
       ],
       "get": {
         "operationId": "GetComputerEntityPsRemoteUsers",
-        "summary": "Get computer entity remote PowerShell users",
+        "summary": "Get Computer Entity Remote PowerShell Users",
         "description": "Get a list, graph, or count of the principals that have remote PowerShell rights on this computer.",
         "tags": [
           "Computers",
@@ -10832,7 +10832,7 @@
       ],
       "get": {
         "operationId": "GetComputerEntityRdpRights",
-        "summary": "Get computer entity RDP rights",
+        "summary": "Get Computer Entity RDP Rights",
         "description": "Get a list, graph, or count of the systems this computer can RDP to.",
         "tags": [
           "Computers",
@@ -10886,7 +10886,7 @@
       ],
       "get": {
         "operationId": "GetComputerEntityRdpUsers",
-        "summary": "Get computer entity RDP users",
+        "summary": "Get Computer Entity RDP Users",
         "description": "Get a list, graph, or count of the principals that have RDP rights on this computer.",
         "tags": [
           "Computers",
@@ -10940,7 +10940,7 @@
       ],
       "get": {
         "operationId": "GetComputerEntitySessions",
-        "summary": "Get computer entity sessions",
+        "summary": "Get Computer Entity Sessions",
         "description": "Get a list, graph, or count of the principals with active sessions on this computer.",
         "tags": [
           "Computers",
@@ -10994,7 +10994,7 @@
       ],
       "get": {
         "operationId": "GetComputerEntitySqlAdmins",
-        "summary": "Get computer entity SQL admins",
+        "summary": "Get Computer Entity SQL Admins",
         "deprecated": true,
         "description": "The SQLAdmin relationship has been retired. Returns an empty list or graph.",
         "tags": [
@@ -11049,7 +11049,7 @@
       ],
       "get": {
         "operationId": "GetContainerEntity",
-        "summary": "Get container entity info",
+        "summary": "Get Container Entity Info",
         "description": "Get basic info and counts for this container node.",
         "tags": [
           "Containers",
@@ -11097,7 +11097,7 @@
       ],
       "get": {
         "operationId": "GetContainerEntityControllers",
-        "summary": "Get container entity controllers",
+        "summary": "Get Container Entity Controllers",
         "description": "Get a list, graph, or count of the principals that can control this container.",
         "tags": [
           "Containers",
@@ -11151,7 +11151,7 @@
       ],
       "get": {
         "operationId": "GetDomainEntity",
-        "summary": "Get domain entity info",
+        "summary": "Get Domain Entity Info",
         "description": "Get basic info and counts for this domain node.",
         "tags": [
           "Domains",
@@ -11189,7 +11189,7 @@
       },
       "patch": {
         "operationId": "UpdateDomainEntity",
-        "summary": "Update the Domain entity",
+        "summary": "Update Domain Entity",
         "description": "Updates the supported properties on the Domain entity.",
         "tags": [
           "Domains",
@@ -11264,7 +11264,7 @@
       ],
       "get": {
         "operationId": "GetDomainEntityComputers",
-        "summary": "Get domain entity computers",
+        "summary": "Get Domain Entity Computers",
         "description": "Get a list or count of the computers that belong to this domain.",
         "tags": [
           "Domains",
@@ -11318,7 +11318,7 @@
       ],
       "get": {
         "operationId": "GetDomainEntityControllers",
-        "summary": "Get domain entity controllers",
+        "summary": "Get Domain Entity Controllers",
         "description": "Get a list, graph, or count of the principals that can control this domain.",
         "tags": [
           "Domains",
@@ -11372,7 +11372,7 @@
       ],
       "get": {
         "operationId": "GetDomainEntityDcSyncers",
-        "summary": "Get domain entity DC Syncers",
+        "summary": "Get Domain Entity DC Syncers",
         "description": "Get a list, graph, or count of the principals that can DC sync this domain.",
         "tags": [
           "Domains",
@@ -11426,7 +11426,7 @@
       ],
       "get": {
         "operationId": "GetDomainEntityForeignAdmins",
-        "summary": "Get domain entity foreign admins",
+        "summary": "Get Domain Entity Foreign Admins",
         "description": "Get a list, graph, or count of the principals outside of this domain that have admin\nrights on principals in this domain.\n",
         "tags": [
           "Domains",
@@ -11480,7 +11480,7 @@
       ],
       "get": {
         "operationId": "GetDomainEntityForeignGpoControllers",
-        "summary": "Get domain entity foreign GPO controllers",
+        "summary": "Get Domain Entity Foreign GPO Controllers",
         "description": "Get a list, graph, or count of the principals outside of this domain that can control\nGPOs inside this domain.\n",
         "tags": [
           "Domains",
@@ -11534,7 +11534,7 @@
       ],
       "get": {
         "operationId": "GetDomainEntityForeignGroups",
-        "summary": "Get domain entity foregin groups",
+        "summary": "Get Domain Entity Foreign Groups",
         "description": "Get a list, graph, or count of the groups outside of this domain that are members\nof groups inside this domain.\n",
         "tags": [
           "Domains",
@@ -11588,7 +11588,7 @@
       ],
       "get": {
         "operationId": "GetDomainEntityForeignUsers",
-        "summary": "Get domain entity foreign users",
+        "summary": "Get Domain Entity Foreign Users",
         "description": "Get a list, graph, or count of the users outside of this domain that are members\nof groups inside this domain.\n",
         "tags": [
           "Domains",
@@ -11642,7 +11642,7 @@
       ],
       "get": {
         "operationId": "GetDomainEntityGpos",
-        "summary": "Get domain entity GPOs",
+        "summary": "Get Domain Entity GPOs",
         "description": "Get a list or count of the GPOs in this domain.",
         "tags": [
           "Domains",
@@ -11696,7 +11696,7 @@
       ],
       "get": {
         "operationId": "GetDomainEntityGroups",
-        "summary": "Get domain entity groups",
+        "summary": "Get Domain Entity Groups",
         "description": "Get a list or count of the groups in this domain.",
         "tags": [
           "Domains",
@@ -11750,7 +11750,7 @@
       ],
       "get": {
         "operationId": "GetDomainEntityInboundTrusts",
-        "summary": "Get domain entity inbound trusts",
+        "summary": "Get Domain Entity Inbound Trusts",
         "description": "Get a list, graph, or count of the inbound trusts for this domain.",
         "tags": [
           "Domains",
@@ -11804,7 +11804,7 @@
       ],
       "get": {
         "operationId": "GetDomainEntityLinkedGpos",
-        "summary": "Get domain entity linked GPOs",
+        "summary": "Get Domain Entity Linked GPOs",
         "description": "Get a list, graph, or count of the GPOs linked to this domain.",
         "tags": [
           "Domains",
@@ -11858,7 +11858,7 @@
       ],
       "get": {
         "operationId": "GetDomainEntityOus",
-        "summary": "Get domain entity OUs",
+        "summary": "Get Domain Entity OUs",
         "description": "Get a list or count of the OUs in this domain.",
         "tags": [
           "Domains",
@@ -11912,7 +11912,7 @@
       ],
       "get": {
         "operationId": "GetDomainEntityOutboundTrusts",
-        "summary": "Get domain entity outbound trusts",
+        "summary": "Get Domain Entity Outbound Trusts",
         "description": "Get a list, graph, or count of the outbound trusts for this domain.",
         "tags": [
           "Domains",
@@ -11966,7 +11966,7 @@
       ],
       "get": {
         "operationId": "GetDomainEntityUsers",
-        "summary": "Get domain entity users",
+        "summary": "Get Domain Entity Users",
         "description": "Get a list or count of the users in this domain.",
         "tags": [
           "Domains",
@@ -12020,7 +12020,7 @@
       ],
       "get": {
         "operationId": "GetDomainEntityAdcsEscalations",
-        "summary": "Get ADCS escalations of Domain entity",
+        "summary": "Get ADCS Escalations Of Domain Entity",
         "description": "Get a list, graph, or count of the ADCS escalations of this Domain.",
         "tags": [
           "Domains",
@@ -12077,7 +12077,7 @@
       ],
       "get": {
         "operationId": "GetGpoEntity",
-        "summary": "Get GPO entity info",
+        "summary": "Get GPO Entity Info",
         "description": "Get info and counts for this GPO node.",
         "tags": [
           "GPOs",
@@ -12125,7 +12125,7 @@
       ],
       "get": {
         "operationId": "GetGpoEntityComputers",
-        "summary": "Get GPO entity computer",
+        "summary": "Get GPO Entity Computer",
         "description": "Get a list, graph, or count of the computers affected by this GPO.",
         "tags": [
           "GPOs",
@@ -12179,7 +12179,7 @@
       ],
       "get": {
         "operationId": "GetGpoEntityControllers",
-        "summary": "Get GPO entity controllers",
+        "summary": "Get GPO Entity Controllers",
         "description": "Get a list, graph, or count of the principals that can control this OU.",
         "tags": [
           "GPOs",
@@ -12233,7 +12233,7 @@
       ],
       "get": {
         "operationId": "GetGpoEntityOus",
-        "summary": "Get GPO entity OUs",
+        "summary": "Get GPO Entity OUs",
         "description": "Get a list, graph, or count of the OUs affected by this GPO.",
         "tags": [
           "GPOs",
@@ -12287,7 +12287,7 @@
       ],
       "get": {
         "operationId": "GetGpoEntitySites",
-        "summary": "Get GPO entity sites",
+        "summary": "Get GPO Entity Sites",
         "description": "Get a list, graph, or count of the sites affected by this GPO.",
         "tags": [
           "GPOs",
@@ -12341,7 +12341,7 @@
       ],
       "get": {
         "operationId": "GetGpoEntityTierZero",
-        "summary": "Get GPO entity tier-zero",
+        "summary": "Get GPO Entity Tier Zero",
         "description": "Get a list, graph, or count of the tier-zero principals associated with this GPO.",
         "tags": [
           "GPOs",
@@ -12395,7 +12395,7 @@
       ],
       "get": {
         "operationId": "GetGpoEntityUsers",
-        "summary": "Get GPO entity users",
+        "summary": "Get GPO Entity Users",
         "description": "Get a list, graph, or count of the users affected by this GPO.",
         "tags": [
           "GPOs",
@@ -12449,7 +12449,7 @@
       ],
       "get": {
         "operationId": "GetAiaCaEntity",
-        "summary": "Get AIA CA entity info",
+        "summary": "Get AIA CA Entity Info",
         "description": "Get info and counts for this AIA CA node.",
         "tags": [
           "AIA CAs",
@@ -12497,7 +12497,7 @@
       ],
       "get": {
         "operationId": "GetAiaCaEntityControllers",
-        "summary": "Get AIA CA entity controllers",
+        "summary": "Get AIA CA Entity Controllers",
         "description": "Get a list, graph, or count of the principals that can control this AIA CA.",
         "tags": [
           "AIA CAs",
@@ -12551,7 +12551,7 @@
       ],
       "get": {
         "operationId": "GetAiaCaEntityPkiHierarchy",
-        "summary": "Get PKI hierarchy of AIA CA entity",
+        "summary": "Get PKI Hierarchy Of AIA CA Entity",
         "description": "Get a list, graph, or count of the PKI hierarchy of this AIA CA.",
         "tags": [
           "AIA CAs",
@@ -12605,7 +12605,7 @@
       ],
       "get": {
         "operationId": "GetRootCaEntity",
-        "summary": "Get Root CA entity info",
+        "summary": "Get Root CA Entity Info",
         "description": "Get info and counts for this Root CA node.",
         "tags": [
           "Root CAs",
@@ -12653,7 +12653,7 @@
       ],
       "get": {
         "operationId": "GetRootCaEntityControllers",
-        "summary": "Get Root CA entity controllers",
+        "summary": "Get Root CA Entity Controllers",
         "description": "Get a list, graph, or count of the principals that can control this Root CA.",
         "tags": [
           "Root CAs",
@@ -12707,7 +12707,7 @@
       ],
       "get": {
         "operationId": "GetRootCaEntityPkiHierarchy",
-        "summary": "Get PKI hierarchy of Root CA entity",
+        "summary": "Get PKI Hierarchy Of Root CA Entity",
         "description": "Get a list, graph, or count of the PKI hierarchy of this Root CA.",
         "tags": [
           "Root CAs",
@@ -12761,7 +12761,7 @@
       ],
       "get": {
         "operationId": "GetEnterpriseCaEntity",
-        "summary": "Get Enterprise CA entity info",
+        "summary": "Get Enterprise CA Entity Info",
         "description": "Get info and counts for this Enterprise CA node.",
         "tags": [
           "Enterprise CAs",
@@ -12809,7 +12809,7 @@
       ],
       "get": {
         "operationId": "GetEnterpriseCaEntityControllers",
-        "summary": "Get Enterprise CA entity controllers",
+        "summary": "Get Enterprise CA Entity Controllers",
         "description": "Get a list, graph, or count of the principals that can control this Enterprise CA.",
         "tags": [
           "Enterprise CAs",
@@ -12866,7 +12866,7 @@
       ],
       "get": {
         "operationId": "GetEnterpriseCaEntityPkiHierarchy",
-        "summary": "Get PKI hierarchy of Enterprise CA entity",
+        "summary": "Get PKI Hierarchy Of Enterprise CA Entity",
         "description": "Get a list, graph, or count of the PKI hierarchy of this Enterprise CA.",
         "tags": [
           "Enterprise CAs",
@@ -12920,7 +12920,7 @@
       ],
       "get": {
         "operationId": "GetEnterpriseCaEntityPublishedTemplates",
-        "summary": "Get published certificate templates of Enterprise CA entity",
+        "summary": "Get Published Certificate Templates Of Enterprise CA Entity",
         "description": "Get a list, graph, or count of the published certificate templates of this Enterprise CA.",
         "tags": [
           "Enterprise CAs",
@@ -12974,7 +12974,7 @@
       ],
       "get": {
         "operationId": "GetNtAuthStoreEntity",
-        "summary": "Get NT Auth Store entity info",
+        "summary": "Get NT Auth Store Entity Info",
         "description": "Get info and counts for this NT Auth Store node.",
         "tags": [
           "NT Auth Stores",
@@ -13022,7 +13022,7 @@
       ],
       "get": {
         "operationId": "GetNtAuthStoreEntityControllers",
-        "summary": "Get NT Auth Store entity controllers",
+        "summary": "Get NT Auth Store Entity Controllers",
         "description": "Get a list, graph, or count of the principals that can control this NT Auth Store.",
         "tags": [
           "NT Auth Stores",
@@ -13076,7 +13076,7 @@
       ],
       "get": {
         "operationId": "GetNtAuthStoreEntityTrustedCas",
-        "summary": "Get trusted Enterprise CAs of NT Auth Store entity",
+        "summary": "Get NT Auth Store Trusted Enterprise CAs",
         "description": "Get a list, graph, or count of the trusted Enterprise CAs of this NT Auth Store.",
         "tags": [
           "NT Auth Stores",
@@ -13130,7 +13130,7 @@
       ],
       "get": {
         "operationId": "GetCertTemplateEntity",
-        "summary": "Get Cert Template entity info",
+        "summary": "Get Cert Template Entity Info",
         "description": "Get info and counts for this Cert Template node.",
         "tags": [
           "Cert Templates",
@@ -13178,7 +13178,7 @@
       ],
       "get": {
         "operationId": "GetCertTemplateEntityControllers",
-        "summary": "Get Cert Template entity controllers",
+        "summary": "Get Cert Template Entity Controllers",
         "description": "Get a list, graph, or count of the principals that can control this Cert Template.",
         "tags": [
           "Cert Templates",
@@ -13232,7 +13232,7 @@
       ],
       "get": {
         "operationId": "GetCertTemplateEntityPublishedToCAs",
-        "summary": "Get Enterprise CAs having Cert Template entity published",
+        "summary": "Get Enterprise CAs Having Cert Template Entity Published",
         "description": "Get a list, graph, or count of the Enterprise CAs having this Cert Template published.",
         "tags": [
           "Cert Templates",
@@ -13286,7 +13286,7 @@
       ],
       "get": {
         "operationId": "GetSiteEntity",
-        "summary": "Get Site entity info",
+        "summary": "Get Site Entity Info",
         "description": "Get info and counts for this Site node.",
         "tags": [
           "Sites",
@@ -13334,7 +13334,7 @@
       ],
       "get": {
         "operationId": "GetSiteEntityControllers",
-        "summary": "Get Site entity controllers",
+        "summary": "Get Site Entity Controllers",
         "description": "Get a list, graph, or count of the principals that can control this Site.",
         "tags": [
           "Sites",
@@ -13388,7 +13388,7 @@
       ],
       "get": {
         "operationId": "GetSiteEntityLinkedGpos",
-        "summary": "Get Site entity linked GPOs",
+        "summary": "Get Site Entity Linked GPOs",
         "description": "Get a list, graph, or count of the GPOs linked to this Site.",
         "tags": [
           "Sites",
@@ -13442,7 +13442,7 @@
       ],
       "get": {
         "operationId": "GetSiteEntitySiteServers",
-        "summary": "Get Site entity site servers",
+        "summary": "Get Site Entity Site Servers",
         "description": "Get a list, graph, or count of the site servers linked to this Site.",
         "tags": [
           "Sites",
@@ -13496,7 +13496,7 @@
       ],
       "get": {
         "operationId": "GetSiteEntitySiteSubnets",
-        "summary": "Get Site entity site subnets",
+        "summary": "Get Site Entity Site Subnets",
         "description": "Get a list, graph, or count of the site subnets linked to this Site.",
         "tags": [
           "Sites",
@@ -13550,7 +13550,7 @@
       ],
       "get": {
         "operationId": "GetSiteServerEntity",
-        "summary": "Get Site Server entity info",
+        "summary": "Get Site Server Entity Info",
         "description": "Get info and counts for this Site Server node.",
         "tags": [
           "Site Servers",
@@ -13598,7 +13598,7 @@
       ],
       "get": {
         "operationId": "GetSiteSubnetEntity",
-        "summary": "Get Site Subnet entity info",
+        "summary": "Get Site Subnet Entity Info",
         "description": "Get info and counts for this Site Subnet node.",
         "tags": [
           "Site Subnets",
@@ -13646,7 +13646,7 @@
       ],
       "get": {
         "operationId": "GetOuEntity",
-        "summary": "Get OU entity info",
+        "summary": "Get OU Entity Info",
         "description": "Get info and counts for this OU node.",
         "tags": [
           "OUs",
@@ -13694,7 +13694,7 @@
       ],
       "get": {
         "operationId": "GetOuEntityComputers",
-        "summary": "Get OU entity computers",
+        "summary": "Get OU Entity Computers",
         "description": "Get a list, graph, or count of the computers contained by this OU.",
         "tags": [
           "OUs",
@@ -13748,7 +13748,7 @@
       ],
       "get": {
         "operationId": "GetOuEntityGpos",
-        "summary": "Get OU entity GPOs",
+        "summary": "Get OU Entity GPOs",
         "description": "Get a list, graph, or count of the GPOs that affect this OU.",
         "tags": [
           "OUs",
@@ -13802,7 +13802,7 @@
       ],
       "get": {
         "operationId": "GetOuEntityGroups",
-        "summary": "Get OU entity groups",
+        "summary": "Get OU Entity Groups",
         "description": "Get a list, graph, or count of the groups contained by this OU.",
         "tags": [
           "OUs",
@@ -13856,7 +13856,7 @@
       ],
       "get": {
         "operationId": "GetOuEntityUsers",
-        "summary": "Get OU entity users",
+        "summary": "Get OU Entity Users",
         "description": "Get a list, graph, or count of the users contained by this OU.",
         "tags": [
           "OUs",
@@ -13910,7 +13910,7 @@
       ],
       "get": {
         "operationId": "GetUserEntity",
-        "summary": "Get User entity info",
+        "summary": "Get User Entity Info",
         "description": "Get info and counts for this User node.",
         "tags": [
           "AD Users",
@@ -13958,7 +13958,7 @@
       ],
       "get": {
         "operationId": "GetUserEntityAdminRights",
-        "summary": "Get User entity admin rights",
+        "summary": "Get User Entity Admin Rights",
         "description": "Get a list, graph, or count of the systems this user has admin rights to.",
         "tags": [
           "AD Users",
@@ -14012,7 +14012,7 @@
       ],
       "get": {
         "operationId": "GetUserEntityConstrainedDelegationRights",
-        "summary": "Get User entity constrained delegation rights",
+        "summary": "Get User Entity Constrained Delegation Rights",
         "description": "Get a list, graph, or count of the systems this user has constrained delegation rights to.",
         "tags": [
           "AD Users",
@@ -14066,7 +14066,7 @@
       ],
       "get": {
         "operationId": "GetUserEntityControllables",
-        "summary": "Get User entity controllables",
+        "summary": "Get User Entity Controllables",
         "description": "Get a list, graph, or count of the principals this user can control.",
         "tags": [
           "AD Users",
@@ -14120,7 +14120,7 @@
       ],
       "get": {
         "operationId": "GetUserEntityControllers",
-        "summary": "Get User entity controllers",
+        "summary": "Get User Entity Controllers",
         "description": "Get a list, graph, or count of the principals that can control this User.",
         "tags": [
           "AD Users",
@@ -14174,7 +14174,7 @@
       ],
       "get": {
         "operationId": "GetUserEntityDcomRights",
-        "summary": "Get User entity DCOM rights",
+        "summary": "Get User Entity DCOM Rights",
         "description": "Get a list, graph, or count of the systems this user can execute DCOM on.",
         "tags": [
           "AD Users",
@@ -14228,7 +14228,7 @@
       ],
       "get": {
         "operationId": "GetUserEntityMembership",
-        "summary": "Get User entity membership",
+        "summary": "Get User Entity Membership",
         "description": "Get a list, graph, or count of the groups this user is a member of.",
         "tags": [
           "AD Users",
@@ -14282,7 +14282,7 @@
       ],
       "get": {
         "operationId": "GetUserEntityPsRemoteRights",
-        "summary": "Get User entity PowerShell remote rights",
+        "summary": "Get User Entity PowerShell Remote Rights",
         "description": "Get a list, graph, or count of the systems this user can execute PowerShell remote on.",
         "tags": [
           "AD Users",
@@ -14336,7 +14336,7 @@
       ],
       "get": {
         "operationId": "GetUserEntityRdpRights",
-        "summary": "Get User entity RDP rights",
+        "summary": "Get User Entity RDP Rights",
         "description": "Get a list, graph, or count of the systems this user has RDP rights to.",
         "tags": [
           "AD Users",
@@ -14390,7 +14390,7 @@
       ],
       "get": {
         "operationId": "GetUserEntitySessions",
-        "summary": "Get User entity sessions",
+        "summary": "Get User Entity Sessions",
         "description": "Get a list, graph, or count of the systems this user has an active session on.",
         "tags": [
           "AD Users",
@@ -14444,7 +14444,7 @@
       ],
       "get": {
         "operationId": "GetUserEntitySqlAdminRights",
-        "summary": "Get User entity SQL admin rights",
+        "summary": "Get User Entity SQL Admin Rights",
         "deprecated": true,
         "description": "The SQLAdmin relationship has been retired. Returns an empty list or graph.",
         "tags": [
@@ -14499,7 +14499,7 @@
       ],
       "get": {
         "operationId": "GetGroupEntity",
-        "summary": "Get Group entity info",
+        "summary": "Get Group Entity Info",
         "description": "Get info and counts for this Group node.",
         "tags": [
           "Groups",
@@ -14547,7 +14547,7 @@
       ],
       "get": {
         "operationId": "GetGroupEntityAdminRights",
-        "summary": "Get Group entity admin rights",
+        "summary": "Get Group Entity Admin Rights",
         "description": "Get a list, graph, or count of the systems this group has admin rights to.",
         "tags": [
           "Groups",
@@ -14601,7 +14601,7 @@
       ],
       "get": {
         "operationId": "GetGroupEntityControllables",
-        "summary": "Get Group entity controllables",
+        "summary": "Get Group Entity Controllables",
         "description": "Get a list, graph, or count of the principals this group can control.",
         "tags": [
           "Groups",
@@ -14655,7 +14655,7 @@
       ],
       "get": {
         "operationId": "GetGroupEntityControllers",
-        "summary": "Get Group entity controllers",
+        "summary": "Get Group Entity Controllers",
         "description": "Get a list, graph, or count of the principals that can control this group.",
         "tags": [
           "Groups",
@@ -14709,7 +14709,7 @@
       ],
       "get": {
         "operationId": "GetGroupEntityDcomRights",
-        "summary": "Get Group entity DCOMRights",
+        "summary": "Get Group Entity DCOM Rights",
         "description": "Get a list, graph, or count of the systems this group can execute DCOM on.",
         "tags": [
           "Groups",
@@ -14763,7 +14763,7 @@
       ],
       "get": {
         "operationId": "GetGroupEntityMembers",
-        "summary": "Get Group entity members",
+        "summary": "Get Group Entity Members",
         "description": "Get a list, graph, or count of the principals that are a member of this group.",
         "tags": [
           "Groups",
@@ -14817,7 +14817,7 @@
       ],
       "get": {
         "operationId": "GetGroupEntityMemberships",
-        "summary": "Get Group entity memberships",
+        "summary": "Get Group Entity Memberships",
         "description": "Get a list, graph, or count of the groups this group is a member of.",
         "tags": [
           "Groups",
@@ -14871,7 +14871,7 @@
       ],
       "get": {
         "operationId": "GetGroupEntityPsRemoteRights",
-        "summary": "Get Group entity PowerShell remote rights",
+        "summary": "Get Group Entity PowerShell Remote Rights",
         "description": "Get a list, graph, or count of the systems this group can execute PowerShell remote on.",
         "tags": [
           "Groups",
@@ -14925,7 +14925,7 @@
       ],
       "get": {
         "operationId": "GetGroupEntityRdpRights",
-        "summary": "Get Group entity RDP rights",
+        "summary": "Get Group Entity RDP Rights",
         "description": "Get a list, graph, or count of the systems this group can RDP to.",
         "tags": [
           "Groups",
@@ -14979,7 +14979,7 @@
       ],
       "get": {
         "operationId": "GetGroupEntitySessions",
-        "summary": "Get Group entity sessions",
+        "summary": "Get Group Entity Sessions",
         "description": "Get a list, graph, or count of the active sessions for users that belong to this group.",
         "tags": [
           "Groups",
@@ -15030,7 +15030,7 @@
       ],
       "get": {
         "operationId": "GetCompletenessStats",
-        "summary": "Get database completeness stats",
+        "summary": "Get Database Completeness Stats",
         "description": "Get the percentage of local admins and sessions collected",
         "tags": [
           "Data Quality",
@@ -15089,7 +15089,7 @@
       ],
       "get": {
         "operationId": "GetAdDomainDataQualityStats",
-        "summary": "Get AD domain data quality stats",
+        "summary": "Get AD Domain Data Quality Stats",
         "description": "Time series list of data quality stats for a given AD domain",
         "tags": [
           "Data Quality",
@@ -15197,7 +15197,7 @@
       ],
       "get": {
         "operationId": "GetAzureTenantDataQualityStats",
-        "summary": "Get Azure tenant data quality stats",
+        "summary": "Get Azure Tenant Data Quality Stats",
         "description": "Time series list of data quality stats for a given Azure tenant",
         "tags": [
           "Data Quality",
@@ -15309,7 +15309,7 @@
       ],
       "get": {
         "operationId": "GetPlatformDataQualityAggregate",
-        "summary": "Get platform data quality aggregate",
+        "summary": "Get Platform Data Quality Aggregate",
         "description": "Time series list of aggregate data quality stats for a given platform",
         "tags": [
           "Data Quality",
@@ -15387,7 +15387,7 @@
       ],
       "get": {
         "operationId": "GetDataQualityStats",
-        "summary": "Get environment-specific data quality stats",
+        "summary": "Get Environment Specific Data Quality Stats",
         "description": "Time series list of data quality stats, optionally scoped to an environment",
         "tags": [
           "Data Quality",
@@ -15494,7 +15494,7 @@
       ],
       "get": {
         "operationId": "GetDataQualityStatsCounts",
-        "summary": "Get data quality count snapshots by environment",
+        "summary": "Get Data Quality Count Snapshots By Environment",
         "description": "Returns collection runs with environments keyed by ID and metrics keyed by name. Pagination applies to complete runs, not individual environments, extensions, or metrics.\n",
         "tags": [
           "Data Quality",
@@ -15684,7 +15684,7 @@
       ],
       "get": {
         "operationId": "GetDataQualityAggregations",
-        "summary": "List data quality metrics by collection run",
+        "summary": "List Data Quality Metrics By Collection Run",
         "description": "Returns data quality metric counts aggregated across environment instances for each collection run, optionally scoped to an OpenGraph schema extension or environment kind. Results can be filtered, sorted, and paginated.\n",
         "tags": [
           "Data Quality",
@@ -15825,7 +15825,7 @@
       ],
       "get": {
         "operationId": "GetDataQualityAggregationsCounts",
-        "summary": "Get data quality count snapshots by extension",
+        "summary": "Get Data Quality Count Snapshots By Extension",
         "description": "Returns collection runs with extensions keyed by ID and metrics keyed by name. Counts are summed across all environment kinds and instances within each extension. Pagination applies to complete runs, not individual environments, extensions, or metrics.\n",
         "tags": [
           "Data Quality",
@@ -16006,7 +16006,7 @@
       ],
       "post": {
         "operationId": "DeleteBloodHoundDatabase",
-        "summary": "Delete your BloodHound data",
+        "summary": "Delete Your BloodHound Data",
         "description": "Wipes your BloodHound data permanently. Specify the data to delete in the request body. Possible data includes collected graph data, relationships of specific types, custom high value selectors, file ingest history, and data quality history.",
         "tags": [
           "Database",
@@ -16087,7 +16087,7 @@
       ],
       "get": {
         "operationId": "GetDatapipeStatus",
-        "summary": "Get datapipe status",
+        "summary": "Get Datapipe Status",
         "description": "Gets the current status of the datapipe",
         "tags": [
           "Datapipe",
@@ -16153,7 +16153,7 @@
       ],
       "get": {
         "operationId": "GetAnalysisRequest",
-        "summary": "Gets analysis request information",
+        "summary": "Get Analysis Request Information",
         "description": "Returns the current analysis request information. Always returns 200 OK with\nthe request details. When no request is pending, returns a zero-valued response\nwith empty strings, false booleans, null arrays, and zero timestamp.\n",
         "tags": [
           "Datapipe",
@@ -16222,7 +16222,7 @@
       },
       "put": {
         "operationId": "StartAnalysis",
-        "summary": "Start analysis",
+        "summary": "Start Analysis",
         "description": "Submits an analysis request attributed to the authenticated user. The\nendpoint is idempotent — at most one analysis request can be pending at a\ntime. Always returns 202 Accepted with no response body.\n",
         "tags": [
           "Datapipe",
@@ -16249,7 +16249,7 @@
       },
       "delete": {
         "operationId": "CancelAnalysisRequest",
-        "summary": "Cancels an analysis request",
+        "summary": "Cancel Analysis Request",
         "description": "Flags the API to request the cancellation of analyzing ingest data.",
         "tags": [
           "Datapipe",
@@ -16344,7 +16344,7 @@
       ],
       "get": {
         "operationId": "GetLatestTierZeroComboNode",
-        "summary": "Get latest tier zero combo node",
+        "summary": "Get Latest Tier Zero Combo Node",
         "description": "Get latest tier zero combo node",
         "tags": [
           "Analysis",
@@ -16407,7 +16407,7 @@
       ],
       "get": {
         "operationId": "GetComboTreeGraph",
-        "summary": "Get the graph for meta tree",
+        "summary": "Get Graph For Meta Tree",
         "description": "Gets meta nodes and connecting edges",
         "tags": [
           "Analysis",
@@ -16477,7 +16477,7 @@
       "get": {
         "operationId": "GetAssetGroupComboNode",
         "deprecated": true,
-        "summary": "Get the combo tree for an asset group",
+        "summary": "Get Combo Tree For Asset Group",
         "description": "**Deprecated**: This endpoint will no longer be supported in future releases.\n",
         "tags": [
           "Analysis",
@@ -16538,7 +16538,7 @@
       ],
       "post": {
         "operationId": "IngestData",
-        "summary": "Endpoint for data ingestion",
+        "summary": "Ingest Data",
         "description": "Ingests data from collector clients",
         "tags": [
           "Client Ingest",
@@ -16832,7 +16832,7 @@
       ],
       "post": {
         "operationId": "LogClientError",
-        "summary": "Client Error",
+        "summary": "Report Client Error",
         "description": "Endpoint for clients to log enumeration errors.\n\nNote: caller must be a client. For users, this endpoint will return a 404 as\nthey are not expected or allowed to call this endpoint.\n",
         "tags": [
           "Clients",
@@ -17133,7 +17133,7 @@
       ],
       "put": {
         "operationId": "ReplaceClientToken",
-        "summary": "Regenerate the authentication token for a client",
+        "summary": "Regenerate Authentication Token For Client",
         "description": "Regenerate the authentication token for a client",
         "tags": [
           "Clients",
@@ -17192,7 +17192,7 @@
       "get": {
         "operationId": "ListClientCompletedTasks",
         "deprecated": true,
-        "summary": "List all completed tasks for a client",
+        "summary": "List All Completed Tasks For Client",
         "description": "**Deprecated**: This endpoint will no longer be supported in future releases. Please use `GET /api/v2/clients/{client_id}/completed_jobs` instead.\n",
         "tags": [
           "Clients",
@@ -17349,7 +17349,7 @@
       ],
       "get": {
         "operationId": "ListClientCompletedJobs",
-        "summary": "List all completed jobs for a client",
+        "summary": "List All Completed Jobs For Client",
         "description": "List all completed jobs for a client",
         "tags": [
           "Clients",
@@ -17507,7 +17507,7 @@
       "post": {
         "operationId": "CreateClientScheduledTask",
         "deprecated": true,
-        "summary": "Creates a scheduled task",
+        "summary": "Create Scheduled Task",
         "description": "**Deprecated**: This endpoint will no longer be supported in future releases. Please use `POST /api/v2/clients/{client_id}/jobs` instead.\n",
         "tags": [
           "Clients",
@@ -17584,7 +17584,7 @@
       ],
       "post": {
         "operationId": "CreateClientScheduledJob",
-        "summary": "Creates a scheduled job",
+        "summary": "Create Scheduled Job",
         "description": "Creates a new scheduled job",
         "tags": [
           "Clients",
@@ -17651,7 +17651,7 @@
       ],
       "get": {
         "operationId": "ListAvailableClientJobs",
-        "summary": "List available client jobs",
+        "summary": "List Available Client Jobs",
         "description": "Endpoint for clients to get next available jobs.\n\nNote: caller must be a client. For users, this endpoint will return a 404 as\nthey are not expected or allowed to call this endpoint.\n",
         "tags": [
           "Jobs",
@@ -17775,7 +17775,7 @@
       ],
       "get": {
         "operationId": "ListClientFinishedJobs",
-        "summary": "List finished jobs",
+        "summary": "List Finished Jobs",
         "description": "Gets all finished jobs",
         "tags": [
           "Jobs",
@@ -17912,7 +17912,7 @@
       ],
       "get": {
         "operationId": "GetClientJobs",
-        "summary": "Get jobs",
+        "summary": "Get Jobs",
         "description": "Gets client jobs",
         "tags": [
           "Jobs",
@@ -18033,7 +18033,7 @@
       ],
       "get": {
         "operationId": "GetClientCurrentJob",
-        "summary": "Get client current job",
+        "summary": "Get Client Current Job",
         "description": "Gets the current job for the authenticated client.\n\nNote: caller must be a client. For users, this endpoint will return a 404 as\nthey are not expected or allowed to call this endpoint.\n",
         "tags": [
           "Jobs",
@@ -18081,7 +18081,7 @@
       ],
       "post": {
         "operationId": "StartClientJob",
-        "summary": "Notifies the API of a job start",
+        "summary": "Start Job",
         "description": "Endpoint for clients to start a new job and mark the start time.\n\nNote: caller must be a client. For users, this endpoint will return a 404 as\nthey are not expected or allowed to call this endpoint.\n",
         "tags": [
           "Jobs",
@@ -18144,7 +18144,7 @@
       ],
       "post": {
         "operationId": "EndClientJob",
-        "summary": "Notifies the API of a job ending",
+        "summary": "End Job",
         "description": "Endpoint for clients to end a job and mark the end time.\n\nNote: caller must be a client. For users, this endpoint will return a 404 as\nthey are not expected or allowed to call this endpoint.\n",
         "tags": [
           "Jobs",
@@ -18202,7 +18202,7 @@
       ],
       "get": {
         "operationId": "GetClientJob",
-        "summary": "Get client job",
+        "summary": "Get Client Job",
         "description": "Gets client job",
         "tags": [
           "Jobs",
@@ -18263,7 +18263,7 @@
       ],
       "put": {
         "operationId": "CancelClientJob",
-        "summary": "Cancels a scheduled job",
+        "summary": "Cancel Scheduled Job",
         "description": "Cancels a scheduled job",
         "tags": [
           "Jobs",
@@ -18377,7 +18377,7 @@
       ],
       "post": {
         "operationId": "CreateCollectorJob",
-        "summary": "Enqueue a collector job",
+        "summary": "Enqueue Collector Job",
         "description": "Enqueues immediately due work from either an existing profile or schema-validated inline parameters.",
         "tags": [
           "Collector Jobs (Experimental)",
@@ -18518,7 +18518,7 @@
       ],
       "get": {
         "operationId": "ListAvailableCollectorJobs",
-        "summary": "List collector jobs available to the authenticated collector",
+        "summary": "List Collector Jobs Available To Authenticated Collector",
         "description": "Returns due jobs eligible for the caller, ordered by priority ascending and creation time ascending.",
         "tags": [
           "Collector Jobs (Experimental)",
@@ -18641,7 +18641,7 @@
       ],
       "get": {
         "operationId": "GetCurrentCollectorJob",
-        "summary": "Get the authenticated collector's current job",
+        "summary": "Get Collector Current Job",
         "tags": [
           "Collector Jobs (Experimental)",
           "Enterprise"
@@ -18702,7 +18702,7 @@
       ],
       "delete": {
         "operationId": "CancelCollectorJob",
-        "summary": "Cancel a live collector job",
+        "summary": "Cancel Live Collector Job",
         "description": "Atomically records a cancelled history outcome and deletes the queue entry from any non-terminal state.",
         "tags": [
           "Collector Jobs (Experimental)",
@@ -18744,7 +18744,7 @@
       ],
       "post": {
         "operationId": "ClaimCollectorJob",
-        "summary": "Claim a collector job",
+        "summary": "Claim Collector Job",
         "description": "Atomically claims an eligible ready job. Re-claim by the current holder is idempotent.",
         "tags": [
           "Collector Jobs (Experimental)",
@@ -18819,7 +18819,7 @@
       ],
       "post": {
         "operationId": "StartCollectorJob",
-        "summary": "Start a claimed collector job",
+        "summary": "Start Claimed Collector Job",
         "description": "Moves a claimed job to running and renews `claim_expires_at`. Duplicate starts are idempotent.",
         "tags": [
           "Collector Jobs (Experimental)",
@@ -18871,7 +18871,7 @@
       ],
       "post": {
         "operationId": "HeartbeatCollectorJob",
-        "summary": "Renew a collector job claim",
+        "summary": "Renew Collector Job Claim",
         "description": "Renews `claim_expires_at` for the current holder. A missing, inactive, or no-longer-owned job returns 404 so the collector aborts local work.",
         "tags": [
           "Collector Jobs (Experimental)",
@@ -18913,7 +18913,7 @@
       ],
       "post": {
         "operationId": "IngestCollectorJobData",
-        "summary": "Ingest data collected by a running job",
+        "summary": "Ingest Data Collected By Running Job",
         "description": "Streams a collected data file for ingestion and renews the job claim. Ingest requests must complete before the job is ended.",
         "tags": [
           "Collector Jobs (Experimental)",
@@ -18965,7 +18965,7 @@
       ],
       "post": {
         "operationId": "EndCollectorJob",
-        "summary": "End a collector job",
+        "summary": "End Collector Job",
         "description": "Succeeded, partially-succeeded, and failed outcomes create immutable history; requeue returns the job to ready with backoff and consumes an attempt.",
         "tags": [
           "Collector Jobs (Experimental)",
@@ -19038,7 +19038,7 @@
       ],
       "get": {
         "operationId": "ListCollectorJobTypes",
-        "summary": "List collector job types",
+        "summary": "List Collector Job Types",
         "description": "Returns the read-only registry of collector job wire contracts and execution policies.",
         "tags": [
           "Collector Jobs (Experimental)",
@@ -19155,7 +19155,7 @@
       ],
       "get": {
         "operationId": "GetCollectorJobType",
-        "summary": "Get a collector job type",
+        "summary": "Get Collector Job Type",
         "tags": [
           "Collector Jobs (Experimental)",
           "Enterprise"
@@ -19216,7 +19216,7 @@
       ],
       "get": {
         "operationId": "ListCollectorJobProfiles",
-        "summary": "List collector job profiles",
+        "summary": "List Collector Job Profiles",
         "tags": [
           "Collector Jobs (Experimental)",
           "Enterprise"
@@ -19342,7 +19342,7 @@
       },
       "post": {
         "operationId": "CreateCollectorJobProfile",
-        "summary": "Create a collector job profile",
+        "summary": "Create Collector Job Profile",
         "tags": [
           "Collector Jobs (Experimental)",
           "Enterprise"
@@ -19480,7 +19480,7 @@
       ],
       "get": {
         "operationId": "GetCollectorJobProfile",
-        "summary": "Get a collector job profile",
+        "summary": "Get Collector Job Profile",
         "tags": [
           "Collector Jobs (Experimental)",
           "Enterprise"
@@ -19534,7 +19534,7 @@
       },
       "patch": {
         "operationId": "UpdateCollectorJobProfile",
-        "summary": "Update a collector job profile",
+        "summary": "Update Collector Job Profile",
         "description": "Partially updates a profile. `job_type_id` is immutable; `schedule_ids`, when present, atomically replaces all schedule links.",
         "tags": [
           "Collector Jobs (Experimental)",
@@ -19649,7 +19649,7 @@
       },
       "delete": {
         "operationId": "DeleteCollectorJobProfile",
-        "summary": "Delete a collector job profile",
+        "summary": "Delete Collector Job Profile",
         "tags": [
           "Collector Jobs (Experimental)",
           "Enterprise"
@@ -19687,7 +19687,7 @@
       ],
       "get": {
         "operationId": "ListCollectorJobSchedules",
-        "summary": "List collector job schedules",
+        "summary": "List Collector Job Schedules",
         "tags": [
           "Collector Jobs (Experimental)",
           "Enterprise"
@@ -19798,7 +19798,7 @@
       },
       "post": {
         "operationId": "CreateCollectorJobSchedule",
-        "summary": "Create a collector job schedule",
+        "summary": "Create Collector Job Schedule",
         "tags": [
           "Collector Jobs (Experimental)",
           "Enterprise"
@@ -19930,7 +19930,7 @@
       ],
       "get": {
         "operationId": "GetCollectorJobSchedule",
-        "summary": "Get a collector job schedule",
+        "summary": "Get Collector Job Schedule",
         "tags": [
           "Collector Jobs (Experimental)",
           "Enterprise"
@@ -19984,7 +19984,7 @@
       },
       "patch": {
         "operationId": "UpdateCollectorJobSchedule",
-        "summary": "Update a collector job schedule",
+        "summary": "Update Collector Job Schedule",
         "description": "Partially updates a schedule. `profile_ids`, when present, atomically replaces all profile links; enabling recomputes the next future run.",
         "tags": [
           "Collector Jobs (Experimental)",
@@ -20095,7 +20095,7 @@
       },
       "delete": {
         "operationId": "DeleteCollectorJobSchedule",
-        "summary": "Delete a collector job schedule",
+        "summary": "Delete Collector Job Schedule",
         "tags": [
           "Collector Jobs (Experimental)",
           "Enterprise"
@@ -20133,7 +20133,7 @@
       ],
       "get": {
         "operationId": "ListCollectorJobSecrets",
-        "summary": "List collector job secret references",
+        "summary": "List Collector Job Secret References",
         "tags": [
           "Collector Jobs (Experimental)",
           "Enterprise"
@@ -20226,7 +20226,7 @@
       },
       "post": {
         "operationId": "CreateCollectorJobSecret",
-        "summary": "Create a collector job secret reference",
+        "summary": "Create Collector Job Secret Reference",
         "tags": [
           "Collector Jobs (Experimental)",
           "Enterprise"
@@ -20342,7 +20342,7 @@
       ],
       "get": {
         "operationId": "GetCollectorJobSecret",
-        "summary": "Get a collector job secret reference",
+        "summary": "Get Collector Job Secret Reference",
         "tags": [
           "Collector Jobs (Experimental)",
           "Enterprise"
@@ -20396,7 +20396,7 @@
       },
       "delete": {
         "operationId": "DeleteCollectorJobSecret",
-        "summary": "Delete a collector job secret reference",
+        "summary": "Delete Collector Job Secret Reference",
         "description": "Detaches referencing profiles while in-flight jobs retain their snapshotted key reference.",
         "tags": [
           "Collector Jobs (Experimental)",
@@ -20428,7 +20428,7 @@
       },
       "patch": {
         "operationId": "UpdateCollectorJobSecret",
-        "summary": "Update a collector job secret",
+        "summary": "Update Collector Job Secret",
         "description": "Updates collector job secret mutable fields: name, external_key_id, and value.\nIn-flight jobs retain their snapshotted key reference.\n",
         "requestBody": {
           "required": true,
@@ -20524,7 +20524,7 @@
       ],
       "get": {
         "operationId": "ListCollectorJobHistoryRecords",
-        "summary": "List collector job history",
+        "summary": "List Collector Job History",
         "description": "Returns immutable terminal collector job records. Filter `outcome=failed` to triage dead-lettered jobs.",
         "tags": [
           "Collector Jobs (Experimental)",
@@ -20675,7 +20675,7 @@
       ],
       "get": {
         "operationId": "GetCollectorJobHistoryRecord",
-        "summary": "Get a collector job history record",
+        "summary": "Get Collector Job History Record",
         "tags": [
           "Collector Jobs (Experimental)",
           "Enterprise"
@@ -20746,7 +20746,7 @@
       ],
       "post": {
         "operationId": "QueueClientManagementOperation",
-        "summary": "Queues a management operation",
+        "summary": "Enqueue Management Operation",
         "description": "Endpoint for users to queue a management operation for a client.\n",
         "tags": [
           "Clients",
@@ -20842,7 +20842,7 @@
       ],
       "get": {
         "operationId": "DownloadClientArtifact",
-        "summary": "Download a management operation artifact for the client",
+        "summary": "Download Client Artifact",
         "description": "Downloads an operation artifact associated with the client.\n",
         "tags": [
           "Clients",
@@ -20937,7 +20937,7 @@
       },
       "delete": {
         "operationId": "DeleteClientArtifact",
-        "summary": "Delete a management operation artifact for the client",
+        "summary": "Delete Client Artifact",
         "description": "Deletes an operation artifact associated with the client.\n",
         "tags": [
           "Clients",
@@ -20975,7 +20975,7 @@
         }
       ],
       "get": {
-        "summary": "Get available management operations",
+        "summary": "Get Available Management Operations",
         "description": "Endpoint for clients to get next available management operations.\n\nNote: caller must be a client. For users, this endpoint will return a 403 as\nthey are not expected or allowed to call this endpoint.\n",
         "tags": [
           "Clients",
@@ -21023,7 +21023,7 @@
       ],
       "post": {
         "operationId": "StartClientManagementOperation",
-        "summary": "Notifies the API of a management operation start",
+        "summary": "Start Management Operation",
         "description": "Endpoint for clients to start a management operation and mark the start time.\n\nNote: caller must be a client. For users, this endpoint will return a 403 as\nthey are not expected or allowed to call this endpoint.\n",
         "tags": [
           "Clients",
@@ -21105,7 +21105,7 @@
       ],
       "post": {
         "operationId": "EndClientManagementOperation",
-        "summary": "Notifies the API of a management operation ending",
+        "summary": "End Management Operation",
         "description": "Endpoint for clients to end a management operation and mark the completed time.\n\nNote: caller must be a client. For users, this endpoint will return a 403 as\nthey are not expected or allowed to call this endpoint.\n",
         "tags": [
           "Clients",
@@ -21187,7 +21187,7 @@
       ],
       "post": {
         "operationId": "CreateClientArtifactUploadSession",
-        "summary": "Create an artifact upload session",
+        "summary": "Create Artifact Upload Session",
         "description": "Endpoint for clients to create an artifact upload session and associate it\nwith a running management operation.\n\nNote: caller must be a client. For users, this endpoint will return a 403 as\nthey are not expected or allowed to call this endpoint.\n",
         "tags": [
           "Clients",
@@ -21279,7 +21279,7 @@
       ],
       "get": {
         "operationId": "GetClientArtifactUploadSession",
-        "summary": "Get an artifact upload session",
+        "summary": "Get Artifact Upload Session",
         "description": "Endpoint for clients to get artifact upload-session state.\n\nNote: caller must be a client. For users, this endpoint will return a 403 as\nthey are not expected or allowed to call this endpoint.\n",
         "tags": [
           "Clients",
@@ -21351,7 +21351,7 @@
       ],
       "post": {
         "operationId": "UploadClientArtifactPart",
-        "summary": "Upload an artifact part",
+        "summary": "Upload Artifact Part",
         "description": "Endpoint for clients to upload one part of an artifact upload session.\n\nThe part checksum is supplied through the Content-Digest header. Supported\ndigest names are sha-256 and sha-512. The digest value must be a structured\nfield byte sequence containing the base64-encoded digest bytes, for example\nsha-256=:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=:.\n\nNote: caller must be a client. For users, this endpoint will return a 403 as\nthey are not expected or allowed to call this endpoint.\n",
         "tags": [
           "Clients",
@@ -21467,7 +21467,7 @@
       ],
       "post": {
         "operationId": "CompleteClientArtifactUploadSession",
-        "summary": "Complete an artifact upload session",
+        "summary": "Complete Artifact Upload Session",
         "description": "Endpoint for clients to complete an artifact upload session after all\nexpected parts have been uploaded.\n\nNote: caller must be a client. For users, this endpoint will return a 403 as\nthey are not expected or allowed to call this endpoint.\n",
         "tags": [
           "Clients",
@@ -21557,7 +21557,7 @@
       ],
       "post": {
         "operationId": "GetClientArtifactDownloadURL",
-        "summary": "Get a client artifact download URL",
+        "summary": "Get Client Artifact Download URL",
         "description": "Issues a presigned URL that can be used to download an operation artifact associated\nwith the client\n",
         "tags": [
           "Clients",
@@ -21657,7 +21657,7 @@
       ],
       "get": {
         "operationId": "PresignedDownloadClientArtifact",
-        "summary": "Download a management operation artifact for the client",
+        "summary": "Download Client Artifact With Token",
         "description": "Downloads an operation artifact associated with the client using a\npreviously issued artifact download token.\n",
         "tags": [
           "Clients",
@@ -21760,7 +21760,7 @@
       "get": {
         "operationId": "ListAvailableClientTasks",
         "deprecated": true,
-        "summary": "List available client tasks",
+        "summary": "List Available Client Tasks",
         "description": "**Deprecated**: This endpoint will no longer be supported in future releases. Please use `GET /api/v2/jobs/available` instead.\n",
         "tags": [
           "Tasks",
@@ -21885,7 +21885,7 @@
       "get": {
         "operationId": "ListClientFinishedTasks",
         "deprecated": true,
-        "summary": "List finished tasks",
+        "summary": "List Finished Tasks",
         "description": "**Deprecated**: This endpoint will no longer be supported in future releases. Please use `GET /api/v2/jobs/finished` instead.\n",
         "tags": [
           "Tasks",
@@ -22023,7 +22023,7 @@
       "get": {
         "operationId": "GetClientTasks",
         "deprecated": true,
-        "summary": "Get tasks",
+        "summary": "Get Tasks",
         "description": "**Deprecated**: This endpoint will no longer be supported in future releases. Please use `GET /api/v2/jobs` instead.\n",
         "tags": [
           "Tasks",
@@ -22145,7 +22145,7 @@
       "get": {
         "operationId": "GetClientCurrentTask",
         "deprecated": true,
-        "summary": "Get client current task",
+        "summary": "Get Client Current Task",
         "description": "**Deprecated**: This endpoint will no longer be supported in future releases. Please use `GET /api/v2/jobs/current` instead.\n",
         "tags": [
           "Tasks",
@@ -22194,7 +22194,7 @@
       "post": {
         "operationId": "StartClientTask",
         "deprecated": true,
-        "summary": "Notifies the API of a task start",
+        "summary": "Start Task",
         "description": "**Deprecated**: This endpoint will no longer be supported in future releases. Please use `POST /api/v2/jobs/start` instead.\n",
         "tags": [
           "Tasks",
@@ -22258,7 +22258,7 @@
       "post": {
         "operationId": "EndClientTask",
         "deprecated": true,
-        "summary": "Notifies the API of a task ending",
+        "summary": "End Task",
         "description": "**Deprecated**: This endpoint will no longer be supported in future releases. Please use `POST /api/v2/jobs/end` instead.\n",
         "tags": [
           "Tasks",
@@ -22317,7 +22317,7 @@
       "get": {
         "operationId": "GetClientTask",
         "deprecated": true,
-        "summary": "Get client task",
+        "summary": "Get Client Task",
         "description": "**Deprecated**: This endpoint will no longer be supported in future releases. Please use `GET /api/v2/jobs/{job_id}` instead.\n",
         "tags": [
           "Tasks",
@@ -22379,7 +22379,7 @@
       "put": {
         "operationId": "CancelClientTask",
         "deprecated": true,
-        "summary": "Cancels a scheduled task",
+        "summary": "Cancel Scheduled Task",
         "description": "**Deprecated**: This endpoint will no longer be supported in future releases. Please use `PUT /api/v2/jobs/{job_id}/cancel` instead.\n",
         "tags": [
           "Tasks",
@@ -22494,7 +22494,7 @@
       ],
       "get": {
         "operationId": "ListClientSchedules",
-        "summary": "List events",
+        "summary": "List Events",
         "description": "Gets all client scheduled events.",
         "tags": [
           "Events (Schedules)",
@@ -22819,7 +22819,7 @@
       ],
       "get": {
         "operationId": "ExportAttackPathFindings",
-        "summary": "Export attack path findings",
+        "summary": "Export Attack Path Findings",
         "description": "Export the finding table for a given attack path",
         "deprecated": true,
         "tags": [
@@ -22886,7 +22886,7 @@
       ],
       "get": {
         "operationId": "FindingTrendsForEnvironment",
-        "summary": "List finding trends",
+        "summary": "List Finding Trends",
         "description": "Lists findings and their changes in between two dates for an environment",
         "tags": [
           "Attack Paths",
@@ -23044,7 +23044,7 @@
       ],
       "get": {
         "operationId": "ListAttackPathTypes",
-        "summary": "List all attack path types",
+        "summary": "List All Attack Path Types",
         "description": "Lists all possible attack path types",
         "tags": [
           "Attack Paths",
@@ -23112,7 +23112,7 @@
       ],
       "get": {
         "operationId": "ListAttackPathFindingTypes",
-        "summary": "List attack path finding types",
+        "summary": "List Attack Path Finding Types",
         "description": "Returns distinct attack path finding types available to the caller.\nFinding types are included even when all of their findings are archived\n(remediated, deprecated, or orphaned), so every type remains searchable by status.\nResults are always returned in ascending order by `title`.\n",
         "tags": [
           "Attack Paths",
@@ -23216,7 +23216,7 @@
       ],
       "put": {
         "operationId": "StartAnalysisBhe",
-        "summary": "Start analysis",
+        "summary": "Start Attack Path Analysis",
         "description": "Starts generating attack paths",
         "tags": [
           "Attack Paths",
@@ -23249,7 +23249,7 @@
       ],
       "get": {
         "operationId": "GetAllAttackPathFindings",
-        "summary": "Get all attack path findings",
+        "summary": "Get All Attack Path Findings",
         "description": "Fetches all attack path findings and their associated details, including documentation.",
         "tags": [
           "Attack Paths",
@@ -23292,7 +23292,7 @@
       ],
       "get": {
         "operationId": "ListAttackPathFindings",
-        "summary": "List attack path findings",
+        "summary": "List Attack Path Findings",
         "description": "Returns a unified, paginated list of attack path findings. Defaults to active findings of both relationship and list types unless filtered otherwise.\n",
         "tags": [
           "Attack Paths",
@@ -23797,7 +23797,7 @@
       ],
       "get": {
         "operationId": "ListAvailableAttackPathTypesForDomain",
-        "summary": "List available attack paths",
+        "summary": "List Available Attack Paths",
         "description": "Lists available attack path types for a domain",
         "tags": [
           "Attack Paths",
@@ -23880,7 +23880,7 @@
       ],
       "get": {
         "operationId": "ListDomainAttackPathsDetails",
-        "summary": "List domain attack paths details",
+        "summary": "List Domain Attack Paths Details",
         "description": "Lists detailed data about attack paths for a domain.\n\nThis is the legacy endpoint. The recommended replacement is `GET /api/v2/domains/{domain_id}/finding-details`. The same finding may have a different `id` on the replacement endpoint. After switching, use IDs returned by the replacement endpoint when filtering by `id`.\n\n`ImpactCount` and `ImpactPercentage` report impact for list and relationship findings. `ExposureCount` and `ExposurePercentage` apply only to relationship findings.\nA metric of zero can mean either that its measured value is zero or that the metric is unavailable. The response does not distinguish between these cases.\nIn JSON, `Severity` is a string. When it is calculated from a percentage of zero, it is `low`. If severity is not assigned, the field is an empty string.\n",
         "tags": [
           "Attack Paths",
@@ -24257,7 +24257,7 @@
       ],
       "get": {
         "operationId": "ListDomainFindingDetails",
-        "summary": "List finding details for a domain",
+        "summary": "List Finding Details For Domain",
         "description": "Lists detailed attack path data for a domain. This endpoint is the recommended replacement for `GET /api/v2/domains/{domain_id}/details` and returns the same JSON and CSV formats.\n\nThe same finding may have a different `id` than it had on the legacy endpoint. Use IDs returned by this endpoint when filtering by `id`. Before sending these IDs to the acceptance endpoint, confirm that it expects the same IDs.\n\nSend the `Accept: text/csv` request header for a CSV attachment; otherwise the response is paginated JSON.\n\n`ImpactCount` and `ImpactPercentage` report impact for list and relationship findings. `ExposureCount` and `ExposurePercentage` apply only to relationship findings.\nA metric of zero can mean either that its measured value is zero or that the metric is unavailable. The response does not distinguish between these cases.\nIn JSON, `Severity` is a string. When it is calculated from a percentage of zero, it is `low`. If severity is not assigned, the field is an empty string.\n",
         "tags": [
           "Attack Paths",
@@ -24476,7 +24476,7 @@
       ],
       "get": {
         "operationId": "ListAttackPathSparklineValues",
-        "summary": "List attack path sparkline values",
+        "summary": "List Attack Path Sparkline Values",
         "description": "List the values that represent the sparklines for individual attack paths",
         "tags": [
           "Attack Paths",
@@ -24578,7 +24578,7 @@
       ],
       "put": {
         "operationId": "UpdateAttackPathRisk",
-        "summary": "Update attack path risk",
+        "summary": "Update Attack Path Risk",
         "description": "Updates an attack path as an accepted or unaccepted risk until a given time.",
         "tags": [
           "Attack Paths",
@@ -24657,7 +24657,7 @@
       ],
       "put": {
         "operationId": "UpdateAttackPathFindingStatus",
-        "summary": "Update finding status",
+        "summary": "Update Finding Status",
         "description": "Updates an open attack path finding status to active or in_progress.",
         "tags": [
           "Attack Paths",
@@ -25054,7 +25054,7 @@
       ],
       "get": {
         "operationId": "GetZoneProtectedAssetScore",
-        "summary": "Get zone protected asset score",
+        "summary": "Get Zone Protected Asset Score",
         "description": "Gets a per-day series describing how much of a zone is free of open findings\nover the requested time range. For each day in the range, the score is the\nnumber of objects in the zone without an open finding divided by the total\nnumber of objects in the zone. Zones that attack path analysis does not run\nagainst yield an empty series.\n",
         "tags": [
           "Asset Scores",
@@ -25240,7 +25240,7 @@
       ],
       "get": {
         "operationId": "GetMetaEntity",
-        "summary": "Get Meta entity info",
+        "summary": "Get Meta Entity Info",
         "description": "Get info and counts for this Meta node.",
         "tags": [
           "Meta Entities",
@@ -26731,7 +26731,7 @@
       ],
       "get": {
         "operationId": "listMarketplaceItems",
-        "summary": "List Marketplace items.",
+        "summary": "List Marketplace Items",
         "description": "List available marketplace items. The maximum `limit` is 100. A filter can be repeated; repeated `eq` values on one field match items with any of them (for example `platform=eq:Okta&platform=eq:AWS`), while repeated `neq` values exclude every value. Filters on different fields must all match. BHE Only.",
         "tags": [
           "Marketplace",

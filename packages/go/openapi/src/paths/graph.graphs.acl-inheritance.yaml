@@ -17,7 +17,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 get:
   operationId: GetACLInheritancePath
-  summary: Get ACL inheritance path
+  summary: Get ACL Inheritance Path
   description: Returns a graph representing the path that an ACE is inherited through for a given edge.
   tags:
     - Graph

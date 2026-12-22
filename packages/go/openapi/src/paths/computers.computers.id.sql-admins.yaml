@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetComputerEntitySqlAdmins
-  summary: Get computer entity SQL admins
+  summary: Get Computer Entity SQL Admins
   deprecated: true
   description: The SQLAdmin relationship has been retired. Returns an empty list or graph.
   tags:

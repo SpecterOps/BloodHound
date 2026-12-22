@@ -18,7 +18,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 get:
   operationId: ListClientFinishedJobs
-  summary: List finished jobs
+  summary: List Finished Jobs
   description: Gets all finished jobs
   tags:
     - Jobs

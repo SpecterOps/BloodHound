@@ -18,7 +18,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 get:
   operationId: ListAttackPathTypes
-  summary: List all attack path types
+  summary: List All Attack Path Types
   description: Lists all possible attack path types
   tags:
     - Attack Paths

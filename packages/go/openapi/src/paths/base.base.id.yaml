@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetEntity
-  summary: Get entity info
+  summary: Get Entity Info
   description: Get basic info and counts for this node.
   tags:
     - AD Base Entities

@@ -18,7 +18,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 get:
   operationId: ListAuditLogs
-  summary: List audit logs
+  summary: List Audit Logs
   description: Returns a list of audit logs.
   tags:
     - Audit

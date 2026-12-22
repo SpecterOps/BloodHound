@@ -24,7 +24,7 @@ parameters:
       type: string
 get:
   operationId: GetAzureEntity
-  summary: Get Azure entity
+  summary: Get Azure Entity
   description: |
     Retrieves entity information for the given Azure object ID.
     If `related_entity_type` parameter is not set, this endpoint will return information

@@ -18,7 +18,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 get:
   operationId: ListFeatureFlags
-  summary: List feature flags
+  summary: List Feature Flags
   description: Lists all feature flags for this instance
   tags:
     - Config

@@ -24,7 +24,7 @@ parameters:
       type: string
 get:
   operationId: GetAdDomainDataQualityStats
-  summary: Get AD domain data quality stats
+  summary: Get AD Domain Data Quality Stats
   description: Time series list of data quality stats for a given AD domain
   tags:
     - Data Quality

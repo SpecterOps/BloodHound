@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetGroupEntityPsRemoteRights
-  summary: Get Group entity PowerShell remote rights
+  summary: Get Group Entity PowerShell Remote Rights
   description: Get a list, graph, or count of the systems this group can execute PowerShell remote on.
   tags:
     - Groups

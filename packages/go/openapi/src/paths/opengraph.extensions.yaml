@@ -28,7 +28,7 @@ put:
     - Community
     - Enterprise
   operationId: UpsertOpenGraphExtension
-  summary: Upserts the OpenGraph Extension
+  summary: Upload OpenGraph Extension
   requestBody:
     description: An OpenGraph extension JSON payload or ZIP bundle.
     required: true

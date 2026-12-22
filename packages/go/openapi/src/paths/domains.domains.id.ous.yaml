@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetDomainEntityOus
-  summary: Get domain entity OUs
+  summary: Get Domain Entity OUs
   description: Get a list or count of the OUs in this domain.
   tags:
     - Domains

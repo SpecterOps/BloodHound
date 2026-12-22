@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetEnterpriseCaEntityControllers
-  summary: Get Enterprise CA entity controllers
+  summary: Get Enterprise CA Entity Controllers
   description: Get a list, graph, or count of the principals that can control this Enterprise CA.
   tags:
     - Enterprise CAs

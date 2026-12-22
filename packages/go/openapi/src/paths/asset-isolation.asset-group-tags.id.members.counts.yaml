@@ -26,7 +26,7 @@ parameters:
 
 get:
   operationId: ListAssetGroupTagMemberCountByKind
-  summary: List asset group tag member count by kind
+  summary: List Asset Group Tag Member Count By Kind
   description: List counts of members of an asset group tag by primary kind.
   tags:
     - Asset Isolation

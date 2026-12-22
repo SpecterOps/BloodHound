@@ -26,7 +26,7 @@ parameters:
 
 get:
   operationId: GetAssetGroup
-  summary: Get asset group by ID
+  summary: Get Asset Group By ID
   description: Retrieve asset group by ID
   tags:
     - Asset Isolation
@@ -57,7 +57,7 @@ get:
 
 put:
   operationId: UpdateAssetGroup
-  summary: Update an asset group
+  summary: Update Asset Group
   description: Updates an asset group
   tags:
     - Asset Isolation
@@ -98,7 +98,7 @@ put:
 
 delete:
   operationId: DeleteAssetGroup
-  summary: Delete an asset group
+  summary: Delete Asset Group
   description: Deletes an asset group
   tags:
     - Asset Isolation

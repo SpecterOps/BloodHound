@@ -19,7 +19,7 @@ parameters:
 
 get:
   operationId: ListCollectorJobTypes
-  summary: List collector job types
+  summary: List Collector Job Types
   description: Returns the read-only registry of collector job wire contracts and
     execution policies.
   tags:

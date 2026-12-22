@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetGpoEntitySites
-  summary: Get GPO entity sites
+  summary: Get GPO Entity Sites
   description: Get a list, graph, or count of the sites affected by this GPO.
   tags:
     - GPOs

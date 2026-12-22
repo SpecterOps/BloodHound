@@ -18,7 +18,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 post:
   operationId: StartClientManagementOperation
-  summary: Notifies the API of a management operation start
+  summary: Start Management Operation
   description: |
     Endpoint for clients to start a management operation and mark the start time.
 

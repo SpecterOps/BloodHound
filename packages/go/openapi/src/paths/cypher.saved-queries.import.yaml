@@ -15,7 +15,7 @@
 # SPDX-License-Identifier: Apache-2.0
 post:
   operationId: ImportSavedQueries
-  summary: Import one or more cypher queries.
+  summary: Import Saved Queries
   description: | 
     Import one or more cypher queries.
     

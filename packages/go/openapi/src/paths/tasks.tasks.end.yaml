@@ -19,7 +19,7 @@ parameters:
 post:
   operationId: EndClientTask
   deprecated: true
-  summary: Notifies the API of a task ending
+  summary: End Task
   description: >
     **Deprecated**: This endpoint will no longer be supported in future releases.
     Please use `POST /api/v2/jobs/end` instead.

@@ -20,7 +20,7 @@ parameters:
 
 post:
   operationId: IngestCollectorJobData
-  summary: Ingest data collected by a running job
+  summary: Ingest Data Collected By Running Job
   description: Streams a collected data file for ingestion and renews the job
     claim. Ingest requests must complete before the job is ended.
   tags:

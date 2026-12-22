@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetGroupEntityAdminRights
-  summary: Get Group entity admin rights
+  summary: Get Group Entity Admin Rights
   description: Get a list, graph, or count of the systems this group has admin rights to.
   tags:
     - Groups

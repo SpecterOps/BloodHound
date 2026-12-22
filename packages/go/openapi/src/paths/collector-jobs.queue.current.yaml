@@ -19,7 +19,7 @@ parameters:
 
 get:
   operationId: GetCurrentCollectorJob
-  summary: Get the authenticated collector's current job
+  summary: Get Collector Current Job
   tags:
     - Collector Jobs (Experimental)
     - Enterprise

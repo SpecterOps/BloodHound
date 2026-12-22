@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetUserEntitySessions
-  summary: Get User entity sessions
+  summary: Get User Entity Sessions
   description: Get a list, graph, or count of the systems this user has an active session on.
   tags:
     - AD Users

@@ -19,7 +19,7 @@ parameters:
 
 get:
   operationId: GetAssetGroupTagHistory
-  summary: Get history records
+  summary: Get History Records
   description: Retrieves history records for actions on asset group tags
   tags:
     - Asset Isolation
@@ -98,7 +98,7 @@ get:
 
 post:
   operationId: SearchAssetGroupTagHistory
-  summary: Search history records
+  summary: Search History Records
   description: Retrieves history records via search string input and filtering by action, asset_group_tag_id, email, and actor
   tags:
     - Asset Isolation

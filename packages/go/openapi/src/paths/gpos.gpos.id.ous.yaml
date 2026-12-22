@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetGpoEntityOus
-  summary: Get GPO entity OUs
+  summary: Get GPO Entity OUs
   description: Get a list, graph, or count of the OUs affected by this GPO.
   tags:
     - GPOs

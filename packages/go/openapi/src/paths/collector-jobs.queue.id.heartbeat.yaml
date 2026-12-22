@@ -20,7 +20,7 @@ parameters:
 
 post:
   operationId: HeartbeatCollectorJob
-  summary: Renew a collector job claim
+  summary: Renew Collector Job Claim
   description: Renews `claim_expires_at` for the current holder. A missing,
     inactive, or no-longer-owned job returns 404 so the collector aborts local work.
   tags:

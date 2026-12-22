@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetUserEntity
-  summary: Get User entity info
+  summary: Get User Entity Info
   description: Get info and counts for this User node.
   tags:
     - AD Users

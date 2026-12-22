@@ -30,7 +30,7 @@ parameters:
       type: string
 get:
   operationId: DownloadCollector
-  summary: Get collector download by version
+  summary: Get Collector Download By Version
   description: Retrieves the download for a given collector with given version
   tags:
     - Collectors

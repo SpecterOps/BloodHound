@@ -19,7 +19,7 @@ parameters:
 get:
   operationId: Pathfinding
   deprecated: true
-  summary: Get pathfinding result
+  summary: Get Pathfinding Result
   description: DEPRECATED use GetShortestPath instead. Get the result of pathfinding between two nodes in graph format.
   tags:
     - Graph

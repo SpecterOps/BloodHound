@@ -18,7 +18,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 get:
   operationId: ListAvailableClientJobs
-  summary: List available client jobs
+  summary: List Available Client Jobs
   description: |
     Endpoint for clients to get next available jobs.
 

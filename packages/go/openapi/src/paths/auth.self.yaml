@@ -18,7 +18,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 get:
   operationId: GetSelf
-  summary: Get self
+  summary: Get Self
   description: >
     Get the currently authenticated requester details. For Community, this will only ever be valid for users.
     In Enterprise, this could be either a BloodHound user or a client (collector).

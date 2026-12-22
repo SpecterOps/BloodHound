@@ -27,7 +27,7 @@ parameters:
         - owned
 get:
   operationId: ExportSavedQueries
-  summary: Export one or more saved queries
+  summary: Export Saved Queries
   description: Export existing saved queries using the scope parameter.
   tags:
     - Cypher

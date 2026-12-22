@@ -19,7 +19,7 @@ parameters:
 
 get:
   operationId: ListAppConfigParams
-  summary: List application config parameters
+  summary: List Application Config Parameters
   description: Lists application configuration parameters for this instance
   tags:
     - Config
@@ -57,7 +57,7 @@ get:
 
 put:
   operationId: SetAppConfigParam
-  summary: Write application configuration parameters
+  summary: Update Application Configuration
   description: Writes application configuration parameters for this instance
   tags:
     - Config

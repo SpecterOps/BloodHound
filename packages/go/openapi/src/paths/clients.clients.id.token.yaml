@@ -26,7 +26,7 @@ parameters:
 
 put:
   operationId: ReplaceClientToken
-  summary: Regenerate the authentication token for a client
+  summary: Regenerate Authentication Token For Client
   description: Regenerate the authentication token for a client
   tags:
     - Clients

@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetGroupEntitySessions
-  summary: Get Group entity sessions
+  summary: Get Group Entity Sessions
   description: Get a list, graph, or count of the active sessions for users that belong to this group.
   tags:
     - Groups

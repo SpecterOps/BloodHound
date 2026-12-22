@@ -19,7 +19,7 @@ parameters:
 
 get:
   operationId: ListAvailableCollectorJobs
-  summary: List collector jobs available to the authenticated collector
+  summary: List Collector Jobs Available To Authenticated Collector
   description: Returns due jobs eligible for the caller, ordered by priority
     ascending and creation time ascending.
   tags:

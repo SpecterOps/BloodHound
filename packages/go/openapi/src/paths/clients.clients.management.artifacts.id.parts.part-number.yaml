@@ -34,7 +34,7 @@ parameters:
 
 post:
   operationId: UploadClientArtifactPart
-  summary: Upload an artifact part
+  summary: Upload Artifact Part
   description: |
     Endpoint for clients to upload one part of an artifact upload session.
 

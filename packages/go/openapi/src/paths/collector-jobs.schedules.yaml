@@ -19,7 +19,7 @@ parameters:
 
 get:
   operationId: ListCollectorJobSchedules
-  summary: List collector job schedules
+  summary: List Collector Job Schedules
   tags:
     - Collector Jobs (Experimental)
     - Enterprise
@@ -84,7 +84,7 @@ get:
 
 post:
   operationId: CreateCollectorJobSchedule
-  summary: Create a collector job schedule
+  summary: Create Collector Job Schedule
   tags:
     - Collector Jobs (Experimental)
     - Enterprise

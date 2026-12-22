@@ -18,7 +18,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 get:
   operationId: GetDataQualityAggregationsCounts
-  summary: Get data quality count snapshots by extension
+  summary: Get Data Quality Count Snapshots By Extension
   description: >
     Returns collection runs with extensions keyed by ID and metrics keyed by name. Counts are summed across all environment kinds and instances within each extension.
     Pagination applies to complete runs, not individual environments, extensions, or metrics.

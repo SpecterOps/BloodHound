@@ -25,7 +25,7 @@ parameters:
   - $ref: './../parameters/query.asset-group-tag-id.yaml'
 get:
   operationId: ListAvailableAttackPathTypesForDomain
-  summary: List available attack paths
+  summary: List Available Attack Paths
   description: Lists available attack path types for a domain
   tags:
     - Attack Paths

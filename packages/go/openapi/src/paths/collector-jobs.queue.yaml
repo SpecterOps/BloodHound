@@ -117,7 +117,7 @@ parameters:
 
 post:
   operationId: CreateCollectorJob
-  summary: Enqueue a collector job
+  summary: Enqueue Collector Job
   description: Enqueues immediately due work from either an existing profile or
     schema-validated inline parameters.
   tags:

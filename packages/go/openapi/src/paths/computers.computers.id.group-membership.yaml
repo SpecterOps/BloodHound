@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetComputerEntityGroupMembership
-  summary: Get computer entity group membership
+  summary: Get Computer Entity Group Membership
   description: Get a list, graph, or count of the groups this computer is a member of.
   tags:
     - Computers

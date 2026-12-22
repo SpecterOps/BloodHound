@@ -26,7 +26,7 @@ parameters:
 
 post:
   operationId: QueueClientManagementOperation
-  summary: Queues a management operation
+  summary: Enqueue Management Operation
   description: |
     Endpoint for users to queue a management operation for a client.
   tags:

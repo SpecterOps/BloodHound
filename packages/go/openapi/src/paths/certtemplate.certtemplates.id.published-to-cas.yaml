@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetCertTemplateEntityPublishedToCAs
-  summary: Get Enterprise CAs having Cert Template entity published
+  summary: Get Enterprise CAs Having Cert Template Entity Published
   description: Get a list, graph, or count of the Enterprise CAs having this Cert Template published.
   tags:
     - Cert Templates

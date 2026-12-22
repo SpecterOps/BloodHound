@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetComputerEntity
-  summary: Get computer entity info
+  summary: Get Computer Entity Info
   description: Get info and counts for this computer node.
   tags:
     - Computers

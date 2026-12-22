@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetOuEntityComputers
-  summary: Get OU entity computers
+  summary: Get OU Entity Computers
   description: Get a list, graph, or count of the computers contained by this OU.
   tags:
     - OUs

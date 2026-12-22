@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetSiteEntityControllers
-  summary: Get Site entity controllers
+  summary: Get Site Entity Controllers
   description: Get a list, graph, or count of the principals that can control this Site.
   tags:
     - Sites

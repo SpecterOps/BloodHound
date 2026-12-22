@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetAiaCaEntityControllers
-  summary: Get AIA CA entity controllers
+  summary: Get AIA CA Entity Controllers
   description: Get a list, graph, or count of the principals that can control this AIA CA.
   tags:
     - AIA CAs

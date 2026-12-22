@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetComputerEntityControllables
-  summary: Get computer entity controllables
+  summary: Get Computer Entity Controllables
   description: Get a list, graph, or count of the principals this computer can control.
   tags:
     - Computers

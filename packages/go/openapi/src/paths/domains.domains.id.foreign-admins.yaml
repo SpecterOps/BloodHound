@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetDomainEntityForeignAdmins
-  summary: Get domain entity foreign admins
+  summary: Get Domain Entity Foreign Admins
   description: |
     Get a list, graph, or count of the principals outside of this domain that have admin
     rights on principals in this domain.

@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetGroupEntityMembers
-  summary: Get Group entity members
+  summary: Get Group Entity Members
   description: Get a list, graph, or count of the principals that are a member of this group.
   tags:
     - Groups

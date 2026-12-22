@@ -33,7 +33,7 @@ parameters:
 
 get:
   operationId: ListAssetGroupTagMembersBySelector
-  summary: List asset group tag members by selector
+  summary: List Asset Group Tag Members By Selector
   description: List members of an asset group tag by selector
   tags:
     - Asset Isolation

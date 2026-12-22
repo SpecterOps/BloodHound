@@ -18,7 +18,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 get:
   operationId: GetAvailableDomains
-  summary: Get available domains
+  summary: Get Available Domains
   description: Gets available domains along with their collection status
   tags:
     - Search

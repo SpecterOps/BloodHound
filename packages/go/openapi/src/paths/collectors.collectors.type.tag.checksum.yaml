@@ -30,7 +30,7 @@ parameters:
       type: string
 get:
   operationId: GetCollectorChecksum
-  summary: Get collector checksum by version
+  summary: Get Collector Checksum By Version
   description: Retrieves the checksum file for a given collector with given version
   tags:
     - Collectors

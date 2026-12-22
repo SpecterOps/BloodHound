@@ -18,7 +18,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 post:
   operationId: Logout
-  summary: Logout of BloodHound
+  summary: Logout Of BloodHound
   description: Logout of BloodHound and delete the user session JWT.
   tags:
     - Auth

@@ -19,7 +19,7 @@ parameters:
   - $ref: './../parameters/path.object-id.yaml'
 get:
   operationId: GetAiaCaEntity
-  summary: Get AIA CA entity info
+  summary: Get AIA CA Entity Info
   description: Get info and counts for this AIA CA node.
   tags:
     - AIA CAs

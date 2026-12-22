@@ -18,7 +18,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 get:
   operationId: GetSearchResult
-  summary: Get search result
+  summary: Get Search Result
   description: Get the result of searching a graph for a node by name
   tags:
     - Graph

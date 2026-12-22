@@ -18,7 +18,7 @@ parameters:
   - $ref: './../parameters/header.prefer.yaml'
 put:
   operationId: StartAnalysisBhe
-  summary: Start analysis
+  summary: Start Attack Path Analysis
   description: Starts generating attack paths
   tags:
     - Attack Paths

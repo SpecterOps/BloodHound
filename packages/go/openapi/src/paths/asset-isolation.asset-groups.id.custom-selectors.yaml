@@ -25,7 +25,7 @@ parameters:
       format: int32
 get:
   operationId: GetAssetGroupCustomMemberCount
-  summary: Get asset group custom member count
+  summary: Get Asset Group Custom Member Count
   description: Get asset group custom member count
   tags:
     - Asset Isolation
