@@ -141,6 +141,7 @@ func (s Resources) HandleDatabaseWipe(response http.ResponseWriter, request *htt
 					api.BuildErrorResponse(http.StatusBadRequest, fmt.Sprintf("failure building delete request: %s", err.Error()), request),
 					response,
 				)
+				return
 			} else if err := s.DB.RequestCollectedGraphDataDeletion(request.Context(), deleteRequest); err != nil {
 				api.HandleDatabaseError(request, response, err)
 				return

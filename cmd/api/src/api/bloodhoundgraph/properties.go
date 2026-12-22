@@ -33,6 +33,8 @@ func getNodeDisplayProperties(primaryDisplayKinds graphschema.PrimaryDisplayKind
 		properties["isTierZero"] = false
 	}
 
+	properties["isOwnedObject"] = graphschema.IsOwned(target)
+
 	// Set the legacy node type
 	properties["nodetype"] = graphschema.GetNodeKindDisplayLabel(primaryDisplayKinds, target)
 

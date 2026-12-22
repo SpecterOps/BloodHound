@@ -199,7 +199,6 @@ func TestDatabaseWipe(t *testing.T) {
 					mockDB.EXPECT().AppendAuditLog(gomock.Any(), gomock.Any()).Return(nil).Times(1)
 					mockDB.EXPECT().GetFlagByKey(gomock.Any(), gomock.Any()).Return(appcfg.FeatureFlag{Enabled: true}, nil)
 					mockDB.EXPECT().GetSourceKinds(gomock.Any()).Return([]model.SourceKind{{ID: 42, Name: "Base"}}, nil)
-					mockDB.EXPECT().AppendAuditLog(gomock.Any(), gomock.Any()).Return(nil).Times(1)
 				},
 				Test: func(output apitest.Output) {
 					apitest.StatusCode(output, http.StatusBadRequest)

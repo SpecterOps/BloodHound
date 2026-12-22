@@ -98,6 +98,10 @@ func (s *Resources) handleAdEntityInfoQuery(response http.ResponseWriter, reques
 			node.Properties.Set("isTierZero", true)
 		}
 
+		if graphschema.IsOwned(node) {
+			node.Properties.Set("isOwnedObject", true)
+		}
+
 		results := map[string]any{"props": node.Properties.Map, "kinds": node.Kinds.Strings()}
 		api.WriteBasicResponse(request.Context(), results, http.StatusOK, response)
 	}
