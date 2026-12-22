@@ -36,10 +36,7 @@ packages:
       include-interface-regex: "^[A-Z]"
       exclude-subpkg-regex:
         - mocks
-  # The opengraphschema services internal tests need a Database mock inside the services package. Importing
-  # services/mocks from there would be an import loop, and exporting the unexported functions just to test them
-  # isn't worth it. So Database gets a second, unexported mock generated as a _test.go file in the package; the
-  # first config keeps services/mocks/database.go as before.
+  # Generate a test-only Database mock in services to avoid an import cycle.
   github.com/specterops/bloodhound/server/opengraphschema/internal/services:
     config:
       include-interface-regex: "^[A-Z]"
