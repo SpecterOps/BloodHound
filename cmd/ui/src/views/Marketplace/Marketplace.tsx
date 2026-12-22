@@ -284,11 +284,7 @@ const Marketplace = () => {
                             className='mb-5 flex flex-col gap-4 rounded-md bg-info-fill p-4 text-info lg:flex-row lg:items-center lg:justify-between'
                             role='note'>
                             <div className='flex items-start gap-3'>
-                                <AppIcon.Info
-                                    aria-hidden='true'
-                                    className='mt-0.5 shrink-0 text-info'
-                                    size={24}
-                                />
+                                <AppIcon.Info aria-hidden='true' className='mt-0.5 shrink-0 text-info' size={24} />
                                 <div>
                                     <Typography component='h3' variant='h3'>
                                         Unlock automated analysis with BloodHound Enterprise
@@ -381,11 +377,7 @@ const Marketplace = () => {
                             className='mb-5 flex flex-col gap-4 rounded-md bg-info-fill p-4 text-info lg:flex-row lg:items-center lg:justify-between'
                             role='note'>
                             <div className='flex items-start gap-3'>
-                                <AppIcon.Info
-                                    aria-hidden='true'
-                                    className='mt-0.5 shrink-0 text-info'
-                                    size={24}
-                                />
+                                <AppIcon.Info aria-hidden='true' className='mt-0.5 shrink-0 text-info' size={24} />
                                 <div>
                                     <Typography component='h3' variant='h3'>
                                         Connect your security ecosystem with BloodHound Enterprise
