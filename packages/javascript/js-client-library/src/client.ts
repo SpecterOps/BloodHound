@@ -3078,6 +3078,7 @@ class BHEAPIClient {
         this.baseClient.get<GetMarketplaceItemsResponse>('/api/v2/marketplace/items', {
             ...options,
             params: { ...options?.params, skip, limit },
+            paramsSerializer: { indexes: null },
         });
 
     getMarketplacePlatforms = (options?: RequestOptions) =>

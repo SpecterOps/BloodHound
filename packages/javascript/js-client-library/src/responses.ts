@@ -515,7 +515,7 @@ export type MarketplaceLifecycle =
     | 'coming-soon'
     | 'deprecated';
 
-export type MarketplaceInstallationStatus = 'installed' | 'update-available';
+export type MarketplaceInstallationStatus = 'not-installed' | 'installed' | 'update-available';
 
 export type MarketplaceItem = {
     manifest_version: number;
@@ -531,14 +531,13 @@ export type MarketplaceItem = {
     lifecycle?: MarketplaceLifecycle[];
     required_collection_access?: { text: string; documentation_url?: string }[];
     installation?:
-        | { artifact_key: string; documentation_url?: never }
-        | { documentation_url: string; artifact_key?: never };
+        | { method: 's3'; artifact_key: string; documentation_url?: never }
+        | { method: 'documentation'; documentation_url: string; artifact_key?: never };
     light_mode_logo?: string;
     dark_mode_logo?: string;
-    /** Omitted when the extension is not installed. */
+    /** Omitted for instruction-only and Community listings. */
     installation_status?: MarketplaceInstallationStatus;
-    installed_version?: string;
-    /** Agreed with the backend but not yet in the OpenAPI schema. */
+    installed_version?: string | null;
     updated_at?: string;
 };
 
@@ -549,10 +548,9 @@ export type GetMarketplacePlatformsResponse = BasicResponse<{ platforms: string[
 export type MarketplaceInstall = {
     extension_name: string;
     version: string;
-    artifact_key: string;
 };
 
-export type InstallMarketplaceExtensionResponse = BasicResponse<MarketplaceInstall>;
+export type InstallMarketplaceExtensionResponse = BasicResponse<{ extension: MarketplaceInstall }>;
 
 export type FindingTypeResponse = BasicResponse<{ finding: string; title: string }[]>;
 
