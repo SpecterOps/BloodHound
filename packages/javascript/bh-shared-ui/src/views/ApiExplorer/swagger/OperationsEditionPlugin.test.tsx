@@ -82,13 +82,14 @@ describe('OperationSummaryWithEdition', () => {
         expect(communityLogo).toHaveStyle({ color: 'var(--bhce-main)' });
     });
 
-    it('shows the Enterprise BloodHound dog logo in grey when the endpoint is unavailable', () => {
+    it('shows the Enterprise BloodHound dog logo in the disabled color when the endpoint is unavailable', () => {
         renderOperationSummary({ isEnterprise: false });
 
         const [, enterpriseLogoLabel] = screen.getAllByText('app-icon-bh-logo');
         const enterpriseLogo = enterpriseLogoLabel.closest('svg');
 
-        expect(enterpriseLogo).toHaveStyle({ color: 'rgb(128, 128, 128)' });
+        expect(enterpriseLogo).toHaveClass('text-disabled');
+        expect(enterpriseLogo?.style.color).toBe('');
     });
 
     it('includes edition availability in the operation button name', () => {
@@ -114,12 +115,13 @@ describe('OperationSummaryWithEdition', () => {
         expect(screen.queryByText('Deprecated')).not.toBeInTheDocument();
     });
 
-    it('shows the Community BloodHound dog logo in grey when the endpoint is unavailable', () => {
+    it('shows the Community BloodHound dog logo in the disabled color when the endpoint is unavailable', () => {
         renderOperationSummary({ isCommunity: false });
 
         const [communityLogoLabel] = screen.getAllByText('app-icon-bh-logo');
         const communityLogo = communityLogoLabel.closest('svg');
 
-        expect(communityLogo).toHaveStyle({ color: 'rgb(128, 128, 128)' });
+        expect(communityLogo).toHaveClass('text-disabled');
+        expect(communityLogo?.style.color).toBe('');
     });
 });

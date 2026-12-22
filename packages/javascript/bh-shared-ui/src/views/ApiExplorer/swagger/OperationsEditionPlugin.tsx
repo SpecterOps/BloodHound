@@ -20,7 +20,6 @@ import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import ImPropTypes from 'react-immutable-proptypes';
 import { AppIcon } from '../../../components/AppIcon';
-import { statusIconColors } from '../../../utils/colors';
 
 export const OperationsEditionPlugin = function () {
     return {
@@ -167,7 +166,8 @@ export class OperationSummaryWithEdition extends PureComponent<{
                                 focusable='false'
                                 height='32px'
                                 key={name}
-                                style={{ marginRight, color: isAvailable ? color : statusIconColors.inactive }}
+                                className={isAvailable ? undefined : 'text-disabled'}
+                                style={{ marginRight, color: isAvailable ? color : undefined }}
                                 width='50px'
                             />
                         ))}
