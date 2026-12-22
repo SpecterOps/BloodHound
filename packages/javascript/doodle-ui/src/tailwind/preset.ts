@@ -44,11 +44,15 @@ export default {
                 // - `text-{status}-icon` is the brighter --status-*-main shade for icons and other graphics, and for
                 //   large text. In light mode it is 3.3:1 to 3.9:1 on surface: enough for graphics (WCAG 1.4.11) and
                 //   large text, not for body text.
-                // Error has one shade that passes 4.5:1, so `text-error` and `text-error-icon` are the same color.
+                // Error is the one status with two text shades. `text-error` is the -main shade: unlike the other -main
+                // shades it meets 4.5:1, so it is used for error messages on regular surfaces (form validation, load
+                // failures). `text-error-strong` is the higher-contrast --status-error-text shade for error labels in
+                // badges, alerts and status cells, the same role as `text-success`, `text-warning` and `text-info`.
                 // DESIGN DECISION: `border-{status}` and `bg-{status}` use the -main shade, but `text-{status}` uses
                 // the -text shade, so one name means two colors depending on the property. Consider renaming the
                 // border and background utilities to match the -icon role.
                 error: 'var(--status-error-main)',
+                'error-strong': 'var(--status-error-text)',
                 'error-icon': 'var(--status-error-main)',
                 success: 'var(--status-success-text)',
                 'success-icon': 'var(--status-success-main)',

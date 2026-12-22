@@ -43,7 +43,7 @@ const FileStatusListItem: React.FC<{
                 {!!percentWithFallback && !hasErrors && (
                     <span className='text-primary dark:text-purple-100'>{clampedPercent}%</span>
                 )}
-                {hasErrors && <span className='text-error'>Failed to Upload</span>}
+                {hasErrors && <span className='text-error-strong'>Failed to Upload</span>}
             </div>
             {!hasErrors && !isComplete && (
                 <div

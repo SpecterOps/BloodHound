@@ -128,6 +128,7 @@ const plugin: PluginCreator = ({ addBase, addComponents, addUtilities }) => {
 
             // STATUS
             '--status-error-main': light.status.error.main,
+            '--status-error-text': light.status.error.text,
             '--status-error-fill': light.status.error.fill,
             '--status-warning-main': light.status.warning.main,
             '--status-warning-text': light.status.warning.text,
@@ -437,6 +438,7 @@ const plugin: PluginCreator = ({ addBase, addComponents, addUtilities }) => {
 
             // STATUS
             '--status-error-main': dark.status.error.main,
+            '--status-error-text': dark.status.error.text,
             '--status-error-fill': dark.status.error.fill,
             '--status-warning-main': dark.status.warning.main,
             '--status-warning-text': dark.status.warning.text,

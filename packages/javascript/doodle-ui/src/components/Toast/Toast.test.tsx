@@ -60,7 +60,7 @@ describe('Toast', () => {
         ['success', 'bg-success-fill', 'text-success', 'app-icon-circle-check'],
         ['info', 'bg-info-fill', 'text-info', 'app-icon-info'],
         ['warning', 'bg-warning-fill', 'text-warning', 'app-icon-warning'],
-        ['error', 'bg-error-fill', 'text-main', 'app-icon-error'],
+        ['error', 'bg-error-fill', 'text-error-strong', 'app-icon-error'],
         [undefined, 'bg-indeterminate-fill', 'text-inverse', 'app-icon-info'],
     ] as const)('renders the %s type with its Alert styling and icon', (type, fillClass, textClass, iconName) => {
         renderToaster();

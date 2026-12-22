@@ -144,16 +144,6 @@ export const tokenRows = [
         utilities: ['border-input-disabled'],
     },
     {
-        token: '--input-disabled-fill',
-        light: palette.neutral.light[100],
-        dark: palette.neutral.dark[400],
-        lightReference: '#F4F4F4',
-        darkReference: '#222222',
-        lightPalette: 'palette.neutral.light[100]',
-        darkPalette: 'palette.neutral.dark[400]',
-        components: ['MultiSelect'],
-    },
-    {
         token: '--input-disabled-invalid-border',
         light: light.status.error.main,
         dark: palette.neutral.dark[900],
@@ -314,16 +304,6 @@ export const tokenRows = [
         darkReference: '#2C2C2C',
         lightPalette: 'palette.neutral.light[300]',
         darkPalette: 'palette.neutral.dark[600]',
-        components: ['RadioGroup'],
-    },
-    {
-        token: '--radio-disabled-fill',
-        light: palette.neutral.light[100],
-        dark: palette.neutral.dark[400],
-        lightReference: '#F4F4F4',
-        darkReference: '#222222',
-        lightPalette: 'palette.neutral.light[100]',
-        darkPalette: 'palette.neutral.dark[400]',
         components: ['RadioGroup'],
     },
     {
@@ -512,6 +492,17 @@ export const tokenRows = [
         utilities: ['text-error', 'border-error'],
     },
     {
+        token: '--status-error-text',
+        light: light.status.error.text,
+        dark: dark.status.error.text,
+        lightReference: light.status.error.text,
+        darkReference: dark.status.error.text,
+        lightPalette: 'light.status.error.text',
+        darkPalette: 'palette.red[100]',
+        components: ['Alert', 'Toast', 'Health', 'Findings Table', 'Collections'],
+        utilities: ['text-error-strong'],
+    },
+    {
         token: '--status-success-main',
         light: light.status.success.main,
         dark: dark.status.success.main,
@@ -520,7 +511,40 @@ export const tokenRows = [
         lightPalette: 'light.status.success.main',
         darkPalette: 'dark.status.success.main',
         components: ['Alert', 'LoadingSpinner'],
-        utilities: ['text-success', 'border-success'],
+        utilities: ['text-success-icon', 'border-success'],
+    },
+    {
+        token: '--status-success-text',
+        light: light.status.success.text,
+        dark: dark.status.success.text,
+        lightReference: light.status.success.text,
+        darkReference: dark.status.success.text,
+        lightPalette: 'palette.green[900]',
+        darkPalette: 'palette.green[100]',
+        components: ['Alert', 'Toast', 'Health', 'Findings Table'],
+        utilities: ['text-success'],
+    },
+    {
+        token: '--status-warning-text',
+        light: light.status.warning.text,
+        dark: dark.status.warning.text,
+        lightReference: light.status.warning.text,
+        darkReference: dark.status.warning.text,
+        lightPalette: 'palette.brown[800]',
+        darkPalette: 'palette.orange[100]',
+        components: ['Alert', 'Toast', 'Health', 'Findings Table'],
+        utilities: ['text-warning'],
+    },
+    {
+        token: '--status-info-text',
+        light: light.status.info.text,
+        dark: dark.status.info.text,
+        lightReference: light.status.info.text,
+        darkReference: dark.status.info.text,
+        lightPalette: "palette['light-blue'][900]",
+        darkPalette: "palette['light-blue'][100]",
+        components: ['Alert', 'Toast', 'Marketplace', 'Findings Table'],
+        utilities: ['text-info'],
     },
     {
         token: '--stepper-inactive-border',
@@ -637,16 +661,6 @@ export const tokenRows = [
         components: ['Input', 'Stepper'],
     },
     {
-        token: '--textarea-disabled-fill',
-        light: palette.neutral.light[100],
-        dark: palette.neutral.dark[400],
-        lightReference: '#F4F4F4',
-        darkReference: '#222222',
-        lightPalette: 'palette.neutral.light[100]',
-        darkPalette: 'palette.neutral.dark[400]',
-        components: ['Textarea'],
-    },
-    {
         token: '--toggle-active-border',
         light: light.primary.variant,
         dark: palette.neutral.dark[600],
@@ -691,20 +705,10 @@ export const tokenRows = [
         light: light.disabled,
         dark: common.dark,
         lightReference: 'var(--disabled)',
-        darkReference: 'var(--toggle-highlight-text)',
+        darkReference: 'var(--text-inverse)',
         lightPalette: 'light.disabled',
         darkPalette: 'common.dark',
         components: ['Toggle'],
-    },
-    {
-        token: '--toggle-highlight-text',
-        light: common.white,
-        dark: common.dark,
-        lightReference: 'var(--common-white)',
-        darkReference: 'var(--common-dark)',
-        lightPalette: 'common.white',
-        darkPalette: 'common.dark',
-        components: ['Toggle', 'ToggleGroup'],
     },
     {
         token: '--toggle-hover-border',
@@ -954,9 +958,9 @@ Use `neutral-light-1` through `neutral-light-5` or `neutral-dark-1` through `neu
 
 ### Status colors
 
-For status text or icons, use `text-error`, `text-success`, `text-warning`, or `text-info`. Use `border-error`, `border-success`, and `border-warning` for status borders.
+Color status icons with the `status` prop, such as `<AppIcon.Warning status='warning' />`. For icons that are not AppIcons, such as FontAwesome icons, use `statusIconClasses.warning`. Both use the `text-{status}-icon` colors, which are too light for body text in light mode, so use the plain `text-{status}` colors for text. Use `border-error`, `border-success`, and `border-warning` for status borders.
 
-Use `bg-error-fill`, `bg-success-fill`, `bg-warning-fill`, or `bg-info-fill` for tinted status backgrounds. Use `text-main` for the message and the matching status text utility for its icon, such as `text-warning`. Use `bg-indeterminate-fill` for an indeterminate background.
+Use `text-success`, `text-warning`, `text-info`, and `text-error-strong` for readable status labels and messages. Pair them with a status fill when a tinted background is needed, such as `bg-warning-fill text-warning` or `bg-error-fill text-error-strong`. Use `text-error` for error messages on regular surfaces, such as form validation and load failures. Error is the only status with two text shades: `text-error-strong` is its higher-contrast shade for labels, matching the role of `text-success`. Use `bg-indeterminate-fill` for an indeterminate background.
 
 ## Color reference
 
