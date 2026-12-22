@@ -121,7 +121,8 @@ export const DetailsAccordion = <T extends Record<string, unknown>>({
                                 !isDisabled && 'cursor-pointer',
                                 isDisabled && 'hover:no-underline',
                                 !accent && 'ml-2',
-                                accent && 'bg-[#e0e0e0] dark:bg-[#202020] border-l-8 border-primary'
+                                accent &&
+                                    'bg-[color:var(--details-accordion-accent-fill)] dark:bg-neutral-dark-2 border-l-8 border-primary'
                             )}>
                             <FontAwesomeIcon
                                 aria-hidden

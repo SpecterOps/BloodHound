@@ -252,6 +252,10 @@ func TestParseConfiguration_Storage(t *testing.T) {
 			"region": "us-west-2",
 			"prefix": "experiments"
 		},
+		"marketplace_bucket": {
+			"name": "marketplace-bucket",
+			"region": "us-east-2"
+		},
 		"instance_bucket": {
 			"name": "test-bucket",
 			"region": "us-east-1"

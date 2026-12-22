@@ -14,66 +14,42 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box, Link } from '@mui/material';
+import { Box } from '@mui/material';
+import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
         <Box className='overflow-x-auto'>
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://github.com/PowerShellMafia/PowerSploit/blob/dev/Recon/PowerView.ps1'>
+            <Link href='https://github.com/PowerShellMafia/PowerSploit/blob/dev/Recon/PowerView.ps1'>
                 https://github.com/PowerShellMafia/PowerSploit/blob/dev/Recon/PowerView.ps1
             </Link>
             <br />
-            <Link target='_blank' rel='noopener noreferrer' href='https://www.youtube.com/watch?v=z8thoG7gPd0'>
-                https://www.youtube.com/watch?v=z8thoG7gPd0
-            </Link>
+            <Link href='https://www.youtube.com/watch?v=z8thoG7gPd0'>https://www.youtube.com/watch?v=z8thoG7gPd0</Link>
             <br />
-            <Link target='_blank' rel='noopener noreferrer' href='https://www.youtube.com/watch?v=z8thoG7gPd0'>
-                https://www.youtube.com/watch?v=z8thoG7gPd0
-            </Link>
+            <Link href='https://www.youtube.com/watch?v=z8thoG7gPd0'>https://www.youtube.com/watch?v=z8thoG7gPd0</Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://www.thehacker.recipes/ad/movement/dacl/forcechangepassword'>
+            <Link href='https://www.thehacker.recipes/ad/movement/dacl/forcechangepassword'>
                 https://www.thehacker.recipes/ad/movement/dacl/forcechangepassword
             </Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://learn.microsoft.com/en-us/powershell/module/laps/get-lapsadpassword'>
+            <Link href='https://learn.microsoft.com/en-us/powershell/module/laps/get-lapsadpassword'>
                 https://learn.microsoft.com/en-us/powershell/module/laps/get-lapsadpassword
             </Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://github.com/xpn/RandomTSScripts/tree/master/lapsv2decrypt'>
+            <Link href='https://github.com/xpn/RandomTSScripts/tree/master/lapsv2decrypt'>
                 https://github.com/xpn/RandomTSScripts/tree/master/lapsv2decrypt
             </Link>
             <br />
-            <Link target='_blank' rel='noopener noreferrer' href='https://github.com/CravateRouge/bloodyAD'>
-                https://github.com/CravateRouge/bloodyAD
-            </Link>
+            <Link href='https://github.com/CravateRouge/bloodyAD'>https://github.com/CravateRouge/bloodyAD</Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://www.thehacker.recipes/ad/movement/credentials/dumping/dcsync'>
+            <Link href='https://www.thehacker.recipes/ad/movement/credentials/dumping/dcsync'>
                 https://www.thehacker.recipes/ad/movement/credentials/dumping/dcsync
             </Link>
             <br />
-            <Link target='_blank' rel='noopener noreferrer' href='https://github.com/ly4k/Certipy'>
-                https://github.com/ly4k/Certipy
-            </Link>
+            <Link href='https://github.com/ly4k/Certipy'>https://github.com/ly4k/Certipy</Link>
             <br />
-            <Link target='_blank' rel='noopener noreferrer' href='https://github.com/GhostPack/Certify'>
-                https://github.com/GhostPack/Certify
-            </Link>
+            <Link href='https://github.com/GhostPack/Certify'>https://github.com/GhostPack/Certify</Link>
         </Box>
     );
 };
