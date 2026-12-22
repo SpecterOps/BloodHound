@@ -73,14 +73,18 @@ const sections: (SwatchGroup & { title: string })[] = [
     { title: 'Risk colors', colors: Object.entries(riskColors), usage: 'riskColors.' },
 ];
 
-const ColorSwatches = ({ colors, usage }: SwatchGroup) => (
+const ColorSwatches = ({ colors: swatches, usage }: SwatchGroup) => (
     <ul className={colorSwatchListClasses}>
-        {colors.map(([name, value]) => (
+        {swatches.map(([name, value]) => (
             <li key={name} className={colorSwatchClasses}>
                 <div
                     aria-hidden='true'
                     className={colorSwatchPreviewClasses}
-                    style={usage === 'text-' ? { color: value } : { backgroundColor: value }}>
+                    style={
+                        usage === 'text-'
+                            ? { color: value, backgroundColor: name === 'inverse' ? colors.primary : undefined }
+                            : { backgroundColor: value }
+                    }>
                     {usage === 'text-' ? 'Aa' : null}
                 </div>
                 <code className={colorSwatchTokenClasses}>

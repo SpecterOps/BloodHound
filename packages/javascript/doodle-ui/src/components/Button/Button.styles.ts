@@ -133,11 +133,11 @@ export const TextButtonBaseClasses = cn(
 );
 
 /**
- * Text that stays readable on a primary-colored surface, such as an action bar:
- * inverse text in every interaction state, in both themes.
+ * Inverse text for controls on a primary-colored surface, such as an action bar.
+ * Dark-mode disabled controls keep the inverse color and use reduced opacity.
  */
 export const inverseTextClasses =
-    'text-inverse hover:text-inverse active:text-inverse dark:focus-visible:text-inverse dark:disabled:text-inverse';
+    'text-inverse hover:text-inverse active:text-inverse focus-visible:text-inverse dark:disabled:text-inverse dark:disabled:opacity-50';
 
 export const TextButtonVariants = cva(TextButtonBaseClasses, {
     variants: {

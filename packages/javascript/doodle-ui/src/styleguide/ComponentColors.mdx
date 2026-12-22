@@ -948,6 +948,10 @@ Doodle uses named colors, called **tokens**, to give a color a purpose. Use `bg-
 -   `text-main` reads `--text-main`. `text-inverse` reads `--text-inverse`. Check the **Utilities** line in the shared tokens table for other mappings.
 -   When adding a token, define it in `plugin.ts`, prefix it with the component name, and add a row to this page. Use a `.dark` override when the value changes by theme. Add it to `preset.ts` only when it is needed outside a single component; it then becomes a shared token.
 
+## How colors resolve
+
+The Tailwind preset maps a utility to a CSS variable. For example, `bg-primary` reads `--primary`. The Doodle plugin sets that variable to `light.primary.main` from `colors.ts` by default and to `dark.primary.main` in dark mode. The utility stays the same when the theme changes.
+
 ### Surfaces and elevation
 
 Use `bg-surface` for the base surface and `bg-surface-subtle` for a subdued surface. Use `bg-elevation-1` through `bg-elevation-5` when the color represents a layer. The surface tokens match elevation levels 1 and 2, respectively, in both themes. Each elevation level matches the former `neutral-1` through `neutral-5` alias at the same level.
@@ -961,6 +965,10 @@ Use `neutral-light-1` through `neutral-light-5` or `neutral-dark-1` through `neu
 Color status icons with the `status` prop, such as `<AppIcon.Warning status='warning' />`. For icons that are not AppIcons, such as FontAwesome icons, use `statusIconClasses.warning`. Both use the `text-{status}-icon` colors, which are too light for body text in light mode, so use the plain `text-{status}` colors for text. Use `border-error`, `border-success`, and `border-warning` for status borders.
 
 Use `text-success`, `text-warning`, `text-info`, and `text-error-strong` for readable status labels and messages. Pair them with a status fill when a tinted background is needed, such as `bg-warning-fill text-warning` or `bg-error-fill text-error-strong`. Use `text-error` for error messages on regular surfaces, such as form validation and load failures. Error is the only status with two text shades: `text-error-strong` is its higher-contrast shade for labels, matching the role of `text-success`. Use `bg-indeterminate-fill` for an indeterminate background.
+
+## Palette swatches
+
+<PalettePreview />
 
 ## Color reference
 
