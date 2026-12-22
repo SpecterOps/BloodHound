@@ -31,7 +31,8 @@ import (
 	"go.uber.org/mock/gomock"
 )
 
-// TestJITUserUpsertETAC verifies SAML and OIDC persist environment access with role changes while preserving explicit access on unchanged users.
+// TestJITUserUpsertETAC verifies SAML persists environment access with role changes while preserving explicit access on unchanged users.
+// OIDC role provisioning happens in OIDCCallbackHandler and is covered by the handler tests in oidc_test.go.
 func TestJITUserUpsertETAC(t *testing.T) {
 	var (
 		roles = model.Roles{
@@ -105,70 +106,59 @@ func TestJITUserUpsertETAC(t *testing.T) {
 		}
 	)
 
-	for _, protocol := range []string{"SAML", "OIDC"} {
-		t.Run(protocol, func(t *testing.T) {
-			for _, testCase := range testCases {
-				t.Run(testCase.name, func(t *testing.T) {
-					var (
-						controller = gomock.NewController(t)
-						database   = dbMocks.NewMockDatabase(controller)
-						user       = model.User{
-							PrincipalName:                    "user@example.test",
-							Roles:                            model.Roles{roles[testCase.currentRole]},
-							AllEnvironments:                  testCase.allEnvironments,
-							EnvironmentTargetedAccessControl: testCase.environments,
-						}
-						provider = model.SSOProvider{
-							SAMLProvider: &model.SAMLProvider{},
-							Config: model.SSOProviderConfig{
-								AutoProvision: model.SSOProviderAutoProvisionConfig{
-									Enabled:       true,
-									RoleProvision: testCase.roleProvision,
-									DefaultRoleId: roles[0].ID,
-								},
-							},
-						}
-						roleClaim = "bh-" + strings.ReplaceAll(strings.ToLower(roles[testCase.incomingRole].Name), " ", "-")
-						dogTags   = dogtags.NewTestService(dogtags.TestOverrides{
-							Bools: map[dogtags.BoolDogTag]bool{dogtags.ETAC_ENABLED: testCase.etacEnabled},
-						})
-						err error
-					)
-
-					database.EXPECT().GetAllRoles(gomock.Any(), "", model.SQLFilter{}).Return(roles, nil)
-					database.EXPECT().LookupUser(gomock.Any(), user.PrincipalName).Return(user, nil)
-					if testCase.expectUpdate {
-						database.EXPECT().UpdateUser(gomock.Any(), gomock.Any()).DoAndReturn(
-							func(_ context.Context, updatedUser model.User) error {
-								require.Equal(t, model.Roles{roles[testCase.incomingRole]}, updatedUser.Roles)
-								require.Equal(t, testCase.expectedAllEnvironments, updatedUser.AllEnvironments)
-								require.Equal(t, user.PrincipalName, updatedUser.PrincipalName)
-								return testCase.updateError
-							})
-					}
-
-					switch protocol {
-					case "SAML":
-						assertion := &saml.Assertion{
-							AttributeStatements: []saml.AttributeStatement{{
-								Attributes: []saml.Attribute{{
-									Name:   model.MicrosoftClaimsRole,
-									Values: []saml.AttributeValue{{Value: roleClaim}},
-								}},
-							}},
-						}
-						err = jitSAMLUserUpsert(context.Background(), provider, user.PrincipalName, assertion, database, dogTags)
-					case "OIDC":
-						claims := oidcClaims{Email: user.PrincipalName, Roles: []string{roleClaim}}
-						err = jitOIDCUserUpsert(context.Background(), provider, claims, database, dogTags)
-					}
-
-					if testCase.updateError != nil {
-						require.ErrorContains(t, err, "update user: "+testCase.updateError.Error())
-					} else {
-						require.NoError(t, err)
-					}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			var (
+				controller = gomock.NewController(t)
+				database   = dbMocks.NewMockDatabase(controller)
+				user       = model.User{
+					PrincipalName:                    "user@example.test",
+					Roles:                            model.Roles{roles[testCase.currentRole]},
+					AllEnvironments:                  testCase.allEnvironments,
+					EnvironmentTargetedAccessControl: testCase.environments,
+				}
+				provider = model.SSOProvider{
+					SAMLProvider: &model.SAMLProvider{},
+					Config: model.SSOProviderConfig{
+						AutoProvision: model.SSOProviderAutoProvisionConfig{
+							Enabled:       true,
+							RoleProvision: testCase.roleProvision,
+							DefaultRoleId: roles[0].ID,
+						},
+					},
+				}
+				roleClaim = "bh-" + strings.ReplaceAll(strings.ToLower(roles[testCase.incomingRole].Name), " ", "-")
+				dogTags   = dogtags.NewTestService(dogtags.TestOverrides{
+					Bools: map[dogtags.BoolDogTag]bool{dogtags.ETAC_ENABLED: testCase.etacEnabled},
 				})
+				assertion = &saml.Assertion{
+					AttributeStatements: []saml.AttributeStatement{{
+						Attributes: []saml.Attribute{{
+							Name:   model.MicrosoftClaimsRole,
+							Values: []saml.AttributeValue{{Value: roleClaim}},
+						}},
+					}},
+				}
+			)
+
+			database.EXPECT().GetAllRoles(gomock.Any(), "", model.SQLFilter{}).Return(roles, nil)
+			database.EXPECT().LookupUser(gomock.Any(), user.PrincipalName).Return(user, nil)
+			if testCase.expectUpdate {
+				database.EXPECT().UpdateUser(gomock.Any(), gomock.Any()).DoAndReturn(
+					func(_ context.Context, updatedUser model.User) error {
+						require.Equal(t, model.Roles{roles[testCase.incomingRole]}, updatedUser.Roles)
+						require.Equal(t, testCase.expectedAllEnvironments, updatedUser.AllEnvironments)
+						require.Equal(t, user.PrincipalName, updatedUser.PrincipalName)
+						return testCase.updateError
+					})
+			}
+
+			err := jitSAMLUserUpsert(context.Background(), provider, user.PrincipalName, assertion, database, dogTags)
+
+			if testCase.updateError != nil {
+				require.ErrorContains(t, err, "update user: "+testCase.updateError.Error())
+			} else {
+				require.NoError(t, err)
 			}
 		})
 	}

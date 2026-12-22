@@ -951,3 +951,50 @@ func TestDatabase_GetUserSSOSession(t *testing.T) {
 		require.NotNil(t, dbSess.User.SSOProvider.OIDCProvider)
 	})
 }
+
+func TestDatabase_UpdateUserPersistsOIDCIdentity(t *testing.T) {
+	var (
+		testCtx      = context.Background()
+		dbInst, user = initAndCreateUser(t)
+		issuer       = null.StringFrom("https://localhost/auth")
+		subject      = null.StringFrom("subject")
+	)
+
+	t.Run("binding the identity is saved", func(t *testing.T) {
+		user.OIDCIssuer = issuer
+		user.OIDCSubject = subject
+		require.NoError(t, dbInst.UpdateUser(testCtx, user))
+
+		currentUser, err := dbInst.GetUser(testCtx, user.ID)
+		require.NoError(t, err)
+		require.Equal(t, issuer, currentUser.OIDCIssuer)
+		require.Equal(t, subject, currentUser.OIDCSubject)
+	})
+
+	t.Run("an unrelated update of a loaded user keeps the identity", func(t *testing.T) {
+		currentUser, err := dbInst.GetUser(testCtx, user.ID)
+		require.NoError(t, err)
+
+		currentUser.FirstName = null.StringFrom("Renamed")
+		require.NoError(t, dbInst.UpdateUser(testCtx, currentUser))
+
+		updatedUser, err := dbInst.GetUser(testCtx, user.ID)
+		require.NoError(t, err)
+		require.Equal(t, issuer, updatedUser.OIDCIssuer)
+		require.Equal(t, subject, updatedUser.OIDCSubject)
+	})
+
+	t.Run("clearing the identity is saved", func(t *testing.T) {
+		currentUser, err := dbInst.GetUser(testCtx, user.ID)
+		require.NoError(t, err)
+
+		currentUser.OIDCIssuer = null.String{}
+		currentUser.OIDCSubject = null.String{}
+		require.NoError(t, dbInst.UpdateUser(testCtx, currentUser))
+
+		updatedUser, err := dbInst.GetUser(testCtx, user.ID)
+		require.NoError(t, err)
+		require.False(t, updatedUser.OIDCIssuer.Valid)
+		require.False(t, updatedUser.OIDCSubject.Valid)
+	})
+}

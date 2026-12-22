@@ -16,7 +16,7 @@
 .swagger-ui {
     .opblock-summary {
         .opblock-summary-method {
-            color: #000;
+            color: var(--common-black);
         }
     }
 
@@ -200,6 +200,7 @@
         // swagger-ui's #9012fe inline code is 3.33:1 on the dark background; this lighter purple is 7.09:1
         .markdown code,
         .renderedMarkdown code {
+            // BED-10952 follow-up. No exact palette match for this contrast override.
             color: #b388ff;
         }
     }

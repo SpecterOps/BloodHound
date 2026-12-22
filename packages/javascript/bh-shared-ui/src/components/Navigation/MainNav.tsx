@@ -25,6 +25,7 @@ import { privilegeZonesPath } from '../../routes';
 import { cn, useAppNavigate } from '../../utils';
 import { adaptClickHandlerToKeyDown } from '../../utils/adaptClickHandlerToKeyDown';
 import { AppLink } from './AppLink';
+import { navHoverClasses } from './Navigation.styles';
 import { SkipLink } from './SkipLink';
 import SubNav from './SubNav';
 import type { MainNavData, MainNavDataListItem, MainNavLogoDataObject, NavActionItem, NavLinkItem } from './types';
@@ -83,9 +84,8 @@ const MainNavListItem: FC<{
             'border border-secondary dark:border-primary': isOutline,
             'text-common-white bg-primary dark:text-primary-variant dark:bg-neutral-4':
                 isActiveRoute || isActiveSubNavRoute,
-            'group hover:text-common-white hover:bg-secondary dark:hover:text-[#7B78FD] dark:hover:bg-neutral-200':
-                !isActiveRoute && !isActiveSubNavRoute,
-        }
+        },
+        !isActiveRoute && !isActiveSubNavRoute && `group ${navHoverClasses}`
     );
 
     // Full width ensures that even clicking white space activates menu item
@@ -223,13 +223,16 @@ const MainNavFooter: FC<{
             )}
             data-testid='global_nav-footer'>
             {/* App version */}
-            <Typography className='!text-[#BCB8E1]' data-testid='global_nav-version-number' variant='subtitle2'>
+            <Typography
+                className='text-palette-deep-purple-100'
+                data-testid='global_nav-version-number'
+                variant='subtitle2'>
                 BloodHound: {apiVersion}
             </Typography>
 
             {/* SpecterOps logo */}
             <Typography
-                className='flex items-center gap-1 !text-inherit'
+                className='flex items-center gap-1 text-inherit'
                 component='div'
                 data-testid='global_nav-powered-by'
                 variant='caption'>

@@ -14,9 +14,9 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Alert, Box, Link, Paper, Skeleton } from '@mui/material';
+import { Alert, Box, Paper, Skeleton } from '@mui/material';
 import { CollectorCardList, DocumentationLinks, PageWithTitle, apiClient, useFeatureFlag } from 'bh-shared-ui';
-import { Typography } from 'doodle-ui';
+import { Link, Typography } from 'doodle-ui';
 import { CommunityCollectorType } from 'js-client-library';
 import fileDownload from 'js-file-download';
 import { addSnackbar } from 'src/ducks/global/actions';
@@ -85,7 +85,7 @@ const DownloadCollectors = () => {
                         <br />
                         BloodHound CE supports {DocumentationLinks.sharpHoundCELink},{' '}
                         {DocumentationLinks.azureHoundCELink}, and{' '}
-                        <Link target='_blank' data-testid='download-collectors-openhound-link' href={openHoundHref}>
+                        <Link data-testid='download-collectors-openhound-link' href={openHoundHref}>
                             OpenHound
                         </Link>
                         .
@@ -183,9 +183,7 @@ const DownloadCollectors = () => {
                         <Paper>
                             <Box p={2}>
                                 <Typography variant='body1'>
-                                    <Link href={openHoundHref} target='_blank'>
-                                        Download OpenHound on Docker Hub
-                                    </Link>
+                                    <Link href={openHoundHref}>Download OpenHound on Docker Hub</Link>
                                 </Typography>
                             </Box>
                         </Paper>

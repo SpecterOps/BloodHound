@@ -16,7 +16,7 @@
 
 import { faWarning } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { Tooltip } from '@mui/material';
+import { Tooltip } from 'doodle-ui';
 import { DateTime } from 'luxon';
 import { FC } from 'react';
 import { useQuery } from 'react-query';
@@ -112,13 +112,12 @@ const UsersTable: FC<UsersTableProps> = ({
                 {user.email_address}
                 {isNonUniqueEmail ? (
                     <Tooltip
-                        title='Duplicate email detected, unique user emails are required and will be enforced by the database in the following release.'
-                        placement='top-start'>
-                        <FontAwesomeIcon
-                            icon={faWarning}
-                            style={{ marginLeft: theme.spacing(1) }}
-                            className='text-error'
-                        />
+                        tooltip='Duplicate email detected, unique user emails are required and will be enforced by the database in the following release.'
+                        tooltipPosition='top'
+                        contentProps={{ align: 'start' }}>
+                        <span role='img' aria-label='Duplicate email warning' className='text-error'>
+                            <FontAwesomeIcon icon={faWarning} style={{ marginLeft: theme.spacing(1) }} />
+                        </span>
                     </Tooltip>
                 ) : null}
             </>,
