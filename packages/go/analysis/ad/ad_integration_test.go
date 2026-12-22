@@ -903,8 +903,8 @@ func TestCreateGPOAffectedIntermediariesListDelegateTierZero(t *testing.T) {
 		harness.GPOEnforcement.Setup(testContext)
 		return nil
 	}, func(harness integration.HarnessDetails, tx graph.Transaction) {
-		harness.GPOEnforcement.UserC.Properties.Set(common.SystemTags.String(), ad.AdminTierZero)
-		harness.GPOEnforcement.UserD.Properties.Set(common.SystemTags.String(), ad.AdminTierZero)
+		harness.GPOEnforcement.UserC.AddKinds(graphschema.KindTagTierZero)
+		harness.GPOEnforcement.UserD.AddKinds(graphschema.KindTagTierZero)
 		tx.UpdateNode(harness.GPOEnforcement.UserC)
 		tx.UpdateNode(harness.GPOEnforcement.UserD)
 

@@ -20,8 +20,8 @@ import (
 	"testing"
 
 	ad2 "github.com/specterops/bloodhound/packages/go/analysis/ad"
+	"github.com/specterops/bloodhound/packages/go/graphschema"
 	"github.com/specterops/bloodhound/packages/go/graphschema/ad"
-	"github.com/specterops/bloodhound/packages/go/graphschema/common"
 	"github.com/specterops/dawgs/graph"
 	"github.com/stretchr/testify/assert"
 )
@@ -29,8 +29,8 @@ import (
 func TestSelectGPOContainerCandidateFilter(t *testing.T) {
 	var (
 		computer = graph.NewNode(0, graph.NewProperties(), ad.Computer)
-		group    = graph.NewNode(1, graph.NewProperties().Set(common.SystemTags.String(), ad.AdminTierZero), ad.Group)
-		user     = graph.NewNode(2, graph.NewProperties().Set(common.SystemTags.String(), ad.AdminTierZero), ad.User)
+		group    = graph.NewNode(1, graph.NewProperties(), ad.Group, graphschema.KindTagTierZero)
+		user     = graph.NewNode(2, graph.NewProperties(), ad.User, graphschema.KindTagTierZero)
 	)
 
 	assert.False(t, ad2.SelectGPOContainerCandidateFilter(computer))
