@@ -14,8 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Link } from '@mui/material';
-import { Typography } from 'doodle-ui';
+import { Link, Typography } from 'doodle-ui';
 import { FC } from 'react';
 import { EdgeInfoProps } from '../index';
 
@@ -23,11 +22,7 @@ const LinuxAbuse: FC<EdgeInfoProps> = () => {
     return (
         <>
             <Typography variant='body2'>
-                To abuse this permission, use{' '}
-                <Link target='_blank' rel='noopener noreferrer' href='https://github.com/ShutdownRepo/pywhisker'>
-                    pyWhisker
-                </Link>
-                .
+                To abuse this permission, use <Link href='https://github.com/ShutdownRepo/pywhisker'>pyWhisker</Link>.
             </Typography>
 
             <Typography component={'pre'}>
