@@ -57,11 +57,11 @@ describe('Toast', () => {
     });
 
     it.each([
-        ['success', 'bg-status-success-fill', 'app-icon-circle-check'],
-        ['info', 'bg-status-info-fill', 'app-icon-info'],
-        ['warning', 'bg-status-warning-fill', 'app-icon-warning'],
-        ['error', 'bg-status-error-fill', 'app-icon-error'],
-        [undefined, 'bg-status-indeterminate-fill', 'app-icon-info'],
+        ['success', 'bg-success-fill', 'app-icon-circle-check'],
+        ['info', 'bg-info-fill', 'app-icon-info'],
+        ['warning', 'bg-warning-fill', 'app-icon-warning'],
+        ['error', 'bg-error-fill', 'app-icon-error'],
+        [undefined, 'bg-indeterminate-fill', 'app-icon-info'],
     ] as const)('renders the %s type with its Alert styling and icon', (type, fillClass, iconName) => {
         renderToaster();
 
@@ -173,7 +173,7 @@ describe('Toast', () => {
 
         const toastElement = screen.getByRole('dialog');
         expect(toastElement).toHaveTextContent('Uploaded');
-        expect(toastElement).toHaveClass('bg-status-success-fill');
+        expect(toastElement).toHaveClass('bg-success-fill');
     });
 
     it('moves a promise toast from loading to success', async () => {
@@ -198,7 +198,7 @@ describe('Toast', () => {
         });
 
         await waitFor(() => expect(screen.getByRole('dialog')).toHaveTextContent('Saved report'));
-        expect(screen.getByRole('dialog')).toHaveClass('bg-status-success-fill');
+        expect(screen.getByRole('dialog')).toHaveClass('bg-success-fill');
     });
 
     it('renders an action button', async () => {

@@ -501,6 +501,28 @@ export const tokenRows = [
         components: ['Slider'],
     },
     {
+        token: '--status-error-main',
+        light: light.status.error.main,
+        dark: dark.status.error.main,
+        lightReference: light.status.error.main,
+        darkReference: dark.status.error.main,
+        lightPalette: 'light.status.error.main',
+        darkPalette: 'dark.status.error.main',
+        components: ['Alert', 'Form', 'Input', 'Select'],
+        utilities: ['text-error', 'border-error'],
+    },
+    {
+        token: '--status-success-main',
+        light: light.status.success.main,
+        dark: dark.status.success.main,
+        lightReference: light.status.success.main,
+        darkReference: dark.status.success.main,
+        lightPalette: 'light.status.success.main',
+        darkPalette: 'dark.status.success.main',
+        components: ['Alert', 'LoadingSpinner'],
+        utilities: ['text-success', 'border-success'],
+    },
+    {
         token: '--stepper-inactive-border',
         light: '#939597',
         dark: palette.neutral.light[400],
@@ -728,7 +750,7 @@ export const tokenRows = [
         token: '--typography-body-text',
         light: text.light,
         dark: common.white,
-        lightReference: 'var(--text-light)',
+        lightReference: 'var(--text-muted)',
         darkReference: 'var(--text-main)',
         lightPalette: 'text.light',
         darkPalette: 'common.white',
@@ -929,6 +951,12 @@ Use `bg-surface` for the base surface and `bg-surface-subtle` for a subdued surf
 The ComboBadge label uses `bg-elevation-5` for its fill and `text-primary dark:text-common-white` for its text.
 
 Use `neutral-light-1` through `neutral-light-5` or `neutral-dark-1` through `neutral-dark-5` for a fixed palette shade. For example, `bg-neutral-light-4` stays light gray in both themes. Use `bg-neutral-300` when the gray should follow the theme.
+
+### Status colors
+
+For status text or icons, use `text-error`, `text-success`, `text-warning`, or `text-info`. Use `border-error`, `border-success`, and `border-warning` for status borders.
+
+Use `bg-error-fill`, `bg-success-fill`, `bg-warning-fill`, or `bg-info-fill` for tinted status backgrounds. Use `bg-indeterminate-fill` for an indeterminate background.
 
 ## Color reference
 

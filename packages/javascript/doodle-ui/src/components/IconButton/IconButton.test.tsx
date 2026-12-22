@@ -212,7 +212,7 @@ describe('IconButton', () => {
 
     it('uses className and the icon currentColor for color', () => {
         const { container } = render(
-            <IconButton aria-label='Delete' className='text-status-error-main'>
+            <IconButton aria-label='Delete' className='text-error'>
                 <AppIcon.FilterOutline />
             </IconButton>
         );
@@ -220,7 +220,7 @@ describe('IconButton', () => {
         const button = screen.getByRole('button', { name: 'Delete' });
         const iconPaths = container.querySelectorAll('svg path');
 
-        expect(button.classList.contains('text-status-error-main')).toBe(true);
+        expect(button.classList.contains('text-error')).toBe(true);
         expect((button as HTMLButtonElement).style.color).toBe('');
         expect(Array.from(iconPaths).every((path) => path.getAttribute('fill') === 'currentColor')).toBe(true);
         expect(Array.from(iconPaths).every((path) => path.getAttribute('stroke') === 'currentColor')).toBe(true);

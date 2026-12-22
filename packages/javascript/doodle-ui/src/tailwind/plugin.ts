@@ -104,7 +104,7 @@ const plugin: PluginCreator = ({ addBase, addComponents, addUtilities }) => {
 
             // TEXT
             '--text-main': common.dark,
-            '--text-light': text.light,
+            '--text-muted': text.light,
             '--text-inverse': common.white,
             '--text-faint': text.faint,
 
@@ -167,7 +167,7 @@ const plugin: PluginCreator = ({ addBase, addComponents, addUtilities }) => {
             '--tabs-active-accent': 'var(--primary)',
 
             // Components/Typography
-            '--typography-body-text': 'var(--text-light)',
+            '--typography-body-text': 'var(--text-muted)',
 
             // Components/Breadcrumbs
             '--breadcrumb-text': 'inherit',
@@ -420,7 +420,7 @@ const plugin: PluginCreator = ({ addBase, addComponents, addUtilities }) => {
 
             // TEXT
             '--text-main': common.white,
-            '--text-light': text.dark,
+            '--text-muted': text.dark,
             '--text-inverse': common.dark,
             '--text-faint': dark.text.faint,
 

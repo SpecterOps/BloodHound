@@ -14,6 +14,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 export const invalidControlClasses =
-    'enabled:aria-[invalid=true]:border-status-error-main enabled:aria-[invalid=true]:hover:border-status-error-main enabled:aria-[invalid=true]:focus:border-status-error-main aria-[invalid=true]:enabled:hover:focus:border-status-error-main disabled:aria-[invalid=true]:border-[var(--input-disabled-invalid-border)]';
+    'enabled:aria-[invalid=true]:border-error enabled:aria-[invalid=true]:hover:border-error enabled:aria-[invalid=true]:focus:border-error aria-[invalid=true]:enabled:hover:focus:border-error disabled:aria-[invalid=true]:border-[var(--input-disabled-invalid-border)]';
 
 export const outlinedControlClasses = 'rounded-md border border-control bg-surface px-3 py-2';

@@ -26,7 +26,7 @@ import {
     colorSwatchValueClasses,
 } from './ColorPalette.styles';
 
-const { colors, textColor } = preset.theme.extend;
+const { backgroundColor, colors, textColor } = preset.theme.extend;
 const utilityColors = Object.entries(colors).filter((entry): entry is [string, string] => typeof entry[1] === 'string');
 
 type SwatchGroup = { colors: [string, string][]; usage: string };
@@ -63,7 +63,17 @@ const sections: (SwatchGroup & { title: string })[] = [
     },
     { title: 'Neutral scale', colors: utilityColors.filter(([name]) => /^neutral-\d{2,3}$/.test(name)), usage: 'bg-' },
     { title: 'Elevations', colors: utilityColors.filter(([name]) => name.startsWith('elevation-')), usage: 'bg-' },
-    { title: 'Status', colors: utilityColors.filter(([name]) => name.startsWith('status-')), usage: 'bg-' },
+    {
+        title: 'Status backgrounds',
+        colors: [
+            ['error-fill', backgroundColor['error-fill']],
+            ['success-fill', backgroundColor['success-fill']],
+            ['warning-fill', backgroundColor['warning-fill']],
+            ['info-fill', backgroundColor['info-fill']],
+            ['indeterminate-fill', backgroundColor['indeterminate-fill']],
+        ],
+        usage: 'bg-',
+    },
     { title: 'Charts', colors: utilityColors.filter(([name]) => name.startsWith('chart-')), usage: 'bg-' },
     { title: 'Common colors', colors: Object.entries(common), usage: 'commonColors.' },
     { title: 'Risk colors', colors: Object.entries(riskColors), usage: 'riskColors.' },

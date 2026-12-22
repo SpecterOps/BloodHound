@@ -40,10 +40,10 @@ const outlinedSelectInvalidClasses = cn(
     invalidControlClasses,
     'aria-[invalid=true]:data-[placeholder]:data-[state=closed]:text-form-placeholder',
     'aria-[invalid=true]:data-[placeholder]:enabled:hover:text-[var(--select-highlight-text)]',
-    '[&[aria-invalid=true][data-state=closed]:enabled:not([data-placeholder])>span]:text-status-error-main',
+    '[&[aria-invalid=true][data-state=closed]:enabled:not([data-placeholder])>span]:text-error',
     '[&[aria-invalid=true][data-state=closed]:not([data-placeholder]):enabled:hover>span]:text-[var(--select-highlight-text)]',
     'enabled:aria-[invalid=true]:data-[placeholder]:data-[state=open]:text-[var(--select-invalid-placeholder-open-text)]',
-    'aria-[invalid=true]:data-[state=open]:focus:border-status-error-main',
+    'aria-[invalid=true]:data-[state=open]:focus:border-error',
     'aria-[invalid=true]:data-[state=open]:enabled:hover:focus:border-[var(--select-open-invalid-hover-focus-border)]'
 );
 

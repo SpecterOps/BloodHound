@@ -66,7 +66,7 @@ export const Sizes: Story = {
 
 export const Colors: Story = {
     render: () => (
-        <div className='flex items-center gap-6 text-status-success-main'>
+        <div className='flex items-center gap-6 text-success'>
             <LoadingSpinner />
             <LoadingSpinner className='text-secondary' />
             <LoadingSpinner className='text-inherit' />

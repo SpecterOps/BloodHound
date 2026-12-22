@@ -56,7 +56,7 @@ describe('NotificationSnackbar', () => {
     it('forwards the variant to the underlying Alert styling', () => {
         render(<NotificationSnackbar id='snack-1' message='Error message' variant='error' />);
 
-        expect(screen.getByRole('alert')).toHaveClass('bg-status-error-fill');
+        expect(screen.getByRole('alert')).toHaveClass('bg-error-fill');
     });
 
     it('renders gracefully when variant is nullish', () => {

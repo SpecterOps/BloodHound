@@ -34,7 +34,7 @@ export const InputVariants = cva(inputBaseClasses, {
                 'focus:outline-none focus:focus-ring focus:border-control enabled:hover:focus:border-[var(--input-outlined-hover-focus-border)]',
                 'disabled:border-input-disabled disabled:bg-[var(--input-disabled-fill)] disabled:text-disabled disabled:placeholder:text-disabled disabled:opacity-100',
                 invalidControlClasses,
-                'enabled:aria-[invalid=true]:border-status-error-main enabled:aria-[invalid=true]:hover:border-status-error-main enabled:aria-[invalid=true]:focus:border-status-error-main aria-[invalid=true]:enabled:hover:focus:border-status-error-main disabled:aria-[invalid=true]:border-[var(--input-disabled-invalid-border)]'
+                'enabled:aria-[invalid=true]:border-error enabled:aria-[invalid=true]:hover:border-error enabled:aria-[invalid=true]:focus:border-error aria-[invalid=true]:enabled:hover:focus:border-error disabled:aria-[invalid=true]:border-[var(--input-disabled-invalid-border)]'
             ),
             underlined: cn(
                 'rounded-sm border-b border-b-[var(--input-border-default)] bg-transparent px-1',
@@ -60,7 +60,7 @@ export const InputVariants = cva(inputBaseClasses, {
 
 export const inputStyles = {
     field: 'grid gap-1.5',
-    requiredIndicator: 'text-status-error-main',
+    requiredIndicator: 'text-error',
     helperText: 'text-main',
     errorMessage: 'text-error',
 };

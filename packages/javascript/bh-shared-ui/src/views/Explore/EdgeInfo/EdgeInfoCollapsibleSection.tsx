@@ -40,7 +40,7 @@ export const EdgeInfoCollapsibleSection: React.FC<
                     aria-label={label}
                     data-testid={`${label.toLocaleLowerCase()}-accordion`}
                     className='px-0 py-2 hover:no-underline'>
-                    <FontAwesomeIcon icon={faChevronDown} aria-hidden className='mr-2 size-3 text-text-muted' />
+                    <FontAwesomeIcon icon={faChevronDown} aria-hidden className='mr-2 size-3 text-muted' />
                     <Typography component='span' variant='h6' className='text-sm'>
                         {label}
                     </Typography>

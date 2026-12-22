@@ -38,8 +38,12 @@ export default {
             textColor: {
                 main: 'var(--text-main)',
                 'nav-dark-hover-text': 'var(--nav-dark-hover-text)',
-                muted: 'var(--text-light)',
+                muted: 'var(--text-muted)',
                 disabled: 'var(--disabled)',
+                error: 'var(--status-error-main)',
+                success: 'var(--status-success-main)',
+                warning: 'var(--status-warning-main)',
+                info: 'var(--status-info-main)',
                 inverse: 'var(--text-inverse)',
                 faint: 'var(--text-faint)',
                 'form-placeholder': 'var(--form-placeholder-text)',
@@ -82,7 +86,6 @@ export default {
 
                 link: 'var(--link-main)',
                 'link-hover': 'var(--link-hover)',
-                error: 'var(--status-error-main)',
 
                 'common-dark': 'var(--common-dark)',
                 'common-black': 'var(--common-black)',
@@ -105,20 +108,6 @@ export default {
                 'elevation-3': 'var(--elevation-3)',
                 'elevation-4': 'var(--elevation-4)',
                 'elevation-5': 'var(--elevation-5)',
-
-                'status-error-main': 'var(--status-error-main)',
-                'status-error-text': 'var(--status-error-text)',
-                'status-error-fill': 'var(--status-error-fill)',
-                'status-warning-main': 'var(--status-warning-main)',
-                'status-warning-text': 'var(--status-warning-text)',
-                'status-warning-fill': 'var(--status-warning-fill)',
-                'status-success-main': 'var(--status-success-main)',
-                'status-success-text': 'var(--status-success-text)',
-                'status-success-fill': 'var(--status-success-fill)',
-                'status-info-main': 'var(--status-info-main)',
-                'status-info-text': 'var(--status-info-text)',
-                'status-info-fill': 'var(--status-info-fill)',
-                'status-indeterminate-fill': 'var(--status-indeterminate-fill)',
 
                 'chart-indigo': 'var(--chart-indigo)',
                 'chart-green': 'var(--chart-green)',
@@ -180,12 +169,20 @@ export default {
             backgroundColor: {
                 'control-disabled': 'var(--button-disabled-fill)',
                 'border-control': 'var(--border-control)',
+                'error-fill': 'var(--status-error-fill)',
+                'success-fill': 'var(--status-success-fill)',
+                'warning-fill': 'var(--status-warning-fill)',
+                'info-fill': 'var(--status-info-fill)',
+                'indeterminate-fill': 'var(--status-indeterminate-fill)',
                 ...riskBadgeUtilityColors('fill'),
             },
             borderColor: {
                 control: 'var(--border-control)',
                 panel: 'var(--card-border)',
                 'input-disabled': 'var(--input-border-disabled)',
+                error: 'var(--status-error-main)',
+                success: 'var(--status-success-main)',
+                warning: 'var(--status-warning-main)',
                 ...riskBadgeUtilityColors('border'),
             },
             keyframes: {

@@ -25,7 +25,7 @@ export const MultiSelectTriggerVariants = cva(
         'enabled:hover:bg-secondary enabled:hover:text-inverse',
         'data-[state=open]:bg-primary data-[state=open]:text-inverse',
         'disabled:cursor-not-allowed disabled:border disabled:border-input-disabled disabled:bg-[var(--input-disabled-fill)] disabled:text-disabled',
-        'aria-[invalid=true]:[&>svg]:text-main aria-[invalid=true]:border aria-[invalid=true]:border-status-error-main aria-[invalid=true]:bg-surface aria-[invalid=true]:text-form-placeholder aria-[invalid=true]:enabled:hover:border-status-error-main aria-[invalid=true]:enabled:hover:bg-surface aria-[invalid=true]:data-[state=open]:bg-surface aria-[invalid=true]:enabled:hover:text-form-placeholder aria-[invalid=true]:data-[state=open]:text-form-placeholder aria-[invalid=true]:[&:enabled:hover>svg]:text-main aria-[invalid=true]:[&[data-state=open]>svg]:text-main',
+        'aria-[invalid=true]:[&>svg]:text-main aria-[invalid=true]:border aria-[invalid=true]:border-error aria-[invalid=true]:bg-surface aria-[invalid=true]:text-form-placeholder aria-[invalid=true]:enabled:hover:border-error aria-[invalid=true]:enabled:hover:bg-surface aria-[invalid=true]:data-[state=open]:bg-surface aria-[invalid=true]:enabled:hover:text-form-placeholder aria-[invalid=true]:data-[state=open]:text-form-placeholder aria-[invalid=true]:[&:enabled:hover>svg]:text-main aria-[invalid=true]:[&[data-state=open]>svg]:text-main',
     ],
     {
         variants: {
@@ -91,7 +91,7 @@ export const multiSelectStyles = {
     disabledRow: 'cursor-not-allowed bg-control-disabled text-disabled',
     optionLabel: 'min-w-0 flex-1 truncate text-inherit',
     loadingSkeleton: 'h-4 flex-1',
-    error: 'px-3 py-2 text-status-error-main',
+    error: 'px-3 py-2 text-error',
     scrollArea: 'max-h-60 [&_[data-radix-scroll-area-viewport]]:max-h-60',
     optionsList: 'p-1 pr-2',
 };

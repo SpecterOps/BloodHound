@@ -30,7 +30,7 @@ export const CheckboxVariants = cva(
         'enabled:active:data-[state=checked]:border-[var(--checkbox-checked-active-border)] enabled:active:data-[state=indeterminate]:border-[var(--checkbox-checked-active-border)]',
         'enabled:hover:active:data-[state=checked]:border-[var(--checkbox-hover)] enabled:hover:active:data-[state=indeterminate]:border-[var(--checkbox-hover)]',
         'disabled:hover:data-[state=checked]:bg-[var(--checkbox-disabled-checked-hover-fill)]',
-        'enabled:aria-[invalid=true]:data-[state=unchecked]:border-status-error-main'
+        'enabled:aria-[invalid=true]:data-[state=unchecked]:border-error'
     ),
     {
         variants: {
@@ -73,6 +73,6 @@ export const checkboxLabelClasses = cn(
 
 export const checkboxStyles = {
     labelText: 'cursor-pointer font-normal leading-[18px]',
-    labelError: 'peer-data-[state=unchecked]:text-status-error-main',
+    labelError: 'peer-data-[state=unchecked]:text-error',
     disabledLabel: 'cursor-not-allowed',
 };

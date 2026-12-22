@@ -281,12 +281,12 @@ const Marketplace = () => {
                         </Typography>
                         <div
                             aria-label='BloodHound Enterprise extension capabilities'
-                            className='mb-5 flex flex-col gap-4 rounded-md bg-status-info-fill p-4 text-status-info-text lg:flex-row lg:items-center lg:justify-between'
+                            className='mb-5 flex flex-col gap-4 rounded-md bg-info-fill p-4 text-info lg:flex-row lg:items-center lg:justify-between'
                             role='note'>
                             <div className='flex items-start gap-3'>
                                 <AppIcon.Info
                                     aria-hidden='true'
-                                    className='mt-0.5 shrink-0 text-status-info-main'
+                                    className='mt-0.5 shrink-0 text-info'
                                     size={24}
                                 />
                                 <div>
@@ -378,12 +378,12 @@ const Marketplace = () => {
                         </Typography>
                         <div
                             aria-label='BloodHound Enterprise integration capabilities'
-                            className='mb-5 flex flex-col gap-4 rounded-md bg-status-info-fill p-4 text-status-info-text lg:flex-row lg:items-center lg:justify-between'
+                            className='mb-5 flex flex-col gap-4 rounded-md bg-info-fill p-4 text-info lg:flex-row lg:items-center lg:justify-between'
                             role='note'>
                             <div className='flex items-start gap-3'>
                                 <AppIcon.Info
                                     aria-hidden='true'
-                                    className='mt-0.5 shrink-0 text-status-info-main'
+                                    className='mt-0.5 shrink-0 text-info'
                                     size={24}
                                 />
                                 <div>

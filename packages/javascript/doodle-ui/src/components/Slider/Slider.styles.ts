@@ -91,5 +91,5 @@ export const sliderStyles = {
     valueInput: 'h-7 w-16 px-2 py-1 text-xs',
     valueInputWithSuffix: 'pr-5',
     valueSuffix: 'pointer-events-none absolute end-2 top-1.5 text-xs',
-    valueError: 'absolute start-0 top-full text-xs text-status-error-main',
+    valueError: 'absolute start-0 top-full text-xs text-error',
 };
