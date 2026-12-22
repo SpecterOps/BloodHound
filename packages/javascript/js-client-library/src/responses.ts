@@ -538,7 +538,7 @@ export type MarketplaceItem = {
     /** Omitted for instruction-only and Community listings. */
     installation_status?: MarketplaceInstallationStatus;
     installed_version?: string | null;
-    updated_at?: string;
+    updated_at: string;
 };
 
 export type GetMarketplaceItemsResponse = PaginatedResponse<{ items: MarketplaceItem[] }>;
