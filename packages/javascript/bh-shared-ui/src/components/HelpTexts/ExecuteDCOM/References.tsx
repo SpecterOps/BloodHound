@@ -14,13 +14,12 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box } from '@mui/material';
 import { Link, Typography } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
-        <Box className='overflow-x-auto'>
+        <div className='overflow-x-auto'>
             <Link href='https://enigma0x3.net/2017/01/05/lateral-movement-using-the-mmc20-application-com-object/'>
                 https://enigma0x3.net/2017/01/05/lateral-movement-using-the-mmc20-application-com-object/
             </Link>
@@ -64,7 +63,7 @@ const References: FC = () => {
             </Link>
             <br />
             <Link href='https://github.com/codewhitesec/LethalHTA/ '>https://github.com/codewhitesec/LethalHTA/</Link>
-        </Box>
+        </div>
     );
 };
 

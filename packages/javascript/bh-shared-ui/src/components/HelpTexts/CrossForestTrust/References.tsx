@@ -14,20 +14,19 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box } from '@mui/material';
 import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
-        <Box className='overflow-x-auto'>
+        <div className='overflow-x-auto'>
             <Link href='https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2003/cc755321(v=ws.10)'>
                 Microsoft AD Trust Technical Documentation
             </Link>
             <br />
             <Link href='https://exploit.ph/external-trusts-are-evil.html'>External trusts are evil</Link>
             <br />
-        </Box>
+        </div>
     );
 };
 

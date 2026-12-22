@@ -14,13 +14,12 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box } from '@mui/material';
 import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
-        <Box className='overflow-x-auto'>
+        <div className='overflow-x-auto'>
             <Link href='https://github.com/PowerShellMafia/PowerSploit/blob/dev/Recon/PowerView.ps1'>
                 https://github.com/PowerShellMafia/PowerSploit/blob/dev/Recon/PowerView.ps1
             </Link>
@@ -134,7 +133,7 @@ const References: FC = () => {
             <Link href='https://www.synacktiv.com/publications/site-unseen-enumerating-and-attacking-active-directory-sites'>
                 https://www.synacktiv.com/publications/site-unseen-enumerating-and-attacking-active-directory-sites
             </Link>
-        </Box>
+        </div>
     );
 };
 

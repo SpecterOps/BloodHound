@@ -36,7 +36,7 @@ const LinuxAbuse: FC<EdgeInfoProps> = () => {
                 user as a local administrator. The filter limits the configuration to a specific target.
             </Typography>
 
-            <Typography component={'pre'}>
+            <Typography component='pre'>
                 {'[MODULECONFIG]\n' +
                     'name = Scheduled Tasks\n' +
                     'type = computer\n' +
@@ -54,7 +54,7 @@ const LinuxAbuse: FC<EdgeInfoProps> = () => {
                 Save this configuration as Scheduled_task_add.ini, then inject it into the target GPO with the 'inject'
                 command.
             </Typography>
-            <Typography component={'pre'}>
+            <Typography component='pre'>
                 {
                     'python3 gpb.py gpo inject -d "corp.com" --dc "dc.corp.com" -u "user" -p "password" -m Scheduled_task_add.ini -n "TARGETGPO"'
                 }

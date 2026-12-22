@@ -14,13 +14,12 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box } from '@mui/material';
 import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
-        <Box className='overflow-x-auto'>
+        <div className='overflow-x-auto'>
             <Link href='https://blog.compass-security.com/2022/11/relaying-to-ad-certificate-services-over-rpc/'>
                 Relaying to AD Certificate Services over RPC
             </Link>
@@ -66,7 +65,7 @@ const References: FC = () => {
             <Link href='https://specterops.io/wp-content/uploads/sites/3/2022/06/Certified_Pre-Owned.pdf'>
                 Certified Pre-Owned: Abusing Active Directory Certificate Services
             </Link>
-        </Box>
+        </div>
     );
 };
 

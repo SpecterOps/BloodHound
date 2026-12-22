@@ -14,13 +14,12 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box } from '@mui/material';
 import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
-        <Box className='overflow-x-auto'>
+        <div className='overflow-x-auto'>
             <Link href='https://simondotsh.com/infosec/2022/12/12/assessing-smsa.html'>
                 https://simondotsh.com/infosec/2022/12/12/assessing-smsa.html
             </Link>
@@ -30,7 +29,7 @@ const References: FC = () => {
             </Link>
             <br />
             <Link href='https://github.com/gentilkiwi/mimikatz'>https://github.com/gentilkiwi/mimikatz</Link>
-        </Box>
+        </div>
     );
 };
 

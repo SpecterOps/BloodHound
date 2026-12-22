@@ -14,13 +14,12 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box } from '@mui/material';
 import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
-        <Box className='overflow-x-auto'>
+        <div className='overflow-x-auto'>
             <Link href='https://specterops.io/wp-content/uploads/sites/3/2022/06/Certified_Pre-Owned.pdf'>
                 https://specterops.io/wp-content/uploads/sites/3/2022/06/Certified_Pre-Owned.pdf
             </Link>
@@ -28,7 +27,7 @@ const References: FC = () => {
             <Link href='https://github.com/GhostPack/Certify'>https://github.com/GhostPack/Certify</Link>
             <br />
             <Link href='https://github.com/ly4k/Certipy'>https://github.com/ly4k/Certipy</Link>
-        </Box>
+        </div>
     );
 };
 

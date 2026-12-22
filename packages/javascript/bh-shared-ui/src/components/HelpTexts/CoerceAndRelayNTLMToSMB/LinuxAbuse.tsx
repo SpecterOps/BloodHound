@@ -40,7 +40,7 @@ const LinuxAbuse: FC = () => {
                 relevant SMB coercion techniques. Success depends on the prerequisites for at least one technique being
                 met.
             </Typography>
-            <Typography component={'pre'}>
+            <Typography component='pre'>
                 {
                     'manticore-coercer coerce -t <target> -u <user> -p <pass> -d <domain> -l <listener-ip> --always-continue --path-type smb'
                 }

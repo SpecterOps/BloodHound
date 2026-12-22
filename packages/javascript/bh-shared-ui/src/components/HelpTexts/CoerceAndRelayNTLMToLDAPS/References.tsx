@@ -14,13 +14,12 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box } from '@mui/material';
 import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
-        <Box className='overflow-x-auto'>
+        <div className='overflow-x-auto'>
             <Link href='https://en.hackndo.com/ntlm-relay/'>Hackndo: NTLM relay</Link>
             <br />
             <Link href='https://learn.microsoft.com/en-us/windows-server/security/kerberos/ntlm-overview'>
@@ -56,7 +55,7 @@ const References: FC = () => {
             <Link href='https://posts.bluraven.io/detecting-ntlm-relay-attacks-d92e99e68fb9'>
                 Detecting NTLM Relay Attacks
             </Link>
-        </Box>
+        </div>
     );
 };
 

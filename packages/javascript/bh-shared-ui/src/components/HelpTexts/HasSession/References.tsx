@@ -14,13 +14,12 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box } from '@mui/material';
 import { Link, Typography } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
-        <Box className='overflow-x-auto'>
+        <div className='overflow-x-auto'>
             <Typography variant='body1'>Gathering Credentials</Typography>
             <Link href='http://blog.gentilkiwi.com/mimikatz'>http://blog.gentilkiwi.com/mimikatz</Link>
             <br />
@@ -44,7 +43,7 @@ const References: FC = () => {
             <Link href='https://attack.mitre.org/wiki/Technique/T1134'>
                 https://attack.mitre.org/wiki/Technique/T1134
             </Link>
-        </Box>
+        </div>
     );
 };
 

@@ -14,13 +14,12 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box } from '@mui/material';
 import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
-        <Box className='overflow-x-auto'>
+        <div className='overflow-x-auto'>
             <Link href='https://posts.specterops.io/adcs-esc13-abuse-technique-fda4272fbd53'>
                 ADCS ESC13 Abuse Technique
             </Link>
@@ -32,7 +31,7 @@ const References: FC = () => {
             <Link href='https://www.gradenegger.eu/en/using-authentication-mechanism-assurance-ama-to-secure-the-login-of-administrative-accounts/'>
                 Use Authentication Mechanism Assurance (AMA) to secure administrative account logins
             </Link>
-        </Box>
+        </div>
     );
 };
 

