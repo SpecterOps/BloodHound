@@ -128,16 +128,12 @@ const plugin: PluginCreator = ({ addBase, addComponents, addUtilities }) => {
 
             // STATUS
             '--status-error-main': light.status.error.main,
-            '--status-error-text': light.status.error.text,
             '--status-error-fill': light.status.error.fill,
             '--status-warning-main': light.status.warning.main,
-            '--status-warning-text': light.status.warning.text,
             '--status-warning-fill': light.status.warning.fill,
             '--status-success-main': light.status.success.main,
-            '--status-success-text': light.status.success.text,
             '--status-success-fill': light.status.success.fill,
             '--status-info-main': light.status.info.main,
-            '--status-info-text': light.status.info.text,
             '--status-info-fill': light.status.info.fill,
             '--status-indeterminate-fill': light.status.indeterminate.fill,
 
@@ -447,16 +443,12 @@ const plugin: PluginCreator = ({ addBase, addComponents, addUtilities }) => {
 
             // STATUS
             '--status-error-main': dark.status.error.main,
-            '--status-error-text': dark.status.error.text,
             '--status-error-fill': dark.status.error.fill,
             '--status-warning-main': dark.status.warning.main,
-            '--status-warning-text': dark.status.warning.text,
             '--status-warning-fill': dark.status.warning.fill,
             '--status-success-main': dark.status.success.main,
-            '--status-success-text': dark.status.success.text,
             '--status-success-fill': dark.status.success.fill,
             '--status-info-main': dark.status.info.main,
-            '--status-info-text': dark.status.info.text,
             '--status-info-fill': dark.status.info.fill,
             '--status-indeterminate-fill': dark.status.indeterminate.fill,
 

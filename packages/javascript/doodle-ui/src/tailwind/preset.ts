@@ -37,7 +37,6 @@ export default {
         extend: {
             textColor: {
                 main: 'var(--text-main)',
-                'nav-dark-hover-text': 'var(--nav-dark-hover-text)',
                 muted: 'var(--text-muted)',
                 disabled: 'var(--disabled)',
                 error: 'var(--status-error-main)',
