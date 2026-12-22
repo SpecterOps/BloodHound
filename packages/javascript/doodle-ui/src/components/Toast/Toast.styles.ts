@@ -37,7 +37,9 @@ export const toastRootVariants = cva(
         'data-[ending-style]:data-[swipe-direction=up]:[transform:translateY(calc(var(--toast-swipe-movement-y)-150%))]',
         'data-[ending-style]:data-[swipe-direction=down]:[transform:translateY(calc(var(--toast-swipe-movement-y)+150%))]',
         'data-[ending-style]:data-[swipe-direction=left]:[transform:translateX(calc(var(--toast-swipe-movement-x)-150%))_translateY(var(--offset-y))]',
-        'data-[ending-style]:data-[swipe-direction=right]:[transform:translateX(calc(var(--toast-swipe-movement-x)+150%))_translateY(var(--offset-y))]'
+        'data-[ending-style]:data-[swipe-direction=right]:[transform:translateX(calc(var(--toast-swipe-movement-x)+150%))_translateY(var(--offset-y))]',
+        // With reduced motion, only opacity transitions: toasts fade in, and stack and close without sliding.
+        'motion-reduce:[transition:opacity_200ms] motion-reduce:data-[ending-style]:opacity-0 motion-reduce:data-[starting-style]:opacity-0'
     ),
     {
         variants: {

@@ -18,7 +18,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect } from 'react';
 import { Toaster, type ToasterProps } from './Toast';
-import { toast } from './toastManager';
+import { toast, type ToastActionProps, type ToastOptions } from './toastManager';
 
 const renderToaster = (props: ToasterProps = {}) => render(<Toaster {...props} />);
 
@@ -67,7 +67,8 @@ describe('Toast', () => {
 
         addToast({ type, description: 'Message' });
 
-        const toastElement = screen.getByRole('dialog');
+        // Error toasts are alertdialogs, hidden from assistive tech until focused (see the announcements tests).
+        const toastElement = screen.getByRole(type === 'error' ? 'alertdialog' : 'dialog', { hidden: true });
         expect(toastElement).toHaveClass(fillClass);
         expect(toastElement.querySelector(`.${fillClass}`)).not.toBeNull();
         expect(toastElement).toHaveTextContent(iconName);
@@ -89,36 +90,139 @@ describe('Toast', () => {
         expect(screen.getByRole('dialog').querySelector('[role="alert"]')).toBeNull();
     });
 
-    it('closes after the default timeout of 5000 ms', async () => {
+    describe('duration', () => {
+        it('closes after 5 seconds by default', async () => {
+            renderToaster();
+
+            addToast({ description: 'Message' });
+            advance(4900);
+            expect(getToasts()).toHaveLength(1);
+
+            advance(200);
+            await waitFor(() => expect(getToasts()).toHaveLength(0));
+        });
+
+        it.each([
+            ['default', 5000],
+            ['long', 15_000],
+        ] as const)('closes a %s toast after %i ms', async (duration, milliseconds) => {
+            renderToaster();
+
+            addToast({ description: 'Message', duration });
+            advance(milliseconds - 100);
+            expect(getToasts()).toHaveLength(1);
+
+            advance(200);
+            await waitFor(() => expect(getToasts()).toHaveLength(0));
+        });
+
+        it('keeps a persistent toast open until it is dismissed', async () => {
+            const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+            renderToaster();
+
+            addToast({ description: 'Message', duration: 'persistent' });
+            advance(60_000);
+            expect(getToasts()).toHaveLength(1);
+
+            await user.click(screen.getByRole('button', { name: 'Dismiss notification' }));
+            await waitFor(() => expect(getToasts()).toHaveLength(0));
+        });
+
+        it('defaults a toast with an action to long', async () => {
+            renderToaster();
+
+            addToast({ description: 'Deleted', actionProps: { children: 'Undo', onClick: vi.fn() } });
+            advance(14_900);
+            expect(getToasts()).toHaveLength(1);
+
+            advance(200);
+            await waitFor(() => expect(getToasts()).toHaveLength(0));
+        });
+
+        it('lets a toast with an action use another duration', async () => {
+            renderToaster();
+
+            addToast({
+                description: 'Deleted',
+                duration: 'default',
+                actionProps: { children: 'Undo', onClick: vi.fn() },
+            });
+            advance(5100);
+
+            await waitFor(() => expect(getToasts()).toHaveLength(0));
+        });
+
+        it('changes the duration with update', async () => {
+            renderToaster();
+
+            const id = addToast({ description: 'Message' });
+            act(() => toast.update(id, { duration: 'persistent' }));
+            advance(60_000);
+
+            expect(getToasts()).toHaveLength(1);
+        });
+    });
+
+    describe('announcements', () => {
+        it('gives an error toast the alertdialog role and announces it assertively', () => {
+            renderToaster();
+
+            addToast({ type: 'error', title: 'Upload failed', description: 'The file is too large.' });
+
+            // Base UI announces a high-priority toast through a visually hidden alert, and hides the alertdialog
+            // itself from assistive tech until the toasts have focus, so it is not read twice.
+            expect(screen.getByRole('alert')).toHaveTextContent('Upload failedThe file is too large.');
+            const errorToast = screen.getByRole('alertdialog', { hidden: true });
+            expect(errorToast).toHaveTextContent('Upload failed');
+            expect(errorToast).toHaveAttribute('aria-hidden', 'true');
+            expect(screen.queryByRole('dialog', { hidden: true })).not.toBeInTheDocument();
+        });
+
+        it('exposes an error toast to assistive tech once the toasts have focus', async () => {
+            const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+            renderToaster();
+
+            addToast({ type: 'error', title: 'Upload failed', description: 'The file is too large.' });
+            await user.keyboard('{F6}');
+
+            expect(screen.getByRole('alertdialog', { name: 'Upload failed' })).toBeInTheDocument();
+        });
+
+        it.each([['success'], ['info'], ['warning'], [undefined]] as const)(
+            'announces a %s toast politely with the dialog role',
+            (type) => {
+                renderToaster();
+
+                addToast({ type, description: 'Message' });
+
+                expect(screen.getByRole('dialog')).toBeInTheDocument();
+                expect(screen.queryByRole('alertdialog', { hidden: true })).not.toBeInTheDocument();
+                expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+                expect(screen.getByRole('region', { name: 'Notifications' })).toHaveAttribute('aria-live', 'polite');
+            }
+        );
+
+        it('switches to the alertdialog role when a toast is updated to an error', () => {
+            renderToaster();
+
+            const id = addToast({ type: 'info', description: 'Uploading' });
+            act(() => toast.update(id, { type: 'error', description: 'Upload failed' }));
+
+            expect(screen.getByRole('alertdialog', { hidden: true })).toHaveTextContent('Upload failed');
+            expect(screen.getByRole('alert')).toHaveTextContent('Upload failed');
+        });
+    });
+
+    it('drops slide transitions when the user prefers reduced motion', () => {
         renderToaster();
 
         addToast({ description: 'Message' });
-        advance(4900);
-        expect(getToasts()).toHaveLength(1);
 
-        advance(200);
-        await waitFor(() => expect(getToasts()).toHaveLength(0));
-    });
-
-    it('respects a custom timeout', async () => {
-        renderToaster();
-
-        addToast({ description: 'Message', timeout: 1000 });
-        advance(1100);
-
-        await waitFor(() => expect(getToasts()).toHaveLength(0));
-    });
-
-    it('keeps a toast with a timeout of 0 open until it is dismissed', async () => {
-        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-        renderToaster();
-
-        addToast({ description: 'Message', timeout: 0 });
-        advance(60_000);
-        expect(getToasts()).toHaveLength(1);
-
-        await user.click(screen.getByRole('button', { name: 'Dismiss notification' }));
-        await waitFor(() => expect(getToasts()).toHaveLength(0));
+        expect(screen.getByRole('dialog')).toHaveClass(
+            'motion-reduce:[transition:opacity_200ms]',
+            'motion-reduce:data-[starting-style]:opacity-0',
+            'motion-reduce:data-[ending-style]:opacity-0'
+        );
     });
 
     it('updates a toast in place when added again with the same id', () => {
@@ -201,6 +305,109 @@ describe('Toast', () => {
         expect(screen.getByRole('dialog')).toHaveClass('bg-status-success-fill');
     });
 
+    describe('promise toasts', () => {
+        const deferred = <Value,>() => {
+            let resolve: (value: Value) => void = () => undefined;
+            let reject: (reason: unknown) => void = () => undefined;
+            const promise = new Promise<Value>((resolvePromise, rejectPromise) => {
+                resolve = resolvePromise;
+                reject = rejectPromise;
+            });
+            return { promise, resolve, reject };
+        };
+
+        it('keeps the loading toast open until the promise settles', async () => {
+            renderToaster();
+            const { promise, resolve } = deferred<string>();
+
+            act(() => {
+                void toast.promise(promise, { loading: 'Saving', success: 'Saved', error: 'Failed' });
+            });
+            advance(60_000);
+            expect(screen.getByRole('dialog')).toHaveTextContent('Saving');
+
+            await act(async () => {
+                resolve('done');
+                await promise;
+            });
+            await waitFor(() => expect(screen.getByRole('dialog')).toHaveTextContent('Saved'));
+        });
+
+        it('applies duration to the success toast', async () => {
+            renderToaster();
+            const { promise, resolve } = deferred<string>();
+
+            act(() => {
+                void toast.promise(promise, {
+                    loading: 'Saving',
+                    success: () => ({ description: 'Saved', duration: 'long' }),
+                    error: 'Failed',
+                });
+            });
+            await act(async () => {
+                resolve('done');
+                await promise;
+            });
+
+            advance(14_900);
+            expect(screen.getByRole('dialog')).toHaveTextContent('Saved');
+            advance(200);
+            await waitFor(() => expect(getToasts()).toHaveLength(0));
+        });
+
+        it('closes the success toast after 5 seconds when no duration is given', async () => {
+            renderToaster();
+            const { promise, resolve } = deferred<string>();
+
+            act(() => {
+                void toast.promise(promise, { loading: 'Saving', success: 'Saved', error: 'Failed' });
+            });
+            await act(async () => {
+                resolve('done');
+                await promise;
+            });
+
+            advance(5100);
+            await waitFor(() => expect(getToasts()).toHaveLength(0));
+        });
+
+        it('applies duration to the error toast and announces it assertively', async () => {
+            renderToaster();
+            const { promise, reject } = deferred<string>();
+
+            act(() => {
+                toast
+                    .promise(promise, {
+                        loading: 'Saving',
+                        success: 'Saved',
+                        error: { title: 'Save failed', description: 'Try again.', duration: 'persistent' },
+                    })
+                    .catch(() => undefined);
+            });
+            await act(async () => {
+                reject(new Error('Network'));
+                await promise.catch(() => undefined);
+            });
+
+            await waitFor(() =>
+                expect(screen.getByRole('alertdialog', { hidden: true })).toHaveTextContent('Save failed')
+            );
+            advance(60_000);
+            expect(screen.getByRole('alertdialog', { hidden: true })).toBeInTheDocument();
+        });
+    });
+
+    it('rejects an action without an accessible name and a toast without content at compile time', () => {
+        const onClick = vi.fn();
+        // @ts-expect-error A non-string action label needs an aria-label.
+        const unnamedAction: ToastActionProps = { children: <span>Undo</span>, onClick };
+        const namedAction: ToastActionProps = { children: <span>Undo</span>, onClick, 'aria-label': 'Undo' };
+        // @ts-expect-error A toast needs a title or a description.
+        const emptyToast: ToastOptions = { type: 'success' };
+
+        expect([unnamedAction, namedAction, emptyToast]).toHaveLength(3);
+    });
+
     it('renders an action button', async () => {
         const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
         const onClick = vi.fn();
@@ -224,7 +431,7 @@ describe('Toast', () => {
     });
 
     it('drops a toast that was added while no Toaster was mounted', () => {
-        addToast({ description: 'Early toast', timeout: 0 });
+        addToast({ description: 'Early toast', duration: 'persistent' });
 
         renderToaster();
 
@@ -238,7 +445,11 @@ describe('Toast', () => {
             }, [options]);
             return null;
         };
-        const earlyToast = { title: 'From effect', description: 'Added on mount', timeout: 0 };
+        const earlyToast: ToastOptions = {
+            title: 'From effect',
+            description: 'Added on mount',
+            duration: 'persistent',
+        };
 
         it('shows a toast added by a mount effect of a component rendered before the Toaster', () => {
             render(
@@ -302,18 +513,9 @@ describe('Toast', () => {
             expect(getViewport()).not.toHaveClass('z-[1601]');
         });
 
-        it('uses timeout as the default timeout', async () => {
-            renderToaster({ timeout: 1000 });
-            addToast({ description: 'Hello' });
-
-            advance(1100);
-
-            await waitFor(() => expect(getToasts()).toHaveLength(0));
-        });
-
         it('limits how many toasts show at once with limit', () => {
             renderToaster({ limit: 2 });
-            for (let index = 0; index < 4; index++) addToast({ description: `Toast ${index}`, timeout: 0 });
+            for (let index = 0; index < 4; index++) addToast({ description: `Toast ${index}`, duration: 'persistent' });
 
             const limitedToasts = screen
                 .queryAllByRole('dialog', { hidden: true })
