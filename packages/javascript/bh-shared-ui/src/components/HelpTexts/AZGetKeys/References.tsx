@@ -14,23 +14,18 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box, Link } from '@mui/material';
+import { Box } from '@mui/material';
+import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
         <Box className='overflow-x-auto'>
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://blog.netspi.com/azure-automation-accounts-key-stores/'>
+            <Link href='https://blog.netspi.com/azure-automation-accounts-key-stores/'>
                 https://blog.netspi.com/azure-automation-accounts-key-stores/
             </Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://powerzure.readthedocs.io/en/latest/Functions/operational.html#export-azurekeyvaultcontent'>
+            <Link href='https://powerzure.readthedocs.io/en/latest/Functions/operational.html#export-azurekeyvaultcontent'>
                 https://powerzure.readthedocs.io/en/latest/Functions/operational.html#export-azurekeyvaultcontent
             </Link>
         </Box>

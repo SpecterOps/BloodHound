@@ -14,16 +14,14 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box, Link } from '@mui/material';
+import { Box } from '@mui/material';
+import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
         <Box className='overflow-x-auto'>
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://docs.microsoft.com/en-us/azure/active-directory/roles/groups-create-eligible'>
+            <Link href='https://docs.microsoft.com/en-us/azure/active-directory/roles/groups-create-eligible'>
                 Create a role-assignable group in Azure Active Directory
             </Link>
         </Box>
