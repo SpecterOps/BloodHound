@@ -1,1 +1,1 @@
-{"id":"afa3474033104068a8dc7afa6b59e60e.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/cmd/api/src/api/auth_test.go:TestRejectSSOLogin","name":"TestRejectSSOLogin","status":"passed","testResultsByEnv":{"default":"b862b80073ffe8fe41ee1f962dd6e8ed"}}
+{"id":"afa3474033104068a8dc7afa6b59e60e.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/cmd/api/src/api/auth_test.go:TestRejectSSOLogin","name":"TestRejectSSOLogin","status":"passed","testResultsByEnv":{"default":"1919c486d14cf71913b6614b53ff96ff"}}
