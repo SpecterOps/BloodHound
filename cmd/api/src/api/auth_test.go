@@ -26,6 +26,8 @@ import (
 	"fmt"
 	"io/fs"
 	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"os"
 	"strings"
 	"testing"
@@ -36,10 +38,12 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/api"
 	apimocks "github.com/specterops/bloodhound/cmd/api/src/api/mocks"
 	"github.com/specterops/bloodhound/cmd/api/src/auth"
+	"github.com/specterops/bloodhound/cmd/api/src/bhctx"
 	"github.com/specterops/bloodhound/cmd/api/src/config"
 	"github.com/specterops/bloodhound/cmd/api/src/database"
 	dbMocks "github.com/specterops/bloodhound/cmd/api/src/database/mocks"
 	"github.com/specterops/bloodhound/cmd/api/src/database/types"
+	"github.com/specterops/bloodhound/cmd/api/src/database/types/null"
 	"github.com/specterops/bloodhound/cmd/api/src/model"
 	"github.com/specterops/bloodhound/cmd/api/src/model/appcfg"
 	"github.com/specterops/bloodhound/packages/go/headers"
@@ -48,6 +52,73 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 )
+
+func TestRejectSSOLogin(t *testing.T) {
+	var (
+		email       = "user@example.com"
+		ssoProvider = model.SSOProvider{
+			Serial:       model.Serial{ID: 2},
+			Type:         model.SessionAuthProviderOIDC,
+			OIDCProvider: &model.OIDCProvider{Serial: model.Serial{ID: 3}},
+		}
+		user = model.User{
+			PrincipalName: email,
+			SSOProviderID: null.Int32From(ssoProvider.ID),
+			Unique:        model.Unique{ID: uuid.Must(uuid.NewV4())},
+		}
+		hostURL = &url.URL{Scheme: "https", Host: "bloodhound.example.com"}
+	)
+
+	for _, test := range []struct {
+		name            string
+		reason          error
+		expectedMessage string
+	}{
+		{name: "identity mismatch", reason: api.ErrOIDCIdentityMismatch, expectedMessage: "Your user is not allowed, please contact your Administrator"},
+		{name: "unexpected error", reason: errors.New("database unavailable"), expectedMessage: "We’re having trouble connecting. Please check your internet and try again."},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			var (
+				databaseMock  = dbMocks.NewMockDatabase(gomock.NewController(t))
+				authenticator = api.NewAuthenticator(config.Configuration{}, databaseMock, nil)
+				request       = httptest.NewRequestWithContext(
+					bhctx.Set(t.Context(), &bhctx.Context{Host: hostURL}), http.MethodGet, "https://bloodhound.example.com/callback", nil,
+				)
+				response = httptest.NewRecorder()
+				commitID uuid.UUID
+			)
+
+			gomock.InOrder(
+				databaseMock.EXPECT().CreateAuditLog(gomock.Any(), gomock.Cond(func(auditLog model.AuditLog) bool {
+					commitID = auditLog.CommitID
+					_, hasError := auditLog.Fields["error"]
+					return auditLog.Action == model.AuditLogActionLoginAttempt &&
+						auditLog.Status == model.AuditLogStatusIntent &&
+						auditLog.ActorID == "" &&
+						auditLog.Fields["username"] == email &&
+						auditLog.Fields["sso_provider_id"] == ssoProvider.ID &&
+						auditLog.Fields["auth_type"] == auth.ProviderTypeOIDC &&
+						auditLog.Fields["oidc_provider_id"] == ssoProvider.OIDCProvider.ID &&
+						!hasError
+				})),
+				databaseMock.EXPECT().CreateAuditLog(gomock.Any(), gomock.Cond(func(auditLog model.AuditLog) bool {
+					return auditLog.Action == model.AuditLogActionLoginAttempt &&
+						auditLog.Status == model.AuditLogStatusFailure &&
+						auditLog.CommitID == commitID &&
+						auditLog.ActorID == user.ID.String() &&
+						auditLog.Fields["error"] == test.reason
+				})),
+			)
+
+			authenticator.RejectSSOLogin(request, response, email, user, ssoProvider, test.reason)
+
+			require.Equal(t, http.StatusFound, response.Code)
+			location, err := response.Result().Location()
+			require.NoError(t, err)
+			require.Equal(t, test.expectedMessage, location.Query().Get("error"))
+		})
+	}
+}
 
 func Test_NewRequestSignature(t *testing.T) {
 	t.Run("returns error on context timeout", func(t *testing.T) {

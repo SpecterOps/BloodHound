@@ -49,6 +49,9 @@ func assertJSONSchema(t *testing.T, schema *jsonschema.Schema, assertions []json
 	}
 }
 
+// TestNodeJSONSchemaContract checks jsonschema/node.json directly. The validator runs the native rule in
+// opengraph_rules.go before this schema, so a change to this contract also needs a matching case in
+// nodeRuleAssertions in opengraph_rules_internal_test.go, which holds the rule and the schema to each other.
 func TestNodeJSONSchemaContract(t *testing.T) {
 	schema, err := payload.LoadSchema()
 	require.NoError(t, err)
@@ -117,6 +120,9 @@ func TestNodeJSONSchemaContract(t *testing.T) {
 	})
 }
 
+// TestEdgeJSONSchemaContract checks jsonschema/edge.json directly. The validator runs the native rule in
+// opengraph_rules.go before this schema, so a change to this contract also needs a matching case in
+// edgeRuleAssertions in opengraph_rules_internal_test.go, which holds the rule and the schema to each other.
 func TestEdgeJSONSchemaContract(t *testing.T) {
 	schema, err := payload.LoadSchema()
 	require.NoError(t, err)

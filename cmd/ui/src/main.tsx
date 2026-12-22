@@ -29,31 +29,6 @@ import { store } from './store';
 import './styles/index.css';
 import './styles/index.scss';
 
-declare module '@mui/material/styles' {
-    interface Palette {
-        neutral: { primary: string; secondary: string; tertiary: string; quaternary: string; quinary: string };
-        color: { primary: string; links: string; error: string };
-        low: string;
-        moderate: string;
-        high: string;
-        critical: string;
-    }
-    interface PaletteOptions {
-        neutral?: { primary: string; secondary: string; tertiary: string; quaternary: string; quinary: string };
-        color: { primary: string; links: string; error: string };
-        low: string;
-        moderate: string;
-        high: string;
-        critical: string;
-    }
-}
-
-declare module '@mui/material/IconButton' {
-    interface IconButtonPropsColorOverrides {
-        neutral: true;
-    }
-}
-
 const main = async () => {
     const rootContainer = document.getElementById('root');
     const root = createRoot(rootContainer!);

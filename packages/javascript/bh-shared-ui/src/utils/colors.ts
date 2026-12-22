@@ -22,3 +22,5 @@ export const addOpacityToHex = (hex: string, percent: number): string => {
         .toString(16)
         .padStart(2, '0')}`;
 };
+
+export const graphLabelFill = 'rgba(255,255,255,0.9)';
