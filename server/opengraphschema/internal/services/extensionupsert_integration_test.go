@@ -15,7 +15,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //go:build integration
 
-package appdb_test
+package services_test
 
 import (
 	"encoding/json"
@@ -25,6 +25,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/specterops/bloodhound/cmd/api/src/database/types/null"
 	"github.com/specterops/bloodhound/server/assetgrouptags"
+	"github.com/specterops/bloodhound/server/internal/servertest"
+	"github.com/specterops/bloodhound/server/opengraphschema/internal/appdb"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/services"
 	"github.com/specterops/bloodhound/server/savedqueries"
 	"github.com/stretchr/testify/assert"
@@ -124,8 +126,15 @@ func TestService_UpsertExtension_Integration(t *testing.T) {
 
 	for _, testCase := range tests {
 		t.Run(testCase.name, func(t *testing.T) {
-			store, pool := setupStore(t)
-			service := services.NewService(store, savedqueries.NewExtensionSavedQueriesAdapterGenerator(), assetgrouptags.NewExtensionPZRulesAdapterGenerator())
+			database := servertest.NewDatabase(t)
+			require.NoError(t, database.PopulateExtensionData(t.Context()))
+
+			pool := database.Pool()
+			service := services.NewService(
+				appdb.NewStore(pool),
+				savedqueries.NewExtensionSavedQueriesAdapterGenerator(),
+				assetgrouptags.NewExtensionPZRulesAdapterGenerator(),
+			)
 			data := testCase.setup(t, service)
 			result, err := service.UpsertExtension(t.Context(), data.input)
 			stored := readUpsertPayload(t, pool)
