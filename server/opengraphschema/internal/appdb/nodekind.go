@@ -415,17 +415,6 @@ func checkNodeKindError(err error, name string) error {
 
 // TODO BED-10577: re-implement auditing
 
-// CustomNodeKindStubConfig is the default display config used when a node kind is encountered during ingest
-// but has no display configuration yet. custom_node_kinds was originally scoped to OpenGraph extension kinds
-// but now serves as the runtime display registry for any non-built-in, non-framework kind.
-var CustomNodeKindStubConfig = services.CustomNodeKindConfig{
-	Icon: services.DisplayNodeIcon{
-		Name:  "question",
-		Type:  services.DisplayNodeTypeFontAwesome,
-		Color: "#FFFFFF",
-	},
-}
-
 // CreateCustomNodeKinds creates custom node kinds, registering their names in the kind table first.
 func (s *Store) CreateCustomNodeKinds(ctx context.Context, customNodeKinds []services.CustomNodeKind) ([]services.CustomNodeKind, error) {
 	var (
