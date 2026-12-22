@@ -24580,8 +24580,9 @@
       ],
       "put": {
         "operationId": "UpdateAttackPathRisk",
+        "deprecated": true,
         "summary": "Update attack path risk",
-        "description": "Updates an attack path as an accepted or unaccepted risk until a given time.",
+        "description": "**Deprecated**: This endpoint will no longer be supported in future releases. Please use `PUT /api/v2/attack-paths/findings/{finding_id}/status` with status `accepted` instead.\nUpdates an attack path as an accepted or unaccepted risk until a given time.\n",
         "tags": [
           "Attack Paths",
           "Enterprise"
@@ -24660,7 +24661,7 @@
       "put": {
         "operationId": "UpdateAttackPathFindingStatus",
         "summary": "Update finding status",
-        "description": "Updates an open attack path finding status to active or in_progress.",
+        "description": "Updates an open attack path finding status to active, in_progress, or accepted. Accepting a finding accepts its risk until `accept_until`, which defaults to 30 days from the request when omitted. Setting active or in_progress clears any acceptance. When an acceptance expires, the finding returns to active.\n",
         "tags": [
           "Attack Paths",
           "Enterprise"
@@ -24680,8 +24681,14 @@
                     "type": "string",
                     "enum": [
                       "active",
-                      "in_progress"
+                      "in_progress",
+                      "accepted"
                     ]
+                  },
+                  "accept_until": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "When the acceptance expires. Only allowed when status is accepted; must be in the future. Defaults to 30 days from the request when omitted.\n"
                   }
                 }
               }
@@ -24704,6 +24711,7 @@
                       "required": [
                         "id",
                         "status",
+                        "accepted_until",
                         "updated_at"
                       ],
                       "properties": {
@@ -24715,8 +24723,15 @@
                           "type": "string",
                           "enum": [
                             "active",
-                            "in_progress"
+                            "in_progress",
+                            "accepted"
                           ]
+                        },
+                        "accepted_until": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true,
+                          "description": "When the acceptance expires. Null unless status is accepted."
                         },
                         "updated_at": {
                           "type": "string",
