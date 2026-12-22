@@ -14,4 +14,16 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-export * from './StatusIcon.styles';
+export type IconStatus = 'error' | 'info' | 'success' | 'warning';
+
+/**
+ * Status colors for icons and other graphics. Prefer `<AppIcon.X status='warning' />`; use these classes for icons
+ * that are not AppIcons, such as FontAwesome icons. They are too light for body text in light mode: use the plain
+ * `text-{status}` colors for text.
+ */
+export const statusIconClasses: Record<IconStatus, string> = {
+    error: 'text-error-icon',
+    info: 'text-info-icon',
+    success: 'text-success-icon',
+    warning: 'text-warning-icon',
+};

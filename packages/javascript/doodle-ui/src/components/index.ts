@@ -17,6 +17,7 @@
 export * from './AccessibleIcon';
 export * from './Accordion';
 export * from './Alert';
+export * from './AppIcon';
 export * from './Badge';
 export * from './Breadcrumbs';
 export * from './Button';
@@ -49,7 +50,6 @@ export * from './ScrollArea';
 export * from './Select';
 export * from './Skeleton';
 export * from './Slider';
-export * from './StatusIcon';
 export * from './Stepper';
 export * from './Switch';
 export * from './Table';

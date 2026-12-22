@@ -14,7 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 import React from 'react';
-import { IconStatus, statusIconClasses } from '../../../components/StatusIcon';
+import { IconStatus, statusIconClasses } from '../../../components/AppIcon';
 import { cn } from '../../../components/utils';
 import { VisuallyHidden } from '../../../components/VisuallyHidden';
 
