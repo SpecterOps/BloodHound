@@ -17,7 +17,6 @@
 package ein
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -33,6 +32,7 @@ import (
 	"github.com/specterops/bloodhound/packages/go/bhlog/attr"
 	"github.com/specterops/bloodhound/packages/go/graphschema/azure"
 	"github.com/specterops/bloodhound/packages/go/graphschema/common"
+	"github.com/specterops/bloodhound/packages/go/ingestjson"
 	"github.com/specterops/dawgs/graph"
 )
 
@@ -475,7 +475,7 @@ func ConvertAzureGroupMembersToRels(data models.GroupMembers) []IngestibleRelati
 		var (
 			member azure2.DirectoryObject
 		)
-		if err := json.Unmarshal(raw.Member, &member); err != nil {
+		if err := ingestjson.Unmarshal(raw.Member, &member); err != nil {
 			slog.Error(
 				AzureSerialError,
 				slog.String("type", "group member"),
@@ -519,7 +519,7 @@ func ConvertAzureGroupOwnerToRels(data models.GroupOwners) []IngestibleRelations
 		var (
 			owner azure2.DirectoryObject
 		)
-		if err := json.Unmarshal(raw.Owner, &owner); err != nil {
+		if err := ingestjson.Unmarshal(raw.Owner, &owner); err != nil {
 			slog.Error(
 				AzureSerialError,
 				slog.String("type", "group owner"),
@@ -1173,7 +1173,7 @@ func ConvertAzureServicePrincipalOwnerToRels(data models.ServicePrincipalOwners)
 			owner azure2.DirectoryObject
 		)
 
-		if err := json.Unmarshal(raw.Owner, &owner); err != nil {
+		if err := ingestjson.Unmarshal(raw.Owner, &owner); err != nil {
 			slog.Error(
 				AzureSerialError,
 				slog.String("type", "service principal owner"),

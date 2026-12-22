@@ -14,41 +14,28 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box, Link } from '@mui/material';
+import { Box } from '@mui/material';
+import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
         <Box className='overflow-x-auto'>
-            <Link target='_blank' rel='noopener noreferrer' href='https://attack.mitre.org/techniques/T1098/'>
-                ATT&amp;CK T1098: Account Manipulation
-            </Link>
+            <Link href='https://attack.mitre.org/techniques/T1098/'>ATT&amp;CK T1098: Account Manipulation</Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://posts.specterops.io/azure-privilege-escalation-via-service-principal-abuse-210ae2be2a5'>
+            <Link href='https://posts.specterops.io/azure-privilege-escalation-via-service-principal-abuse-210ae2be2a5'>
                 Andy Robbins - Azure Privilege Escalation via Service Principal Abuse
             </Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://powerzure.readthedocs.io/en/latest/Functions/operational.html#set-azureuserpassword'>
+            <Link href='https://powerzure.readthedocs.io/en/latest/Functions/operational.html#set-azureuserpassword'>
                 PowerZure Set-AzureUserPassword
             </Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://learn.microsoft.com/en-us/azure/active-directory/roles/permissions-reference#privileged-authentication-administrator'>
+            <Link href='https://learn.microsoft.com/en-us/azure/active-directory/roles/permissions-reference#privileged-authentication-administrator'>
                 Microsoft Entra built-in roles: Privileged Authentication Administrator
             </Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/manage-roles-portal'>
+            <Link href='https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/manage-roles-portal'>
                 Assign Microsoft Entra roles
             </Link>
         </Box>

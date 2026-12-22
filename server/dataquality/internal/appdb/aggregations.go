@@ -45,24 +45,11 @@ const (
 	aggregationColumnDeletedAt               = "deleted_at"
 )
 
-var aggregationColumns = []string{
-	aggregationColumnID,
-	aggregationColumnRunID,
-	aggregationColumnSchemaExtensionID,
-	aggregationColumnSchemaEnvironmentKindID,
-	aggregationColumnMetricType,
-	aggregationColumnMetricName,
-	aggregationColumnMetricValue,
-	aggregationColumnKindID,
-	aggregationColumnCreatedAt,
-	aggregationColumnUpdatedAt,
-}
-
 type aggregationRow struct {
-	ID                      int32     `db:"id"`
+	ID                      *int32    `db:"id"`
 	RunID                   string    `db:"run_id"`
 	SchemaExtensionID       int32     `db:"schema_extension_id"`
-	SchemaEnvironmentKindID int32     `db:"schema_environment_kind_id"`
+	SchemaEnvironmentKindID *int32    `db:"schema_environment_kind_id"`
 	MetricType              string    `db:"metric_type"`
 	MetricName              string    `db:"metric_name"`
 	MetricValue             float64   `db:"metric_value"`
@@ -80,30 +67,52 @@ func toAggregation(row aggregationRow) services.Aggregation {
 	}
 }
 
-func (s *Store) ListAggregations(ctx context.Context, queryFilters params.Filters, sortItems params.SortItems, skip, limit int) ([]services.Aggregation, int, error) {
+func (s *Store) ListAggregations(ctx context.Context, environmentKindID *int32, queryFilters params.Filters, sortItems params.SortItems, skip, limit int) ([]services.Aggregation, int, error) {
 	var (
 		builder      = sqlbuilder.PostgreSQL.NewSelectBuilder()
-		order        = make([]string, 0, len(sortItems)+1)
+		countBuilder = sqlbuilder.PostgreSQL.NewSelectBuilder().Select("COUNT(*)")
+
 		aggregations []services.Aggregation
+
+		scopedRowID = "CASE WHEN scope.environment_kind_id IS NOT NULL THEN id END"
 	)
 
-	builder.Select(aggregationColumns...).From(tableAggregations)
-	builder.Where(builder.IsNull(aggregationColumnDeletedAt))
-	if err := applyAggregationFilters(builder, queryFilters); err != nil {
+	whereClause, err := buildAggregationFilter(queryFilters)
+	if err != nil {
+		return nil, 0, err
+	}
+	order, err := buildAggregationSort(sortItems)
+	if err != nil {
 		return nil, 0, err
 	}
 
-	sortItems = applyDeterministicDataQualitySort(sortItems)
-
-	for _, item := range sortItems {
-		if (item.Field != aggregationColumnCreatedAt && item.Field != aggregationColumnUpdatedAt && item.Field != aggregationColumnID) ||
-			(item.Direction != params.Ascending && item.Direction != params.Descending) {
-			return nil, 0, services.ErrInvalidQuery
-		}
-		order = append(order, item.Field+" "+string(item.Direction))
-	}
-
-	countBuilder := builder.Clone().Select("COUNT(*)")
+	// A supplied environment kind keeps each stored row in its own group. With no kind,
+	// the row ID drops out of the grouping key and each metric is summed across kinds.
+	//
+	// SELECT CASE WHEN scope.environment_kind_id IS NOT NULL THEN id END AS id, ..., SUM(metric_value)
+	// FROM data_quality_aggregations, (VALUES ($1::integer)) AS scope(environment_kind_id)
+	// WHERE (scope.environment_kind_id IS NULL OR schema_environment_kind_id = scope.environment_kind_id) AND ...
+	// GROUP BY CASE WHEN scope.environment_kind_id IS NOT NULL THEN id END, scope.environment_kind_id,
+	//          run_id, schema_extension_id, metric_type, metric_name
+	// ORDER BY ... LIMIT ... OFFSET ...
+	//
+	// SELECT COUNT(*) FROM (SELECT 1 FROM ... WHERE ... GROUP BY ...) AS metric_groups
+	builder.Select(
+		scopedRowID+" AS id",
+		aggregationColumnRunID,
+		aggregationColumnSchemaExtensionID,
+		"scope.environment_kind_id AS schema_environment_kind_id",
+		aggregationColumnMetricType,
+		aggregationColumnMetricName,
+		"SUM(metric_value) AS metric_value",
+		"MIN(kind_id) AS kind_id",
+		"MIN(created_at) AS created_at",
+		"MAX(updated_at) AS updated_at",
+	).From(tableAggregations, "(VALUES ("+builder.Var(environmentKindID)+"::integer)) AS scope(environment_kind_id)").
+		Where("(scope.environment_kind_id IS NULL OR "+aggregationColumnSchemaEnvironmentKindID+" = scope.environment_kind_id)").
+		AddWhereClause(whereClause).
+		GroupBy(scopedRowID, "scope.environment_kind_id", aggregationColumnRunID, aggregationColumnSchemaExtensionID, aggregationColumnMetricType, aggregationColumnMetricName)
+	countBuilder.From(countBuilder.BuilderAs(builder.Clone().Select("1"), "metric_groups"))
 	builder.OrderBy(order...)
 	if skip > 0 {
 		builder.Offset(skip)
@@ -140,101 +149,95 @@ func (s *Store) ListAggregations(ctx context.Context, queryFilters params.Filter
 	return aggregations, count, nil
 }
 
-func applyAggregationFilters(builder *sqlbuilder.SelectBuilder, queryFilters params.Filters) error {
-	var fields = make([]string, 0, len(queryFilters))
+func buildAggregationFilter(queryFilters params.Filters) (*sqlbuilder.WhereClause, error) {
+	var (
+		condition   = sqlbuilder.NewCond()
+		whereClause = sqlbuilder.NewWhereClause()
+		fields      = make([]string, 0, len(queryFilters))
+	)
 
 	for field := range queryFilters {
 		fields = append(fields, field)
 	}
 	sort.Strings(fields)
 
+	whereClause.AddWhereExpr(condition.Args, condition.IsNull(aggregationColumnDeletedAt))
 	for _, field := range fields {
+		var (
+			andClauses []string
+			orClauses  []string
+		)
 		for _, filter := range queryFilters[field] {
-			var (
-				value  any
-				err    error
-				clause string
-			)
-
-			if filter.Field != field || (filter.SetOperator != "" && filter.SetOperator != params.FilterAnd) {
-				return services.ErrInvalidQuery
-			}
-
+			var clause string
 			switch field {
-			case aggregationColumnSchemaEnvironmentKindID, aggregationColumnSchemaExtensionID:
-				var id int64
-				id, err = strconv.ParseInt(filter.Value, 10, 32)
-				value = int32(id)
-				if filter.Operator != params.Equals {
-					return services.ErrInvalidQuery
+			case aggregationColumnMetricName, aggregationColumnMetricType, aggregationColumnRunID:
+				clause = condition.Equal(field, filter.Value)
+			case aggregationColumnSchemaExtensionID:
+				id, err := strconv.ParseInt(filter.Value, 10, 32)
+				if err != nil {
+					return nil, fmt.Errorf("%w: %s: %s", services.ErrInvalidQuery, field, err)
 				}
+				clause = condition.Equal(field, int32(id))
 			case aggregationColumnCreatedAt:
-				value, err = time.Parse(time.RFC3339Nano, filter.Value)
-				if filter.Operator != params.GreaterThanOrEquals && filter.Operator != params.LessThanOrEquals {
-					return services.ErrInvalidQuery
+				timestamp, err := time.Parse(time.RFC3339Nano, filter.Value)
+				if err != nil {
+					return nil, fmt.Errorf("%w: %s: %s", services.ErrInvalidQuery, field, err)
+				}
+				switch filter.Operator {
+				case params.GreaterThanOrEquals:
+					clause = condition.GreaterEqualThan(field, timestamp)
+				case params.LessThanOrEquals:
+					clause = condition.LessEqualThan(field, timestamp)
+				default:
+					return nil, services.ErrInvalidQuery
 				}
 			default:
-				return services.ErrInvalidQuery
+				return nil, services.ErrInvalidQuery
 			}
-			if err != nil {
-				return fmt.Errorf("%w: %s: %s", services.ErrInvalidQuery, field, err)
+			if filter.SetOperator == params.FilterOr {
+				orClauses = append(orClauses, clause)
+			} else {
+				andClauses = append(andClauses, clause)
 			}
-
-			switch filter.Operator {
-			case params.Equals:
-				clause = builder.Equal(field, value)
-			case params.GreaterThanOrEquals:
-				clause = builder.GreaterEqualThan(field, value)
-			case params.LessThanOrEquals:
-				clause = builder.LessEqualThan(field, value)
-			default:
-				return services.ErrInvalidQuery
-			}
-			builder.Where(clause)
+		}
+		if len(andClauses) > 0 {
+			whereClause.AddWhereExpr(condition.Args, andClauses...)
+		}
+		if len(orClauses) > 0 {
+			whereClause.AddWhereExpr(condition.Args, condition.Or(orClauses...))
 		}
 	}
-	return nil
+	return whereClause, nil
 }
 
-// applyDeterministicDataQualitySort defaults to created_at DESC when no sort is provided, and appends id ASC as a tiebreaker
-// so pagination stays deterministic when created_at or updated_at values are not unique
-func applyDeterministicDataQualitySort(sortItems params.SortItems) params.SortItems {
-
+func buildAggregationSort(sortItems params.SortItems) ([]string, error) {
+	var (
+		order = make([]string, 0, len(sortItems)+1)
+		hasID bool
+	)
 	if len(sortItems) == 0 {
-		sortItems = params.SortItems{{Field: aggregationColumnCreatedAt, Direction: params.Descending}}
+		order = append(order, aggregationColumnCreatedAt+" desc")
 	}
-	// only apply the ID tiebreaker if sort doesn't already have it
-	sortContainsIDColumn := false
 	for _, item := range sortItems {
-		if item.Field == aggregationColumnID {
-			sortContainsIDColumn = true
-			break
+		if item.Direction != params.Ascending && item.Direction != params.Descending {
+			return nil, services.ErrInvalidQuery
 		}
+		switch item.Field {
+		case aggregationColumnID:
+			hasID = true
+		case aggregationColumnCreatedAt, aggregationColumnUpdatedAt, aggregationColumnMetricValue:
+		default:
+			return nil, services.ErrInvalidQuery
+		}
+		order = append(order, item.Field+" "+string(item.Direction))
 	}
-	if !sortContainsIDColumn {
-		sortItems = append(sortItems, params.SortItem{Field: aggregationColumnID, Direction: params.Ascending})
+	if !hasID {
+		order = append(order, aggregationColumnID+" asc")
 	}
-	return sortItems
+	return append(order, aggregationColumnRunID, aggregationColumnSchemaExtensionID, aggregationColumnMetricType, aggregationColumnMetricName), nil
 }
 
-const (
-	tableDataQualityStats = "data_quality_stats"
-
-	dataQualityStatsColumnEnvironmentID = "environment_id"
-)
-
-type aggregationCountsRow struct {
-	Count             int        `db:"count"`
-	RunID             *string    `db:"run_id"`
-	CreatedAt         *time.Time `db:"created_at"`
-	SchemaExtensionID *int32     `db:"schema_extension_id"`
-	MetricType        *string    `db:"metric_type"`
-	MetricName        *string    `db:"metric_name"`
-	MetricValue       *float64   `db:"metric_value"`
-	KindID            *int32     `db:"kind_id"`
-}
-
-func toAggregationCounts(row aggregationCountsRow) services.AggregationCounts {
+func toAggregationCounts(row dataQualityCountsRow) services.AggregationCounts {
 	return services.AggregationCounts{
 		RunID:             *row.RunID,
 		CreatedAt:         *row.CreatedAt,
@@ -247,137 +250,14 @@ func toAggregationCounts(row aggregationCountsRow) services.AggregationCounts {
 }
 
 func (s *Store) ListAggregationCounts(ctx context.Context, environmentIDs []string, queryFilters params.Filters, sortItems params.SortItems, skip, limit int) ([]services.AggregationCounts, int, error) {
-	const (
-		CTETableMatchingRuns = "matching_runs"
-		CTETablePagedRuns    = "paged_runs"
-		CTETableRunCount     = "run_count"
-		CTETableMetricCounts = "metric_counts"
+	var results []services.AggregationCounts
 
-		countColumn  = "count"
-		runCreatedAt = "MIN(" + aggregationColumnCreatedAt + ")"
-	)
-	var (
-		statsBuilder = sqlbuilder.PostgreSQL.NewSelectBuilder().From(tableDataQualityStats)
-		pageBuilder  = sqlbuilder.PostgreSQL.NewSelectBuilder().From(CTETableMatchingRuns)
-		countBuilder = sqlbuilder.PostgreSQL.NewSelectBuilder().Select("COUNT(*) AS " + countColumn).From(CTETableMatchingRuns)
-
-		runOrder = buildAggregationCountsSort(sortItems)
-
-		results []services.AggregationCounts
-		count   int
-	)
-
-	// Apply the same raw-row scope to run selection and metric totals.
-	whereClause, err := buildAggregationCountsFilter(queryFilters, environmentIDs)
-	if err != nil {
-		return nil, 0, err
-	}
-	statsBuilder.AddWhereClause(whereClause)
-
-	// The earliest scoped row dates the run so the time window keeps its metrics together.
-	runsBuilder := statsBuilder.Clone().Select(aggregationColumnRunID, runCreatedAt+" AS "+aggregationColumnCreatedAt).GroupBy(aggregationColumnRunID)
-	for _, filter := range queryFilters[aggregationColumnCreatedAt] {
-		timestamp, err := time.Parse(time.RFC3339Nano, filter.Value)
-		if err != nil {
-			return nil, 0, fmt.Errorf("%w: %s: %s", services.ErrInvalidQuery, aggregationColumnCreatedAt, err)
-		}
-		switch filter.Operator {
-		case params.GreaterThanOrEquals:
-			runsBuilder.Having(runsBuilder.GreaterEqualThan(runCreatedAt, timestamp))
-		case params.LessThanOrEquals:
-			runsBuilder.Having(runsBuilder.LessEqualThan(runCreatedAt, timestamp))
-		default:
-			return nil, 0, services.ErrInvalidQuery
-		}
-	}
-
-	// Page run IDs before joining metrics so every run occupies one slot.
-	pageBuilder.Select(aggregationColumnRunID, aggregationColumnCreatedAt).
-		OrderBy(runOrder...).Limit(limit)
-	if skip > 0 {
-		pageBuilder.Offset(skip)
-	}
-
-	// The empty extension grouping produces the run-wide totals alongside the extension totals.
-	// A metric name is expected to have the same type and kind across the rows being summed.
-	statsBuilder.Select(
-		qualify(CTETablePagedRuns, aggregationColumnRunID),
-		qualify(CTETablePagedRuns, aggregationColumnCreatedAt),
-		aggregationColumnSchemaExtensionID,
-		"MIN("+aggregationColumnMetricType+") AS "+aggregationColumnMetricType,
-		aggregationColumnMetricName,
-		"SUM("+aggregationColumnMetricValue+") AS "+aggregationColumnMetricValue,
-		"MIN("+aggregationColumnKindID+") AS "+aggregationColumnKindID,
-	).Join(CTETablePagedRuns, qualify(tableDataQualityStats, aggregationColumnRunID)+" = "+qualify(CTETablePagedRuns, aggregationColumnRunID)).
-		GroupBy(
-			qualify(CTETablePagedRuns, aggregationColumnRunID),
-			qualify(CTETablePagedRuns, aggregationColumnCreatedAt),
-			aggregationColumnMetricName,
-			"GROUPING SETS (("+aggregationColumnSchemaExtensionID+"), ())",
-		)
-
-	// Count and page the same matching runs in one database snapshot.
-	//
-	// WITH matching_runs AS (SELECT ... FROM data_quality_stats WHERE ... GROUP BY run_id HAVING ...),
-	//      paged_runs AS (SELECT ... FROM matching_runs ORDER BY ... LIMIT ... OFFSET ...),
-	//      run_count AS (SELECT COUNT(*) AS count FROM matching_runs),
-	//      metric_counts AS (SELECT ..., MIN(metric_type) AS metric_type, SUM(metric_value) AS metric_value, MIN(kind_id) AS kind_id
-	//                        FROM data_quality_stats JOIN paged_runs ON ... WHERE ...
-	//                        GROUP BY ..., metric_name, GROUPING SETS ((schema_extension_id), ()))
-	// SELECT run_count.count, metric_counts.* FROM run_count LEFT JOIN metric_counts ON TRUE
-	queryBuilder := sqlbuilder.PostgreSQL.NewSelectBuilder().With(sqlbuilder.PostgreSQL.NewCTEBuilder().With(
-		sqlbuilder.CTEQuery(CTETableMatchingRuns).As(runsBuilder),
-		sqlbuilder.CTEQuery(CTETablePagedRuns).As(pageBuilder),
-		sqlbuilder.CTEQuery(CTETableRunCount).As(countBuilder),
-		sqlbuilder.CTEQuery(CTETableMetricCounts).As(statsBuilder),
-	))
-	// The count row survives even when the requested page has no metrics.
-	queryBuilder.Select(qualify(CTETableRunCount, countColumn), qualify(CTETableMetricCounts, "*")).From(CTETableRunCount).
-		JoinWithOption(sqlbuilder.LeftJoin, CTETableMetricCounts, "TRUE").
-		OrderBy(runOrder...).
-		OrderBy(aggregationColumnSchemaExtensionID, aggregationColumnMetricName)
-	query, arguments := queryBuilder.Build()
-	rows, err := s.db.Query(ctx, query, arguments...)
-	if err != nil {
-		return nil, 0, fmt.Errorf("listing data quality counts: %s", err)
-	}
-	records, err := pgx.CollectRows(rows, pgx.RowToStructByName[aggregationCountsRow])
-	if err != nil {
-		return nil, 0, fmt.Errorf("reading data quality counts: %s", err)
-	}
-	for _, record := range records {
-		count = record.Count
-		if record.RunID != nil {
+	if records, count, err := s.listDataQualityCounts(ctx, environmentIDs, queryFilters, sortItems, skip, limit, dataQualityStatsColumnSchemaExtensionID); err != nil || len(records) == 0 {
+		return nil, count, err
+	} else {
+		for _, record := range records {
 			results = append(results, toAggregationCounts(record))
 		}
+		return results, count, nil
 	}
-	return results, count, nil
-}
-
-func buildAggregationCountsFilter(queryFilters params.Filters, environmentIDs []string) (*sqlbuilder.WhereClause, error) {
-	var (
-		condition   = sqlbuilder.NewCond()
-		whereClause = sqlbuilder.NewWhereClause()
-	)
-
-	whereClause.AddWhereExpr(condition.Args, condition.IsNull(aggregationColumnDeletedAt))
-	if environmentIDs != nil {
-		whereClause.AddWhereExpr(condition.Args, dataQualityStatsColumnEnvironmentID+" = ANY("+condition.Var(environmentIDs)+")")
-	}
-	for _, filter := range queryFilters[aggregationColumnSchemaExtensionID] {
-		extensionID, err := strconv.ParseInt(filter.Value, 10, 32)
-		if err != nil {
-			return nil, fmt.Errorf("%w: %s: %s", services.ErrInvalidQuery, aggregationColumnSchemaExtensionID, err)
-		}
-		whereClause.AddWhereExpr(condition.Args, condition.Equal(aggregationColumnSchemaExtensionID, int32(extensionID)))
-	}
-	return whereClause, nil
-}
-
-func buildAggregationCountsSort(sortItems params.SortItems) []string {
-	var sortDirection = params.Descending
-	if len(sortItems) > 0 && sortItems[0].Direction == params.Ascending {
-		sortDirection = params.Ascending
-	}
-	return []string{aggregationColumnCreatedAt + " " + string(sortDirection), aggregationColumnRunID + " asc"}
 }

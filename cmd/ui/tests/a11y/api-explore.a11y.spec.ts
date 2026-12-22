@@ -32,8 +32,10 @@ test.describe('WCAG A/AA Violations - Explore - API Explorer', () => {
         await checkA11y();
     });
 
-    test('expanded disabled resource', async ({ page, checkA11y }) => {
-        await page.getByRole('button', { name: 'get /api/v2/saml', exact: true }).click();
+    test('expanded deprecated resource', async ({ page, checkA11y }) => {
+        // Anchor on the trailing '.' so this doesn't also match /api/v2/saml/sso, /api/v2/saml/providers, etc.
+        // The accessible name continues with the deprecation and edition availability text.
+        await page.getByRole('button', { name: /^get \/api\/v2\/saml\./ }).click();
         await page.getByText('Deprecated: This endpoint').waitFor({ state: 'visible' });
 
         await checkA11y();

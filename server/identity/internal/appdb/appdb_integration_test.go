@@ -1325,3 +1325,74 @@ func TestStore_CreateUserAuditStdout_Integration(t *testing.T) {
 	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM audit_logs WHERE request_id = 'create-audit-request'`).Scan(&auditCount))
 	require.Equal(t, 4, auditCount)
 }
+
+func newCreatedAuthToken(t *testing.T, ownerID uuid.UUID, creatorID uuid.UUID, name string) services.CreatedAuthToken {
+	t.Helper()
+
+	tokenID, err := uuid.NewV4()
+	require.NoError(t, err)
+
+	return services.CreatedAuthToken{
+		AuthToken: services.AuthToken{
+			ID:         tokenID,
+			UserID:     uuid.NullUUID{UUID: ownerID, Valid: true},
+			Name:       sql.NullString{String: name, Valid: true},
+			HmacMethod: "hmac-sha2-256",
+			LastAccess: time.Now().UTC(),
+			ExpiresAt:  sql.NullTime{Time: time.Now().UTC().AddDate(0, 0, 30), Valid: true},
+			CreatedBy:  uuid.NullUUID{UUID: creatorID, Valid: true},
+		},
+		Key: "secret-key-" + name,
+	}
+}
+
+func countRows(t *testing.T, ctx context.Context, pool *pgxpool.Pool, query string, args ...any) int {
+	t.Helper()
+
+	var count int
+	require.NoError(t, pool.QueryRow(ctx, query, args...).Scan(&count))
+	return count
+}
+
+func TestStore_CreateAuthToken_Integration(t *testing.T) {
+	t.Run("inserts the token with its key", func(t *testing.T) {
+		var (
+			ctx         = context.Background()
+			store, pool = setupStoreAndPool(t)
+			ownerID     = seedUser(t, ctx, pool, "create-token-owner", false)
+			inputToken  = newCreatedAuthToken(t, ownerID, ownerID, "created")
+			storedKey   string
+		)
+
+		createdToken, err := store.CreateAuthToken(ctx, inputToken)
+		require.NoError(t, err)
+
+		assert.Equal(t, inputToken.ID, createdToken.ID)
+		assert.Equal(t, inputToken.Key, createdToken.Key)
+		assert.Equal(t, inputToken.UserID, createdToken.UserID)
+		assert.Equal(t, inputToken.CreatedBy, createdToken.CreatedBy)
+		assert.Equal(t, "created", createdToken.Name.String)
+		assert.Equal(t, "hmac-sha2-256", createdToken.HmacMethod)
+		assert.WithinDuration(t, inputToken.ExpiresAt.Time, createdToken.ExpiresAt.Time, time.Millisecond)
+		assert.False(t, createdToken.CreatedAt.IsZero())
+		assert.Equal(t, createdToken.CreatedAt, createdToken.UpdatedAt)
+
+		require.NoError(t, pool.QueryRow(ctx, `SELECT key FROM auth_tokens WHERE id = $1`, inputToken.ID.String()).Scan(&storedKey))
+		assert.Equal(t, inputToken.Key, storedKey)
+	})
+
+	t.Run("unknown owner returns an error and inserts nothing", func(t *testing.T) {
+		var (
+			ctx          = context.Background()
+			store, pool  = setupStoreAndPool(t)
+			creatorID    = seedUser(t, ctx, pool, "create-token-admin", false)
+			missingOwner = uuid.Must(uuid.NewV4())
+			inputToken   = newCreatedAuthToken(t, missingOwner, creatorID, "orphan")
+		)
+
+		_, err := store.CreateAuthToken(ctx, inputToken)
+		require.ErrorContains(t, err, "fk_users_auth_tokens")
+
+		assert.Zero(t, countRows(t, ctx, pool, `SELECT count(*) FROM auth_tokens WHERE id = $1`, inputToken.ID.String()))
+	})
+}

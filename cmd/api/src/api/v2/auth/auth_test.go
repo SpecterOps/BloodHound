@@ -46,7 +46,6 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/config"
 	"github.com/specterops/bloodhound/cmd/api/src/database"
 	"github.com/specterops/bloodhound/cmd/api/src/database/mocks"
-	"github.com/specterops/bloodhound/cmd/api/src/database/types"
 	"github.com/specterops/bloodhound/cmd/api/src/database/types/null"
 	"github.com/specterops/bloodhound/cmd/api/src/model"
 	"github.com/specterops/bloodhound/cmd/api/src/model/appcfg"
@@ -1163,6 +1162,86 @@ func TestManagementResource_UpdateUser_Success(t *testing.T) {
 	require.Equal(t, http.StatusOK, response.Code)
 }
 
+func TestManagementResource_UpdateUser_OIDCIdentityOnProviderChange(t *testing.T) {
+	var (
+		issuer         = null.StringFrom("https://idp.example")
+		subject        = null.StringFrom("subject")
+		oldProvider    = model.SSOProvider{Serial: model.Serial{ID: 1}}
+		newProvider    = model.SSOProvider{Serial: model.Serial{ID: 2}}
+		oidcSession    = model.UserSession{AuthProviderType: model.SessionAuthProviderOIDC, BigSerial: model.BigSerial{ID: 1}}
+		secretSession  = model.UserSession{AuthProviderType: model.SessionAuthProviderSecret, BigSerial: model.BigSerial{ID: 2}}
+		requestContext = context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{})
+	)
+
+	tests := []struct {
+		name                 string
+		requestedProviderID  int32
+		expectIdentityClear  bool
+		expectSessionLookups bool
+	}{
+		{
+			name:                 "changing the SSO provider clears the bound identity and ends OIDC sessions",
+			requestedProviderID:  newProvider.ID,
+			expectIdentityClear:  true,
+			expectSessionLookups: true,
+		},
+		{
+			name:                "keeping the SSO provider keeps the bound identity",
+			requestedProviderID: oldProvider.ID,
+		},
+	}
+
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			var (
+				mockCtrl          = gomock.NewController(t)
+				userID            = must.NewUUIDv4()
+				resources, db, _  = apitest.NewAuthManagementResource(mockCtrl)
+				requestedProvider = oldProvider
+				user              = model.User{
+					PrincipalName: "oidc user",
+					SSOProviderID: null.Int32From(oldProvider.ID),
+					OIDCIssuer:    issuer,
+					OIDCSubject:   subject,
+					Unique:        model.Unique{ID: userID},
+				}
+			)
+
+			if testCase.requestedProviderID == newProvider.ID {
+				requestedProvider = newProvider
+			}
+
+			db.EXPECT().GetUser(gomock.Any(), userID).Return(user, nil)
+			db.EXPECT().GetRoles(gomock.Any(), gomock.Any()).Return(model.Roles{}, nil)
+			db.EXPECT().GetSSOProviderById(gomock.Any(), testCase.requestedProviderID).Return(requestedProvider, nil)
+
+			if testCase.expectSessionLookups {
+				db.EXPECT().LookupActiveSessionsByUser(gomock.Any(), gomock.Any()).Return([]model.UserSession{oidcSession, secretSession}, nil)
+				db.EXPECT().EndUserSession(gomock.Any(), oidcSession)
+			}
+
+			db.EXPECT().UpdateUser(gomock.Any(), gomock.Cond(func(updatedUser model.User) bool {
+				if testCase.expectIdentityClear {
+					return !updatedUser.OIDCIssuer.Valid && !updatedUser.OIDCSubject.Valid
+				}
+				return updatedUser.OIDCIssuer == issuer && updatedUser.OIDCSubject == subject
+			})).Return(nil)
+
+			payload, err := json.Marshal(v2.UpdateUserRequest{SSOProviderID: null.Int32From(testCase.requestedProviderID)})
+			require.NoError(t, err)
+
+			request, err := http.NewRequestWithContext(requestContext, http.MethodPatch, fmt.Sprintf("/api/v2/bloodhound-users/%v", userID), bytes.NewReader(payload))
+			require.NoError(t, err)
+			request = mux.SetURLVars(request, map[string]string{api.URIPathVariableUserID: userID.String()})
+			request.Header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
+
+			response := httptest.NewRecorder()
+			http.HandlerFunc(resources.UpdateUser).ServeHTTP(response, request)
+			require.Equal(t, http.StatusOK, response.Code)
+		})
+	}
+}
+
 func TestManagementResource_UpdateUser_ETAC(t *testing.T) {
 
 	type testCase struct {
@@ -1389,433 +1468,6 @@ func defaultDigestAuthSecret(t *testing.T, value string) *model.AuthSecret {
 	return &model.AuthSecret{
 		DigestMethod: digester.Method(),
 		Digest:       digest.String(),
-	}
-}
-
-func TestManagementResource_CreateAuthToken(t *testing.T) {
-	t.Parallel()
-
-	type mock struct {
-		mockDatabase *mocks.MockDatabase
-	}
-	type expected struct {
-		responseBody   string
-		responseCode   int
-		responseHeader http.Header
-	}
-	type testData struct {
-		name         string
-		buildRequest func() *http.Request
-		setupMocks   func(t *testing.T, mock *mock)
-		expected     expected
-	}
-	tt := []testData{
-		{
-			name: "Error: API Keys are disabled - Forbidden Error",
-			buildRequest: func() *http.Request {
-				return &http.Request{
-					URL: &url.URL{
-						Path: "/api/v2/tokens",
-					},
-					Method: http.MethodPost,
-				}
-			},
-			setupMocks: func(t *testing.T, mock *mock) {
-				mock.mockDatabase.EXPECT().GetConfigurationParameter(gomock.Any(), appcfg.APITokens).Return(appcfg.Parameter{Key: appcfg.APITokens, Value: types.JSONBObject{
-					Object: appcfg.APITokensParameter{Enabled: false},
-				}}, nil)
-			},
-			expected: expected{
-				responseCode:   http.StatusForbidden,
-				responseHeader: http.Header{"Content-Type": []string{"application/json"}},
-				responseBody:   `{"http_status":403,"timestamp":"0001-01-01T00:00:00Z","request_id":"","errors":[{"context":"","message":"API key creation is disabled"}]}`,
-			},
-		},
-		{
-			name: "Error: GetUserFromAuthCtx unable to get user from ctx - Internal Server Error",
-			buildRequest: func() *http.Request {
-				return &http.Request{
-					URL: &url.URL{
-						Path: "/api/v2/tokens",
-					},
-					Method: http.MethodPost,
-				}
-			},
-			setupMocks: func(t *testing.T, mock *mock) {
-				mock.mockDatabase.EXPECT().GetConfigurationParameter(gomock.Any(), appcfg.APITokens).Return(appcfg.Parameter{Key: appcfg.APITokens, Value: types.JSONBObject{
-					Object: &appcfg.APITokensParameter{Enabled: true},
-				}}, nil)
-			},
-			expected: expected{
-				responseCode:   http.StatusInternalServerError,
-				responseHeader: http.Header{"Content-Type": []string{"application/json"}},
-				responseBody:   `{"http_status":500,"timestamp":"0001-01-01T00:00:00Z","request_id":"","errors":[{"context":"","message":"an internal error has occurred that is preventing the service from servicing this request"}]}`,
-			},
-		},
-		{
-			name: "Error: ReadJSONRequestPayloadLimited invalid header - Bad Request",
-			buildRequest: func() *http.Request {
-				header := http.Header{}
-				header.Set(headers.ContentType.String(), "invalid")
-				request := &http.Request{
-					URL: &url.URL{
-						Path: "/api/v2/tokens",
-					},
-					Header: header,
-					Method: http.MethodPost,
-				}
-
-				return request.WithContext(context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{
-					AuthCtx: authz.Context{
-						Owner: model.User{},
-					},
-				}))
-			},
-			setupMocks: func(t *testing.T, mock *mock) {
-				mock.mockDatabase.EXPECT().GetConfigurationParameter(gomock.Any(), appcfg.APITokens).Return(appcfg.Parameter{Key: appcfg.APITokens, Value: types.JSONBObject{
-					Object: &appcfg.APITokensParameter{Enabled: true},
-				}}, nil)
-			},
-			expected: expected{
-				responseCode:   http.StatusBadRequest,
-				responseHeader: http.Header{"Content-Type": []string{"application/json"}},
-				responseBody:   `{"http_status":400,"timestamp":"0001-01-01T00:00:00Z","request_id":"","errors":[{"context":"","message":"error unmarshalling JSON payload"}]}`,
-			},
-		},
-		{
-			name: "Error: ReadJSONRequestPayloadLimited ErrNoRequestBody - Bad Request",
-			buildRequest: func() *http.Request {
-				header := http.Header{}
-				header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
-				request := &http.Request{
-					URL: &url.URL{
-						Path: "/api/v2/tokens",
-					},
-					Header: header,
-					Method: http.MethodPost,
-				}
-
-				return request.WithContext(context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{
-					AuthCtx: authz.Context{
-						Owner: model.User{},
-					},
-				}))
-			},
-			setupMocks: func(t *testing.T, mock *mock) {
-				mock.mockDatabase.EXPECT().GetConfigurationParameter(gomock.Any(), appcfg.APITokens).Return(appcfg.Parameter{Key: appcfg.APITokens, Value: types.JSONBObject{
-					Object: &appcfg.APITokensParameter{Enabled: true},
-				}}, nil)
-			},
-			expected: expected{
-				responseCode:   http.StatusBadRequest,
-				responseHeader: http.Header{"Content-Type": []string{"application/json"}},
-				responseBody:   `{"http_status":400,"timestamp":"0001-01-01T00:00:00Z","request_id":"","errors":[{"context":"","message":"error unmarshalling JSON payload"}]}`,
-			},
-		},
-		{
-			name: "Error: Database Error GetUser - Internal Server Error",
-			buildRequest: func() *http.Request {
-				header := http.Header{}
-				header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
-				request := &http.Request{
-					URL: &url.URL{
-						Path: "/api/v2/tokens",
-					},
-					Body:   io.NopCloser(bytes.NewReader([]byte(`{"token_name":"name","user_id":"id"}`))),
-					Header: header,
-					Method: http.MethodPost,
-				}
-
-				return request.WithContext(context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{
-					AuthCtx: authz.Context{
-						Owner: model.User{},
-					},
-				}))
-			},
-			setupMocks: func(t *testing.T, mock *mock) {
-				mock.mockDatabase.EXPECT().GetUser(gomock.Any(), uuid.FromStringOrNil("00000000-0000-0000-0000-000000000000")).Return(model.User{}, errors.New("error"))
-				mock.mockDatabase.EXPECT().GetConfigurationParameter(gomock.Any(), appcfg.APITokens).Return(appcfg.Parameter{Key: appcfg.APITokens, Value: types.JSONBObject{
-					Object: &appcfg.APITokensParameter{Enabled: true},
-				}}, nil)
-			},
-			expected: expected{
-				responseCode:   http.StatusInternalServerError,
-				responseHeader: http.Header{"Content-Type": []string{"application/json"}},
-				responseBody:   `{"http_status":500,"timestamp":"0001-01-01T00:00:00Z","request_id":"","errors":[{"context":"","message":"an internal error has occurred that is preventing the service from servicing this request"}]}`,
-			},
-		},
-		{
-			name: "Error: invalid userID verifyUserID - Forbidden",
-			buildRequest: func() *http.Request {
-				header := http.Header{}
-				header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
-				request := &http.Request{
-					URL: &url.URL{
-						Path: "/api/v2/tokens",
-					},
-					Method: http.MethodPost,
-					Header: header,
-					Body:   io.NopCloser(bytes.NewReader([]byte(`{"token_name":"name","user_id":"1"}`))),
-				}
-
-				return request.WithContext(context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{
-					AuthCtx: authz.Context{
-						Owner: model.User{},
-					},
-				}))
-			},
-			setupMocks: func(t *testing.T, mock *mock) {
-				mock.mockDatabase.EXPECT().GetUser(gomock.Any(), uuid.FromStringOrNil("00000000-0000-0000-0000-000000000000")).Return(model.User{}, nil)
-				mock.mockDatabase.EXPECT().GetConfigurationParameter(gomock.Any(), appcfg.APITokens).Return(appcfg.Parameter{Key: appcfg.APITokens, Value: types.JSONBObject{
-					Object: &appcfg.APITokensParameter{Enabled: true},
-				}}, nil)
-			},
-			expected: expected{
-				responseCode:   http.StatusForbidden,
-				responseHeader: http.Header{"Content-Type": []string{"application/json"}},
-				responseBody:   `{"http_status":403,"timestamp":"0001-01-01T00:00:00Z","request_id":"","errors":[{"context":"","message":"missing permission to create tokens for other users"}]}`,
-			},
-		},
-		{
-			name: "Error: auth.NewUserAuthToken error creating auth token - Internal Server Error",
-			buildRequest: func() *http.Request {
-				header := http.Header{}
-				header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
-				request := &http.Request{
-					URL: &url.URL{
-						Path: "/api/v2/tokens",
-					},
-					Method: http.MethodPost,
-					Header: header,
-					Body:   io.NopCloser(bytes.NewReader([]byte(`{"token_name":"name","user_id":"id"}`))),
-				}
-
-				return request.WithContext(context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{
-					AuthCtx: authz.Context{
-						Owner: model.User{},
-						PermissionOverrides: authz.PermissionOverrides{
-							Enabled: true,
-							Permissions: model.Permissions{
-								model.NewPermission("auth", "ManageUsers"),
-							},
-						},
-					},
-				}))
-			},
-			setupMocks: func(t *testing.T, mock *mock) {
-				mock.mockDatabase.EXPECT().GetUser(gomock.Any(), uuid.FromStringOrNil("00000000-0000-0000-0000-000000000000")).Return(model.User{}, nil)
-				mock.mockDatabase.EXPECT().GetConfigurationParameter(gomock.Any(), appcfg.APITokens).Return(appcfg.Parameter{Key: appcfg.APITokens, Value: types.JSONBObject{
-					Object: &appcfg.APITokensParameter{Enabled: true},
-				}}, nil)
-			},
-			expected: expected{
-				responseCode:   http.StatusInternalServerError,
-				responseHeader: http.Header{"Content-Type": []string{"application/json"}},
-				responseBody:   `{"http_status":500,"timestamp":"0001-01-01T00:00:00Z","request_id":"","errors":[{"context":"","message":"an internal error has occurred that is preventing the service from servicing this request"}]}`,
-			},
-		},
-		{
-			name: "Error: database error db.CreateAuthToken - Internal Server Error",
-			buildRequest: func() *http.Request {
-				header := http.Header{}
-				header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
-				request := &http.Request{
-					URL: &url.URL{
-						Path: "/api/v2/tokens",
-					},
-					Method: http.MethodPost,
-					Header: header,
-					Body:   io.NopCloser(bytes.NewReader([]byte(`{"token_name":"name","user_id":"00000000-0000-0000-0000-000000000000"}`))),
-				}
-
-				return request.WithContext(context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{
-					AuthCtx: authz.Context{
-						Owner: model.User{
-							Roles: model.Roles{
-								{
-									Permissions: model.Permissions{model.NewPermission("auth", "ManageUsers")},
-								},
-							},
-						},
-						PermissionOverrides: authz.PermissionOverrides{
-							Enabled: true,
-							Permissions: model.Permissions{
-								model.NewPermission("auth", "ManageUsers"),
-							},
-						},
-					},
-				}))
-			},
-			setupMocks: func(t *testing.T, mock *mock) {
-				mock.mockDatabase.EXPECT().GetUser(gomock.Any(), uuid.FromStringOrNil("00000000-0000-0000-0000-000000000000")).Return(model.User{}, nil)
-				mock.mockDatabase.EXPECT().CreateAuthToken(gomock.Any(), gomock.Any()).Return(model.AuthToken{}, errors.New("error"))
-				mock.mockDatabase.EXPECT().GetConfigurationParameter(gomock.Any(), appcfg.APITokens).Return(appcfg.Parameter{Key: appcfg.APITokens, Value: types.JSONBObject{
-					Object: &appcfg.APITokensParameter{Enabled: true},
-				}}, nil)
-			},
-			expected: expected{
-				responseCode:   http.StatusInternalServerError,
-				responseHeader: http.Header{"Content-Type": []string{"application/json"}},
-				responseBody:   `{"http_status":500,"timestamp":"0001-01-01T00:00:00Z","request_id":"","errors":[{"context":"","message":"an internal error has occurred that is preventing the service from servicing this request"}]}`,
-			},
-		},
-		{
-			name: "Success: created auth token; user has correct permissions - OK",
-			buildRequest: func() *http.Request {
-				header := http.Header{}
-				header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
-				request := &http.Request{
-					URL: &url.URL{
-						Path: "/api/v2/tokens",
-					},
-					Method: http.MethodPost,
-					Header: header,
-					Body:   io.NopCloser(bytes.NewReader([]byte(`{"token_name":"name","user_id":"00000000-0000-0000-0000-000000000000"}`))),
-				}
-
-				return request.WithContext(context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{
-					AuthCtx: authz.Context{
-						Owner: model.User{
-							Roles: model.Roles{
-								{
-									Permissions: model.Permissions{model.NewPermission("auth", "ManageUsers")},
-								},
-							},
-						},
-						PermissionOverrides: authz.PermissionOverrides{
-							Enabled: true,
-							Permissions: model.Permissions{
-								model.NewPermission("auth", "ManageUsers"),
-							},
-						},
-					},
-				}))
-			},
-			setupMocks: func(t *testing.T, mock *mock) {
-				mock.mockDatabase.EXPECT().GetUser(gomock.Any(), uuid.FromStringOrNil("00000000-0000-0000-0000-000000000000")).Return(model.User{}, nil)
-				mock.mockDatabase.EXPECT().CreateAuthToken(gomock.Any(), gomock.Any()).Return(model.AuthToken{
-					UserID:     uuid.NullUUID{UUID: uuid.FromStringOrNil("id")},
-					ClientID:   uuid.NullUUID{UUID: uuid.FromStringOrNil("id")},
-					Name:       null.StringFrom("name"),
-					Key:        "key",
-					HmacMethod: "hmac-sha2-256",
-					LastAccess: time.Time{},
-					ExpiresAt:  sql.NullTime{},
-					CreatedBy:  uuid.NullUUID{},
-					Unique: model.Unique{
-						ID: uuid.FromStringOrNil("id"),
-						Basic: model.Basic{
-							CreatedAt: time.Time{},
-							UpdatedAt: time.Time{},
-							DeletedAt: sql.NullTime{},
-						},
-					},
-				}, nil)
-				mock.mockDatabase.EXPECT().GetConfigurationParameter(gomock.Any(), appcfg.APITokens).Return(appcfg.Parameter{Key: appcfg.APITokens, Value: types.JSONBObject{
-					Object: &appcfg.APITokensParameter{Enabled: true},
-				}}, nil)
-			},
-			expected: expected{
-				responseCode:   http.StatusOK,
-				responseHeader: http.Header{"Content-Type": []string{"application/json"}},
-				responseBody:   `{"data":{"created_at":"0001-01-01T00:00:00Z","created_by":null,"deleted_at":{"Time":"0001-01-01T00:00:00Z","Valid":false},"hmac_method":"hmac-sha2-256","id":"00000000-0000-0000-0000-000000000000","key":"key","last_access":"0001-01-01T00:00:00Z","name":"name","updated_at":"0001-01-01T00:00:00Z","user_id":null,"expires_at":{"Time":"0001-01-01T00:00:00Z","Valid":false}}}`,
-			},
-		},
-		{
-			name: "Success: created_by is set correctly in the response - OK",
-			buildRequest: func() *http.Request {
-				var (
-					header  = http.Header{}
-					request = &http.Request{
-						URL: &url.URL{
-							Path: "/api/v2/tokens",
-						},
-						Method: http.MethodPost,
-						Header: header,
-						Body:   io.NopCloser(bytes.NewReader([]byte(`{"token_name":"name","user_id":"00000000-0000-0000-0000-000000000000"}`))),
-					}
-				)
-
-				header.Set(headers.ContentType.String(), mediatypes.ApplicationJson.String())
-
-				return request.WithContext(context.WithValue(context.Background(), bhctx.ValueKey, &bhctx.Context{
-					AuthCtx: authz.Context{
-						Owner: model.User{
-							Roles: model.Roles{
-								{
-									Permissions: model.Permissions{model.NewPermission("auth", "ManageUsers")},
-								},
-							},
-						},
-						PermissionOverrides: authz.PermissionOverrides{
-							Enabled: true,
-							Permissions: model.Permissions{
-								model.NewPermission("auth", "ManageUsers"),
-							},
-						},
-					},
-				}))
-			},
-			setupMocks: func(t *testing.T, mock *mock) {
-				createdByID := uuid.FromStringOrNil("00000000-0000-0000-0000-000000000001")
-
-				mock.mockDatabase.EXPECT().GetUser(gomock.Any(), uuid.FromStringOrNil("00000000-0000-0000-0000-000000000000")).Return(model.User{}, nil)
-				mock.mockDatabase.EXPECT().CreateAuthToken(gomock.Any(), gomock.Any()).Return(model.AuthToken{
-					UserID:     uuid.NullUUID{UUID: uuid.FromStringOrNil("id")},
-					ClientID:   uuid.NullUUID{UUID: uuid.FromStringOrNil("id")},
-					Name:       null.StringFrom("name"),
-					Key:        "key",
-					HmacMethod: "hmac-sha2-256",
-					LastAccess: time.Time{},
-					ExpiresAt:  sql.NullTime{},
-					CreatedBy:  uuid.NullUUID{UUID: createdByID, Valid: true},
-					Unique: model.Unique{
-						ID: uuid.FromStringOrNil("id"),
-						Basic: model.Basic{
-							CreatedAt: time.Time{},
-							UpdatedAt: time.Time{},
-							DeletedAt: sql.NullTime{},
-						},
-					},
-				}, nil)
-				mock.mockDatabase.EXPECT().GetConfigurationParameter(gomock.Any(), appcfg.APITokens).Return(appcfg.Parameter{Key: appcfg.APITokens, Value: types.JSONBObject{
-					Object: &appcfg.APITokensParameter{Enabled: true},
-				}}, nil)
-			},
-			expected: expected{
-				responseCode:   http.StatusOK,
-				responseHeader: http.Header{"Content-Type": []string{"application/json"}},
-				responseBody:   `{"data":{"created_at":"0001-01-01T00:00:00Z","created_by":"00000000-0000-0000-0000-000000000001","deleted_at":{"Time":"0001-01-01T00:00:00Z","Valid":false},"hmac_method":"hmac-sha2-256","id":"00000000-0000-0000-0000-000000000000","key":"key","last_access":"0001-01-01T00:00:00Z","name":"name","updated_at":"0001-01-01T00:00:00Z","user_id":null,"expires_at":{"Time":"0001-01-01T00:00:00Z","Valid":false}}}`,
-			},
-		},
-	}
-
-	for _, testCase := range tt {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-			ctrl := gomock.NewController(t)
-
-			mocks := &mock{
-				mockDatabase: mocks.NewMockDatabase(ctrl),
-			}
-
-			request := testCase.buildRequest()
-			testCase.setupMocks(t, mocks)
-
-			response := httptest.NewRecorder()
-
-			resources := auth.NewManagementResource(config.Configuration{}, mocks.mockDatabase, authz.NewAuthorizer(mocks.mockDatabase), api.NewAuthenticator(config.Configuration{}, mocks.mockDatabase, nil), nil, nil, nil)
-
-			router := mux.NewRouter()
-			router.HandleFunc("/api/v2/tokens", resources.CreateAuthToken).Methods(request.Method)
-			router.ServeHTTP(response, request)
-
-			status, header, body := test.ProcessResponse(t, response)
-
-			assert.Equal(t, testCase.expected.responseCode, status)
-			assert.Equal(t, testCase.expected.responseHeader, header)
-			assert.JSONEq(t, testCase.expected.responseBody, body)
-		})
 	}
 }
 

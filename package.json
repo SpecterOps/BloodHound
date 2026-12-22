@@ -64,8 +64,8 @@
         "tar": "8.0.2",
         "node-gyp@npm:latest": "patch:node-gyp@npm%3A9.4.0#~/.yarn/patches/node-gyp-npm-9.4.0-ebf5f5573e.patch",
         "tmp": "0.2.7",
-        "vitest/vite": "7.3.7",
-        "vite-node/vite": "7.3.7",
+        "vitest/vite": "7.3.8",
+        "vite-node/vite": "7.3.8",
         "ws": "^8.23.0",
         "js-yaml": "4.3.2",
         "@xmldom/xmldom": "0.8.15"

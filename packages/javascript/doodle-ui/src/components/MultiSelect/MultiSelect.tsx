@@ -15,7 +15,8 @@
 
 // SPDX-License-Identifier: Apache-2.0
 
-import { Search } from 'lucide-react';
+import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import * as React from 'react';
 import { AppIcon } from '../../styleguide/components/AppIcons/AppIcons';
 import { Checkbox, CheckboxWithLabel } from '../Checkbox';
@@ -320,7 +321,11 @@ const MultiSelect = ({
             <PopoverContent className={multiSelectContentClasses} align='start'>
                 {isSearchable && (
                     <div className={multiSelectSearchRowClasses}>
-                        <Search className={multiSelectSearchIconClasses} aria-hidden='true' />
+                        <FontAwesomeIcon
+                            icon={faMagnifyingGlass}
+                            className={multiSelectSearchIconClasses}
+                            aria-hidden='true'
+                        />
                         <Input
                             aria-label={searchPlaceholder}
                             value={searchValue}

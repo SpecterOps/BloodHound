@@ -14,12 +14,13 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import { faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { EmblaCarouselType } from 'embla-carousel';
 import Autoplay from 'embla-carousel-autoplay';
 import useEmblaCarousel, { type UseEmblaCarouselType } from 'embla-carousel-react';
 import * as React from 'react';
 
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '../Button';
 import { IconButton } from '../IconButton';
 import { cn } from '../utils';
@@ -223,7 +224,7 @@ const CarouselPrev = React.forwardRef<HTMLButtonElement, CarouselPrevProps>(({ .
 
     return (
         <IconButton name='Previous slide' ref={ref} size={12} disabled={!canScrollPrev} onClick={scrollPrev} {...props}>
-            <ChevronLeft />
+            <FontAwesomeIcon icon={faChevronLeft} />
         </IconButton>
     );
 });
@@ -265,7 +266,7 @@ const CarouselNext = React.forwardRef<HTMLButtonElement, CarouselNextProps>(({ .
 
     return (
         <IconButton name='Next slide' ref={ref} size={12} disabled={!canScrollNext} onClick={scrollNext} {...props}>
-            <ChevronRight />
+            <FontAwesomeIcon icon={faChevronRight} />
         </IconButton>
     );
 });

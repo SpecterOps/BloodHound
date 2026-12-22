@@ -14,7 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Alert, AlertTitle, Box, Grid, Link } from '@mui/material';
+import { Alert, AlertTitle, Box, Grid } from '@mui/material';
 import {
     getStatsComponent,
     PageWithTitle,
@@ -22,7 +22,7 @@ import {
     SimpleEnvironmentSelector,
     useInitialEnvironment,
 } from 'bh-shared-ui';
-import { LoadingSpinner, Typography } from 'doodle-ui';
+import { Link, LoadingSpinner, Typography } from 'doodle-ui';
 import { useEffect, useState } from 'react';
 import { dataCollectionMessage } from './utils';
 
@@ -119,9 +119,7 @@ const DataQuality: React.FC = () => {
                     <Alert severity='warning'>
                         <AlertTitle>Data Quality Warning</AlertTitle>
                         It looks like data is incomplete or has not been collected yet. See the{' '}
-                        <Link
-                            target='_blank'
-                            href={'https://bloodhound.specterops.io/collect-data/overview#bloodhound-ce-collection'}>
+                        <Link href={'https://bloodhound.specterops.io/collect-data/overview#bloodhound-ce-collection'}>
                             Data Collection
                         </Link>{' '}
                         page to view instructions on how to begin data collection.
