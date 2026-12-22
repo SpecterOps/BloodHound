@@ -14,8 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Link } from '@mui/material';
-import { Typography } from 'doodle-ui';
+import { Link, Typography } from 'doodle-ui';
 import { FC } from 'react';
 import { AdcsEsc14ScenarioAWindows, AltSecIdentitiesBlurb } from '../AdcsEsc14ScenarioA';
 import CodeController from '../CodeController/CodeController';
@@ -279,10 +278,7 @@ const WindowsAbuse: FC<EdgeInfoProps & { targetId: string; haslaps: boolean }> =
                         <Typography component={'pre'}>{'Get-LapsADPassword "WIN10" -AsPlainText'}</Typography>
                         <Typography variant='body2'>
                             The encrypted attributes can also be retrieved and decrypted using{' '}
-                            <Link
-                                target='_blank'
-                                rel='noopener noreferrer'
-                                href='https://github.com/xpn/RandomTSScripts/tree/master/lapsv2decrypt'>
+                            <Link href='https://github.com/xpn/RandomTSScripts/tree/master/lapsv2decrypt'>
                                 lapsv2decrypt
                             </Link>{' '}
                             (dotnet or BOF).
@@ -588,13 +584,7 @@ const WindowsAbuse: FC<EdgeInfoProps & { targetId: string; haslaps: boolean }> =
                         From a compromised domain-joined Windows machine, you can exploit this gPLink manipulation path
                         with Powermad, PowerView, and native Windows functionality. For requirements and implementation
                         details, see{' '}
-                        <Link
-                            target='_blank'
-                            rel='noopener noreferrer'
-                            href='https://labs.withsecure.com/publications/ou-having-a-laugh'>
-                            this article
-                        </Link>
-                        .
+                        <Link href='https://labs.withsecure.com/publications/ou-having-a-laugh'>this article</Link>.
                     </Typography>
 
                     <Typography variant='body2'>
@@ -624,10 +614,7 @@ const WindowsAbuse: FC<EdgeInfoProps & { targetId: string; haslaps: boolean }> =
                     <Typography variant='body2'>
                         On a domain-joined Windows machine, you can edit GPOs with the native Group Policy Management
                         Console (GPMC). On a non-domain-joined Windows machine, use the{' '}
-                        <Link target='_blank' rel='noopener noreferrer' href='https://github.com/CCob/DRSAT'>
-                            DRSAT (Disconnected RSAT)
-                        </Link>{' '}
-                        tool.
+                        <Link href='https://github.com/CCob/DRSAT'>DRSAT (Disconnected RSAT)</Link> tool.
                     </Typography>
                 </>
             );
@@ -741,13 +728,7 @@ const WindowsAbuse: FC<EdgeInfoProps & { targetId: string; haslaps: boolean }> =
                         From a compromised domain-joined Windows machine, you can exploit this gPLink manipulation path
                         with Powermad, PowerView, and native Windows functionality. For requirements and implementation
                         details, see{' '}
-                        <Link
-                            target='_blank'
-                            rel='noopener noreferrer'
-                            href='https://labs.withsecure.com/publications/ou-having-a-laugh'>
-                            this article
-                        </Link>
-                        .
+                        <Link href='https://labs.withsecure.com/publications/ou-having-a-laugh'>this article</Link>.
                     </Typography>
 
                     <Typography variant='body2'>
@@ -871,10 +852,7 @@ const WindowsAbuse: FC<EdgeInfoProps & { targetId: string; haslaps: boolean }> =
                         From a compromised domain-joined Windows machine, you can exploit this gPLink manipulation path
                         with Powermad, PowerView, and native Windows functionality. For site-specific requirements and
                         implementation details, see{' '}
-                        <Link
-                            target='_blank'
-                            rel='noopener noreferrer'
-                            href='https://www.synacktiv.com/publications/site-unseen-enumerating-and-attacking-active-directory-sites'>
+                        <Link href='https://www.synacktiv.com/publications/site-unseen-enumerating-and-attacking-active-directory-sites'>
                             the Site Unseen article
                         </Link>
                         .
