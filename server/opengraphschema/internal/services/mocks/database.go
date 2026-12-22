@@ -117,6 +117,1177 @@ func (_c *MockDatabase_BeginTransaction_Call) RunAndReturn(run func(ctx context.
 	return _c
 }
 
+// CreateCustomNodeKinds provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) CreateCustomNodeKinds(ctx context.Context, customNodeKinds []services.CustomNodeKind) ([]services.CustomNodeKind, error) {
+	ret := _mock.Called(ctx, customNodeKinds)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CreateCustomNodeKinds")
+	}
+
+	var r0 []services.CustomNodeKind
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []services.CustomNodeKind) ([]services.CustomNodeKind, error)); ok {
+		return returnFunc(ctx, customNodeKinds)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []services.CustomNodeKind) []services.CustomNodeKind); ok {
+		r0 = returnFunc(ctx, customNodeKinds)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]services.CustomNodeKind)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, []services.CustomNodeKind) error); ok {
+		r1 = returnFunc(ctx, customNodeKinds)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockDatabase_CreateCustomNodeKinds_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CreateCustomNodeKinds'
+type MockDatabase_CreateCustomNodeKinds_Call struct {
+	*mock.Call
+}
+
+// CreateCustomNodeKinds is a helper method to define mock.On call
+//   - ctx context.Context
+//   - customNodeKinds []services.CustomNodeKind
+func (_e *MockDatabase_Expecter) CreateCustomNodeKinds(ctx interface{}, customNodeKinds interface{}) *MockDatabase_CreateCustomNodeKinds_Call {
+	return &MockDatabase_CreateCustomNodeKinds_Call{Call: _e.mock.On("CreateCustomNodeKinds", ctx, customNodeKinds)}
+}
+
+func (_c *MockDatabase_CreateCustomNodeKinds_Call) Run(run func(ctx context.Context, customNodeKinds []services.CustomNodeKind)) *MockDatabase_CreateCustomNodeKinds_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 []services.CustomNodeKind
+		if args[1] != nil {
+			arg1 = args[1].([]services.CustomNodeKind)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_CreateCustomNodeKinds_Call) Return(customNodeKinds1 []services.CustomNodeKind, err error) *MockDatabase_CreateCustomNodeKinds_Call {
+	_c.Call.Return(customNodeKinds1, err)
+	return _c
+}
+
+func (_c *MockDatabase_CreateCustomNodeKinds_Call) RunAndReturn(run func(ctx context.Context, customNodeKinds []services.CustomNodeKind) ([]services.CustomNodeKind, error)) *MockDatabase_CreateCustomNodeKinds_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// CreateEnvironment provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) CreateEnvironment(ctx context.Context, extensionID int32, environmentKindName string, sourceKindName string) (services.Environment, error) {
+	ret := _mock.Called(ctx, extensionID, environmentKindName, sourceKindName)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CreateEnvironment")
+	}
+
+	var r0 services.Environment
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32, string, string) (services.Environment, error)); ok {
+		return returnFunc(ctx, extensionID, environmentKindName, sourceKindName)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32, string, string) services.Environment); ok {
+		r0 = returnFunc(ctx, extensionID, environmentKindName, sourceKindName)
+	} else {
+		r0 = ret.Get(0).(services.Environment)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int32, string, string) error); ok {
+		r1 = returnFunc(ctx, extensionID, environmentKindName, sourceKindName)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockDatabase_CreateEnvironment_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CreateEnvironment'
+type MockDatabase_CreateEnvironment_Call struct {
+	*mock.Call
+}
+
+// CreateEnvironment is a helper method to define mock.On call
+//   - ctx context.Context
+//   - extensionID int32
+//   - environmentKindName string
+//   - sourceKindName string
+func (_e *MockDatabase_Expecter) CreateEnvironment(ctx interface{}, extensionID interface{}, environmentKindName interface{}, sourceKindName interface{}) *MockDatabase_CreateEnvironment_Call {
+	return &MockDatabase_CreateEnvironment_Call{Call: _e.mock.On("CreateEnvironment", ctx, extensionID, environmentKindName, sourceKindName)}
+}
+
+func (_c *MockDatabase_CreateEnvironment_Call) Run(run func(ctx context.Context, extensionID int32, environmentKindName string, sourceKindName string)) *MockDatabase_CreateEnvironment_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 int32
+		if args[1] != nil {
+			arg1 = args[1].(int32)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_CreateEnvironment_Call) Return(environment services.Environment, err error) *MockDatabase_CreateEnvironment_Call {
+	_c.Call.Return(environment, err)
+	return _c
+}
+
+func (_c *MockDatabase_CreateEnvironment_Call) RunAndReturn(run func(ctx context.Context, extensionID int32, environmentKindName string, sourceKindName string) (services.Environment, error)) *MockDatabase_CreateEnvironment_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// CreateExtension provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) CreateExtension(ctx context.Context, extension services.Extension) (services.Extension, error) {
+	ret := _mock.Called(ctx, extension)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CreateExtension")
+	}
+
+	var r0 services.Extension
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, services.Extension) (services.Extension, error)); ok {
+		return returnFunc(ctx, extension)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, services.Extension) services.Extension); ok {
+		r0 = returnFunc(ctx, extension)
+	} else {
+		r0 = ret.Get(0).(services.Extension)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, services.Extension) error); ok {
+		r1 = returnFunc(ctx, extension)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockDatabase_CreateExtension_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CreateExtension'
+type MockDatabase_CreateExtension_Call struct {
+	*mock.Call
+}
+
+// CreateExtension is a helper method to define mock.On call
+//   - ctx context.Context
+//   - extension services.Extension
+func (_e *MockDatabase_Expecter) CreateExtension(ctx interface{}, extension interface{}) *MockDatabase_CreateExtension_Call {
+	return &MockDatabase_CreateExtension_Call{Call: _e.mock.On("CreateExtension", ctx, extension)}
+}
+
+func (_c *MockDatabase_CreateExtension_Call) Run(run func(ctx context.Context, extension services.Extension)) *MockDatabase_CreateExtension_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 services.Extension
+		if args[1] != nil {
+			arg1 = args[1].(services.Extension)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_CreateExtension_Call) Return(extension1 services.Extension, err error) *MockDatabase_CreateExtension_Call {
+	_c.Call.Return(extension1, err)
+	return _c
+}
+
+func (_c *MockDatabase_CreateExtension_Call) RunAndReturn(run func(ctx context.Context, extension services.Extension) (services.Extension, error)) *MockDatabase_CreateExtension_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// CreateFinding provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) CreateFinding(ctx context.Context, findingType services.FindingType, extensionID int32, relationshipKindName string, environmentKindName string, name string, displayName string, pzDisplayName string) (services.Finding, error) {
+	ret := _mock.Called(ctx, findingType, extensionID, relationshipKindName, environmentKindName, name, displayName, pzDisplayName)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CreateFinding")
+	}
+
+	var r0 services.Finding
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, services.FindingType, int32, string, string, string, string, string) (services.Finding, error)); ok {
+		return returnFunc(ctx, findingType, extensionID, relationshipKindName, environmentKindName, name, displayName, pzDisplayName)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, services.FindingType, int32, string, string, string, string, string) services.Finding); ok {
+		r0 = returnFunc(ctx, findingType, extensionID, relationshipKindName, environmentKindName, name, displayName, pzDisplayName)
+	} else {
+		r0 = ret.Get(0).(services.Finding)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, services.FindingType, int32, string, string, string, string, string) error); ok {
+		r1 = returnFunc(ctx, findingType, extensionID, relationshipKindName, environmentKindName, name, displayName, pzDisplayName)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockDatabase_CreateFinding_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CreateFinding'
+type MockDatabase_CreateFinding_Call struct {
+	*mock.Call
+}
+
+// CreateFinding is a helper method to define mock.On call
+//   - ctx context.Context
+//   - findingType services.FindingType
+//   - extensionID int32
+//   - relationshipKindName string
+//   - environmentKindName string
+//   - name string
+//   - displayName string
+//   - pzDisplayName string
+func (_e *MockDatabase_Expecter) CreateFinding(ctx interface{}, findingType interface{}, extensionID interface{}, relationshipKindName interface{}, environmentKindName interface{}, name interface{}, displayName interface{}, pzDisplayName interface{}) *MockDatabase_CreateFinding_Call {
+	return &MockDatabase_CreateFinding_Call{Call: _e.mock.On("CreateFinding", ctx, findingType, extensionID, relationshipKindName, environmentKindName, name, displayName, pzDisplayName)}
+}
+
+func (_c *MockDatabase_CreateFinding_Call) Run(run func(ctx context.Context, findingType services.FindingType, extensionID int32, relationshipKindName string, environmentKindName string, name string, displayName string, pzDisplayName string)) *MockDatabase_CreateFinding_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 services.FindingType
+		if args[1] != nil {
+			arg1 = args[1].(services.FindingType)
+		}
+		var arg2 int32
+		if args[2] != nil {
+			arg2 = args[2].(int32)
+		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
+		}
+		var arg4 string
+		if args[4] != nil {
+			arg4 = args[4].(string)
+		}
+		var arg5 string
+		if args[5] != nil {
+			arg5 = args[5].(string)
+		}
+		var arg6 string
+		if args[6] != nil {
+			arg6 = args[6].(string)
+		}
+		var arg7 string
+		if args[7] != nil {
+			arg7 = args[7].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+			arg4,
+			arg5,
+			arg6,
+			arg7,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_CreateFinding_Call) Return(finding services.Finding, err error) *MockDatabase_CreateFinding_Call {
+	_c.Call.Return(finding, err)
+	return _c
+}
+
+func (_c *MockDatabase_CreateFinding_Call) RunAndReturn(run func(ctx context.Context, findingType services.FindingType, extensionID int32, relationshipKindName string, environmentKindName string, name string, displayName string, pzDisplayName string) (services.Finding, error)) *MockDatabase_CreateFinding_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// CreateGraphSchemaNodeKind provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) CreateGraphSchemaNodeKind(ctx context.Context, extensionID int32, nodeKind services.NodeInput) (services.NodeKind, error) {
+	ret := _mock.Called(ctx, extensionID, nodeKind)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CreateGraphSchemaNodeKind")
+	}
+
+	var r0 services.NodeKind
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32, services.NodeInput) (services.NodeKind, error)); ok {
+		return returnFunc(ctx, extensionID, nodeKind)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32, services.NodeInput) services.NodeKind); ok {
+		r0 = returnFunc(ctx, extensionID, nodeKind)
+	} else {
+		r0 = ret.Get(0).(services.NodeKind)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int32, services.NodeInput) error); ok {
+		r1 = returnFunc(ctx, extensionID, nodeKind)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockDatabase_CreateGraphSchemaNodeKind_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CreateGraphSchemaNodeKind'
+type MockDatabase_CreateGraphSchemaNodeKind_Call struct {
+	*mock.Call
+}
+
+// CreateGraphSchemaNodeKind is a helper method to define mock.On call
+//   - ctx context.Context
+//   - extensionID int32
+//   - nodeKind services.NodeInput
+func (_e *MockDatabase_Expecter) CreateGraphSchemaNodeKind(ctx interface{}, extensionID interface{}, nodeKind interface{}) *MockDatabase_CreateGraphSchemaNodeKind_Call {
+	return &MockDatabase_CreateGraphSchemaNodeKind_Call{Call: _e.mock.On("CreateGraphSchemaNodeKind", ctx, extensionID, nodeKind)}
+}
+
+func (_c *MockDatabase_CreateGraphSchemaNodeKind_Call) Run(run func(ctx context.Context, extensionID int32, nodeKind services.NodeInput)) *MockDatabase_CreateGraphSchemaNodeKind_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 int32
+		if args[1] != nil {
+			arg1 = args[1].(int32)
+		}
+		var arg2 services.NodeInput
+		if args[2] != nil {
+			arg2 = args[2].(services.NodeInput)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_CreateGraphSchemaNodeKind_Call) Return(nodeKind1 services.NodeKind, err error) *MockDatabase_CreateGraphSchemaNodeKind_Call {
+	_c.Call.Return(nodeKind1, err)
+	return _c
+}
+
+func (_c *MockDatabase_CreateGraphSchemaNodeKind_Call) RunAndReturn(run func(ctx context.Context, extensionID int32, nodeKind services.NodeInput) (services.NodeKind, error)) *MockDatabase_CreateGraphSchemaNodeKind_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// CreateGraphSchemaRelationshipKind provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) CreateGraphSchemaRelationshipKind(ctx context.Context, extensionID int32, relationshipKind services.RelationshipKindInput) (services.RelationshipKind, error) {
+	ret := _mock.Called(ctx, extensionID, relationshipKind)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CreateGraphSchemaRelationshipKind")
+	}
+
+	var r0 services.RelationshipKind
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32, services.RelationshipKindInput) (services.RelationshipKind, error)); ok {
+		return returnFunc(ctx, extensionID, relationshipKind)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32, services.RelationshipKindInput) services.RelationshipKind); ok {
+		r0 = returnFunc(ctx, extensionID, relationshipKind)
+	} else {
+		r0 = ret.Get(0).(services.RelationshipKind)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int32, services.RelationshipKindInput) error); ok {
+		r1 = returnFunc(ctx, extensionID, relationshipKind)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockDatabase_CreateGraphSchemaRelationshipKind_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CreateGraphSchemaRelationshipKind'
+type MockDatabase_CreateGraphSchemaRelationshipKind_Call struct {
+	*mock.Call
+}
+
+// CreateGraphSchemaRelationshipKind is a helper method to define mock.On call
+//   - ctx context.Context
+//   - extensionID int32
+//   - relationshipKind services.RelationshipKindInput
+func (_e *MockDatabase_Expecter) CreateGraphSchemaRelationshipKind(ctx interface{}, extensionID interface{}, relationshipKind interface{}) *MockDatabase_CreateGraphSchemaRelationshipKind_Call {
+	return &MockDatabase_CreateGraphSchemaRelationshipKind_Call{Call: _e.mock.On("CreateGraphSchemaRelationshipKind", ctx, extensionID, relationshipKind)}
+}
+
+func (_c *MockDatabase_CreateGraphSchemaRelationshipKind_Call) Run(run func(ctx context.Context, extensionID int32, relationshipKind services.RelationshipKindInput)) *MockDatabase_CreateGraphSchemaRelationshipKind_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 int32
+		if args[1] != nil {
+			arg1 = args[1].(int32)
+		}
+		var arg2 services.RelationshipKindInput
+		if args[2] != nil {
+			arg2 = args[2].(services.RelationshipKindInput)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_CreateGraphSchemaRelationshipKind_Call) Return(relationshipKind1 services.RelationshipKind, err error) *MockDatabase_CreateGraphSchemaRelationshipKind_Call {
+	_c.Call.Return(relationshipKind1, err)
+	return _c
+}
+
+func (_c *MockDatabase_CreateGraphSchemaRelationshipKind_Call) RunAndReturn(run func(ctx context.Context, extensionID int32, relationshipKind services.RelationshipKindInput) (services.RelationshipKind, error)) *MockDatabase_CreateGraphSchemaRelationshipKind_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// CreateKindInfo provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) CreateKindInfo(ctx context.Context, kindID int32, nodeKindID *int32, relationshipKindID *int32, kindInfo services.KindInfoInput) (services.KindInfo, error) {
+	ret := _mock.Called(ctx, kindID, nodeKindID, relationshipKindID, kindInfo)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CreateKindInfo")
+	}
+
+	var r0 services.KindInfo
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32, *int32, *int32, services.KindInfoInput) (services.KindInfo, error)); ok {
+		return returnFunc(ctx, kindID, nodeKindID, relationshipKindID, kindInfo)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32, *int32, *int32, services.KindInfoInput) services.KindInfo); ok {
+		r0 = returnFunc(ctx, kindID, nodeKindID, relationshipKindID, kindInfo)
+	} else {
+		r0 = ret.Get(0).(services.KindInfo)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int32, *int32, *int32, services.KindInfoInput) error); ok {
+		r1 = returnFunc(ctx, kindID, nodeKindID, relationshipKindID, kindInfo)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockDatabase_CreateKindInfo_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CreateKindInfo'
+type MockDatabase_CreateKindInfo_Call struct {
+	*mock.Call
+}
+
+// CreateKindInfo is a helper method to define mock.On call
+//   - ctx context.Context
+//   - kindID int32
+//   - nodeKindID *int32
+//   - relationshipKindID *int32
+//   - kindInfo services.KindInfoInput
+func (_e *MockDatabase_Expecter) CreateKindInfo(ctx interface{}, kindID interface{}, nodeKindID interface{}, relationshipKindID interface{}, kindInfo interface{}) *MockDatabase_CreateKindInfo_Call {
+	return &MockDatabase_CreateKindInfo_Call{Call: _e.mock.On("CreateKindInfo", ctx, kindID, nodeKindID, relationshipKindID, kindInfo)}
+}
+
+func (_c *MockDatabase_CreateKindInfo_Call) Run(run func(ctx context.Context, kindID int32, nodeKindID *int32, relationshipKindID *int32, kindInfo services.KindInfoInput)) *MockDatabase_CreateKindInfo_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 int32
+		if args[1] != nil {
+			arg1 = args[1].(int32)
+		}
+		var arg2 *int32
+		if args[2] != nil {
+			arg2 = args[2].(*int32)
+		}
+		var arg3 *int32
+		if args[3] != nil {
+			arg3 = args[3].(*int32)
+		}
+		var arg4 services.KindInfoInput
+		if args[4] != nil {
+			arg4 = args[4].(services.KindInfoInput)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+			arg4,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_CreateKindInfo_Call) Return(kindInfo1 services.KindInfo, err error) *MockDatabase_CreateKindInfo_Call {
+	_c.Call.Return(kindInfo1, err)
+	return _c
+}
+
+func (_c *MockDatabase_CreateKindInfo_Call) RunAndReturn(run func(ctx context.Context, kindID int32, nodeKindID *int32, relationshipKindID *int32, kindInfo services.KindInfoInput) (services.KindInfo, error)) *MockDatabase_CreateKindInfo_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// CreatePrincipalKind provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) CreatePrincipalKind(ctx context.Context, environmentID int32, principalKindName string) (services.EnvironmentPrincipalKind, error) {
+	ret := _mock.Called(ctx, environmentID, principalKindName)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CreatePrincipalKind")
+	}
+
+	var r0 services.EnvironmentPrincipalKind
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32, string) (services.EnvironmentPrincipalKind, error)); ok {
+		return returnFunc(ctx, environmentID, principalKindName)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32, string) services.EnvironmentPrincipalKind); ok {
+		r0 = returnFunc(ctx, environmentID, principalKindName)
+	} else {
+		r0 = ret.Get(0).(services.EnvironmentPrincipalKind)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int32, string) error); ok {
+		r1 = returnFunc(ctx, environmentID, principalKindName)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockDatabase_CreatePrincipalKind_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CreatePrincipalKind'
+type MockDatabase_CreatePrincipalKind_Call struct {
+	*mock.Call
+}
+
+// CreatePrincipalKind is a helper method to define mock.On call
+//   - ctx context.Context
+//   - environmentID int32
+//   - principalKindName string
+func (_e *MockDatabase_Expecter) CreatePrincipalKind(ctx interface{}, environmentID interface{}, principalKindName interface{}) *MockDatabase_CreatePrincipalKind_Call {
+	return &MockDatabase_CreatePrincipalKind_Call{Call: _e.mock.On("CreatePrincipalKind", ctx, environmentID, principalKindName)}
+}
+
+func (_c *MockDatabase_CreatePrincipalKind_Call) Run(run func(ctx context.Context, environmentID int32, principalKindName string)) *MockDatabase_CreatePrincipalKind_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 int32
+		if args[1] != nil {
+			arg1 = args[1].(int32)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_CreatePrincipalKind_Call) Return(environmentPrincipalKind services.EnvironmentPrincipalKind, err error) *MockDatabase_CreatePrincipalKind_Call {
+	_c.Call.Return(environmentPrincipalKind, err)
+	return _c
+}
+
+func (_c *MockDatabase_CreatePrincipalKind_Call) RunAndReturn(run func(ctx context.Context, environmentID int32, principalKindName string) (services.EnvironmentPrincipalKind, error)) *MockDatabase_CreatePrincipalKind_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// CreateRemediation provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) CreateRemediation(ctx context.Context, findingID int32, shortDescription string, longDescription string, shortRemediation string, longRemediation string) (services.Remediation, error) {
+	ret := _mock.Called(ctx, findingID, shortDescription, longDescription, shortRemediation, longRemediation)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CreateRemediation")
+	}
+
+	var r0 services.Remediation
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32, string, string, string, string) (services.Remediation, error)); ok {
+		return returnFunc(ctx, findingID, shortDescription, longDescription, shortRemediation, longRemediation)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32, string, string, string, string) services.Remediation); ok {
+		r0 = returnFunc(ctx, findingID, shortDescription, longDescription, shortRemediation, longRemediation)
+	} else {
+		r0 = ret.Get(0).(services.Remediation)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int32, string, string, string, string) error); ok {
+		r1 = returnFunc(ctx, findingID, shortDescription, longDescription, shortRemediation, longRemediation)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockDatabase_CreateRemediation_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CreateRemediation'
+type MockDatabase_CreateRemediation_Call struct {
+	*mock.Call
+}
+
+// CreateRemediation is a helper method to define mock.On call
+//   - ctx context.Context
+//   - findingID int32
+//   - shortDescription string
+//   - longDescription string
+//   - shortRemediation string
+//   - longRemediation string
+func (_e *MockDatabase_Expecter) CreateRemediation(ctx interface{}, findingID interface{}, shortDescription interface{}, longDescription interface{}, shortRemediation interface{}, longRemediation interface{}) *MockDatabase_CreateRemediation_Call {
+	return &MockDatabase_CreateRemediation_Call{Call: _e.mock.On("CreateRemediation", ctx, findingID, shortDescription, longDescription, shortRemediation, longRemediation)}
+}
+
+func (_c *MockDatabase_CreateRemediation_Call) Run(run func(ctx context.Context, findingID int32, shortDescription string, longDescription string, shortRemediation string, longRemediation string)) *MockDatabase_CreateRemediation_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 int32
+		if args[1] != nil {
+			arg1 = args[1].(int32)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
+		}
+		var arg4 string
+		if args[4] != nil {
+			arg4 = args[4].(string)
+		}
+		var arg5 string
+		if args[5] != nil {
+			arg5 = args[5].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+			arg4,
+			arg5,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_CreateRemediation_Call) Return(remediation services.Remediation, err error) *MockDatabase_CreateRemediation_Call {
+	_c.Call.Return(remediation, err)
+	return _c
+}
+
+func (_c *MockDatabase_CreateRemediation_Call) RunAndReturn(run func(ctx context.Context, findingID int32, shortDescription string, longDescription string, shortRemediation string, longRemediation string) (services.Remediation, error)) *MockDatabase_CreateRemediation_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// DeleteCustomNodeKind provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) DeleteCustomNodeKind(ctx context.Context, kindName string) error {
+	ret := _mock.Called(ctx, kindName)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DeleteCustomNodeKind")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) error); ok {
+		r0 = returnFunc(ctx, kindName)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockDatabase_DeleteCustomNodeKind_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeleteCustomNodeKind'
+type MockDatabase_DeleteCustomNodeKind_Call struct {
+	*mock.Call
+}
+
+// DeleteCustomNodeKind is a helper method to define mock.On call
+//   - ctx context.Context
+//   - kindName string
+func (_e *MockDatabase_Expecter) DeleteCustomNodeKind(ctx interface{}, kindName interface{}) *MockDatabase_DeleteCustomNodeKind_Call {
+	return &MockDatabase_DeleteCustomNodeKind_Call{Call: _e.mock.On("DeleteCustomNodeKind", ctx, kindName)}
+}
+
+func (_c *MockDatabase_DeleteCustomNodeKind_Call) Run(run func(ctx context.Context, kindName string)) *MockDatabase_DeleteCustomNodeKind_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_DeleteCustomNodeKind_Call) Return(err error) *MockDatabase_DeleteCustomNodeKind_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockDatabase_DeleteCustomNodeKind_Call) RunAndReturn(run func(ctx context.Context, kindName string) error) *MockDatabase_DeleteCustomNodeKind_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// DeleteEnvironment provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) DeleteEnvironment(ctx context.Context, environmentID int32) error {
+	ret := _mock.Called(ctx, environmentID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DeleteEnvironment")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32) error); ok {
+		r0 = returnFunc(ctx, environmentID)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockDatabase_DeleteEnvironment_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeleteEnvironment'
+type MockDatabase_DeleteEnvironment_Call struct {
+	*mock.Call
+}
+
+// DeleteEnvironment is a helper method to define mock.On call
+//   - ctx context.Context
+//   - environmentID int32
+func (_e *MockDatabase_Expecter) DeleteEnvironment(ctx interface{}, environmentID interface{}) *MockDatabase_DeleteEnvironment_Call {
+	return &MockDatabase_DeleteEnvironment_Call{Call: _e.mock.On("DeleteEnvironment", ctx, environmentID)}
+}
+
+func (_c *MockDatabase_DeleteEnvironment_Call) Run(run func(ctx context.Context, environmentID int32)) *MockDatabase_DeleteEnvironment_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 int32
+		if args[1] != nil {
+			arg1 = args[1].(int32)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_DeleteEnvironment_Call) Return(err error) *MockDatabase_DeleteEnvironment_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockDatabase_DeleteEnvironment_Call) RunAndReturn(run func(ctx context.Context, environmentID int32) error) *MockDatabase_DeleteEnvironment_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// DeleteFinding provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) DeleteFinding(ctx context.Context, findingID int32) error {
+	ret := _mock.Called(ctx, findingID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DeleteFinding")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32) error); ok {
+		r0 = returnFunc(ctx, findingID)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockDatabase_DeleteFinding_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeleteFinding'
+type MockDatabase_DeleteFinding_Call struct {
+	*mock.Call
+}
+
+// DeleteFinding is a helper method to define mock.On call
+//   - ctx context.Context
+//   - findingID int32
+func (_e *MockDatabase_Expecter) DeleteFinding(ctx interface{}, findingID interface{}) *MockDatabase_DeleteFinding_Call {
+	return &MockDatabase_DeleteFinding_Call{Call: _e.mock.On("DeleteFinding", ctx, findingID)}
+}
+
+func (_c *MockDatabase_DeleteFinding_Call) Run(run func(ctx context.Context, findingID int32)) *MockDatabase_DeleteFinding_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 int32
+		if args[1] != nil {
+			arg1 = args[1].(int32)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_DeleteFinding_Call) Return(err error) *MockDatabase_DeleteFinding_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockDatabase_DeleteFinding_Call) RunAndReturn(run func(ctx context.Context, findingID int32) error) *MockDatabase_DeleteFinding_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// DeleteGraphSchemaNodeKind provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) DeleteGraphSchemaNodeKind(ctx context.Context, nodeKindID int32) error {
+	ret := _mock.Called(ctx, nodeKindID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DeleteGraphSchemaNodeKind")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32) error); ok {
+		r0 = returnFunc(ctx, nodeKindID)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockDatabase_DeleteGraphSchemaNodeKind_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeleteGraphSchemaNodeKind'
+type MockDatabase_DeleteGraphSchemaNodeKind_Call struct {
+	*mock.Call
+}
+
+// DeleteGraphSchemaNodeKind is a helper method to define mock.On call
+//   - ctx context.Context
+//   - nodeKindID int32
+func (_e *MockDatabase_Expecter) DeleteGraphSchemaNodeKind(ctx interface{}, nodeKindID interface{}) *MockDatabase_DeleteGraphSchemaNodeKind_Call {
+	return &MockDatabase_DeleteGraphSchemaNodeKind_Call{Call: _e.mock.On("DeleteGraphSchemaNodeKind", ctx, nodeKindID)}
+}
+
+func (_c *MockDatabase_DeleteGraphSchemaNodeKind_Call) Run(run func(ctx context.Context, nodeKindID int32)) *MockDatabase_DeleteGraphSchemaNodeKind_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 int32
+		if args[1] != nil {
+			arg1 = args[1].(int32)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_DeleteGraphSchemaNodeKind_Call) Return(err error) *MockDatabase_DeleteGraphSchemaNodeKind_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockDatabase_DeleteGraphSchemaNodeKind_Call) RunAndReturn(run func(ctx context.Context, nodeKindID int32) error) *MockDatabase_DeleteGraphSchemaNodeKind_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// DeleteGraphSchemaRelationshipKind provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) DeleteGraphSchemaRelationshipKind(ctx context.Context, relationshipKindID int32) error {
+	ret := _mock.Called(ctx, relationshipKindID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DeleteGraphSchemaRelationshipKind")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32) error); ok {
+		r0 = returnFunc(ctx, relationshipKindID)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockDatabase_DeleteGraphSchemaRelationshipKind_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeleteGraphSchemaRelationshipKind'
+type MockDatabase_DeleteGraphSchemaRelationshipKind_Call struct {
+	*mock.Call
+}
+
+// DeleteGraphSchemaRelationshipKind is a helper method to define mock.On call
+//   - ctx context.Context
+//   - relationshipKindID int32
+func (_e *MockDatabase_Expecter) DeleteGraphSchemaRelationshipKind(ctx interface{}, relationshipKindID interface{}) *MockDatabase_DeleteGraphSchemaRelationshipKind_Call {
+	return &MockDatabase_DeleteGraphSchemaRelationshipKind_Call{Call: _e.mock.On("DeleteGraphSchemaRelationshipKind", ctx, relationshipKindID)}
+}
+
+func (_c *MockDatabase_DeleteGraphSchemaRelationshipKind_Call) Run(run func(ctx context.Context, relationshipKindID int32)) *MockDatabase_DeleteGraphSchemaRelationshipKind_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 int32
+		if args[1] != nil {
+			arg1 = args[1].(int32)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_DeleteGraphSchemaRelationshipKind_Call) Return(err error) *MockDatabase_DeleteGraphSchemaRelationshipKind_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockDatabase_DeleteGraphSchemaRelationshipKind_Call) RunAndReturn(run func(ctx context.Context, relationshipKindID int32) error) *MockDatabase_DeleteGraphSchemaRelationshipKind_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// DeleteKindInfo provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) DeleteKindInfo(ctx context.Context, kindInfoID int32) error {
+	ret := _mock.Called(ctx, kindInfoID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DeleteKindInfo")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32) error); ok {
+		r0 = returnFunc(ctx, kindInfoID)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockDatabase_DeleteKindInfo_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeleteKindInfo'
+type MockDatabase_DeleteKindInfo_Call struct {
+	*mock.Call
+}
+
+// DeleteKindInfo is a helper method to define mock.On call
+//   - ctx context.Context
+//   - kindInfoID int32
+func (_e *MockDatabase_Expecter) DeleteKindInfo(ctx interface{}, kindInfoID interface{}) *MockDatabase_DeleteKindInfo_Call {
+	return &MockDatabase_DeleteKindInfo_Call{Call: _e.mock.On("DeleteKindInfo", ctx, kindInfoID)}
+}
+
+func (_c *MockDatabase_DeleteKindInfo_Call) Run(run func(ctx context.Context, kindInfoID int32)) *MockDatabase_DeleteKindInfo_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 int32
+		if args[1] != nil {
+			arg1 = args[1].(int32)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_DeleteKindInfo_Call) Return(err error) *MockDatabase_DeleteKindInfo_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockDatabase_DeleteKindInfo_Call) RunAndReturn(run func(ctx context.Context, kindInfoID int32) error) *MockDatabase_DeleteKindInfo_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// DeletePrincipalKind provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) DeletePrincipalKind(ctx context.Context, environmentID int32, principalKindID int32) error {
+	ret := _mock.Called(ctx, environmentID, principalKindID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DeletePrincipalKind")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32, int32) error); ok {
+		r0 = returnFunc(ctx, environmentID, principalKindID)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockDatabase_DeletePrincipalKind_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeletePrincipalKind'
+type MockDatabase_DeletePrincipalKind_Call struct {
+	*mock.Call
+}
+
+// DeletePrincipalKind is a helper method to define mock.On call
+//   - ctx context.Context
+//   - environmentID int32
+//   - principalKindID int32
+func (_e *MockDatabase_Expecter) DeletePrincipalKind(ctx interface{}, environmentID interface{}, principalKindID interface{}) *MockDatabase_DeletePrincipalKind_Call {
+	return &MockDatabase_DeletePrincipalKind_Call{Call: _e.mock.On("DeletePrincipalKind", ctx, environmentID, principalKindID)}
+}
+
+func (_c *MockDatabase_DeletePrincipalKind_Call) Run(run func(ctx context.Context, environmentID int32, principalKindID int32)) *MockDatabase_DeletePrincipalKind_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 int32
+		if args[1] != nil {
+			arg1 = args[1].(int32)
+		}
+		var arg2 int32
+		if args[2] != nil {
+			arg2 = args[2].(int32)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_DeletePrincipalKind_Call) Return(err error) *MockDatabase_DeletePrincipalKind_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockDatabase_DeletePrincipalKind_Call) RunAndReturn(run func(ctx context.Context, environmentID int32, principalKindID int32) error) *MockDatabase_DeletePrincipalKind_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetCustomNodeKinds provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) GetCustomNodeKinds(ctx context.Context) ([]services.CustomNodeKind, error) {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetCustomNodeKinds")
+	}
+
+	var r0 []services.CustomNodeKind
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]services.CustomNodeKind, error)); ok {
+		return returnFunc(ctx)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context) []services.CustomNodeKind); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]services.CustomNodeKind)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockDatabase_GetCustomNodeKinds_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetCustomNodeKinds'
+type MockDatabase_GetCustomNodeKinds_Call struct {
+	*mock.Call
+}
+
+// GetCustomNodeKinds is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *MockDatabase_Expecter) GetCustomNodeKinds(ctx interface{}) *MockDatabase_GetCustomNodeKinds_Call {
+	return &MockDatabase_GetCustomNodeKinds_Call{Call: _e.mock.On("GetCustomNodeKinds", ctx)}
+}
+
+func (_c *MockDatabase_GetCustomNodeKinds_Call) Run(run func(ctx context.Context)) *MockDatabase_GetCustomNodeKinds_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_GetCustomNodeKinds_Call) Return(customNodeKinds []services.CustomNodeKind, err error) *MockDatabase_GetCustomNodeKinds_Call {
+	_c.Call.Return(customNodeKinds, err)
+	return _c
+}
+
+func (_c *MockDatabase_GetCustomNodeKinds_Call) RunAndReturn(run func(ctx context.Context) ([]services.CustomNodeKind, error)) *MockDatabase_GetCustomNodeKinds_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetExtension provides a mock function for the type MockDatabase
 func (_mock *MockDatabase) GetExtension(ctx context.Context, id int32) (services.Extension, error) {
 	ret := _mock.Called(ctx, id)
@@ -179,6 +1350,210 @@ func (_c *MockDatabase_GetExtension_Call) Return(extension services.Extension, e
 }
 
 func (_c *MockDatabase_GetExtension_Call) RunAndReturn(run func(ctx context.Context, id int32) (services.Extension, error)) *MockDatabase_GetExtension_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetFindingsByExtensionId provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) GetFindingsByExtensionId(ctx context.Context, extensionID int32) ([]services.Finding, error) {
+	ret := _mock.Called(ctx, extensionID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetFindingsByExtensionId")
+	}
+
+	var r0 []services.Finding
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32) ([]services.Finding, error)); ok {
+		return returnFunc(ctx, extensionID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32) []services.Finding); ok {
+		r0 = returnFunc(ctx, extensionID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]services.Finding)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int32) error); ok {
+		r1 = returnFunc(ctx, extensionID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockDatabase_GetFindingsByExtensionId_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetFindingsByExtensionId'
+type MockDatabase_GetFindingsByExtensionId_Call struct {
+	*mock.Call
+}
+
+// GetFindingsByExtensionId is a helper method to define mock.On call
+//   - ctx context.Context
+//   - extensionID int32
+func (_e *MockDatabase_Expecter) GetFindingsByExtensionId(ctx interface{}, extensionID interface{}) *MockDatabase_GetFindingsByExtensionId_Call {
+	return &MockDatabase_GetFindingsByExtensionId_Call{Call: _e.mock.On("GetFindingsByExtensionId", ctx, extensionID)}
+}
+
+func (_c *MockDatabase_GetFindingsByExtensionId_Call) Run(run func(ctx context.Context, extensionID int32)) *MockDatabase_GetFindingsByExtensionId_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 int32
+		if args[1] != nil {
+			arg1 = args[1].(int32)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_GetFindingsByExtensionId_Call) Return(findings []services.Finding, err error) *MockDatabase_GetFindingsByExtensionId_Call {
+	_c.Call.Return(findings, err)
+	return _c
+}
+
+func (_c *MockDatabase_GetFindingsByExtensionId_Call) RunAndReturn(run func(ctx context.Context, extensionID int32) ([]services.Finding, error)) *MockDatabase_GetFindingsByExtensionId_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetGraphSchemaNodeKindsByExtensionId provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) GetGraphSchemaNodeKindsByExtensionId(ctx context.Context, extensionID int32) ([]services.NodeKind, error) {
+	ret := _mock.Called(ctx, extensionID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetGraphSchemaNodeKindsByExtensionId")
+	}
+
+	var r0 []services.NodeKind
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32) ([]services.NodeKind, error)); ok {
+		return returnFunc(ctx, extensionID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32) []services.NodeKind); ok {
+		r0 = returnFunc(ctx, extensionID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]services.NodeKind)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int32) error); ok {
+		r1 = returnFunc(ctx, extensionID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockDatabase_GetGraphSchemaNodeKindsByExtensionId_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetGraphSchemaNodeKindsByExtensionId'
+type MockDatabase_GetGraphSchemaNodeKindsByExtensionId_Call struct {
+	*mock.Call
+}
+
+// GetGraphSchemaNodeKindsByExtensionId is a helper method to define mock.On call
+//   - ctx context.Context
+//   - extensionID int32
+func (_e *MockDatabase_Expecter) GetGraphSchemaNodeKindsByExtensionId(ctx interface{}, extensionID interface{}) *MockDatabase_GetGraphSchemaNodeKindsByExtensionId_Call {
+	return &MockDatabase_GetGraphSchemaNodeKindsByExtensionId_Call{Call: _e.mock.On("GetGraphSchemaNodeKindsByExtensionId", ctx, extensionID)}
+}
+
+func (_c *MockDatabase_GetGraphSchemaNodeKindsByExtensionId_Call) Run(run func(ctx context.Context, extensionID int32)) *MockDatabase_GetGraphSchemaNodeKindsByExtensionId_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 int32
+		if args[1] != nil {
+			arg1 = args[1].(int32)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_GetGraphSchemaNodeKindsByExtensionId_Call) Return(nodeKinds []services.NodeKind, err error) *MockDatabase_GetGraphSchemaNodeKindsByExtensionId_Call {
+	_c.Call.Return(nodeKinds, err)
+	return _c
+}
+
+func (_c *MockDatabase_GetGraphSchemaNodeKindsByExtensionId_Call) RunAndReturn(run func(ctx context.Context, extensionID int32) ([]services.NodeKind, error)) *MockDatabase_GetGraphSchemaNodeKindsByExtensionId_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetGraphSchemaRelationshipKindsByExtensionId provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) GetGraphSchemaRelationshipKindsByExtensionId(ctx context.Context, extensionID int32) ([]services.RelationshipKind, error) {
+	ret := _mock.Called(ctx, extensionID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetGraphSchemaRelationshipKindsByExtensionId")
+	}
+
+	var r0 []services.RelationshipKind
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32) ([]services.RelationshipKind, error)); ok {
+		return returnFunc(ctx, extensionID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32) []services.RelationshipKind); ok {
+		r0 = returnFunc(ctx, extensionID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]services.RelationshipKind)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int32) error); ok {
+		r1 = returnFunc(ctx, extensionID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockDatabase_GetGraphSchemaRelationshipKindsByExtensionId_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetGraphSchemaRelationshipKindsByExtensionId'
+type MockDatabase_GetGraphSchemaRelationshipKindsByExtensionId_Call struct {
+	*mock.Call
+}
+
+// GetGraphSchemaRelationshipKindsByExtensionId is a helper method to define mock.On call
+//   - ctx context.Context
+//   - extensionID int32
+func (_e *MockDatabase_Expecter) GetGraphSchemaRelationshipKindsByExtensionId(ctx interface{}, extensionID interface{}) *MockDatabase_GetGraphSchemaRelationshipKindsByExtensionId_Call {
+	return &MockDatabase_GetGraphSchemaRelationshipKindsByExtensionId_Call{Call: _e.mock.On("GetGraphSchemaRelationshipKindsByExtensionId", ctx, extensionID)}
+}
+
+func (_c *MockDatabase_GetGraphSchemaRelationshipKindsByExtensionId_Call) Run(run func(ctx context.Context, extensionID int32)) *MockDatabase_GetGraphSchemaRelationshipKindsByExtensionId_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 int32
+		if args[1] != nil {
+			arg1 = args[1].(int32)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_GetGraphSchemaRelationshipKindsByExtensionId_Call) Return(relationshipKinds []services.RelationshipKind, err error) *MockDatabase_GetGraphSchemaRelationshipKindsByExtensionId_Call {
+	_c.Call.Return(relationshipKinds, err)
+	return _c
+}
+
+func (_c *MockDatabase_GetGraphSchemaRelationshipKindsByExtensionId_Call) RunAndReturn(run func(ctx context.Context, extensionID int32) ([]services.RelationshipKind, error)) *MockDatabase_GetGraphSchemaRelationshipKindsByExtensionId_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -313,6 +1688,74 @@ func (_c *MockDatabase_GetNodeKind_Call) Return(nodeKind services.NodeKind, err 
 }
 
 func (_c *MockDatabase_GetNodeKind_Call) RunAndReturn(run func(ctx context.Context, id int32) (services.NodeKind, error)) *MockDatabase_GetNodeKind_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetPrincipalKindsByEnvironmentID provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) GetPrincipalKindsByEnvironmentID(ctx context.Context, environmentID int32) ([]services.EnvironmentPrincipalKind, error) {
+	ret := _mock.Called(ctx, environmentID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetPrincipalKindsByEnvironmentID")
+	}
+
+	var r0 []services.EnvironmentPrincipalKind
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32) ([]services.EnvironmentPrincipalKind, error)); ok {
+		return returnFunc(ctx, environmentID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32) []services.EnvironmentPrincipalKind); ok {
+		r0 = returnFunc(ctx, environmentID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]services.EnvironmentPrincipalKind)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int32) error); ok {
+		r1 = returnFunc(ctx, environmentID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockDatabase_GetPrincipalKindsByEnvironmentID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetPrincipalKindsByEnvironmentID'
+type MockDatabase_GetPrincipalKindsByEnvironmentID_Call struct {
+	*mock.Call
+}
+
+// GetPrincipalKindsByEnvironmentID is a helper method to define mock.On call
+//   - ctx context.Context
+//   - environmentID int32
+func (_e *MockDatabase_Expecter) GetPrincipalKindsByEnvironmentID(ctx interface{}, environmentID interface{}) *MockDatabase_GetPrincipalKindsByEnvironmentID_Call {
+	return &MockDatabase_GetPrincipalKindsByEnvironmentID_Call{Call: _e.mock.On("GetPrincipalKindsByEnvironmentID", ctx, environmentID)}
+}
+
+func (_c *MockDatabase_GetPrincipalKindsByEnvironmentID_Call) Run(run func(ctx context.Context, environmentID int32)) *MockDatabase_GetPrincipalKindsByEnvironmentID_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 int32
+		if args[1] != nil {
+			arg1 = args[1].(int32)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_GetPrincipalKindsByEnvironmentID_Call) Return(environmentPrincipalKinds []services.EnvironmentPrincipalKind, err error) *MockDatabase_GetPrincipalKindsByEnvironmentID_Call {
+	_c.Call.Return(environmentPrincipalKinds, err)
+	return _c
+}
+
+func (_c *MockDatabase_GetPrincipalKindsByEnvironmentID_Call) RunAndReturn(run func(ctx context.Context, environmentID int32) ([]services.EnvironmentPrincipalKind, error)) *MockDatabase_GetPrincipalKindsByEnvironmentID_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -616,6 +2059,570 @@ func (_c *MockDatabase_NewTransactionStore_Call) Return(database services.Databa
 }
 
 func (_c *MockDatabase_NewTransactionStore_Call) RunAndReturn(run func(transaction pgtransaction.Transaction) services.Database) *MockDatabase_NewTransactionStore_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UpdateCustomNodeKind provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) UpdateCustomNodeKind(ctx context.Context, customNodeKind services.CustomNodeKind) (services.CustomNodeKind, error) {
+	ret := _mock.Called(ctx, customNodeKind)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateCustomNodeKind")
+	}
+
+	var r0 services.CustomNodeKind
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, services.CustomNodeKind) (services.CustomNodeKind, error)); ok {
+		return returnFunc(ctx, customNodeKind)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, services.CustomNodeKind) services.CustomNodeKind); ok {
+		r0 = returnFunc(ctx, customNodeKind)
+	} else {
+		r0 = ret.Get(0).(services.CustomNodeKind)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, services.CustomNodeKind) error); ok {
+		r1 = returnFunc(ctx, customNodeKind)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockDatabase_UpdateCustomNodeKind_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateCustomNodeKind'
+type MockDatabase_UpdateCustomNodeKind_Call struct {
+	*mock.Call
+}
+
+// UpdateCustomNodeKind is a helper method to define mock.On call
+//   - ctx context.Context
+//   - customNodeKind services.CustomNodeKind
+func (_e *MockDatabase_Expecter) UpdateCustomNodeKind(ctx interface{}, customNodeKind interface{}) *MockDatabase_UpdateCustomNodeKind_Call {
+	return &MockDatabase_UpdateCustomNodeKind_Call{Call: _e.mock.On("UpdateCustomNodeKind", ctx, customNodeKind)}
+}
+
+func (_c *MockDatabase_UpdateCustomNodeKind_Call) Run(run func(ctx context.Context, customNodeKind services.CustomNodeKind)) *MockDatabase_UpdateCustomNodeKind_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 services.CustomNodeKind
+		if args[1] != nil {
+			arg1 = args[1].(services.CustomNodeKind)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_UpdateCustomNodeKind_Call) Return(customNodeKind1 services.CustomNodeKind, err error) *MockDatabase_UpdateCustomNodeKind_Call {
+	_c.Call.Return(customNodeKind1, err)
+	return _c
+}
+
+func (_c *MockDatabase_UpdateCustomNodeKind_Call) RunAndReturn(run func(ctx context.Context, customNodeKind services.CustomNodeKind) (services.CustomNodeKind, error)) *MockDatabase_UpdateCustomNodeKind_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UpdateEnvironment provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) UpdateEnvironment(ctx context.Context, environmentID int32, sourceKindName string) (services.Environment, error) {
+	ret := _mock.Called(ctx, environmentID, sourceKindName)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateEnvironment")
+	}
+
+	var r0 services.Environment
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32, string) (services.Environment, error)); ok {
+		return returnFunc(ctx, environmentID, sourceKindName)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32, string) services.Environment); ok {
+		r0 = returnFunc(ctx, environmentID, sourceKindName)
+	} else {
+		r0 = ret.Get(0).(services.Environment)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int32, string) error); ok {
+		r1 = returnFunc(ctx, environmentID, sourceKindName)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockDatabase_UpdateEnvironment_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateEnvironment'
+type MockDatabase_UpdateEnvironment_Call struct {
+	*mock.Call
+}
+
+// UpdateEnvironment is a helper method to define mock.On call
+//   - ctx context.Context
+//   - environmentID int32
+//   - sourceKindName string
+func (_e *MockDatabase_Expecter) UpdateEnvironment(ctx interface{}, environmentID interface{}, sourceKindName interface{}) *MockDatabase_UpdateEnvironment_Call {
+	return &MockDatabase_UpdateEnvironment_Call{Call: _e.mock.On("UpdateEnvironment", ctx, environmentID, sourceKindName)}
+}
+
+func (_c *MockDatabase_UpdateEnvironment_Call) Run(run func(ctx context.Context, environmentID int32, sourceKindName string)) *MockDatabase_UpdateEnvironment_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 int32
+		if args[1] != nil {
+			arg1 = args[1].(int32)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_UpdateEnvironment_Call) Return(environment services.Environment, err error) *MockDatabase_UpdateEnvironment_Call {
+	_c.Call.Return(environment, err)
+	return _c
+}
+
+func (_c *MockDatabase_UpdateEnvironment_Call) RunAndReturn(run func(ctx context.Context, environmentID int32, sourceKindName string) (services.Environment, error)) *MockDatabase_UpdateEnvironment_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UpdateExtension provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) UpdateExtension(ctx context.Context, extension services.Extension) (services.Extension, error) {
+	ret := _mock.Called(ctx, extension)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateExtension")
+	}
+
+	var r0 services.Extension
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, services.Extension) (services.Extension, error)); ok {
+		return returnFunc(ctx, extension)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, services.Extension) services.Extension); ok {
+		r0 = returnFunc(ctx, extension)
+	} else {
+		r0 = ret.Get(0).(services.Extension)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, services.Extension) error); ok {
+		r1 = returnFunc(ctx, extension)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockDatabase_UpdateExtension_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateExtension'
+type MockDatabase_UpdateExtension_Call struct {
+	*mock.Call
+}
+
+// UpdateExtension is a helper method to define mock.On call
+//   - ctx context.Context
+//   - extension services.Extension
+func (_e *MockDatabase_Expecter) UpdateExtension(ctx interface{}, extension interface{}) *MockDatabase_UpdateExtension_Call {
+	return &MockDatabase_UpdateExtension_Call{Call: _e.mock.On("UpdateExtension", ctx, extension)}
+}
+
+func (_c *MockDatabase_UpdateExtension_Call) Run(run func(ctx context.Context, extension services.Extension)) *MockDatabase_UpdateExtension_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 services.Extension
+		if args[1] != nil {
+			arg1 = args[1].(services.Extension)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_UpdateExtension_Call) Return(extension1 services.Extension, err error) *MockDatabase_UpdateExtension_Call {
+	_c.Call.Return(extension1, err)
+	return _c
+}
+
+func (_c *MockDatabase_UpdateExtension_Call) RunAndReturn(run func(ctx context.Context, extension services.Extension) (services.Extension, error)) *MockDatabase_UpdateExtension_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UpdateFinding provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) UpdateFinding(ctx context.Context, findingID int32, findingInput services.FindingInput) (services.Finding, error) {
+	ret := _mock.Called(ctx, findingID, findingInput)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateFinding")
+	}
+
+	var r0 services.Finding
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32, services.FindingInput) (services.Finding, error)); ok {
+		return returnFunc(ctx, findingID, findingInput)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32, services.FindingInput) services.Finding); ok {
+		r0 = returnFunc(ctx, findingID, findingInput)
+	} else {
+		r0 = ret.Get(0).(services.Finding)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int32, services.FindingInput) error); ok {
+		r1 = returnFunc(ctx, findingID, findingInput)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockDatabase_UpdateFinding_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateFinding'
+type MockDatabase_UpdateFinding_Call struct {
+	*mock.Call
+}
+
+// UpdateFinding is a helper method to define mock.On call
+//   - ctx context.Context
+//   - findingID int32
+//   - findingInput services.FindingInput
+func (_e *MockDatabase_Expecter) UpdateFinding(ctx interface{}, findingID interface{}, findingInput interface{}) *MockDatabase_UpdateFinding_Call {
+	return &MockDatabase_UpdateFinding_Call{Call: _e.mock.On("UpdateFinding", ctx, findingID, findingInput)}
+}
+
+func (_c *MockDatabase_UpdateFinding_Call) Run(run func(ctx context.Context, findingID int32, findingInput services.FindingInput)) *MockDatabase_UpdateFinding_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 int32
+		if args[1] != nil {
+			arg1 = args[1].(int32)
+		}
+		var arg2 services.FindingInput
+		if args[2] != nil {
+			arg2 = args[2].(services.FindingInput)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_UpdateFinding_Call) Return(finding services.Finding, err error) *MockDatabase_UpdateFinding_Call {
+	_c.Call.Return(finding, err)
+	return _c
+}
+
+func (_c *MockDatabase_UpdateFinding_Call) RunAndReturn(run func(ctx context.Context, findingID int32, findingInput services.FindingInput) (services.Finding, error)) *MockDatabase_UpdateFinding_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UpdateGraphSchemaNodeKind provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) UpdateGraphSchemaNodeKind(ctx context.Context, nodeKind services.NodeKind) (services.NodeKind, error) {
+	ret := _mock.Called(ctx, nodeKind)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateGraphSchemaNodeKind")
+	}
+
+	var r0 services.NodeKind
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, services.NodeKind) (services.NodeKind, error)); ok {
+		return returnFunc(ctx, nodeKind)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, services.NodeKind) services.NodeKind); ok {
+		r0 = returnFunc(ctx, nodeKind)
+	} else {
+		r0 = ret.Get(0).(services.NodeKind)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, services.NodeKind) error); ok {
+		r1 = returnFunc(ctx, nodeKind)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockDatabase_UpdateGraphSchemaNodeKind_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateGraphSchemaNodeKind'
+type MockDatabase_UpdateGraphSchemaNodeKind_Call struct {
+	*mock.Call
+}
+
+// UpdateGraphSchemaNodeKind is a helper method to define mock.On call
+//   - ctx context.Context
+//   - nodeKind services.NodeKind
+func (_e *MockDatabase_Expecter) UpdateGraphSchemaNodeKind(ctx interface{}, nodeKind interface{}) *MockDatabase_UpdateGraphSchemaNodeKind_Call {
+	return &MockDatabase_UpdateGraphSchemaNodeKind_Call{Call: _e.mock.On("UpdateGraphSchemaNodeKind", ctx, nodeKind)}
+}
+
+func (_c *MockDatabase_UpdateGraphSchemaNodeKind_Call) Run(run func(ctx context.Context, nodeKind services.NodeKind)) *MockDatabase_UpdateGraphSchemaNodeKind_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 services.NodeKind
+		if args[1] != nil {
+			arg1 = args[1].(services.NodeKind)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_UpdateGraphSchemaNodeKind_Call) Return(nodeKind1 services.NodeKind, err error) *MockDatabase_UpdateGraphSchemaNodeKind_Call {
+	_c.Call.Return(nodeKind1, err)
+	return _c
+}
+
+func (_c *MockDatabase_UpdateGraphSchemaNodeKind_Call) RunAndReturn(run func(ctx context.Context, nodeKind services.NodeKind) (services.NodeKind, error)) *MockDatabase_UpdateGraphSchemaNodeKind_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UpdateGraphSchemaRelationshipKind provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) UpdateGraphSchemaRelationshipKind(ctx context.Context, relationshipKind services.RelationshipKind) (services.RelationshipKind, error) {
+	ret := _mock.Called(ctx, relationshipKind)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateGraphSchemaRelationshipKind")
+	}
+
+	var r0 services.RelationshipKind
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, services.RelationshipKind) (services.RelationshipKind, error)); ok {
+		return returnFunc(ctx, relationshipKind)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, services.RelationshipKind) services.RelationshipKind); ok {
+		r0 = returnFunc(ctx, relationshipKind)
+	} else {
+		r0 = ret.Get(0).(services.RelationshipKind)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, services.RelationshipKind) error); ok {
+		r1 = returnFunc(ctx, relationshipKind)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockDatabase_UpdateGraphSchemaRelationshipKind_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateGraphSchemaRelationshipKind'
+type MockDatabase_UpdateGraphSchemaRelationshipKind_Call struct {
+	*mock.Call
+}
+
+// UpdateGraphSchemaRelationshipKind is a helper method to define mock.On call
+//   - ctx context.Context
+//   - relationshipKind services.RelationshipKind
+func (_e *MockDatabase_Expecter) UpdateGraphSchemaRelationshipKind(ctx interface{}, relationshipKind interface{}) *MockDatabase_UpdateGraphSchemaRelationshipKind_Call {
+	return &MockDatabase_UpdateGraphSchemaRelationshipKind_Call{Call: _e.mock.On("UpdateGraphSchemaRelationshipKind", ctx, relationshipKind)}
+}
+
+func (_c *MockDatabase_UpdateGraphSchemaRelationshipKind_Call) Run(run func(ctx context.Context, relationshipKind services.RelationshipKind)) *MockDatabase_UpdateGraphSchemaRelationshipKind_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 services.RelationshipKind
+		if args[1] != nil {
+			arg1 = args[1].(services.RelationshipKind)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_UpdateGraphSchemaRelationshipKind_Call) Return(relationshipKind1 services.RelationshipKind, err error) *MockDatabase_UpdateGraphSchemaRelationshipKind_Call {
+	_c.Call.Return(relationshipKind1, err)
+	return _c
+}
+
+func (_c *MockDatabase_UpdateGraphSchemaRelationshipKind_Call) RunAndReturn(run func(ctx context.Context, relationshipKind services.RelationshipKind) (services.RelationshipKind, error)) *MockDatabase_UpdateGraphSchemaRelationshipKind_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UpdateKindInfo provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) UpdateKindInfo(ctx context.Context, kindInfo services.KindInfo) (services.KindInfo, error) {
+	ret := _mock.Called(ctx, kindInfo)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateKindInfo")
+	}
+
+	var r0 services.KindInfo
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, services.KindInfo) (services.KindInfo, error)); ok {
+		return returnFunc(ctx, kindInfo)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, services.KindInfo) services.KindInfo); ok {
+		r0 = returnFunc(ctx, kindInfo)
+	} else {
+		r0 = ret.Get(0).(services.KindInfo)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, services.KindInfo) error); ok {
+		r1 = returnFunc(ctx, kindInfo)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockDatabase_UpdateKindInfo_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateKindInfo'
+type MockDatabase_UpdateKindInfo_Call struct {
+	*mock.Call
+}
+
+// UpdateKindInfo is a helper method to define mock.On call
+//   - ctx context.Context
+//   - kindInfo services.KindInfo
+func (_e *MockDatabase_Expecter) UpdateKindInfo(ctx interface{}, kindInfo interface{}) *MockDatabase_UpdateKindInfo_Call {
+	return &MockDatabase_UpdateKindInfo_Call{Call: _e.mock.On("UpdateKindInfo", ctx, kindInfo)}
+}
+
+func (_c *MockDatabase_UpdateKindInfo_Call) Run(run func(ctx context.Context, kindInfo services.KindInfo)) *MockDatabase_UpdateKindInfo_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 services.KindInfo
+		if args[1] != nil {
+			arg1 = args[1].(services.KindInfo)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_UpdateKindInfo_Call) Return(kindInfo1 services.KindInfo, err error) *MockDatabase_UpdateKindInfo_Call {
+	_c.Call.Return(kindInfo1, err)
+	return _c
+}
+
+func (_c *MockDatabase_UpdateKindInfo_Call) RunAndReturn(run func(ctx context.Context, kindInfo services.KindInfo) (services.KindInfo, error)) *MockDatabase_UpdateKindInfo_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UpdateRemediation provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) UpdateRemediation(ctx context.Context, findingID int32, shortDescription string, longDescription string, shortRemediation string, longRemediation string) (services.Remediation, error) {
+	ret := _mock.Called(ctx, findingID, shortDescription, longDescription, shortRemediation, longRemediation)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateRemediation")
+	}
+
+	var r0 services.Remediation
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32, string, string, string, string) (services.Remediation, error)); ok {
+		return returnFunc(ctx, findingID, shortDescription, longDescription, shortRemediation, longRemediation)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32, string, string, string, string) services.Remediation); ok {
+		r0 = returnFunc(ctx, findingID, shortDescription, longDescription, shortRemediation, longRemediation)
+	} else {
+		r0 = ret.Get(0).(services.Remediation)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int32, string, string, string, string) error); ok {
+		r1 = returnFunc(ctx, findingID, shortDescription, longDescription, shortRemediation, longRemediation)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockDatabase_UpdateRemediation_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateRemediation'
+type MockDatabase_UpdateRemediation_Call struct {
+	*mock.Call
+}
+
+// UpdateRemediation is a helper method to define mock.On call
+//   - ctx context.Context
+//   - findingID int32
+//   - shortDescription string
+//   - longDescription string
+//   - shortRemediation string
+//   - longRemediation string
+func (_e *MockDatabase_Expecter) UpdateRemediation(ctx interface{}, findingID interface{}, shortDescription interface{}, longDescription interface{}, shortRemediation interface{}, longRemediation interface{}) *MockDatabase_UpdateRemediation_Call {
+	return &MockDatabase_UpdateRemediation_Call{Call: _e.mock.On("UpdateRemediation", ctx, findingID, shortDescription, longDescription, shortRemediation, longRemediation)}
+}
+
+func (_c *MockDatabase_UpdateRemediation_Call) Run(run func(ctx context.Context, findingID int32, shortDescription string, longDescription string, shortRemediation string, longRemediation string)) *MockDatabase_UpdateRemediation_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 int32
+		if args[1] != nil {
+			arg1 = args[1].(int32)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
+		}
+		var arg4 string
+		if args[4] != nil {
+			arg4 = args[4].(string)
+		}
+		var arg5 string
+		if args[5] != nil {
+			arg5 = args[5].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+			arg4,
+			arg5,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_UpdateRemediation_Call) Return(remediation services.Remediation, err error) *MockDatabase_UpdateRemediation_Call {
+	_c.Call.Return(remediation, err)
+	return _c
+}
+
+func (_c *MockDatabase_UpdateRemediation_Call) RunAndReturn(run func(ctx context.Context, findingID int32, shortDescription string, longDescription string, shortRemediation string, longRemediation string) (services.Remediation, error)) *MockDatabase_UpdateRemediation_Call {
 	_c.Call.Return(run)
 	return _c
 }
