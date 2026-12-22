@@ -14,58 +14,39 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box, Link } from '@mui/material';
+import { Box } from '@mui/material';
+import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
         <Box className='overflow-x-auto'>
-            <Link target='_blank' rel='noopener noreferrer' href='https://github.com/GhostPack/Rubeus#s4u'>
-                https://github.com/GhostPack/Rubeus#s4u
-            </Link>
+            <Link href='https://github.com/GhostPack/Rubeus#s4u'>https://github.com/GhostPack/Rubeus#s4u</Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://labs.withsecure.com/publications/trust-years-to-earn-seconds-to-break'>
+            <Link href='https://labs.withsecure.com/publications/trust-years-to-earn-seconds-to-break'>
                 https://labs.withsecure.com/publications/trust-years-to-earn-seconds-to-break
             </Link>
             <br />
-            <Link target='_blank' rel='noopener noreferrer' href='https://blog.harmj0y.net/activedirectory/s4u2pwnage/'>
+            <Link href='https://blog.harmj0y.net/activedirectory/s4u2pwnage/'>
                 https://blog.harmj0y.net/activedirectory/s4u2pwnage/
             </Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://twitter.com/gentilkiwi/status/806643377278173185'>
+            <Link href='https://twitter.com/gentilkiwi/status/806643377278173185'>
                 https://twitter.com/gentilkiwi/status/806643377278173185
             </Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://www.coresecurity.com/blog/kerberos-delegation-spns-and-more'>
+            <Link href='https://www.coresecurity.com/blog/kerberos-delegation-spns-and-more'>
                 https://www.coresecurity.com/blog/kerberos-delegation-spns-and-more
             </Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://blog.harmj0y.net/redteaming/from-kekeo-to-rubeus/'>
+            <Link href='https://blog.harmj0y.net/redteaming/from-kekeo-to-rubeus/'>
                 https://blog.harmj0y.net/redteaming/from-kekeo-to-rubeus/
             </Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://blog.harmj0y.net/redteaming/another-word-on-delegation/'>
+            <Link href='https://blog.harmj0y.net/redteaming/another-word-on-delegation/'>
                 https://blog.harmj0y.net/redteaming/another-word-on-delegation/
             </Link>
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://www.thehacker.recipes/ad/movement/kerberos/delegations/constrained'>
+            <Link href='https://www.thehacker.recipes/ad/movement/kerberos/delegations/constrained'>
                 https://www.thehacker.recipes/ad/movement/kerberos/delegations/constrained
             </Link>
         </Box>

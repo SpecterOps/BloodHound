@@ -16,7 +16,6 @@
 
 import { faTrashCan, IconName } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { Link } from '@mui/material';
 import clsx from 'clsx';
 import {
     Button,
@@ -33,6 +32,7 @@ import {
     FormMessage,
     Input,
     Label,
+    Link,
     Skeleton,
     Switch,
     Textarea,

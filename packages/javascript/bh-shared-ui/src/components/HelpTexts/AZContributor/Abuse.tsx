@@ -14,8 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Link } from '@mui/material';
-import { Typography } from 'doodle-ui';
+import { Link, Typography } from 'doodle-ui';
 import { FC } from 'react';
 
 const Abuse: FC = () => {
@@ -40,46 +39,27 @@ const Abuse: FC = () => {
             </Typography>
 
             <Typography variant='body2'>Via PowerZure:</Typography>
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://powerzure.readthedocs.io/en/latest/Functions/operational.html#get-azurekeyvaultcontent'>
+            <Link href='https://powerzure.readthedocs.io/en/latest/Functions/operational.html#get-azurekeyvaultcontent'>
                 Get-AzureKeyVaultContent
             </Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://powerzure.readthedocs.io/en/latest/Functions/operational.html#export-azurekeyvaultcontent'>
+            <Link href='https://powerzure.readthedocs.io/en/latest/Functions/operational.html#export-azurekeyvaultcontent'>
                 Export-AzureKeyVaultContent
             </Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://powerzure.readthedocs.io/en/latest/Functions/operational.html#get-azurerunascertificate'>
+            <Link href='https://powerzure.readthedocs.io/en/latest/Functions/operational.html#get-azurerunascertificate'>
                 Get-AzureRunAsCertificate
             </Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://powerzure.readthedocs.io/en/latest/Functions/operational.html#get-azurerunbookcontent'>
+            <Link href='https://powerzure.readthedocs.io/en/latest/Functions/operational.html#get-azurerunbookcontent'>
                 Get-AzureRunbookContent
             </Link>
             <br />
-            <Link target='_blank' rel='noopener noreferrer' href='http://Invoke-AzureRunCommand'>
-                Invoke-AzureRunCommand
-            </Link>
+            <Link href='http://Invoke-AzureRunCommand'>Invoke-AzureRunCommand</Link>
             <br />
-            <Link target='_blank' rel='noopener noreferrer' href='http://Invoke-AzureRunMSBuild'>
-                Invoke-AzureRunMSBuild
-            </Link>
+            <Link href='http://Invoke-AzureRunMSBuild'>Invoke-AzureRunMSBuild</Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://powerzure.readthedocs.io/en/latest/Functions/operational.html#invoke-azurerunprogram'>
+            <Link href='https://powerzure.readthedocs.io/en/latest/Functions/operational.html#invoke-azurerunprogram'>
                 Invoke-AzureRunProgram
             </Link>
         </>
