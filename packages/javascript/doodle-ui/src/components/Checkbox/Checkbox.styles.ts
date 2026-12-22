@@ -18,17 +18,17 @@ import { cn } from '../utils';
 
 export const CheckboxVariants = cva(
     cn(
-        'peer relative shrink-0 rounded-sm border border-control ring-offset-background',
-        'enabled:hover:border-[var(--checkbox-hover)] enabled:active:border-primary-variant',
+        'peer relative shrink-0 rounded-sm border border-control',
+        'enabled:hover:border-secondary enabled:active:border-primary-variant',
         'focus:outline-none',
-        'data-[state=checked]:bg-[var(--checkbox-checked-fill)] data-[state=checked]:text-[var(--checkbox-check)]',
-        'enabled:hover:data-[state=checked]:border-[var(--checkbox-hover)] enabled:hover:data-[state=checked]:bg-[var(--checkbox-hover)] enabled:active:data-[state=checked]:bg-primary-variant',
-        'enabled:hover:data-[state=indeterminate]:border-[var(--checkbox-hover)] enabled:hover:data-[state=indeterminate]:bg-secondary',
-        'enabled:data-[state=checked]:border-primary enabled:data-[state=checked]:bg-primary enabled:data-[state=checked]:text-[var(--checkbox-check)]',
-        'enabled:data-[state=indeterminate]:border-primary enabled:data-[state=indeterminate]:bg-primary enabled:data-[state=indeterminate]:text-[var(--checkbox-check)]',
-        'disabled:cursor-not-allowed disabled:border-input-disabled disabled:bg-[var(--checkbox-disabled-fill)] disabled:text-disabled',
+        'data-[state=checked]:bg-[var(--checkbox-checked-fill)] data-[state=checked]:text-inverse',
+        'enabled:hover:data-[state=checked]:border-secondary enabled:hover:data-[state=checked]:bg-secondary enabled:active:data-[state=checked]:bg-primary-variant',
+        'enabled:hover:data-[state=indeterminate]:border-secondary enabled:hover:data-[state=indeterminate]:bg-secondary',
+        'enabled:data-[state=checked]:border-primary enabled:data-[state=checked]:bg-primary enabled:data-[state=checked]:text-inverse',
+        'enabled:data-[state=indeterminate]:border-primary enabled:data-[state=indeterminate]:bg-primary enabled:data-[state=indeterminate]:text-inverse',
+        'disabled:cursor-not-allowed disabled:border-input-disabled disabled:bg-surface-subtle disabled:text-disabled',
         'enabled:active:data-[state=checked]:border-[var(--checkbox-checked-active-border)] enabled:active:data-[state=indeterminate]:border-[var(--checkbox-checked-active-border)]',
-        'enabled:hover:active:data-[state=checked]:border-[var(--checkbox-hover)] enabled:hover:active:data-[state=indeterminate]:border-[var(--checkbox-hover)]',
+        'enabled:hover:active:data-[state=checked]:border-secondary enabled:hover:active:data-[state=indeterminate]:border-secondary',
         'disabled:hover:data-[state=checked]:bg-[var(--checkbox-disabled-checked-hover-fill)]',
         'enabled:aria-[invalid=true]:data-[state=unchecked]:border-error'
     ),

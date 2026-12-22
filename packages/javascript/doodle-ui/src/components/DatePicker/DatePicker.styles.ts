@@ -38,5 +38,5 @@ export const datePickerContentClasses = 'w-auto p-3 border border-[var(--date-pi
 export const datePickerStyles = {
     wrapper: 'relative',
     iconTrigger: 'absolute right-2 top-1/2 -translate-y-1/2',
-    selectedDay: 'bg-primary text-neutral-light-1',
+    selectedDay: 'bg-primary text-common-white',
 };

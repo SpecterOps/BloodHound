@@ -165,7 +165,7 @@ export const Field: React.FC<EntityField> = (entityField) => {
                 <Typography
                     component='span'
                     variant='body2'
-                    className='inline-flex items-center font-semibold text-text-main'>
+                    className='inline-flex items-center font-semibold text-main'>
                     <span className='mr-2'>{formattedLabel}</span>
                     <EntityPropertyCopyMenu property={keyprop} value={value} />
                 </Typography>
@@ -203,7 +203,7 @@ export const Field: React.FC<EntityField> = (entityField) => {
                         <Typography
                             component='span'
                             variant='body2'
-                            className='inline-flex items-center font-semibold text-text-main'>
+                            className='inline-flex items-center font-semibold text-main'>
                             <span className='mr-2'>{formattedLabel}</span>
                             <EntityPropertyCopyMenu
                                 property={keyprop}

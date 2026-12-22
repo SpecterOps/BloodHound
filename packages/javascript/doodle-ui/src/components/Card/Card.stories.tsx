@@ -90,7 +90,7 @@ export const NotificationsCard: Story = {
                                 <span className='flex h-2 w-2 translate-y-1 rounded-full bg-sky-500' />
                                 <div className='space-y-1'>
                                     <p className='text-sm font-medium leading-none'>{notification.title}</p>
-                                    <p className='text-sm text-muted-foreground'>{notification.description}</p>
+                                    <p className='text-sm text-muted'>{notification.description}</p>
                                 </div>
                             </div>
                         ))}

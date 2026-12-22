@@ -15,7 +15,14 @@
 // SPDX-License-Identifier: Apache-2.0
 import { IconName, findIconDefinition } from '@fortawesome/fontawesome-svg-core';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { TooltipContent, TooltipPortal, TooltipProvider, TooltipRoot, TooltipTrigger } from 'doodle-ui';
+import {
+    TooltipContent,
+    TooltipPortal,
+    TooltipProvider,
+    TooltipRoot,
+    TooltipTrigger,
+    statusIconClasses,
+} from 'doodle-ui';
 import { AssetGroupTag } from 'js-client-library';
 import { FC, HTMLProps } from 'react';
 import { AppIcon } from '../../components/AppIcon';
@@ -52,7 +59,7 @@ export const ZoneIcon: FC<ZoneIconProps> = ({
         'aria-label': ariaLabel,
         role: 'img',
         className: cn(
-            !privilegeZoneAnalysisEnabled && 'mb-0.5 -ml-1 text-warning',
+            !privilegeZoneAnalysisEnabled && cn('mb-0.5 -ml-1', statusIconClasses.warning),
             privilegeZoneAnalysisEnabled && 'text-disabled',
             iconClasses
         ),

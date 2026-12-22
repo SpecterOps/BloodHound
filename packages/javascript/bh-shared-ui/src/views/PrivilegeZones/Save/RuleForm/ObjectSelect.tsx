@@ -73,7 +73,7 @@ const ObjectSelect = ({ errorMessage }: { errorMessage?: string }) => {
                 </div>
                 <div className='h-[350px] overflow-auto'>
                     <Table className='w-full table-fixed' role='table' aria-label='Selected Objects'>
-                        <TableBody className='first:border-t-[1px] last:border-b-[1px] border-neutral-light-5 dark:border-netural-dark-5'>
+                        <TableBody className='first:border-t-[1px] last:border-b-[1px] border-neutral-light-5 dark:border-neutral-dark-5'>
                             {selectedObjects.map((node, index) => (
                                 <TableRow key={node.objectid + index} className='p-0 *:p-0 *:h-12'>
                                     <TableCell className='*:p-0 text-center w-[30px]'>

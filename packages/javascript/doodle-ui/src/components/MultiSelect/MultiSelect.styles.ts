@@ -24,7 +24,7 @@ export const MultiSelectTriggerVariants = cva(
         'focus:outline-none focus-visible:focus-ring',
         'enabled:hover:bg-secondary enabled:hover:text-inverse',
         'data-[state=open]:bg-primary data-[state=open]:text-inverse',
-        'disabled:cursor-not-allowed disabled:border disabled:border-input-disabled disabled:bg-[var(--input-disabled-fill)] disabled:text-disabled',
+        'disabled:cursor-not-allowed disabled:border disabled:border-input-disabled disabled:bg-surface-subtle disabled:text-disabled',
         'aria-[invalid=true]:[&>svg]:text-main aria-[invalid=true]:border aria-[invalid=true]:border-error aria-[invalid=true]:bg-surface aria-[invalid=true]:text-form-placeholder aria-[invalid=true]:enabled:hover:border-error aria-[invalid=true]:enabled:hover:bg-surface aria-[invalid=true]:data-[state=open]:bg-surface aria-[invalid=true]:enabled:hover:text-form-placeholder aria-[invalid=true]:data-[state=open]:text-form-placeholder aria-[invalid=true]:[&:enabled:hover>svg]:text-main aria-[invalid=true]:[&[data-state=open]>svg]:text-main',
     ],
     {

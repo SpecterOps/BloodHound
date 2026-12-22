@@ -57,19 +57,19 @@ describe('Toast', () => {
     });
 
     it.each([
-        ['success', 'bg-success-fill', 'app-icon-circle-check'],
-        ['info', 'bg-info-fill', 'app-icon-info'],
-        ['warning', 'bg-warning-fill', 'app-icon-warning'],
-        ['error', 'bg-error-fill', 'app-icon-error'],
-        [undefined, 'bg-indeterminate-fill', 'app-icon-info'],
-    ] as const)('renders the %s type with its Alert styling and icon', (type, fillClass, iconName) => {
+        ['success', 'bg-success-fill', 'text-success', 'app-icon-circle-check'],
+        ['info', 'bg-info-fill', 'text-info', 'app-icon-info'],
+        ['warning', 'bg-warning-fill', 'text-warning', 'app-icon-warning'],
+        ['error', 'bg-error-fill', 'text-main', 'app-icon-error'],
+        [undefined, 'bg-indeterminate-fill', 'text-inverse', 'app-icon-info'],
+    ] as const)('renders the %s type with its Alert styling and icon', (type, fillClass, textClass, iconName) => {
         renderToaster();
 
         addToast({ type, description: 'Message' });
 
         const toastElement = screen.getByRole('dialog');
         expect(toastElement).toHaveClass(fillClass);
-        expect(toastElement.querySelector(`.${fillClass}`)).toHaveClass(type ? 'text-main' : 'text-inverse');
+        expect(toastElement.querySelector(`.${fillClass}`)).toHaveClass(textClass);
         expect(toastElement).toHaveTextContent(iconName);
     });
 

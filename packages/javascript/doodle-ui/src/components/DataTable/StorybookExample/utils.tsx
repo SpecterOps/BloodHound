@@ -74,7 +74,7 @@ export const getColumns = (sortOrder?: string | null, handleSort?: (sortBy: stri
             cell: ({ row }) => {
                 return (
                     <div className='flex justify-start items-center max-w-2 text-main text-nowrap'>
-                        <span className='p-2 border border-black text-common-black rounded-full bg-neutral-light-4 mr-2 size-4 flex justify-center items-center'>
+                        <span className='p-2 border border-common-black text-common-black rounded-full bg-neutral-light-4 mr-2 size-4 flex justify-center items-center'>
                             <FontAwesomeIcon icon={faUser} className='text-xs' />
                         </span>
                         {row.getValue('nonTierZeroPrincipal')}
@@ -91,7 +91,7 @@ export const getColumns = (sortOrder?: string | null, handleSort?: (sortBy: stri
             accessorKey: 'tierZeroPrincipal',
             header: () => (
                 <div className='flex justify-start items-center dark:text-neutral-light-1 text-nowrap'>
-                    <span className='p-2 rounded-full bg-black mr-2 size-4 flex justify-center items-center'>
+                    <span className='p-2 rounded-full bg-common-black mr-2 size-4 flex justify-center items-center'>
                         <FontAwesomeIcon icon={faGem} className='text-xs' color='white' />
                     </span>
                     Tier Zero Principal
@@ -112,7 +112,7 @@ export const getColumns = (sortOrder?: string | null, handleSort?: (sortBy: stri
             cell: ({ row }) => {
                 return (
                     <div className='flex justify-start items-center text-main'>
-                        <span className='p-2 border border-black text-common-black rounded-full bg-neutral-light-4 mr-2 size-4 flex justify-center items-center'>
+                        <span className='p-2 border border-common-black text-common-black rounded-full bg-neutral-light-4 mr-2 size-4 flex justify-center items-center'>
                             <FontAwesomeIcon icon={faUserGroup} className='text-xs' />
                         </span>
                         {row.getValue('tierZeroPrincipal')}

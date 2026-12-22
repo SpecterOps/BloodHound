@@ -19,6 +19,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle } from 'doodle-ui';
 import { SeedTypeCypher } from 'js-client-library';
 import { FC, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { cypherEditorSurfaceClasses } from '../../../components/Navigation/Navigation.styles';
 import { TagLabelPrefix } from '../../../constants';
 import { useCypherSchema } from '../../../hooks/useGraphKinds';
 import { usePZPathParams } from '../../../hooks/usePZParams';
@@ -118,7 +119,8 @@ export const PrivilegeZonesCypherEditor: FC<{
                     role='textbox'>
                     <CypherEditor
                         className={cn(
-                            '[&_.cm-content]:saturate-200 flex flex-col border-solid border border-elevation-5 bg-common-white dark:bg-[var(--cypher-editor-dark-fill)] rounded-lg min-h-64 overflow-auto grow-1',
+                            cypherEditorSurfaceClasses,
+                            '[&_.cm-content]:saturate-200 flex flex-col border-solid border border-elevation-5 rounded-lg min-h-64 overflow-auto grow-1',
                             {
                                 'bg-transparent [&_.cm-editor]:bg-transparent [&_.cm-editor_.cm-gutters]:bg-transparent [&_.cm-editor_.cm-gutters]:border-transparent dark:bg-transparent dark:[&_.cm-editor]:bg-transparent dark:[&_.cm-editor_.cm-gutters]:bg-transparent dark:[&_.cm-editor_.cm-gutters]:border-transparent':
                                     preview,

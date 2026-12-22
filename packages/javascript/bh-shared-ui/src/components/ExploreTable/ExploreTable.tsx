@@ -180,7 +180,7 @@ const ExploreTable = ({
         <div
             data-testid='explore-table-container-wrapper'
             className={cn(
-                'dark:bg-neutral-dark-5 absolute z-10 bottom-4 left-4 right-4 overflow-hidden rounded-lg border border-solid border-panel bg-neutral-light-2',
+                'dark:bg-neutral-dark-5 absolute z-10 bottom-4 left-4 right-4 overflow-hidden rounded-lg border border-panel bg-neutral-light-2',
                 {
                     'h-1/2': !isExpanded,
                     'h-[calc(100%-72px)]': isExpanded,

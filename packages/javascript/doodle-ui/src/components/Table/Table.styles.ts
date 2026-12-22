@@ -39,10 +39,10 @@ export const tableRowClasses =
     'border-b-[length:var(--table-row-border-width)] transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted';
 
 export const tableHeadClasses =
-    'h-12 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0';
+    'h-12 text-left align-middle font-medium text-muted [&:has([role=checkbox])]:pr-0';
 
 export const tableCellClasses = 'p-4 pl-0 align-middle [&:has([role=checkbox])]:pr-0';
 
-export const tableCaptionClasses = 'mt-4 text-sm text-muted-foreground';
+export const tableCaptionClasses = 'mt-4 text-sm text-muted';
 
 export const tableDraggingCellClasses = '!bg-[var(--table-dragging-fill)]';

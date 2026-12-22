@@ -39,10 +39,23 @@ export default {
                 main: 'var(--text-main)',
                 muted: 'var(--text-muted)',
                 disabled: 'var(--disabled)',
+                // Status colors come in two roles:
+                // - `text-{status}` is for text. It meets 4.5:1 on surface in both themes.
+                // - `text-{status}-icon` is the brighter --status-*-main shade for icons and other graphics, and for
+                //   large text. In light mode it is 3.3:1 to 3.9:1 on surface: enough for graphics (WCAG 1.4.11) and
+                //   large text, not for body text.
+                // Error has one shade that passes 4.5:1, so `text-error` and `text-error-icon` are the same color.
+                // DESIGN DECISION: `border-{status}` and `bg-{status}` use the -main shade, but `text-{status}` uses
+                // the -text shade, so one name means two colors depending on the property. Consider renaming the
+                // border and background utilities to match the -icon role.
                 error: 'var(--status-error-main)',
-                success: 'var(--status-success-main)',
-                warning: 'var(--status-warning-main)',
-                info: 'var(--status-info-main)',
+                'error-icon': 'var(--status-error-main)',
+                success: 'var(--status-success-text)',
+                'success-icon': 'var(--status-success-main)',
+                warning: 'var(--status-warning-text)',
+                'warning-icon': 'var(--status-warning-main)',
+                info: 'var(--status-info-text)',
+                'info-icon': 'var(--status-info-main)',
                 inverse: 'var(--text-inverse)',
                 faint: 'var(--text-faint)',
                 'form-placeholder': 'var(--form-placeholder-text)',

@@ -23,7 +23,7 @@ export const textareaStyles = cn(
     'placeholder:text-form-placeholder',
     'enabled:hover:border-secondary',
     'focus:outline-none focus:focus-ring focus:border-control enabled:hover:focus:border-[var(--textarea-hover-focus-border)]',
-    'disabled:cursor-not-allowed disabled:border-input-disabled disabled:bg-[var(--textarea-disabled-fill)] disabled:text-disabled disabled:placeholder:text-disabled disabled:opacity-100',
+    'disabled:cursor-not-allowed disabled:border-input-disabled disabled:bg-surface-subtle disabled:text-disabled disabled:placeholder:text-disabled disabled:opacity-100',
     'transition-[color,box-shadow] md:text-sm',
     invalidControlClasses
 );

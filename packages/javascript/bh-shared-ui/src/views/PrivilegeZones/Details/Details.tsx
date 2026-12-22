@@ -63,7 +63,7 @@ const Details: FC = () => {
                 <InfoHeader />
             </div>
             <div className='flex gap-6 mt-4 h-full'>
-                <div className='flex flex-col bg-surface pt-4 rounded-lg border border-solid border-panel basis-2/3'>
+                <div className='flex flex-col bg-surface pt-4 rounded-lg border border-panel basis-2/3'>
                     <h2 className='font-bold text-xl pl-4 mb-2'>{tagTypeDisplay} Details</h2>
                     <div className='flex flex-col items-start gap-4 w-full pb-6 border-b border-elevation-3 px-4 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between'>
                         <div

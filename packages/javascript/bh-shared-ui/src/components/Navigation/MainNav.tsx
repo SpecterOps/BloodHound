@@ -284,7 +284,7 @@ const MainNav: FC<{ mainNavData: MainNavData }> = ({ mainNavData }) => {
                 aria-label='Toggle Navigation'
                 className={cn(
                     'h-6 w-6 rounded-full p-1',
-                    'text-common-white bg-primary dark:text-main dark:bg-elevation-5',
+                    'text-common-white bg-primary dark:bg-elevation-5',
                     'hover:text-common-white hover:bg-secondary dark:hover:text-main dark:hover:bg-elevation-3',
                     'active:text-common-white active:bg-primary-variant dark:active:text-main dark:active:bg-surface-subtle',
                     'focus-visible:text-common-white focus-visible:bg-secondary focus-visible:focus-ring-inset focus-visible:[--focus-ring:var(--common-white)]',
@@ -308,7 +308,7 @@ const MainNav: FC<{ mainNavData: MainNavData }> = ({ mainNavData }) => {
                 className={cn(
                     'flex flex-col flex-none font-medium z-nav print:hidden overflow-hidden',
                     'transition-all duration-300 ease-in',
-                    'text-common-white bg-primary-variant dark:text-main dark:bg-neutral-300',
+                    'text-common-white bg-primary-variant dark:bg-neutral-300',
                     { 'basis-nav-width': !isExpanded, 'basis-nav-width-expanded': isExpanded }
                 )}>
                 {/* Bloodhound logo */}

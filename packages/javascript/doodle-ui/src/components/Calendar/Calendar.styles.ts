@@ -46,7 +46,7 @@ export const calendarDayClasses = {
     ),
     day_range_end: 'day-range-end day-range',
     day_range_start: 'day-range-start day-range',
-    day_selected: 'bg-primary text-neutral-light-1 dark:bg-neutral-light-1 [&&]:dark:text-neutral-dark-0',
+    day_selected: 'bg-primary text-common-white dark:bg-neutral-light-1',
     day_today: '[&&]:underline underline-offset-4 decoration-2',
     day_outside: 'day-outside opacity-50 aria-selected:opacity-30',
     day_disabled: 'text-neutral-dark-5 opacity-50',

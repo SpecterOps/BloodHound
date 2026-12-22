@@ -49,6 +49,7 @@ export * from './ScrollArea';
 export * from './Select';
 export * from './Skeleton';
 export * from './Slider';
+export * from './StatusIcon';
 export * from './Stepper';
 export * from './Switch';
 export * from './Table';

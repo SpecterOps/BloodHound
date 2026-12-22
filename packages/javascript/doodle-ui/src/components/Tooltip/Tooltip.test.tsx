@@ -84,6 +84,7 @@ describe('Tooltip', () => {
 
         expect(tooltipContent?.classList.contains('z-[1700]')).toBe(true);
         expect(tooltipContent?.classList.contains('border-[var(--tooltip-border)]')).toBe(true);
+        expect(tooltipContent).toHaveClass('text-main');
         expect(tooltipContent?.classList.contains('max-w-[225px]')).toBe(true);
     });
 

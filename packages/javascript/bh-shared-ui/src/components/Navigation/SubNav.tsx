@@ -110,7 +110,7 @@ const SubNav: React.FC<{
             className={cn(
                 'bottom-2 w-[264px] p-2 rounded cursor-default z-subNav',
                 'flex flex-col gap-8 absolute',
-                'text-common-white bg-primary-variant dark:text-main dark:bg-neutral-300',
+                'text-common-white bg-primary-variant dark:bg-neutral-300',
                 'transform-gpu translate-z-[0px]', // This line addresses a Safari hardware rendering bug
                 'transition-all duration-300 ease-out',
                 {

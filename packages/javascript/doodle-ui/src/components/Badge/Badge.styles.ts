@@ -25,25 +25,28 @@ const badgeBaseClasses = cn(
 export const BadgeVariants = cva(badgeBaseClasses, {
     variants: {
         variant: {
-            fill: 'bg-[var(--badge-surface)]',
+            fill: 'bg-[var(--badge-fill)]',
             outline: cn(
-                'border border-[var(--badge-accent)] bg-[var(--badge-grey-surface)]',
-                '[&>span>svg]:text-[var(--badge-accent)]'
+                'border border-[var(--badge-outline)] bg-[var(--badge-grey-fill)]',
+                '[&>span>svg]:text-[var(--badge-outline)]'
             ),
         },
+        // DESIGN DECISION: two overlapping color sets. red, orange and green sit beside error, warning and success.
+        // Their outlines already match the status colors (except orange in dark mode: #FFCC80 vs #FF9800), but their
+        // fills differ: red fill is #EF9A9A light / #D32F2F dark, error fill is #B44641 light / #5F2120 dark.
+        // Decide whether badges should name colors by meaning (status) or by hue, and keep one set.
         color: {
-            primary: '[--badge-surface:var(--badge-primary-surface)] [--badge-accent:var(--badge-primary-accent)]',
-            secondary:
-                '[--badge-surface:var(--badge-secondary-surface)] [--badge-accent:var(--badge-secondary-accent)]',
-            grey: '[--badge-surface:var(--badge-grey-surface)] [--badge-accent:var(--badge-grey-accent)]',
-            red: '[--badge-surface:var(--badge-red-surface)] [--badge-accent:var(--badge-red-accent)]',
-            orange: '[--badge-surface:var(--badge-orange-surface)] [--badge-accent:var(--badge-orange-accent)]',
-            green: '[--badge-surface:var(--badge-green-surface)] [--badge-accent:var(--badge-green-accent)]',
-            blue: '[--badge-surface:var(--badge-blue-surface)] [--badge-accent:var(--badge-blue-accent)]',
-            error: '[--badge-surface:var(--badge-error-surface)] [--badge-accent:var(--status-error-main)]',
-            warning: '[--badge-surface:var(--badge-warning-surface)] [--badge-accent:var(--status-warning-main)]',
-            success: '[--badge-surface:var(--badge-success-surface)] [--badge-accent:var(--status-success-main)]',
-            disabled: '[--badge-surface:var(--neutral-500)] [--badge-accent:var(--neutral-500)]',
+            primary: '[--badge-fill:var(--badge-primary-fill)] [--badge-outline:var(--badge-primary-outline)]',
+            secondary: '[--badge-fill:var(--badge-secondary-fill)] [--badge-outline:var(--badge-secondary-outline)]',
+            grey: '[--badge-fill:var(--badge-grey-fill)] [--badge-outline:var(--badge-grey-outline)]',
+            red: '[--badge-fill:var(--badge-red-fill)] [--badge-outline:var(--badge-red-outline)]',
+            orange: '[--badge-fill:var(--badge-orange-fill)] [--badge-outline:var(--badge-orange-outline)]',
+            green: '[--badge-fill:var(--badge-green-fill)] [--badge-outline:var(--badge-green-outline)]',
+            blue: '[--badge-fill:var(--badge-blue-fill)] [--badge-outline:var(--badge-blue-outline)]',
+            error: '[--badge-fill:var(--badge-error-fill)] [--badge-outline:var(--status-error-main)]',
+            warning: '[--badge-fill:var(--badge-warning-fill)] [--badge-outline:var(--status-warning-main)]',
+            success: '[--badge-fill:var(--badge-success-fill)] [--badge-outline:var(--status-success-main)]',
+            disabled: '[--badge-fill:var(--neutral-500)] [--badge-outline:var(--neutral-500)]',
         },
         iconPosition: {
             left: 'flex-row',

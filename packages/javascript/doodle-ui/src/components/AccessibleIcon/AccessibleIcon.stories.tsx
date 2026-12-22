@@ -163,7 +163,7 @@ When AccessibleIcon is nested in IconButton, IconButton marks the child as decor
 Set size and icon-specific styling on the child. Use AccessibleIcon's <code>className</code> for wrapper layout, spacing, and inherited text color.
 
 ~~~tsx
-<AccessibleIcon label='Important information' className='mr-2 text-warning'>
+<AccessibleIcon label='Important information' className='mr-2 text-warning-icon'>
     <AppIcon.Info size={20} />
 </AccessibleIcon>
 ~~~`,

@@ -118,7 +118,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
                     aria-label={`Choose ${dateLabel}`}>
                     {/* initialFocus moves focus to the selected date, or today, when the calendar opens. */}
                     <Calendar
-                        classNames={{ day_selected: 'bg-primary text-neutral-light-1' }}
+                        classNames={{ day_selected: 'bg-primary text-common-white' }}
                         initialFocus
                         {...resolvedCalendarProps}
                     />

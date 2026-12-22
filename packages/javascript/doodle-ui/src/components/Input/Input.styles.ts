@@ -32,7 +32,7 @@ export const InputVariants = cva(inputBaseClasses, {
                 'text-sm',
                 'enabled:hover:border-secondary',
                 'focus:outline-none focus:focus-ring focus:border-control enabled:hover:focus:border-[var(--input-outlined-hover-focus-border)]',
-                'disabled:border-input-disabled disabled:bg-[var(--input-disabled-fill)] disabled:text-disabled disabled:placeholder:text-disabled disabled:opacity-100',
+                'disabled:border-input-disabled disabled:bg-surface-subtle disabled:text-disabled disabled:placeholder:text-disabled disabled:opacity-100',
                 invalidControlClasses,
                 'enabled:aria-[invalid=true]:border-error enabled:aria-[invalid=true]:hover:border-error enabled:aria-[invalid=true]:focus:border-error aria-[invalid=true]:enabled:hover:focus:border-error disabled:aria-[invalid=true]:border-[var(--input-disabled-invalid-border)]'
             ),

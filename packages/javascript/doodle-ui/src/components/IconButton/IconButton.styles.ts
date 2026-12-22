@@ -14,7 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 import { cva } from 'class-variance-authority';
-import { buttonBaseClasses } from '../Button/Button.styles';
+import { buttonBaseClasses, inverseTextClasses } from '../Button/Button.styles';
 import { cn } from '../utils';
 
 export const defaultIconButtonClasses = cn(
@@ -24,7 +24,7 @@ export const defaultIconButtonClasses = cn(
 );
 
 export const iconPrimaryClasses = cn(
-    'bg-primary text-[var(--button-primary-text)] shadow-outer-1',
+    'bg-primary text-inverse shadow-outer-1',
     'hover:bg-secondary',
     'focus-visible:bg-secondary',
     'active:bg-[var(--button-primary-active-fill)]',
@@ -49,6 +49,7 @@ export const IconButtonVariants = cva(
         variants: {
             variant: {
                 default: defaultIconButtonClasses,
+                inverse: cn(defaultIconButtonClasses, inverseTextClasses),
                 primary: iconPrimaryClasses,
                 secondary: iconSecondaryClasses,
             },

@@ -24,31 +24,31 @@ const outlinedSelectBaseClasses = cn(
 );
 
 const outlinedSelectHoverClasses = cn(
-    'enabled:hover:border-secondary enabled:hover:bg-secondary enabled:hover:text-[var(--select-highlight-text)]',
-    'data-[placeholder]:enabled:hover:text-[var(--select-highlight-text)]'
+    'enabled:hover:border-secondary enabled:hover:bg-secondary enabled:hover:text-inverse',
+    'data-[placeholder]:enabled:hover:text-inverse'
 );
 
 const outlinedSelectOpenClasses = cn(
     'data-[state=open]:border-primary data-[state=open]:bg-[var(--select-open-fill)] enabled:data-[state=open]:text-[var(--select-open-text)]',
     'enabled:data-[placeholder]:data-[state=open]:text-[var(--select-open-placeholder-text)]',
-    'data-[state=open]:enabled:hover:border-primary data-[state=open]:enabled:hover:bg-primary data-[state=open]:enabled:hover:text-[var(--select-highlight-text)]',
-    'data-[placeholder]:data-[state=open]:enabled:hover:text-[var(--select-highlight-text)]',
+    'data-[state=open]:enabled:hover:border-primary data-[state=open]:enabled:hover:bg-primary data-[state=open]:enabled:hover:text-inverse',
+    'data-[placeholder]:data-[state=open]:enabled:hover:text-inverse',
     'data-[state=open]:focus:border-[var(--select-open-focus-border)]'
 );
 
 const outlinedSelectInvalidClasses = cn(
     invalidControlClasses,
     'aria-[invalid=true]:data-[placeholder]:data-[state=closed]:text-form-placeholder',
-    'aria-[invalid=true]:data-[placeholder]:enabled:hover:text-[var(--select-highlight-text)]',
+    'aria-[invalid=true]:data-[placeholder]:enabled:hover:text-inverse',
     '[&[aria-invalid=true][data-state=closed]:enabled:not([data-placeholder])>span]:text-error',
-    '[&[aria-invalid=true][data-state=closed]:not([data-placeholder]):enabled:hover>span]:text-[var(--select-highlight-text)]',
+    '[&[aria-invalid=true][data-state=closed]:not([data-placeholder]):enabled:hover>span]:text-inverse',
     'enabled:aria-[invalid=true]:data-[placeholder]:data-[state=open]:text-[var(--select-invalid-placeholder-open-text)]',
     'aria-[invalid=true]:data-[state=open]:focus:border-error',
     'aria-[invalid=true]:data-[state=open]:enabled:hover:focus:border-[var(--select-open-invalid-hover-focus-border)]'
 );
 
 const outlinedSelectDisabledClasses = cn(
-    'disabled:border-input-disabled disabled:bg-[var(--select-disabled-fill)] disabled:text-disabled disabled:placeholder:text-disabled disabled:opacity-100',
+    'disabled:border-input-disabled disabled:bg-surface-subtle disabled:text-disabled disabled:placeholder:text-disabled disabled:opacity-100',
     'disabled:data-[state=open]:bg-[var(--select-open-disabled-fill)]',
     'disabled:data-[placeholder]:text-[var(--select-disabled-placeholder-text)] disabled:data-[placeholder]:data-[state=open]:text-[var(--select-disabled-placeholder-text)]'
 );
@@ -73,7 +73,7 @@ export const SelectTriggerVariants = cva(
                     outlinedSelectDisabledClasses
                 ),
                 underlined: cn(
-                    'rounded-sm border-b border-b-[var(--select-border-default)] bg-transparent ring-none',
+                    'rounded-sm border-b border-b-[var(--select-border-default)] bg-transparent',
                     'hover:border-b-2',
                     'focus-visible:border-b-2 focus-visible:border-interactive'
                 ),
@@ -119,12 +119,12 @@ export const selectLabelClasses = 'py-1.5 pl-8 pr-2 font-semibold';
 
 export const selectItemClasses = cn(
     'relative flex w-full cursor-default select-none items-center rounded-lg p-2 outline-none',
-    'data-[highlighted]:bg-secondary data-[highlighted]:text-[var(--select-highlight-text)]',
+    'data-[highlighted]:bg-secondary data-[highlighted]:text-inverse',
     'data-[highlighted]:shadow-[inset_3px_0_0_var(--focus-ring)]',
     'data-[disabled]:pointer-events-none data-[disabled]:bg-[var(--select-item-disabled-fill)] data-[disabled]:data-[highlighted]:bg-[var(--select-disabled-highlighted-fill)]',
     'data-[disabled]:text-disabled data-[disabled]:opacity-100',
     'data-[state=checked]:font-bold data-[state=checked]:text-[var(--select-item-checked-text)]',
-    'data-[highlighted]:data-[state=checked]:text-[var(--select-highlight-text)]'
+    'data-[highlighted]:data-[state=checked]:text-inverse'
 );
 
 export const selectSeparatorClasses = '-mx-1 my-1 h-px bg-[var(--select-separator-fill)]';

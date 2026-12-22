@@ -188,7 +188,7 @@ const SavedQueryPermissions: React.FC<SavedQueryPermissionsProps> = (props: Save
                             onChange={(event: React.ChangeEvent<HTMLInputElement>) => handleInput(event.target.value)}
                         />
                     </div>
-                    <div className='h-[335px] overflow-auto border border-solid border-panel'>
+                    <div className='h-[335px] overflow-auto border border-panel'>
                         {filteredUsers?.length ? (
                             <DataTable
                                 className='border-0'

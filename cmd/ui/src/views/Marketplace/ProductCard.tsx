@@ -46,7 +46,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
             role='article'>
             <CardContent className='flex flex-1 flex-col gap-4 p-5'>
                 <div className='flex items-start gap-4'>
-                    <div className='flex size-16 shrink-0 items-center justify-center rounded-lg border border-neutral-light-4 bg-white p-2 shadow-outer-1'>
+                    <div className='flex size-16 shrink-0 items-center justify-center rounded-lg border border-neutral-light-4 bg-common-white p-2 shadow-outer-1'>
                         <img
                             alt=''
                             className='max-h-full max-w-full object-contain'
@@ -68,16 +68,16 @@ const ProductCard: React.FC<ProductCardProps> = ({
                                 />
                             )}
                         </div>
-                        <Typography className='mt-1 text-muted-foreground opacity-75' variant='body2'>
+                        <Typography className='mt-1 text-muted opacity-75' variant='body2'>
                             {author}
                         </Typography>
                     </div>
                 </div>
-                <Typography className='flex-1 text-muted-foreground' variant='body1'>
+                <Typography className='flex-1 text-muted' variant='body1'>
                     {description}
                 </Typography>
                 <div className='flex flex-col items-stretch gap-3'>
-                    <Typography className='min-w-0 text-muted-foreground opacity-75' variant='body2'>
+                    <Typography className='min-w-0 text-muted opacity-75' variant='body2'>
                         {categoryLabel}
                     </Typography>
                     <Link

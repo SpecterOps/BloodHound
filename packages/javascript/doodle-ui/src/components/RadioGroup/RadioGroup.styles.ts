@@ -30,7 +30,7 @@ export const radioItemControlClasses = cn(
     'mr-2 relative',
     'focus:outline-none',
     'focus-visible:focus-ring',
-    'data-[disabled]:border-[var(--radio-disabled-border)] data-[disabled]:bg-[var(--radio-disabled-fill)]',
+    'data-[disabled]:border-[var(--radio-disabled-border)] data-[disabled]:bg-surface-subtle',
     'peer'
 );
 

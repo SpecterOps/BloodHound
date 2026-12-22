@@ -132,11 +132,19 @@ export const TextButtonBaseClasses = cn(
     'focus-visible:ring-0 focus-visible:ring-transparent focus-visible:text-secondary'
 );
 
+/**
+ * Text that stays readable on a primary-colored surface, such as an action bar:
+ * inverse text in every interaction state, in both themes.
+ */
+export const inverseTextClasses =
+    'text-inverse hover:text-inverse active:text-inverse dark:focus-visible:text-inverse dark:disabled:text-inverse';
+
 export const TextButtonVariants = cva(TextButtonBaseClasses, {
     variants: {
         fontColor: {
             default: 'text-main',
             primary: 'text-primary',
+            inverse: inverseTextClasses,
         },
     },
     defaultVariants: {

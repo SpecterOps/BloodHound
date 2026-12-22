@@ -26,7 +26,7 @@ export const addOpacityToHex = (hex: string, percent: number): string => {
 export const graphLabelFill = 'rgba(255,255,255,0.9)';
 
 export const statusIconColors = {
-    error: 'red',
-    success: 'green',
+    error: 'var(--status-error-main)',
+    success: 'var(--status-success-main)',
     inactive: 'gray',
 } as const;
