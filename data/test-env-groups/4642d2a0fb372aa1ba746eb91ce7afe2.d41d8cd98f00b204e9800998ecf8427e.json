@@ -1,1 +1,1 @@
-{"id":"4642d2a0fb372aa1ba746eb91ce7afe2.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/packages/go/storage/localstore_test.go:TestNewLocalStore","name":"TestNewLocalStore","status":"passed","testResultsByEnv":{"default":"4813657082c59237197a2af632911054"}}
+{"id":"4642d2a0fb372aa1ba746eb91ce7afe2.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/packages/go/storage/localstore_test.go:TestNewLocalStore","name":"TestNewLocalStore","status":"passed","testResultsByEnv":{"default":"395fead823a1a53481ebfd60de711959"}}
