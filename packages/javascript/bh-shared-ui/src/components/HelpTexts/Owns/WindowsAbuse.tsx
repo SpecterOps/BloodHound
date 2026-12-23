@@ -14,8 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Link } from '@mui/material';
-import { Typography } from 'doodle-ui';
+import { Link, Typography } from 'doodle-ui';
 import { FC } from 'react';
 import { AdcsEsc14ScenarioAWindows, AltSecIdentitiesBlurb } from '../AdcsEsc14ScenarioA';
 import CodeController from '../CodeController/CodeController';
@@ -371,10 +370,7 @@ const WindowsAbuse: FC<EdgeInfoProps & { targetId: string; haslaps: boolean }> =
                         <Typography component={'pre'}>{'Get-LapsADPassword "WIN10" -AsPlainText'}</Typography>
                         <Typography variant='body2'>
                             The encrypted attributes can also be retrieved and decrypted using{' '}
-                            <Link
-                                target='_blank'
-                                rel='noopener noreferrer'
-                                href='https://github.com/xpn/RandomTSScripts/tree/master/lapsv2decrypt'>
+                            <Link href='https://github.com/xpn/RandomTSScripts/tree/master/lapsv2decrypt'>
                                 lapsv2decrypt
                             </Link>{' '}
                             (dotnet or BOF).
@@ -748,13 +744,7 @@ const WindowsAbuse: FC<EdgeInfoProps & { targetId: string; haslaps: boolean }> =
                         From a domain-joined compromised Windows machine, the gPLink manipulation attack vector may be
                         exploited through Powermad, PowerView and native Windows functionalities. For a detailed outline
                         of exploit requirements and implementation, you can refer to{' '}
-                        <Link
-                            target='_blank'
-                            rel='noopener noreferrer'
-                            href='https://labs.withsecure.com/publications/ou-having-a-laugh'>
-                            this article
-                        </Link>
-                        .
+                        <Link href='https://labs.withsecure.com/publications/ou-having-a-laugh'>this article</Link>.
                     </Typography>
 
                     <Typography variant='body2'>
@@ -960,13 +950,7 @@ const WindowsAbuse: FC<EdgeInfoProps & { targetId: string; haslaps: boolean }> =
                         From a domain-joined compromised Windows machine, the gPLink manipulation attack vector may be
                         exploited through Powermad, PowerView and native Windows functionalities. For a detailed outline
                         of exploit requirements and implementation, you can refer to{' '}
-                        <Link
-                            target='_blank'
-                            rel='noopener noreferrer'
-                            href='https://labs.withsecure.com/publications/ou-having-a-laugh'>
-                            this article
-                        </Link>
-                        .
+                        <Link href='https://labs.withsecure.com/publications/ou-having-a-laugh'>this article</Link>.
                     </Typography>
 
                     <Typography variant='body2'>

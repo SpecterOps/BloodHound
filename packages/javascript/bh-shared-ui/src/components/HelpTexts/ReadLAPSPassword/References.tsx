@@ -14,42 +14,29 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box, Link } from '@mui/material';
+import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
-        <Box className='overflow-x-auto'>
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://www.specterops.io/assets/resources/an_ace_up_the_sleeve.pdf'>
+        <div className='overflow-x-auto'>
+            <Link href='https://www.specterops.io/assets/resources/an_ace_up_the_sleeve.pdf'>
                 https://www.specterops.io/assets/resources/an_ace_up_the_sleeve.pdf
             </Link>
             <br />
-            <Link target='_blank' rel='noopener noreferrer' href='https://adsecurity.org/?p=3164'>
-                https://adsecurity.org/?p=3164
-            </Link>
+            <Link href='https://adsecurity.org/?p=3164'>https://adsecurity.org/?p=3164</Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://learn.microsoft.com/en-us/powershell/module/laps/get-lapsadpassword'>
+            <Link href='https://learn.microsoft.com/en-us/powershell/module/laps/get-lapsadpassword'>
                 https://learn.microsoft.com/en-us/powershell/module/laps/get-lapsadpassword
             </Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://github.com/xpn/RandomTSScripts/tree/master/lapsv2decrypt'>
+            <Link href='https://github.com/xpn/RandomTSScripts/tree/master/lapsv2decrypt'>
                 https://github.com/xpn/RandomTSScripts/tree/master/lapsv2decrypt
             </Link>
             <br />
-            <Link target='_blank' rel='noopener noreferrer' href='https://github.com/CravateRouge/bloodyAD'>
-                https://github.com/CravateRouge/bloodyAD
-            </Link>
+            <Link href='https://github.com/CravateRouge/bloodyAD'>https://github.com/CravateRouge/bloodyAD</Link>
             <br />
-        </Box>
+        </div>
     );
 };
 

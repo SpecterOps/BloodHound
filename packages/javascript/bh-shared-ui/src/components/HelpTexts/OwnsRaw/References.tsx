@@ -14,19 +14,16 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box, Link } from '@mui/material';
+import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
-        <Box className='overflow-x-auto'>
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://adminsdholder.com/2025/02/21/UpdatedOwnerOrPwned.html'>
+        <div className='overflow-x-auto'>
+            <Link href='https://adminsdholder.com/2025/02/21/UpdatedOwnerOrPwned.html'>
                 https://adminsdholder.com/2025/02/21/UpdatedOwnerOrPwned.html
             </Link>
-        </Box>
+        </div>
     );
 };
 

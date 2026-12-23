@@ -14,45 +14,28 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box, Link } from '@mui/material';
+import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
-        <Box className='overflow-x-auto'>
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://blog.improsec.com/tech-blog/sid-filter-as-security-boundary-between-domains-part-7-trust-account-attack-from-trusting-to-trusted'>
+        <div className='overflow-x-auto'>
+            <Link href='https://blog.improsec.com/tech-blog/sid-filter-as-security-boundary-between-domains-part-7-trust-account-attack-from-trusting-to-trusted'>
                 SID filter as security boundary between domains? (Part 7) - Trust account attack
             </Link>
             <br />
-            <Link target='_blank' rel='noopener noreferrer' href='https://github.com/gentilkiwi/mimikatz'>
-                Mimikatz GitHub
-            </Link>
+            <Link href='https://github.com/gentilkiwi/mimikatz'>Mimikatz GitHub</Link>
             <br />
-            <Link target='_blank' rel='noopener noreferrer' href='https://github.com/dirkjanm/krbrelayx'>
-                krbrelayx GitHub
-            </Link>
+            <Link href='https://github.com/dirkjanm/krbrelayx'>krbrelayx GitHub</Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://snovvcrash.rocks/2021/05/21/calculating-kerberos-keys.html'>
+            <Link href='https://snovvcrash.rocks/2021/05/21/calculating-kerberos-keys.html'>
                 A Note on Calculating Kerberos Keys for AD Accounts
             </Link>
             <br />
-            <Link target='_blank' rel='noopener noreferrer' href='https://github.com/GhostPack/Rubeus'>
-                Rubeus GitHub
-            </Link>
+            <Link href='https://github.com/GhostPack/Rubeus'>Rubeus GitHub</Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://github.com/fortra/impacket/blob/master/examples/getTGT.py'>
-                Impacket getTGT.py
-            </Link>
-        </Box>
+            <Link href='https://github.com/fortra/impacket/blob/master/examples/getTGT.py'>Impacket getTGT.py</Link>
+        </div>
     );
 };
 
