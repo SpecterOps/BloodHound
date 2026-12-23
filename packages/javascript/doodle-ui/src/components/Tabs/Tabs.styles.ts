@@ -23,7 +23,7 @@ export const tabsTriggerClasses = cn(
     'focus:outline-none',
     'focus-visible:focus-ring',
     'disabled:pointer-events-none disabled:opacity-50',
-    'data-[state=active]:font-bold data-[state=active]:border-b-[var(--tabs-active-accent)] data-[state=active]:text-[var(--tabs-active-accent)]'
+    'data-[state=active]:font-bold data-[state=active]:border-b-primary data-[state=active]:text-primary'
 );
 
 export const tabsContentClasses = 'mt-2 focus:outline-none focus-visible:focus-ring';

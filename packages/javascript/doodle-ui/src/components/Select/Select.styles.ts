@@ -44,7 +44,7 @@ const outlinedSelectInvalidClasses = cn(
     '[&[aria-invalid=true][data-state=closed]:not([data-placeholder]):enabled:hover>span]:text-inverse',
     'enabled:aria-[invalid=true]:data-[placeholder]:data-[state=open]:text-[var(--select-invalid-placeholder-open-text)]',
     'aria-[invalid=true]:data-[state=open]:focus:border-error',
-    'aria-[invalid=true]:data-[state=open]:enabled:hover:focus:border-[var(--select-open-invalid-hover-focus-border)]'
+    'aria-[invalid=true]:data-[state=open]:enabled:hover:focus:border-error'
 );
 
 const outlinedSelectDisabledClasses = cn(
@@ -123,7 +123,7 @@ export const selectItemClasses = cn(
     'data-[highlighted]:shadow-[inset_3px_0_0_var(--focus-ring)]',
     'data-[disabled]:pointer-events-none data-[disabled]:bg-[var(--select-item-disabled-fill)] data-[disabled]:data-[highlighted]:bg-[var(--select-disabled-highlighted-fill)]',
     'data-[disabled]:text-disabled data-[disabled]:opacity-100',
-    'data-[state=checked]:font-bold data-[state=checked]:text-[var(--select-item-checked-text)]',
+    'data-[state=checked]:font-bold data-[state=checked]:text-primary',
     'data-[highlighted]:data-[state=checked]:text-inverse'
 );
 

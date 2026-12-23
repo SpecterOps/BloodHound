@@ -30,12 +30,12 @@ export const radioItemControlClasses = cn(
     'mr-2 relative',
     'focus:outline-none',
     'focus-visible:focus-ring',
-    'data-[disabled]:border-[var(--radio-disabled-border)] data-[disabled]:bg-surface-subtle',
+    'data-[disabled]:border-surface-hover data-[disabled]:bg-surface-subtle',
     'peer'
 );
 
 export const radioItemIndicatorClasses =
-    'bg-[var(--radio-indicator-fill)] w-2 h-2 rounded-full absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2';
+    'bg-primary w-2 h-2 rounded-full absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2';
 
 export const radioGroupStyles = {
     root: 'rounded-md focus-within:focus-ring',

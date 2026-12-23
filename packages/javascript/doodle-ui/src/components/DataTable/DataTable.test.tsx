@@ -176,10 +176,7 @@ describe('DataTable', () => {
 
         expect(screen.getByRole('columnheader', { name: 'Name' })).toHaveClass('bg-surface-subtle');
 
-        expect(screen.getByRole('row', { name: 'Ada Lovelace' })).toHaveClass(
-            'bg-surface',
-            'hover:bg-[var(--data-table-row-hover-fill)]'
-        );
+        expect(screen.getByRole('row', { name: 'Ada Lovelace' })).toHaveClass('bg-surface', 'hover:bg-surface-hover');
 
         expect(screen.getByRole('row', { name: 'Ada Lovelace' })).not.toHaveClass(
             'bg-elevation-3',

@@ -27,15 +27,15 @@ export const iconPrimaryClasses = cn(
     'bg-primary text-inverse shadow-outer-1',
     'hover:bg-secondary',
     'focus-visible:bg-secondary',
-    'active:bg-[var(--button-primary-active-fill)]',
+    'active:bg-primary-variant',
     'disabled:shadow-none disabled:bg-control-disabled'
 );
 
 export const iconSecondaryClasses = cn(
-    'bg-[var(--button-secondary-fill)] text-[var(--button-secondary-text)] shadow-outer-1',
+    'bg-[var(--button-secondary-fill)] text-main shadow-outer-1',
     'hover:bg-secondary hover:text-inverse',
     'focus-visible:bg-secondary focus-visible:text-inverse',
-    'active:bg-[var(--button-secondary-active-fill)] active:text-[var(--button-secondary-text)]',
+    'active:bg-elevation-5 active:text-main',
     'disabled:bg-control-disabled disabled:shadow-none'
 );
 

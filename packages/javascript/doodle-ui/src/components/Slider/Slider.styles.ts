@@ -42,7 +42,7 @@ export const sliderIndicatorStyles = cva(
 export const sliderThumbStyles = cva(
     [
         'group/thumb relative size-4 rounded-full border border-[var(--slider-thumb-border)] shadow-outer-1',
-        'has-[:focus-visible]:focus-ring has-[:focus-visible]:bg-[var(--slider-thumb-focus-fill)] data-[disabled]:bg-disabled',
+        'has-[:focus-visible]:focus-ring has-[:focus-visible]:bg-surface-subtle data-[disabled]:bg-disabled',
     ],
     {
         variants: {

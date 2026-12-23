@@ -19,10 +19,10 @@ export const dataTableClasses = 'after:block after:h-[var(--prevent-vanishing-st
 export const dataTableHeaderClasses = '[&_tr]:border-0';
 export const dataTableHeaderRowClasses = 'border-0';
 export const dataTableHeadClasses = 'bg-surface-subtle text-main text-nowrap group relative z-10 overflow-x-clip';
-export const dataTableRowClasses = 'bg-surface hover:bg-[var(--data-table-row-hover-fill)]';
+export const dataTableRowClasses = 'bg-surface hover:bg-surface-hover';
 export const dataTableSelectedRowClasses = 'shadow-[shadow:var(--data-table-row-selected)]';
 export const dataTableClickableRowClasses =
-    'focus:outline-none focus-visible:focus-ring focus-visible:bg-[var(--data-table-row-hover-fill)]';
+    'focus:outline-none focus-visible:focus-ring focus-visible:bg-surface-hover';
 export const dataTableCellClasses = 'text-left overflow-x-clip -outline-offset-2';
 
 export const dataTableResizeIndicatorClasses = `resizer opacity-0 absolute top-0 right-0 w-1 bg-[var(--data-table-resize-fill)] cursor-col-resize select-none touch-none group-hover:opacity-100 group-[.isResizing~_&:hover]:opacity-0 group-[.isResizing~_&:hover]:cursor-default [th:has(~_.isResizing)_>_&]:!opacity-0 [th:has(~_.isResizing)_>_&]:cursor-default`;

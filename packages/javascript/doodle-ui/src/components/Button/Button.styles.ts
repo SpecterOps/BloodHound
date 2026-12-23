@@ -63,7 +63,7 @@ export const ButtonVariants = cva(buttonBaseClasses, {
              * @deprecated Use TextButton instead.
              */
             transparent: cn(
-                'rounded-3xl border border-[var(--button-transparent-border)] bg-transparent text-main',
+                'rounded-3xl border border-elevation-5 bg-transparent text-main',
                 'hover:border-secondary hover:bg-secondary hover:text-inverse hover:no-underline',
                 'focus-visible:border-primary focus-visible:bg-secondary focus-visible:text-inverse'
             ),
