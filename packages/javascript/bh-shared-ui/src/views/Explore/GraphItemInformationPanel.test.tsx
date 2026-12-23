@@ -271,4 +271,23 @@ describe('GraphItemInformationPanel privilege zone sections', () => {
         ).toBeInTheDocument();
         expect(memberInfoRequests).toEqual([]);
     });
+
+    it('does not request rules for restricted users before their roles load, even when opened from a link', async () => {
+        nodeKinds = ['CustomKind', 'Tag_Tier_Zero'];
+        server.use(
+            rest.get('/api/v2/self', (_req, res, ctx) =>
+                res(ctx.delay(200), ctx.json({ data: { id: 'user', all_environments: false, roles: [{ id: 1 }] } }))
+            )
+        );
+        const section = encodeURIComponent('Privilege Zones & Labels');
+        const tierZero = encodeURIComponent('Privilege Zones & Labels:Tier Zero');
+        render(<GraphItemInformationPanel />, {
+            route: `/?selectedItem=${nodeId}&expandedPanelSections=${section}&expandedPanelSections=${tierZero}`,
+        });
+
+        expect(
+            await screen.findByText('Viewing the rules for this object requires access to all environments.')
+        ).toBeInTheDocument();
+        expect(memberInfoRequests).toEqual([]);
+    });
 });

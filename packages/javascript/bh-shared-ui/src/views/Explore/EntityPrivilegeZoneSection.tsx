@@ -27,9 +27,11 @@ import {
     selectOrderedZones,
     useExploreParams,
     useExploreSelectedItem,
+    useListDisplayRoles,
     useMemberInfo,
     usePZPathParams,
     useRoleBasedFiltering,
+    useSelf,
     useTagsQuery,
 } from '../../hooks';
 import { labelsPath, zonesPath } from '../../routes';
@@ -74,8 +76,12 @@ const TagRulesSection: React.FC<{
     const { ruleDetailsLink } = usePZPathParams();
     // Rule membership requires access to all environments, so environment-restricted users only see tag membership
     const isRoleBasedFiltering = useRoleBasedFiltering();
+    // useRoleBasedFiltering reports false until both of these load, so wait for them before requesting rules
+    const { isSuccess: isSelfLoaded } = useSelf();
+    const { isSuccess: areRolesLoaded } = useListDisplayRoles();
+    const isAccessKnown = isSelfLoaded && areRolesLoaded;
     const isMatched = isTaggedObject(node, tag);
-    const canFetchRules = isMatched && !isRoleBasedFiltering;
+    const canFetchRules = isMatched && isAccessKnown && !isRoleBasedFiltering;
     const memberInfoQuery = useMemberInfo(
         canFetchRules ? tag.id.toString() : '',
         canFetchRules ? node.node_id.toString() : '',
@@ -101,7 +107,7 @@ const TagRulesSection: React.FC<{
         <EntityInfoCollapsibleSection
             label={tag.name}
             count={count}
-            isLoading={memberInfoQuery.isLoading}
+            isLoading={isMatched && (!isAccessKnown || memberInfoQuery.isLoading)}
             isError={memberInfoQuery.isError && !isNotFound}
             error={memberInfoQuery.error}
             isDisabled={isMatched && isRoleBasedFiltering ? false : undefined}
