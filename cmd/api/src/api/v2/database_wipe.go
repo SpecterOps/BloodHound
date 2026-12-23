@@ -38,9 +38,8 @@ type DatabaseWipe struct {
 	DeleteSourceKinds        []int    `json:"deleteSourceKinds"` // an id of 0 represents "sourceless" data
 	DeleteRelationships      []string `json:"deleteRelationships"`
 
-	DeleteFileIngestHistory   bool  `json:"deleteFileIngestHistory"`
-	DeleteDataQualityHistory  bool  `json:"deleteDataQualityHistory"`
-	DeleteAssetGroupSelectors []int `json:"deleteAssetGroupSelectors"`
+	DeleteFileIngestHistory  bool `json:"deleteFileIngestHistory"`
+	DeleteDataQualityHistory bool `json:"deleteDataQualityHistory"`
 }
 
 func (s Resources) HandleDatabaseWipe(response http.ResponseWriter, request *http.Request) {
@@ -49,10 +48,8 @@ func (s Resources) HandleDatabaseWipe(response http.ResponseWriter, request *htt
 		payload DatabaseWipe
 		err     error
 		// use this struct to flag any fields that failed to delete
-		errors []string
-		// deleting collected graph data OR high value selectors starts analsyis
-		kickoffAnalysis bool
-		auditEntry      model.AuditEntry
+		errors     []string
+		auditEntry model.AuditEntry
 	)
 
 	if err := api.ReadJSONRequestPayloadLimited(&payload, request); err != nil {
@@ -65,7 +62,7 @@ func (s Resources) HandleDatabaseWipe(response http.ResponseWriter, request *htt
 	}
 
 	// return `BadRequest` if request is empty
-	isEmptyRequest := !payload.DeleteCollectedGraphData && !payload.DeleteDataQualityHistory && !payload.DeleteFileIngestHistory && len(payload.DeleteRelationships) == 0 && len(payload.DeleteAssetGroupSelectors) == 0 && len(payload.DeleteSourceKinds) == 0
+	isEmptyRequest := !payload.DeleteCollectedGraphData && !payload.DeleteDataQualityHistory && !payload.DeleteFileIngestHistory && len(payload.DeleteRelationships) == 0 && len(payload.DeleteSourceKinds) == 0
 	if isEmptyRequest {
 		api.WriteErrorResponse(
 			request.Context(),
@@ -151,35 +148,6 @@ func (s Resources) HandleDatabaseWipe(response http.ResponseWriter, request *htt
 
 			s.handleAuditLogForDatabaseWipe(request.Context(), &auditEntry, true, "collected graph data")
 		}
-
-	}
-
-	// delete asset group selectors
-	if len(payload.DeleteAssetGroupSelectors) > 0 {
-		if failed := s.deleteHighValueSelectors(request.Context(), &auditEntry, payload.DeleteAssetGroupSelectors); failed {
-			errors = append(errors, "custom high value selectors")
-		} else {
-			kickoffAnalysis = true
-		}
-	}
-
-	// if deleting `nodes` or deleting `asset group selectors` is successful, kickoff an analysis
-	if kickoffAnalysis {
-		var userId string
-		if user, isUser := auth.GetUserFromAuthCtx(bhctx.FromRequest(request).AuthCtx); !isUser {
-			slog.WarnContext(
-				request.Context(),
-				"Encountered request analysis for unknown user, this shouldn't happen",
-			)
-			userId = "unknown-user-database-wipe"
-		} else {
-			userId = user.ID.String()
-		}
-
-		if err := s.DB.RequestAnalysis(request.Context(), userId, model.AnalysisModeFull); err != nil {
-			api.HandleDatabaseError(request, response, err)
-			return
-		}
 	}
 
 	// delete file ingest history
@@ -208,23 +176,6 @@ func (s Resources) HandleDatabaseWipe(response http.ResponseWriter, request *htt
 		response.WriteHeader(http.StatusNoContent)
 	}
 
-}
-
-func (s Resources) deleteHighValueSelectors(ctx context.Context, auditEntry *model.AuditEntry, assetGroupIDs []int) (failure bool) {
-
-	if err := s.DB.DeleteAssetGroupSelectorsForAssetGroups(ctx, assetGroupIDs); err != nil {
-		slog.ErrorContext(
-			ctx,
-			"Error deleting asset group selectors",
-			attr.Error(err),
-		)
-		s.handleAuditLogForDatabaseWipe(ctx, auditEntry, false, "high value selectors")
-		return true
-	} else {
-		// if succesful, handle audit log and kick off analysis
-		s.handleAuditLogForDatabaseWipe(ctx, auditEntry, true, "high value selectors")
-		return false
-	}
 }
 
 func (s Resources) deleteFileIngestHistory(ctx context.Context, auditEntry *model.AuditEntry) (failure bool) {

@@ -29,7 +29,6 @@ import (
 	context "context"
 	reflect "reflect"
 
-	database "github.com/specterops/bloodhound/cmd/api/src/database"
 	model "github.com/specterops/bloodhound/cmd/api/src/model"
 	queries "github.com/specterops/bloodhound/cmd/api/src/queries"
 	graphschema "github.com/specterops/bloodhound/packages/go/graphschema"
@@ -227,36 +226,6 @@ func (mr *MockGraphMockRecorder) GetAllShortestPathsWithOpenGraph(ctx, startNode
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAllShortestPathsWithOpenGraph", reflect.TypeOf((*MockGraph)(nil).GetAllShortestPathsWithOpenGraph), ctx, startNodeID, endNodeID, filter)
 }
 
-// GetAssetGroupComboNode mocks base method.
-func (m *MockGraph) GetAssetGroupComboNode(ctx context.Context, primaryNodeKinds graphschema.PrimaryDisplayKinds, owningObjectID, assetGroupTag string) (map[string]any, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetAssetGroupComboNode", ctx, primaryNodeKinds, owningObjectID, assetGroupTag)
-	ret0, _ := ret[0].(map[string]any)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetAssetGroupComboNode indicates an expected call of GetAssetGroupComboNode.
-func (mr *MockGraphMockRecorder) GetAssetGroupComboNode(ctx, primaryNodeKinds, owningObjectID, assetGroupTag any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAssetGroupComboNode", reflect.TypeOf((*MockGraph)(nil).GetAssetGroupComboNode), ctx, primaryNodeKinds, owningObjectID, assetGroupTag)
-}
-
-// GetAssetGroupNodes mocks base method.
-func (m *MockGraph) GetAssetGroupNodes(ctx context.Context, assetGroupTag string, isSystemGroup bool) (graph.NodeSet, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetAssetGroupNodes", ctx, assetGroupTag, isSystemGroup)
-	ret0, _ := ret[0].(graph.NodeSet)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetAssetGroupNodes indicates an expected call of GetAssetGroupNodes.
-func (mr *MockGraphMockRecorder) GetAssetGroupNodes(ctx, assetGroupTag, isSystemGroup any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAssetGroupNodes", reflect.TypeOf((*MockGraph)(nil).GetAssetGroupNodes), ctx, assetGroupTag, isSystemGroup)
-}
-
 // GetEntityByObjectId mocks base method.
 func (m *MockGraph) GetEntityByObjectId(ctx context.Context, objectID string, kinds ...graph.Kind) (*graph.Node, error) {
 	m.ctrl.T.Helper()
@@ -419,20 +388,6 @@ func (m *MockGraph) SearchNodesByNameOrObjectId(ctx context.Context, nodeKinds g
 func (mr *MockGraphMockRecorder) SearchNodesByNameOrObjectId(ctx, nodeKinds, nameOrObjectIdQuery, skip, limit, useRawObjectID, etacAllowedList any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SearchNodesByNameOrObjectId", reflect.TypeOf((*MockGraph)(nil).SearchNodesByNameOrObjectId), ctx, nodeKinds, nameOrObjectIdQuery, skip, limit, useRawObjectID, etacAllowedList)
-}
-
-// UpdateSelectorTags mocks base method.
-func (m *MockGraph) UpdateSelectorTags(ctx context.Context, db database.AgiData, selectors model.UpdatedAssetGroupSelectors) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "UpdateSelectorTags", ctx, db, selectors)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// UpdateSelectorTags indicates an expected call of UpdateSelectorTags.
-func (mr *MockGraphMockRecorder) UpdateSelectorTags(ctx, db, selectors any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateSelectorTags", reflect.TypeOf((*MockGraph)(nil).UpdateSelectorTags), ctx, db, selectors)
 }
 
 // ValidateOUs mocks base method.
