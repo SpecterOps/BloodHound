@@ -19,6 +19,7 @@ import { AssetGroupTagTypeLabel, AssetGroupTagTypeOwned, AssetGroupTagTypeZone }
 import { rest } from 'msw';
 import { setupServer } from 'msw/node';
 import { render, screen, waitFor, within } from '../../test-utils';
+import { Roles } from '../../utils/roles';
 import GraphItemInformationPanel from './GraphItemInformationPanel';
 
 const nodeId = 42;
@@ -81,6 +82,13 @@ const server = setupServer(
             })
         )
     ),
+    rest.get('/api/v2/self', (_req, res, ctx) =>
+        res(ctx.json({ data: { id: 'user', all_environments: true, roles: [{ id: 1 }] } }))
+    ),
+    rest.get('/api/v2/roles', (_req, res, ctx) =>
+        res(ctx.json({ data: { roles: [{ id: 1, name: Roles.READ_ONLY }] } }))
+    ),
+    rest.get('/api/v2/graphs/source-kinds', (_req, res, ctx) => res(ctx.json({ data: { kinds: [] } }))),
     rest.get('/api/v2/custom-nodes', (_req, res, ctx) => res(ctx.json({ data: [] }))),
     rest.get('/api/v2/graphs/kinds', (_req, res, ctx) => res(ctx.json({ data: { kinds: [] } })))
 );
@@ -175,8 +183,47 @@ describe('GraphItemInformationPanel privilege zone sections', () => {
         expect(zones).not.toHaveAttribute('aria-disabled', 'true');
 
         await user.click(zones);
-        expect(await screen.findByRole('button', { name: /^Tier Zero/ })).toHaveAttribute('aria-disabled', 'true');
+        const tierZero = await screen.findByRole('button', { name: /^Tier Zero/ });
+        expect(within(tierZero).getByText('0')).toBeInTheDocument();
+        expect(tierZero).toHaveAttribute('aria-disabled', 'true');
+        expect(within(getSection('Zone B')).getByText('0')).toBeInTheDocument();
         expect(getSection('Zone B')).toHaveAttribute('aria-disabled', 'true');
+        expect(memberInfoRequests).toEqual([]);
+    });
+
+    it('shows zero rules instead of an error when a tagged node has no rule selections', async () => {
+        const user = userEvent.setup();
+        nodeKinds = ['CustomKind', 'Tag_Tier_Zero'];
+        server.use(
+            rest.get('/api/v2/asset-group-tags/:tagId/members/:memberId', (_req, res, ctx) =>
+                res(ctx.status(404), ctx.json({ errors: [{ message: 'resource not found' }] }))
+            )
+        );
+        renderPanel();
+
+        await user.click(await screen.findByRole('button', { name: /^Zones/ }));
+
+        const tierZero = await screen.findByRole('button', { name: /^Tier Zero/ });
+        await waitFor(() => expect(within(tierZero).getByText('0')).toBeInTheDocument());
+        expect(within(tierZero).queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('explains instead of fetching rules for users without access to all environments', async () => {
+        const user = userEvent.setup();
+        nodeKinds = ['CustomKind', 'Tag_Tier_Zero'];
+        server.use(
+            rest.get('/api/v2/self', (_req, res, ctx) =>
+                res(ctx.json({ data: { id: 'user', all_environments: false, roles: [{ id: 1 }] } }))
+            )
+        );
+        renderPanel();
+
+        await user.click(await screen.findByRole('button', { name: /^Zones/ }));
+        await user.click(await screen.findByRole('button', { name: /^Tier Zero/ }));
+
+        expect(
+            await screen.findByText('Viewing the rules for this object requires access to all environments.')
+        ).toBeInTheDocument();
         expect(memberInfoRequests).toEqual([]);
     });
 });

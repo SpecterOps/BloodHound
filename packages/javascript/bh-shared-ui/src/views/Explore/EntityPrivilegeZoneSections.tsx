@@ -14,18 +14,22 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import {
-    AssetGroupTag,
-    AssetGroupTagTypeLabel,
-    AssetGroupTagTypeOwned,
-    AssetGroupTagTypeZone,
-    NodeDetails,
-} from 'js-client-library';
+import { AssetGroupTag, isAxiosError, NodeDetails } from 'js-client-library';
 import React from 'react';
 import EntityInfoCollapsibleSection from '../../components/EntityInfo/EntityInfoCollapsibleSection';
 import { EntityTables } from '../../components/EntityInfo/EntityInfoPanel';
 import { AppLink } from '../../components/Navigation';
-import { isTaggedObject, useExploreParams, useExploreSelectedItem, useMemberInfo, useTagsQuery } from '../../hooks';
+import {
+    isNodeResponse,
+    isTaggedObject,
+    selectLabels,
+    selectOrderedZones,
+    useExploreParams,
+    useExploreSelectedItem,
+    useMemberInfo,
+    useRoleBasedFiltering,
+    useTagsQuery,
+} from '../../hooks';
 import { detailsPath, labelsPath, privilegeZonesPath, rulesPath, zonesPath } from '../../routes';
 import { cn, EntityInfoDataTableProps } from '../../utils';
 
@@ -34,9 +38,6 @@ type TagGroup = {
     tagPath: typeof zonesPath | typeof labelsPath;
     getTags: (tags: AssetGroupTag[]) => AssetGroupTag[];
 };
-
-const byPosition = (a: AssetGroupTag, b: AssetGroupTag) =>
-    (a.position ?? Number.MAX_SAFE_INTEGER) - (b.position ?? Number.MAX_SAFE_INTEGER);
 
 const byName = (a: AssetGroupTag, b: AssetGroupTag) => a.name.localeCompare(b.name);
 
@@ -47,15 +48,12 @@ const tagGroups: TagGroup[] = [
     {
         label: ZonesSectionLabel,
         tagPath: zonesPath,
-        getTags: (tags) => tags.filter((tag) => tag.type === AssetGroupTagTypeZone).sort(byPosition),
+        getTags: selectOrderedZones,
     },
     {
         label: LabelsSectionLabel,
         tagPath: labelsPath,
-        getTags: (tags) =>
-            tags
-                .filter((tag) => tag.type === AssetGroupTagTypeLabel || tag.type === AssetGroupTagTypeOwned)
-                .sort(byName),
+        getTags: (tags) => selectLabels(tags).sort(byName),
     },
 ];
 
@@ -66,15 +64,28 @@ const TagRulesSection: React.FC<{
     parentLabel: string;
 }> = ({ tag, node, tagPath, parentLabel }) => {
     const { expandedPanelSections, setExploreParams } = useExploreParams();
+    // Rule membership requires access to all environments, so environment-restricted users only see tag membership
+    const isRoleBasedFiltering = useRoleBasedFiltering();
     const isMatched = isTaggedObject(node, tag);
-    const memberInfoQuery = useMemberInfo(isMatched ? tag.id.toString() : '', isMatched ? node.node_id.toString() : '');
+    const canFetchRules = isMatched && !isRoleBasedFiltering;
+    const memberInfoQuery = useMemberInfo(
+        canFetchRules ? tag.id.toString() : '',
+        canFetchRules ? node.node_id.toString() : ''
+    );
+    // A stale tag kind with no remaining rule selections returns 404; show it as no rules rather than an error
+    const isNotFound = isAxiosError(memberInfoQuery.error) && memberInfoQuery.error.response?.status === 404;
     const rules = memberInfoQuery.data?.selectors ?? [];
-    const count = !isMatched ? 0 : memberInfoQuery.isSuccess ? rules.length : undefined;
 
-    const isExpanded = expandedPanelSections?.[0] === parentLabel && expandedPanelSections?.[1] === tag.name;
+    let count: number | undefined = undefined;
+    if (!isMatched || isNotFound) count = 0;
+    else if (memberInfoQuery.isSuccess) count = rules.length;
+
+    // Namespaced so a tag named like another panel section (e.g. "Sessions") does not expand that section too
+    const sectionKey = `${parentLabel}:${tag.name}`;
+    const isExpanded = expandedPanelSections?.[0] === parentLabel && expandedPanelSections?.[1] === sectionKey;
 
     const handleChange = (isOpen: boolean) => {
-        setExploreParams({ expandedPanelSections: isOpen ? [parentLabel, tag.name] : [parentLabel] });
+        setExploreParams({ expandedPanelSections: isOpen ? [parentLabel, sectionKey] : [parentLabel] });
     };
 
     return (
@@ -82,10 +93,14 @@ const TagRulesSection: React.FC<{
             label={tag.name}
             count={count}
             isLoading={memberInfoQuery.isLoading}
-            isError={memberInfoQuery.isError}
+            isError={memberInfoQuery.isError && !isNotFound}
             error={memberInfoQuery.error}
+            isDisabled={isMatched && isRoleBasedFiltering ? false : undefined}
             isExpanded={isExpanded}
             onChange={handleChange}>
+            {isMatched && isRoleBasedFiltering && (
+                <p className='p-2 text-sm'>Viewing the rules for this object requires access to all environments.</p>
+            )}
             <ul aria-label={`${tag.name} rules`}>
                 {rules.map((rule, index) => (
                     <li
@@ -118,7 +133,7 @@ export const EntityPrivilegeZoneSection: React.FC<EntityInfoDataTableProps> = ({
     const group = tagGroups.find((tagGroup) => tagGroup.label === label);
     const node = selectedItemQuery.data;
 
-    if (!group || !node || !('node_id' in node)) return null;
+    if (!group || !isNodeResponse(node)) return null;
 
     const tags = group.getTags(tagsQuery.data ?? []);
     const matchedCount = tags.filter((tag) => isTaggedObject(node, tag)).length;
@@ -132,7 +147,7 @@ export const EntityPrivilegeZoneSection: React.FC<EntityInfoDataTableProps> = ({
         <EntityInfoCollapsibleSection
             label={label}
             count={matchedCount}
-            isDisabled={tags.length === 0}
+            isDisabled={false}
             isExpanded={isExpanded}
             onChange={handleChange}>
             {tags.map((tag) => (
