@@ -25,3 +25,16 @@ properties:
   execution_time:
     type: string
     format: date-time
+  target_version:
+    type: string
+    pattern: '^[0-9]{1,9}\.[0-9]{1,9}\.[0-9]{1,9}$'
+    description: |
+      Required for `update` operations, refused for other types. The SharpHound Enterprise version to install,
+      as major.minor.patch. It must be newer than the version the client reports, and the client must report
+      a version that supports remote updates.
+  expires_at:
+    type: string
+    format: date-time
+    description: |
+      Optional for `update` operations, refused for other types. The update is not started at or after this time.
+      It must be after both now and `execution_time`. Defaults to 30 days after the later of the two.

@@ -20805,6 +20805,16 @@
           "404": {
             "$ref": "#/components/responses/not-found"
           },
+          "409": {
+            "description": "Conflict. For `update` operations: the client does not support remote updates, the target version is not\nnewer than the client's version, or an update to another version is already queued or running.\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api.error-wrapper"
+                }
+              }
+            }
+          },
           "429": {
             "$ref": "#/components/responses/too-many-requests"
           },
@@ -31804,7 +31814,8 @@
       "enum.client-management-operation-type": {
         "type": "string",
         "enum": [
-          "support_bundle"
+          "support_bundle",
+          "update"
         ]
       },
       "model.client-management-operation-queue-request": {
@@ -31824,6 +31835,16 @@
           "execution_time": {
             "type": "string",
             "format": "date-time"
+          },
+          "target_version": {
+            "type": "string",
+            "pattern": "^[0-9]{1,9}\\.[0-9]{1,9}\\.[0-9]{1,9}$",
+            "description": "Required for `update` operations, refused for other types. The SharpHound Enterprise version to install,\nas major.minor.patch. It must be newer than the version the client reports, and the client must report\na version that supports remote updates.\n"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Optional for `update` operations, refused for other types. The update is not started at or after this time.\nIt must be after both now and `execution_time`. Defaults to 30 days after the later of the two.\n"
           }
         }
       },
@@ -31835,6 +31856,16 @@
           "succeeded",
           "failed",
           "canceled"
+        ]
+      },
+      "enum.client-management-operation-update-result": {
+        "type": "string",
+        "description": "How an update ended on the host. `succeeded`: the target version is installed and running. `rejected`: the\nupdate was not applied and the previous version still runs. `rolled_back`: the target version was activated,\nfailed, and the previous version runs again. `failed`: switching back failed too, and the host needs attention.\n",
+        "enum": [
+          "succeeded",
+          "rejected",
+          "rolled_back",
+          "failed"
         ]
       },
       "model.client-management-operation": {
@@ -31906,6 +31937,48 @@
                 "type": "string",
                 "format": "date-time",
                 "readOnly": true
+              },
+              "target_version": {
+                "description": "The SharpHound Enterprise version an update installs, as major.minor.patch. Null for other operation types.",
+                "readOnly": true,
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/null.string.response"
+                  }
+                ]
+              },
+              "expires_at": {
+                "description": "When an update may no longer start. The client rejects an update it claims at or after this time. Null for other operation types.",
+                "readOnly": true,
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/null.time.response"
+                  }
+                ]
+              },
+              "reason": {
+                "description": "The short snake_case code the client sent to say why the operation did not succeed. Null when there is none.",
+                "readOnly": true,
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/null.string.response"
+                  }
+                ]
+              },
+              "update": {
+                "description": "How an update ended, as the client reported it. Null until an update operation ends, and for other operation types.",
+                "type": "object",
+                "nullable": true,
+                "readOnly": true,
+                "properties": {
+                  "result": {
+                    "$ref": "#/components/schemas/enum.client-management-operation-update-result"
+                  },
+                  "installed_version": {
+                    "type": "string",
+                    "description": "The major.minor.patch version of the client that reported the result."
+                  }
+                }
               }
             }
           }
@@ -31941,6 +32014,29 @@
               "failed",
               "canceled"
             ]
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{1,64}$",
+            "description": "Optional, for any operation type. A short snake_case code saying why the operation did not succeed."
+          },
+          "update": {
+            "type": "object",
+            "description": "Required for `update` operations that end as succeeded or failed, refused otherwise. `status` must be\n`succeeded` exactly when `result` is `succeeded`.\n",
+            "required": [
+              "result",
+              "installed_version"
+            ],
+            "properties": {
+              "result": {
+                "$ref": "#/components/schemas/enum.client-management-operation-update-result"
+              },
+              "installed_version": {
+                "type": "string",
+                "pattern": "^[0-9]{1,9}\\.[0-9]{1,9}\\.[0-9]{1,9}(\\.[0-9]{1,9})?(-[0-9A-Za-z.-]{1,64})?(\\+[0-9A-Za-z.-]{1,64})?$",
+                "description": "The version of the client sending the completion: major.minor.patch, optionally followed by a build\nnumber, a -prerelease tag and a +build tag.\n"
+              }
+            }
           }
         }
       },
