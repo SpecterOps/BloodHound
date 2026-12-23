@@ -34,6 +34,7 @@ type RelationshipKindInput struct {
 	Name          string
 	Description   string
 	IsTraversable bool
+	Info          KindInfoInputs // entity panel definitions for this relationship kind
 }
 
 type RelationshipKind struct {

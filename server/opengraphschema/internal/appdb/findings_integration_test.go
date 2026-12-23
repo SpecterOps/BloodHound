@@ -93,8 +93,8 @@ func TestStore_E2EFindings_Integration(t *testing.T) {
 			ctx,
 			services.FindingTypeRelationship,
 			data.extensionID,
-			data.kindID,
-			environmentID,
+			"TestNodeKind",
+			"FindingsE2EEnvironment",
 			"FindingsE2E-Created",
 			"Created Finding",
 			"",
@@ -116,8 +116,8 @@ func TestStore_E2EFindings_Integration(t *testing.T) {
 			ctx,
 			services.FindingTypeRelationship,
 			data.extensionID,
-			data.kindID,
-			environmentID,
+			"TestNodeKind",
+			"FindingsE2EEnvironment",
 			"FindingsE2E-A",
 			"Duplicate Finding",
 			"",
@@ -130,13 +130,13 @@ func TestStore_E2EFindings_Integration(t *testing.T) {
 			ctx,
 			services.FindingTypeRelationship,
 			data.extensionID,
-			2147483647,
-			environmentID,
+			"FindingsE2EMissingKind",
+			"FindingsE2EEnvironment",
 			"FindingsE2E-InvalidKind",
 			"Invalid Kind",
 			"",
 		)
-		require.Error(t, err)
+		require.ErrorIs(t, err, services.ErrRelationshipKindNotFound)
 	})
 
 	t.Run("GetFindings/success_filtered_and_paginated", func(t *testing.T) {
@@ -228,11 +228,11 @@ func TestStore_E2EFindings_Integration(t *testing.T) {
 
 	t.Run("UpdateFinding/success", func(t *testing.T) {
 		input := services.FindingInput{
-			Type:          services.FindingTypeList,
-			EnvironmentId: environmentID,
-			KindId:        data.kindID,
-			DisplayName:   "Updated Finding A",
-			PZDisplayName: null.String{},
+			Type:                 services.FindingTypeList,
+			EnvironmentKindName:  "FindingsE2EEnvironment",
+			RelationshipKindName: "TestNodeKind",
+			DisplayName:          "Updated Finding A",
+			PZDisplayName:        null.String{},
 		}
 		finding, err := store.UpdateFinding(ctx, findingAID, input)
 		require.NoError(t, err)
@@ -249,22 +249,22 @@ func TestStore_E2EFindings_Integration(t *testing.T) {
 
 	t.Run("UpdateFinding/not_found", func(t *testing.T) {
 		_, err := store.UpdateFinding(ctx, 2147483647, services.FindingInput{
-			Type:          services.FindingTypeRelationship,
-			EnvironmentId: environmentID,
-			KindId:        data.kindID,
-			DisplayName:   "Missing",
+			Type:                 services.FindingTypeRelationship,
+			EnvironmentKindName:  "FindingsE2EEnvironment",
+			RelationshipKindName: "TestNodeKind",
+			DisplayName:          "Missing",
 		})
 		require.ErrorIs(t, err, services.ErrFindingNotFound)
 	})
 
 	t.Run("UpdateFinding/invalid_kind", func(t *testing.T) {
 		_, err := store.UpdateFinding(ctx, findingAID, services.FindingInput{
-			Type:          services.FindingTypeRelationship,
-			EnvironmentId: environmentID,
-			KindId:        2147483647,
-			DisplayName:   "Invalid Kind",
+			Type:                 services.FindingTypeRelationship,
+			EnvironmentKindName:  "FindingsE2EEnvironment",
+			RelationshipKindName: "FindingsE2EMissingKind",
+			DisplayName:          "Invalid Kind",
 		})
-		require.Error(t, err)
+		require.ErrorIs(t, err, services.ErrRelationshipKindNotFound)
 
 		finding, err := store.GetFindingById(ctx, findingAID)
 		require.NoError(t, err)

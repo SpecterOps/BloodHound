@@ -28,12 +28,10 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/database"
 	"github.com/specterops/bloodhound/cmd/api/src/model"
 	"github.com/specterops/bloodhound/cmd/api/src/model/appcfg"
-	"github.com/specterops/bloodhound/cmd/api/src/services/agi"
 	"github.com/specterops/bloodhound/cmd/api/src/services/dataquality"
 	adAnalysis "github.com/specterops/bloodhound/packages/go/analysis/ad"
 	azureAnalysis "github.com/specterops/bloodhound/packages/go/analysis/azure"
 	"github.com/specterops/bloodhound/packages/go/bhlog/attr"
-	"github.com/specterops/bloodhound/packages/go/graphschema"
 	"github.com/specterops/bloodhound/packages/go/graphschema/ad"
 	"github.com/specterops/bloodhound/packages/go/graphschema/azure"
 	"github.com/specterops/bloodhound/packages/go/graphschema/common"
@@ -331,12 +329,10 @@ func azurePostProcessingOperation(run analysisPipelineRun) (pipelineStepStatus, 
 	return pipelineStepStatusSuccess, collectedErrors
 }
 
-// TODO Cleanup tieringEnabled after Tiering GA
 func taggingOperation(run analysisPipelineRun) (pipelineStepStatus, []error) {
 	var (
 		collectedErrors []error
 		status          pipelineStepStatus = pipelineStepStatusSuccess
-		tieringEnabled                     = appcfg.GetTieringEnabled(run.ctx, run.db)
 	)
 
 	if errs := TagAssetGroupsAndTierZero(run.ctx, run.db, run.graphDB); len(errs) > 0 {
@@ -350,14 +346,6 @@ func taggingOperation(run analysisPipelineRun) (pipelineStepStatus, []error) {
 		} else {
 			run.analysisErrs.agt = true
 			status = pipelineStepStatusFailed
-		}
-	}
-
-	if !tieringEnabled {
-		if err := agi.RunAssetGroupIsolationCollections(run.ctx, run.db, run.graphDB, graphschema.GetNodeKindDisplayLabel); err != nil {
-			collectedErrors = append(collectedErrors, fmt.Errorf("asset group isolation collection failed: %w", err))
-			run.analysisErrs.agt = true
-			return pipelineStepStatusFailed, collectedErrors
 		}
 	}
 

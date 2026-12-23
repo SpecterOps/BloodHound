@@ -18,28 +18,40 @@ package auth_test
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/rsa"
+	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/coreos/go-oidc/v3/oidc"
+	"github.com/golang-jwt/jwt/v4"
 	"github.com/gorilla/mux"
 	"github.com/specterops/bloodhound/cmd/api/src/api"
-	"github.com/specterops/bloodhound/cmd/api/src/api/v2/apitest"
-	v2auth "github.com/specterops/bloodhound/cmd/api/src/api/v2/auth"
+	apimocks "github.com/specterops/bloodhound/cmd/api/src/api/mocks"
 	"github.com/specterops/bloodhound/cmd/api/src/auth"
 	"github.com/specterops/bloodhound/cmd/api/src/bhctx"
 	"github.com/specterops/bloodhound/cmd/api/src/config"
-	"github.com/specterops/bloodhound/cmd/api/src/database"
 	"github.com/specterops/bloodhound/cmd/api/src/database/mocks"
-	"github.com/specterops/bloodhound/cmd/api/src/model"
 	oidcmock "github.com/specterops/bloodhound/cmd/api/src/services/oidc/mocks"
-	"github.com/specterops/bloodhound/cmd/api/src/utils/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/specterops/bloodhound/cmd/api/src/api/v2/apitest"
+	v2auth "github.com/specterops/bloodhound/cmd/api/src/api/v2/auth"
+	"github.com/specterops/bloodhound/cmd/api/src/database"
+	"github.com/specterops/bloodhound/cmd/api/src/database/types/null"
+	"github.com/specterops/bloodhound/cmd/api/src/model"
+	"github.com/specterops/bloodhound/cmd/api/src/services/dogtags"
+	"github.com/specterops/bloodhound/cmd/api/src/utils/test"
 	"go.uber.org/mock/gomock"
 )
 
@@ -991,6 +1003,438 @@ func TestManagementResource_OIDCCallbackHandler(t *testing.T) {
 
 			assert.Equal(t, testCase.expected.responseCode, status)
 			assert.Equal(t, testCase.expected.responseHeader, updatedHeader)
+		})
+	}
+}
+
+type oidcTestTransport func(*http.Request) (*http.Response, error)
+
+func (s oidcTestTransport) RoundTrip(request *http.Request) (*http.Response, error) {
+	return s(request)
+}
+
+func TestManagementResource_OIDCRequiresHTTPS(t *testing.T) {
+	const (
+		issuer         = "https://idp.example"
+		clientID       = "test-client"
+		userEmail      = "user@example.com"
+		discoveryPath  = "/.well-known/openid-configuration"
+		authorizePath  = "/authorize"
+		tokenPath      = "/token"
+		tokenRedirect  = "/token/redirected"
+		keysPath       = "/keys"
+		issuerError    = "Your SSO provider's issuer URL must be a valid HTTPS URL. Ask your administrator to update it"
+		downgradeError = "OIDC redirect must use HTTPS"
+	)
+
+	var provisionedRole = model.Role{Name: "Viewer", Serial: model.Serial{ID: 1}}
+
+	signingKey, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+
+	idToken, err := jwt.NewWithClaims(jwt.SigningMethodRS256, jwt.MapClaims{
+		"iss":   issuer,
+		"aud":   clientID,
+		"sub":   "test-user",
+		"email": userEmail,
+		"exp":   time.Now().Add(time.Hour).Unix(),
+	}).SignedString(signingKey)
+	require.NoError(t, err)
+
+	invalidIDToken := idToken[:strings.LastIndex(idToken, ".")+1] + "AA"
+
+	missingSubjectIDToken, err := jwt.NewWithClaims(jwt.SigningMethodRS256, jwt.MapClaims{
+		"iss":   issuer,
+		"aud":   clientID,
+		"email": userEmail,
+		"exp":   time.Now().Add(time.Hour).Unix(),
+	}).SignedString(signingKey)
+	require.NoError(t, err)
+
+	emptySubjectIDToken, err := jwt.NewWithClaims(jwt.SigningMethodRS256, jwt.MapClaims{
+		"iss":   issuer,
+		"aud":   clientID,
+		"sub":   "",
+		"email": userEmail,
+		"exp":   time.Now().Add(time.Hour).Unix(),
+	}).SignedString(signingKey)
+	require.NoError(t, err)
+
+	missingIssuerIDToken, err := jwt.NewWithClaims(jwt.SigningMethodRS256, jwt.MapClaims{
+		"aud":   clientID,
+		"sub":   "test-user",
+		"email": userEmail,
+		"exp":   time.Now().Add(time.Hour).Unix(),
+	}).SignedString(signingKey)
+	require.NoError(t, err)
+
+	emptyIssuerIDToken, err := jwt.NewWithClaims(jwt.SigningMethodRS256, jwt.MapClaims{
+		"iss":   "",
+		"aud":   clientID,
+		"sub":   "test-user",
+		"email": userEmail,
+		"exp":   time.Now().Add(time.Hour).Unix(),
+	}).SignedString(signingKey)
+	require.NoError(t, err)
+
+	tests := []struct {
+		name             string
+		handler          func(v2auth.ManagementResource, http.ResponseWriter, *http.Request, model.SSOProvider)
+		httpIssuer       bool
+		httpEndpoint     string
+		redirectPath     string
+		redirectLocation string
+		invalidSignature bool
+		responseIDToken  string
+		expectedRequests []string
+		expectedError    string
+		lookupError      error
+		otherProvider    bool
+		disabled         bool
+		storedSubject    string
+		storedRole       bool
+		updateError      error
+		provisionRole    bool
+	}{
+		{
+			name:          "login rejects stored HTTP issuer",
+			handler:       v2auth.ManagementResource.OIDCLoginHandler,
+			httpIssuer:    true,
+			expectedError: issuerError,
+		},
+		{
+			name:          "callback rejects stored HTTP issuer",
+			handler:       v2auth.ManagementResource.OIDCCallbackHandler,
+			httpIssuer:    true,
+			expectedError: issuerError,
+		},
+		{
+			name:             "login rejects HTTP authorization endpoint",
+			handler:          v2auth.ManagementResource.OIDCLoginHandler,
+			httpEndpoint:     authorizePath,
+			expectedRequests: []string{discoveryPath},
+			expectedError:    "authorization endpoint must be a valid HTTPS URL",
+		},
+		{
+			name:             "callback rejects HTTP token endpoint",
+			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
+			httpEndpoint:     tokenPath,
+			expectedRequests: []string{discoveryPath},
+			expectedError:    "invalid OIDC token endpoint: URL must use HTTPS",
+		},
+		{
+			name:             "callback rejects HTTP signing-key endpoint",
+			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
+			httpEndpoint:     keysPath,
+			expectedRequests: []string{discoveryPath},
+			expectedError:    "invalid OIDC signing-key URL: URL must use HTTPS",
+		},
+		{
+			name:             "discovery rejects HTTP redirect",
+			handler:          v2auth.ManagementResource.OIDCLoginHandler,
+			redirectPath:     discoveryPath,
+			redirectLocation: "http://idp.example/discovery",
+			expectedRequests: []string{discoveryPath},
+			expectedError:    "Your SSO connection failed due to misconfiguration",
+		},
+		{
+			name:             "token exchange rejects HTTP redirect",
+			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
+			redirectPath:     tokenPath,
+			redirectLocation: "http://idp.example" + tokenRedirect,
+			expectedRequests: []string{discoveryPath, tokenPath},
+			expectedError:    downgradeError,
+		},
+		{
+			name:             "signing-key retrieval rejects HTTP redirect",
+			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
+			redirectPath:     keysPath,
+			redirectLocation: "http://idp.example/keys/redirected",
+			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
+			expectedError:    downgradeError,
+		},
+		{
+			name:             "invalid signature prevents session creation",
+			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
+			invalidSignature: true,
+			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
+			expectedError:    "failed to verify signature",
+		},
+		{
+			name:             "callback rejects an id token without a subject",
+			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
+			responseIDToken:  missingSubjectIDToken,
+			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
+			expectedError:    "id token is missing a subject",
+		},
+		{
+			name:             "callback rejects an id token with an empty subject",
+			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
+			responseIDToken:  emptySubjectIDToken,
+			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
+			expectedError:    "id token is missing a subject",
+		},
+		{
+			name:             "callback rejects an id token with a subject but without an issuer",
+			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
+			responseIDToken:  missingIssuerIDToken,
+			expectedRequests: []string{discoveryPath, tokenPath},
+			expectedError:    "id token issued by a different provider",
+		},
+		{
+			name:             "callback rejects an id token with a subject but an empty issuer",
+			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
+			responseIDToken:  emptyIssuerIDToken,
+			expectedRequests: []string{discoveryPath, tokenPath},
+			expectedError:    "id token issued by a different provider",
+		},
+		{
+			name:             "valid HTTPS callback reaches session creation",
+			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
+			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
+		},
+		{
+			name:             "token exchange follows HTTPS redirect",
+			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
+			redirectPath:     tokenPath,
+			redirectLocation: issuer + tokenRedirect,
+			expectedRequests: []string{discoveryPath, tokenPath, tokenRedirect, keysPath},
+		},
+		{
+			name:             "callback for a bound user with the same subject reaches session creation without an update",
+			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
+			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
+			storedSubject:    "test-user",
+		},
+		{
+			name:             "callback for a bound user with a different subject is rejected and audited",
+			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
+			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
+			storedSubject:    "other-user",
+		},
+		{
+			name:             "callback for an unbound user binds the verified identity",
+			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
+			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
+		},
+		{
+			name:             "callback whose user update fails is rejected and audited",
+			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
+			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
+			updateError:      errors.New("database unavailable"),
+		},
+		{
+			name:             "callback for an unknown user is left to session creation",
+			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
+			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
+			lookupError:      database.ErrNotFound,
+		},
+		{
+			name:             "callback for an unknown user with auto provisioning creates a bound user",
+			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
+			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
+			lookupError:      database.ErrNotFound,
+			provisionRole:    true,
+		},
+		{
+			name:             "callback for a user of another provider is left to session creation",
+			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
+			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
+			otherProvider:    true,
+		},
+		{
+			name:             "callback for a disabled user is left to session creation without an update",
+			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
+			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
+			disabled:         true,
+		},
+		{
+			name:             "callback with role provisioning updates the role and binds the identity",
+			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
+			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
+			provisionRole:    true,
+		},
+		{
+			name:             "callback with role provisioning for a bound user that already has the role skips the update",
+			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
+			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
+			storedSubject:    "test-user",
+			storedRole:       true,
+			provisionRole:    true,
+		},
+		{
+			name:             "callback with role provisioning for a bound user with a different subject is rejected before any update",
+			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
+			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
+			storedSubject:    "other-user",
+			provisionRole:    true,
+		},
+	}
+
+	// Keep these subtests sequential while they replace the default transport.
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			var (
+				requests []string
+				provider = model.SSOProvider{OIDCProvider: &model.OIDCProvider{Issuer: issuer, ClientID: clientID}}
+				ctrl     = gomock.NewController(t)
+			)
+
+			if testCase.httpIssuer {
+				provider.OIDCProvider.Issuer = "http://idp.example"
+			}
+
+			endpointURL := func(path string) string {
+				if testCase.httpEndpoint == path {
+					return "http://idp.example" + path
+				}
+				return issuer + path
+			}
+
+			originalTransport := http.DefaultTransport
+			t.Cleanup(func() { http.DefaultTransport = originalTransport })
+
+			http.DefaultTransport = oidcTestTransport(func(request *http.Request) (*http.Response, error) {
+				if request.URL.Scheme != "https" {
+					requests = append(requests, request.URL.String())
+					return nil, errors.New("unexpected plaintext OIDC request")
+				}
+
+				requests = append(requests, request.URL.Path)
+				if request.URL.Path == testCase.redirectPath {
+					return &http.Response{
+						StatusCode: http.StatusTemporaryRedirect,
+						Header:     http.Header{"Location": []string{testCase.redirectLocation}},
+						Body:       http.NoBody,
+					}, nil
+				}
+
+				var body any
+
+				switch request.URL.Path {
+				case discoveryPath:
+					body = oidc.ProviderConfig{
+						IssuerURL: issuer,
+						AuthURL:   endpointURL(authorizePath),
+						TokenURL:  endpointURL(tokenPath),
+						JWKSURL:   endpointURL(keysPath),
+					}
+				case tokenPath, tokenRedirect:
+					if request.Method != http.MethodPost {
+						return nil, fmt.Errorf("unexpected token request method: %s", request.Method)
+					}
+
+					responseIDToken := idToken
+					if testCase.invalidSignature {
+						responseIDToken = invalidIDToken
+					} else if testCase.responseIDToken != "" {
+						responseIDToken = testCase.responseIDToken
+					}
+
+					body = map[string]string{"access_token": "test-access-token", "id_token": responseIDToken}
+				case keysPath:
+					body = map[string]any{"keys": []map[string]string{{
+						"kty": "RSA",
+						"n":   base64.RawURLEncoding.EncodeToString(signingKey.N.Bytes()),
+						"e":   "AQAB",
+					}}}
+				default:
+					return nil, fmt.Errorf("unexpected OIDC request to %s", request.URL)
+				}
+
+				responseBody, err := json.Marshal(body)
+				if err != nil {
+					return nil, err
+				}
+
+				return &http.Response{
+					StatusCode: http.StatusOK,
+					Header:     http.Header{"Content-Type": []string{"application/json"}},
+					Body:       io.NopCloser(strings.NewReader(string(responseBody))),
+				}, nil
+			})
+
+			var (
+				mockDatabase      = mocks.NewMockDatabase(ctrl)
+				mockAuthenticator = apimocks.NewMockAuthenticator(ctrl)
+				user              = model.User{PrincipalName: userEmail, SSOProviderID: null.Int32From(provider.ID), IsDisabled: testCase.disabled}
+				expectedUser      model.User
+			)
+
+			if testCase.otherProvider {
+				user.SSOProviderID = null.Int32From(provider.ID + 1)
+			}
+			if testCase.storedSubject != "" {
+				user.OIDCIssuer = null.StringFrom(issuer)
+				user.OIDCSubject = null.StringFrom(testCase.storedSubject)
+			}
+			if testCase.storedRole {
+				user.Roles = model.Roles{provisionedRole}
+			}
+			if testCase.provisionRole {
+				provider.Config.AutoProvision = model.SSOProviderAutoProvisionConfig{
+					Enabled:       true,
+					DefaultRoleId: provisionedRole.ID,
+					RoleProvision: true,
+				}
+			}
+
+			// The user the callback is expected to save: the verified identity bound and the provisioned role applied
+			expectedUser = user
+			expectedUser.OIDCIssuer = null.StringFrom(issuer)
+			expectedUser.OIDCSubject = null.StringFrom("test-user")
+			if testCase.provisionRole {
+				expectedUser.Roles = model.Roles{provisionedRole}
+				// ETAC is off in the default dogtags service, so a role change grants access to all environments
+				expectedUser.AllEnvironments = true
+			}
+
+			if testCase.expectedError == "" {
+				if testCase.provisionRole {
+					mockDatabase.EXPECT().GetAllRoles(gomock.Any(), "", model.SQLFilter{}).Return(model.Roles{provisionedRole}, nil)
+				}
+				mockDatabase.EXPECT().LookupUser(gomock.Any(), userEmail).Return(user, testCase.lookupError)
+
+				switch {
+				case testCase.lookupError != nil && testCase.provisionRole:
+					mockDatabase.EXPECT().CreateUser(gomock.Any(), gomock.Cond(func(createdUser model.User) bool {
+						return createdUser.OIDCIssuer == null.StringFrom(issuer) && createdUser.OIDCSubject == null.StringFrom("test-user") && createdUser.Roles.Has(provisionedRole)
+					})).Return(model.User{}, nil)
+					mockAuthenticator.EXPECT().CreateSSOSession(gomock.Any(), gomock.Any(), userEmail, provider)
+				case testCase.lookupError != nil || testCase.otherProvider || testCase.disabled:
+					mockAuthenticator.EXPECT().CreateSSOSession(gomock.Any(), gomock.Any(), userEmail, provider)
+				case testCase.storedSubject != "" && testCase.storedSubject != "test-user":
+					mockAuthenticator.EXPECT().RejectSSOLogin(gomock.Any(), gomock.Any(), userEmail, user, provider, api.ErrOIDCIdentityMismatch)
+				case testCase.storedSubject == "test-user" && (!testCase.provisionRole || testCase.storedRole):
+					mockAuthenticator.EXPECT().CreateSSOSession(gomock.Any(), gomock.Any(), userEmail, provider)
+				default:
+					mockDatabase.EXPECT().UpdateUser(gomock.Any(), expectedUser).Return(testCase.updateError)
+					if testCase.updateError != nil {
+						mockAuthenticator.EXPECT().RejectSSOLogin(gomock.Any(), gomock.Any(), userEmail, expectedUser, provider, gomock.Cond(func(reason error) bool {
+							return errors.Is(reason, testCase.updateError)
+						}))
+					} else {
+						mockAuthenticator.EXPECT().CreateSSOSession(gomock.Any(), gomock.Any(), userEmail, provider)
+					}
+				}
+			}
+
+			resource := v2auth.NewManagementResource(config.Configuration{}, mockDatabase, auth.Authorizer{}, mockAuthenticator, nil, dogtags.NewDefaultService(), nil)
+			request := httptest.NewRequest(http.MethodGet, "https://bloodhound.example/sso?code=test&state=test", nil)
+			request = request.WithContext(context.WithValue(request.Context(), bhctx.ValueKey, &bhctx.Context{Host: request.URL}))
+			request.AddCookie(&http.Cookie{Name: api.AuthStateCookieName, Value: "test"})
+			request.AddCookie(&http.Cookie{Name: api.AuthPKCECookieName, Value: "test"})
+			response := httptest.NewRecorder()
+
+			testCase.handler(resource, response, request, provider)
+
+			assert.Equal(t, testCase.expectedRequests, requests)
+			if testCase.expectedError != "" {
+				assert.Equal(t, http.StatusFound, response.Code)
+				location, err := url.Parse(response.Header().Get("Location"))
+				require.NoError(t, err)
+				assert.Contains(t, location.Query().Get("error"), testCase.expectedError)
+			}
 		})
 	}
 }

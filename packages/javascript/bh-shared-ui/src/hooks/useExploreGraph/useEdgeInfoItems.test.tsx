@@ -99,13 +99,6 @@ const server = setupServer(
                 data: { nodes: testDataNodes, edges: testDataEdges },
             })
         );
-    }),
-    rest.get('/api/v2/asset-groups/1/members/counts', (_req, res, ctx) => {
-        return res(
-            ctx.json({
-                data: 0,
-            })
-        );
     })
 );
 

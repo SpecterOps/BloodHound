@@ -15,16 +15,13 @@
 // SPDX-License-Identifier: Apache-2.0
 import { QueryScope, SavedQuery } from 'js-client-library';
 import { useMemo } from 'react';
-import { CommonSearches as prebuiltSearchListAGI } from '../../commonSearchesAGI';
 import { CommonSearches as prebuiltSearchListAGT } from '../../commonSearchesAGT';
 import { useExtensionsQuery } from '../../hooks/useExtensions';
-import { useFeatureFlag } from '../../hooks/useFeatureFlags';
 import { useSavedQueries } from '../../hooks/useSavedQueries';
 import { QueryLineItem, QueryListSection } from '../../types';
 import { useSelf } from '../useSelf';
 
 export const usePrebuiltQueries = () => {
-    const { data: tierFlag } = useFeatureFlag('tier_management_engine');
     const { getSelfId } = useSelf();
     const { data: selfId } = getSelfId;
     const { data: extensions } = useExtensionsQuery();
@@ -60,9 +57,7 @@ export const usePrebuiltQueries = () => {
         return [...sections.values()];
     }, [userQueries.data, extensions, selfId]);
 
-    const queryList = tierFlag?.enabled
-        ? [...prebuiltSearchListAGT, ...savedQuerySections]
-        : [...prebuiltSearchListAGI, ...savedQuerySections];
+    const queryList = [...prebuiltSearchListAGT, ...savedQuerySections];
 
     return queryList;
 };

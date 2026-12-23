@@ -16,10 +16,13 @@
 import { cva } from 'class-variance-authority';
 import { cn } from '../utils';
 
+export const buttonBaseDisabledClasses =
+    'disabled:text-[color:var(--button-disabled-text)] disabled:pointer-events-none';
+
 export const buttonBaseClasses = [
     'inline-flex items-center justify-center whitespace-nowrap transition-colors',
     'focus:outline-none focus-visible:focus-ring',
-    'disabled:text-[color:var(--button-disabled-text)] disabled:pointer-events-none',
+    buttonBaseDisabledClasses,
     'has-[svg]:gap-2 [&>svg]:shrink-0',
 ];
 
@@ -46,6 +49,7 @@ const containedPrimaryClasses = cn(
 const containedSecondaryClasses = cn(
     'border border-[color:var(--button-secondary-border)] bg-elevation-1 text-main',
     containedButtonStateClasses,
+    'hover:border-secondary active:border-primary-variant',
     'disabled:bg-[color:var(--button-disabled-fill)]'
 );
 

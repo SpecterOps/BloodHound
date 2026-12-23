@@ -49,6 +49,7 @@ import {
     faWindowRestore,
     IconDefinition,
 } from '@fortawesome/free-solid-svg-icons';
+import { commonColors } from 'doodle-ui';
 import { ActiveDirectoryNodeKind, AzureNodeKind } from '../graphSchema';
 
 library.add(fas);
@@ -66,12 +67,13 @@ export type IconDictionary = {
 export const NODE_SCALE = '0.6';
 export const GLYPH_SCALE = '0.5';
 
-export const DEFAULT_ICON_COLOR = '#000000';
-export const DEFAULT_ICON_BACKGROUND_COLOR = '#FFFFFF';
+export const DEFAULT_ICON_COLOR = commonColors.black;
+export const DEFAULT_ICON_BACKGROUND_COLOR = commonColors.white;
 
 export const DEFAULT_GLYPH_BACKGROUND_COLOR = DEFAULT_ICON_COLOR;
 export const DEFAULT_GLYPH_COLOR = DEFAULT_ICON_BACKGROUND_COLOR;
 
+// BED-10952 tracks the remaining literal icon colors without exact palette matches.
 export const NODE_ICONS: IconDictionary = {
     [ActiveDirectoryNodeKind.User]: {
         icon: faUser,

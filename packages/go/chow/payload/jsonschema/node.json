@@ -1,5 +1,6 @@
 {
   "title": "Generic Ingest Node",
+  "$comment": "Mirrored in native Go by packages/go/chow/payload/opengraph_rules.go, which the validator runs before this schema; this schema only reports why an item is invalid. When changing this schema, update the node rule there, add matching cases to opengraph_rules_internal_test.go and update pinnedSchemaDigests.",
   "description": "A node used in a generic graph ingestion system. Each node must have a unique identifier (`id`) and at least one kind describing its role or type. Nodes may also include a `properties` object containing custom attributes.",
   "type": "object",
   "$defs": {

@@ -61,10 +61,20 @@ type Finding struct {
 // FindingInput represents updatable fields of a finding
 type FindingInput struct {
 	Type FindingType
-	// EnvironmentId stores the environment kind ID (DAWGs `kind` table)
-	EnvironmentId int32
-	KindId        int32
-	DisplayName   string
+	// EnvironmentKindName names the environment kind (DAWGs `kind` table)
+	EnvironmentKindName  string
+	RelationshipKindName string
+	DisplayName          string
 	// PZ Variant Display Title
 	PZDisplayName null.String
+}
+
+// RelationshipFindingInput represents a finding in an extension upload, using kind and environment names before they are resolved to IDs.
+type RelationshipFindingInput struct {
+	Name                 string
+	DisplayName          string
+	PZDisplayName        string
+	RelationshipKindName string // edge kind
+	EnvironmentKindName  string
+	RemediationInput     RemediationInput
 }

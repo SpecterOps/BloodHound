@@ -15,6 +15,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { lightTheme } from 'bh-shared-ui';
+import { commonColors, neutralColors } from 'doodle-ui';
 import { GlyphLocation } from 'src/rendering/programs/node.glyphs';
 import * as dagre from 'src/rendering/utils/dagre';
 import { getNodeGlyphs, initGraph } from './utils';
@@ -77,8 +78,6 @@ const testEdgesWithDuplicate = [
     },
 ];
 
-const pzFeatureFlagEnabled = true;
-
 describe('Explore utils', () => {
     describe('initGraph', () => {
         it('uses sequentialLayout by default', () => {
@@ -90,7 +89,6 @@ describe('Explore utils', () => {
                     customIcons: {},
                     darkMode: false,
                     tagGlyphs: {},
-                    pzFeatureFlagEnabled,
                 }
             );
 
@@ -105,7 +103,6 @@ describe('Explore utils', () => {
                     customIcons: {},
                     darkMode: false,
                     tagGlyphs: {},
-                    pzFeatureFlagEnabled,
                 }
             );
 
@@ -120,91 +117,31 @@ describe('Explore utils', () => {
 describe('getNodeGlyphs', () => {
     const themedOptions = {
         labels: {
-            labelColor: '#1D1B20',
-            backgroundColor: '#F4F4F4',
-            highlightedBackground: '#1A30FF',
-            highlightedText: '#fff',
+            labelColor: commonColors.dark,
+            backgroundColor: neutralColors.light[100],
+            highlightedBackground: lightTheme.link,
+            highlightedText: commonColors.white,
         },
-        nodeBorderColor: '#1D1B20',
+        nodeBorderColor: commonColors.dark,
         glyph: {
             colors: {
-                backgroundColor: '#1D1B20',
-                color: '#FFFFFF',
+                backgroundColor: commonColors.dark,
+                color: commonColors.white,
             },
         },
-    };
-
-    const standardGlyphs = {
-        TIER_ZERO: 'tierZero',
-        TIER_ZERO_DARK: 'tierZeroDark',
-        OWNED_OBJECT: 'owned',
-        OWNED_OBJECT_DARK: 'ownedDark',
     };
 
     const tagGlyphs = { Tag_Tier_Zero: 'gem', owned: 'Tag_Owned', ownedGlyph: 'skull' };
 
-    it('determines glyphs with the tier_managent_engine feature flag disabled', () => {
-        const firstNodeGlyphs = getNodeGlyphs(
-            testNodes[1],
-            {
-                theme: lightTheme,
-                hideNodes: false,
-                customIcons: {},
-                darkMode: false,
-                themedOptions,
-                tagGlyphs,
-                pzFeatureFlagEnabled: false,
-            },
-            standardGlyphs
-        );
-
-        expect(firstNodeGlyphs).toHaveLength(1);
-
-        const firstNodeGlyph = firstNodeGlyphs[0];
-
-        expect(firstNodeGlyph.location).toBe(GlyphLocation.TOP_RIGHT);
-        expect(firstNodeGlyph.backgroundColor).toBe(themedOptions.glyph.colors.backgroundColor);
-        expect(firstNodeGlyph.color).toBe(themedOptions.glyph.colors.color);
-        expect(firstNodeGlyph.image).toBe('tierZero');
-
-        const secondNodeGlyphs = getNodeGlyphs(
-            testNodes[2],
-            {
-                theme: lightTheme,
-                hideNodes: false,
-                customIcons: {},
-                darkMode: false,
-                themedOptions,
-                tagGlyphs,
-                pzFeatureFlagEnabled: false,
-            },
-            standardGlyphs
-        );
-
-        expect(secondNodeGlyphs).toHaveLength(1);
-
-        const secondNodeGlyph = secondNodeGlyphs[0];
-
-        expect(secondNodeGlyph.location).toBe(GlyphLocation.BOTTOM_RIGHT);
-        expect(secondNodeGlyph.backgroundColor).toBe(themedOptions.glyph.colors.backgroundColor);
-        expect(secondNodeGlyph.color).toBe(themedOptions.glyph.colors.color);
-        expect(secondNodeGlyph.image).toBe('owned');
-    });
-
-    it('determines glyphs with the tier_managent_engine feature flag enabled', () => {
-        const firstNodeGlyphs = getNodeGlyphs(
-            testNodes[1],
-            {
-                theme: lightTheme,
-                hideNodes: false,
-                customIcons: {},
-                darkMode: false,
-                themedOptions,
-                tagGlyphs,
-                pzFeatureFlagEnabled: true,
-            },
-            standardGlyphs
-        );
+    it('determines glyphs', () => {
+        const firstNodeGlyphs = getNodeGlyphs(testNodes[1], {
+            theme: lightTheme,
+            hideNodes: false,
+            customIcons: {},
+            darkMode: false,
+            themedOptions,
+            tagGlyphs,
+        });
 
         expect(firstNodeGlyphs).toHaveLength(1);
 
@@ -215,19 +152,14 @@ describe('getNodeGlyphs', () => {
         expect(firstNodeGlyph.color).toBe(themedOptions.glyph.colors.color);
         expect(firstNodeGlyph.image).toBe('gem');
 
-        const secondNodeGlyphs = getNodeGlyphs(
-            testNodes[2],
-            {
-                theme: lightTheme,
-                hideNodes: false,
-                customIcons: {},
-                darkMode: false,
-                themedOptions,
-                tagGlyphs,
-                pzFeatureFlagEnabled: true,
-            },
-            standardGlyphs
-        );
+        const secondNodeGlyphs = getNodeGlyphs(testNodes[2], {
+            theme: lightTheme,
+            hideNodes: false,
+            customIcons: {},
+            darkMode: false,
+            themedOptions,
+            tagGlyphs,
+        });
 
         expect(secondNodeGlyphs).toHaveLength(1);
 

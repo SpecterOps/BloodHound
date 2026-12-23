@@ -14,23 +14,18 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box, Link } from '@mui/material';
+import { Box } from '@mui/material';
+import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
         <Box className='overflow-x-auto'>
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/understand-special-identities-groups'>
+            <Link href='https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/understand-special-identities-groups'>
                 Microsoft: Special identity groups
             </Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/understand-default-user-accounts#guest-account'>
+            <Link href='https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/understand-default-user-accounts#guest-account'>
                 Microsoft: Guest account
             </Link>
         </Box>

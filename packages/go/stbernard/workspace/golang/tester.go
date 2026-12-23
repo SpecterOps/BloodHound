@@ -97,24 +97,31 @@ func TestWorkspace(cwd string, modPath string, profileDir string, env environmen
 		Env:     env.Slice(),
 	}
 
-	output, err := cmdrunner.Run(context.TODO(), executionPlan)
-	if err != nil {
-		return fmt.Errorf("go test at %v: %w", modPath, err)
+	// A non-zero exit from go test (e.g. failing tests) still produces JSON output and a coverage profile,
+	// so only bail out early if the command could not be executed at all.
+	output, testErr := cmdrunner.Run(context.TODO(), executionPlan)
+	if testErr != nil && !errors.Is(testErr, cmdrunner.ErrCmdExecutionFailed) {
+		return fmt.Errorf("go test at %v: %w", modPath, testErr)
 	}
 
 	if goReporting {
-		file, err := os.Create(filepath.Join(cwd, "go-test-results.json"))
-		if err != nil {
-			return fmt.Errorf("error creating a file: %w", err)
-		}
-
-		defer file.Close()
-
-		if _, err := file.Write(output.StandardOutput.Bytes()); err != nil {
+		if err := os.WriteFile(filepath.Join(cwd, "go-test-results.json"), output.StandardOutput.Bytes(), 0644); err != nil {
 			return fmt.Errorf("error writing test results: %w", err)
 		}
 	}
 
+	if err := writeCoverageManifest(profileDir, manifest); err != nil {
+		return err
+	}
+
+	if testErr != nil {
+		return fmt.Errorf("go test at %v: %w", modPath, testErr)
+	}
+
+	return nil
+}
+
+func writeCoverageManifest(profileDir string, manifest map[string]string) error {
 	if manifestFile, err := os.Create(filepath.Join(profileDir, CoverageManifest)); err != nil {
 		return fmt.Errorf("create manifest file: %w", err)
 	} else if marshaledManifest, err := json.Marshal(manifest); err != nil {

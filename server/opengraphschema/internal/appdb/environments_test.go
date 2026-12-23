@@ -179,11 +179,14 @@ func TestStore_ListEnvironments(t *testing.T) {
 	}
 }
 
-const expectedCreateEnvironmentSQL = `WITH inserted_environment AS (INSERT INTO schema_environments (schema_extension_id, environment_kind_id, source_kind_id) ` +
-	`VALUES ($1, $2, $3) RETURNING id, schema_extension_id, environment_kind_id, source_kind_id, created_at, updated_at, deleted_at) ` +
+const expectedCreateEnvironmentSQL = `WITH environment_kind (id, name) AS (SELECT id, name FROM upsert_kind($1)), ` +
+	`source_kind (id, name) AS (SELECT id, name FROM upsert_kind($2)), ` +
+	`inserted_environment AS (INSERT INTO schema_environments (environment_kind_id, source_kind_id, schema_extension_id) ` +
+	`SELECT ek.id, sk.id, $3 FROM environment_kind AS ek, source_kind AS sk ` +
+	`RETURNING id, schema_extension_id, environment_kind_id, source_kind_id, created_at, updated_at, deleted_at) ` +
 	`SELECT ie.id, ie.schema_extension_id, ext.display_name AS schema_extension_display_name, ie.environment_kind_id, ` +
-	`k.name AS environment_kind_name, COALESCE(sn.display_name, '') AS environment_kind_display_name, ie.source_kind_id, ` +
-	`ie.created_at, ie.updated_at, ie.deleted_at FROM inserted_environment AS ie JOIN kind AS k ON ie.environment_kind_id = k.id ` +
+	`ek.name AS environment_kind_name, COALESCE(sn.display_name, '') AS environment_kind_display_name, ie.source_kind_id, ` +
+	`ie.created_at, ie.updated_at, ie.deleted_at FROM inserted_environment AS ie JOIN environment_kind AS ek ON ie.environment_kind_id = ek.id ` +
 	`JOIN schema_extensions AS ext ON ie.schema_extension_id = ext.id LEFT JOIN schema_node_kinds AS sn ON ie.environment_kind_id = sn.kind_id`
 
 // TestStore_CreateEnvironment verifies persistence mapping and database errors.
@@ -191,11 +194,13 @@ func TestStore_CreateEnvironment(t *testing.T) {
 	t.Parallel()
 
 	var (
-		extensionID       = int32(7)
-		environmentKindID = int32(99)
-		sourceKindID      = int32(101)
-		createdAt         = time.Date(2026, 11, 2, 3, 4, 5, 0, time.UTC)
-		updatedAt         = time.Date(2026, 11, 3, 4, 5, 6, 0, time.UTC)
+		extensionID         = int32(7)
+		environmentKindID   = int32(99)
+		environmentKindName = "TestEnvironment"
+		sourceKindID        = int32(101)
+		sourceKindName      = "TestSource"
+		createdAt           = time.Date(2026, 11, 2, 3, 4, 5, 0, time.UTC)
+		updatedAt           = time.Date(2026, 11, 3, 4, 5, 6, 0, time.UTC)
 	)
 	wantEnvironment := services.Environment{
 		ID: 42, SchemaExtensionID: extensionID, SchemaExtensionDisplayName: "Test Extension",
@@ -226,7 +231,7 @@ func TestStore_CreateEnvironment(t *testing.T) {
 			name: "success_-_maps_all_fields",
 			setupMock: func(pool pgxmock.PgxPoolIface) {
 				pool.ExpectQuery(expectedCreateEnvironmentSQL).
-					WithArgs(extensionID, environmentKindID, sourceKindID).
+					WithArgs(environmentKindName, sourceKindName, extensionID).
 					WillReturnRows(row(pool)).RowsWillBeClosed()
 			},
 			want: wantEnvironment,
@@ -235,7 +240,7 @@ func TestStore_CreateEnvironment(t *testing.T) {
 			name: "error_-_preserves_database_error",
 			setupMock: func(pool pgxmock.PgxPoolIface) {
 				pool.ExpectQuery(expectedCreateEnvironmentSQL).
-					WithArgs(extensionID, environmentKindID, sourceKindID).
+					WithArgs(environmentKindName, sourceKindName, extensionID).
 					WillReturnError(databaseError)
 			},
 			wantErr: databaseError,
@@ -244,7 +249,7 @@ func TestStore_CreateEnvironment(t *testing.T) {
 			name: "error_-_preserves_row_error",
 			setupMock: func(pool pgxmock.PgxPoolIface) {
 				pool.ExpectQuery(expectedCreateEnvironmentSQL).
-					WithArgs(extensionID, environmentKindID, sourceKindID).
+					WithArgs(environmentKindName, sourceKindName, extensionID).
 					WillReturnRows(row(pool).RowError(0, databaseError)).RowsWillBeClosed()
 			},
 			wantErr: databaseError,
@@ -255,7 +260,7 @@ func TestStore_CreateEnvironment(t *testing.T) {
 			t.Parallel()
 			store, pool := newTestStore(t)
 			test.setupMock(pool)
-			created, err := store.CreateEnvironment(context.Background(), extensionID, environmentKindID, sourceKindID)
+			created, err := store.CreateEnvironment(context.Background(), extensionID, environmentKindName, sourceKindName)
 			assert.Equal(t, test.want, created)
 			if test.wantErr == nil {
 				assert.NoError(t, err)
@@ -267,7 +272,8 @@ func TestStore_CreateEnvironment(t *testing.T) {
 	}
 }
 
-const expectedUpdateEnvironmentSQL = `WITH updated_environment AS (UPDATE schema_environments SET source_kind_id = $1, updated_at = NOW() WHERE id = $2 ` +
+const expectedUpdateEnvironmentSQL = `WITH source_kind (id, name) AS (SELECT id, name FROM upsert_kind($1)), ` +
+	`updated_environment AS (UPDATE schema_environments SET source_kind_id = (SELECT id FROM source_kind), updated_at = NOW() WHERE id = $2 ` +
 	`RETURNING id, schema_extension_id, environment_kind_id, source_kind_id, created_at, updated_at, deleted_at) ` +
 	`SELECT ue.id, ue.schema_extension_id, ext.display_name AS schema_extension_display_name, ue.environment_kind_id, ` +
 	`k.name AS environment_kind_name, COALESCE(sn.display_name, '') AS environment_kind_display_name, ue.source_kind_id, ` +
@@ -281,9 +287,9 @@ func TestStore_UpdateEnvironment(t *testing.T) {
 	var (
 		environmentID   = int32(42)
 		sourceKindID    = int32(101)
+		sourceKindName  = "TestSource"
 		createdAt       = time.Date(2026, 11, 2, 3, 4, 5, 0, time.UTC)
 		updatedAt       = time.Date(2026, 11, 3, 4, 5, 6, 0, time.UTC)
-		input           = services.Environment{ID: environmentID, SourceKindID: sourceKindID}
 		wantEnvironment = services.Environment{
 			ID: environmentID, SchemaExtensionID: 7, SchemaExtensionDisplayName: "Test Extension",
 			EnvironmentKindID:          99,
@@ -314,7 +320,7 @@ func TestStore_UpdateEnvironment(t *testing.T) {
 			name: "success_-_maps_all_fields",
 			setupMock: func(pool pgxmock.PgxPoolIface) {
 				pool.ExpectQuery(expectedUpdateEnvironmentSQL).
-					WithArgs(sourceKindID, environmentID).
+					WithArgs(sourceKindName, environmentID).
 					WillReturnRows(row(pool)).RowsWillBeClosed()
 			},
 			want: wantEnvironment,
@@ -323,7 +329,7 @@ func TestStore_UpdateEnvironment(t *testing.T) {
 			name: "error_-_environment_not_found",
 			setupMock: func(pool pgxmock.PgxPoolIface) {
 				pool.ExpectQuery(expectedUpdateEnvironmentSQL).
-					WithArgs(sourceKindID, environmentID).
+					WithArgs(sourceKindName, environmentID).
 					WillReturnRows(pool.NewRows(columns)).RowsWillBeClosed()
 			},
 			wantErr: services.ErrEnvironmentNotFound,
@@ -332,7 +338,7 @@ func TestStore_UpdateEnvironment(t *testing.T) {
 			name: "error_-_preserves_query_error",
 			setupMock: func(pool pgxmock.PgxPoolIface) {
 				pool.ExpectQuery(expectedUpdateEnvironmentSQL).
-					WithArgs(sourceKindID, environmentID).
+					WithArgs(sourceKindName, environmentID).
 					WillReturnError(databaseError)
 			},
 			wantErr: databaseError,
@@ -341,7 +347,7 @@ func TestStore_UpdateEnvironment(t *testing.T) {
 			name: "error_-_preserves_row_error",
 			setupMock: func(pool pgxmock.PgxPoolIface) {
 				pool.ExpectQuery(expectedUpdateEnvironmentSQL).
-					WithArgs(sourceKindID, environmentID).
+					WithArgs(sourceKindName, environmentID).
 					WillReturnRows(row(pool).RowError(0, databaseError)).RowsWillBeClosed()
 			},
 			wantErr: databaseError,
@@ -352,7 +358,7 @@ func TestStore_UpdateEnvironment(t *testing.T) {
 			t.Parallel()
 			store, pool := newTestStore(t)
 			test.setupMock(pool)
-			updated, err := store.UpdateEnvironment(context.Background(), input)
+			updated, err := store.UpdateEnvironment(context.Background(), environmentID, sourceKindName)
 			assert.Equal(t, test.want, updated)
 			if test.wantErr == nil {
 				assert.NoError(t, err)
@@ -420,28 +426,32 @@ func TestStore_DeleteEnvironment(t *testing.T) {
 	}
 }
 
-const expectedCreatePrincipalKindSQL = `INSERT INTO schema_environments_principal_kinds (environment_id, principal_kind)
-VALUES ($1, $2)
-RETURNING environment_id, principal_kind, created_at`
+const expectedCreatePrincipalKindSQL = `WITH principal_kind (id, name) AS (SELECT id, name FROM kind WHERE name = $1), ` +
+	`inserted_principal_kind AS (INSERT INTO schema_environments_principal_kinds (principal_kind, environment_id) ` +
+	`SELECT pk.id, $2 FROM principal_kind AS pk RETURNING environment_id, principal_kind, created_at) ` +
+	`SELECT ipk.environment_id, ipk.principal_kind, pk.name AS principal_kind_name, ipk.created_at ` +
+	`FROM inserted_principal_kind AS ipk JOIN principal_kind AS pk ON ipk.principal_kind = pk.id`
 
 // TestStore_CreatePrincipalKind verifies environment principal kind creation and row mapping.
 func TestStore_CreatePrincipalKind(t *testing.T) {
 	t.Parallel()
 
 	var (
-		environmentID   = int32(42)
-		principalKindID = int32(99)
-		createdAt       = time.Date(2026, 11, 4, 5, 6, 7, 0, time.UTC)
-		want            = services.EnvironmentPrincipalKind{
-			EnvironmentID:   environmentID,
-			PrincipalKindID: principalKindID,
-			CreatedAt:       createdAt,
+		environmentID     = int32(42)
+		principalKindID   = int32(99)
+		principalKindName = "TestPrincipal"
+		createdAt         = time.Date(2026, 11, 4, 5, 6, 7, 0, time.UTC)
+		want              = services.EnvironmentPrincipalKind{
+			EnvironmentID:     environmentID,
+			PrincipalKindID:   principalKindID,
+			PrincipalKindName: principalKindName,
+			CreatedAt:         createdAt,
 		}
 		databaseError = errors.New("database unavailable")
 	)
-	columns := []string{"environment_id", "principal_kind", "created_at"}
+	columns := []string{"environment_id", "principal_kind", "principal_kind_name", "created_at"}
 	row := func(pool pgxmock.PgxPoolIface) *pgxmock.Rows {
-		return pool.NewRows(columns).AddRow(environmentID, principalKindID, createdAt)
+		return pool.NewRows(columns).AddRow(environmentID, principalKindID, principalKindName, createdAt)
 	}
 	tests := []struct {
 		name      string
@@ -453,16 +463,25 @@ func TestStore_CreatePrincipalKind(t *testing.T) {
 			name: "success_-_maps_all_fields",
 			setupMock: func(pool pgxmock.PgxPoolIface) {
 				pool.ExpectQuery(expectedCreatePrincipalKindSQL).
-					WithArgs(environmentID, principalKindID).
+					WithArgs(principalKindName, environmentID).
 					WillReturnRows(row(pool)).RowsWillBeClosed()
 			},
 			want: want,
 		},
 		{
+			name: "error_-_principal_kind_not_found",
+			setupMock: func(pool pgxmock.PgxPoolIface) {
+				pool.ExpectQuery(expectedCreatePrincipalKindSQL).
+					WithArgs(principalKindName, environmentID).
+					WillReturnRows(pool.NewRows(columns)).RowsWillBeClosed()
+			},
+			wantErr: services.ErrPrincipalKindNotFound,
+		},
+		{
 			name: "error_-_preserves_query_error",
 			setupMock: func(pool pgxmock.PgxPoolIface) {
 				pool.ExpectQuery(expectedCreatePrincipalKindSQL).
-					WithArgs(environmentID, principalKindID).
+					WithArgs(principalKindName, environmentID).
 					WillReturnError(databaseError)
 			},
 			wantErr: databaseError,
@@ -471,7 +490,7 @@ func TestStore_CreatePrincipalKind(t *testing.T) {
 			name: "error_-_preserves_row_error",
 			setupMock: func(pool pgxmock.PgxPoolIface) {
 				pool.ExpectQuery(expectedCreatePrincipalKindSQL).
-					WithArgs(environmentID, principalKindID).
+					WithArgs(principalKindName, environmentID).
 					WillReturnRows(row(pool).RowError(0, databaseError)).RowsWillBeClosed()
 			},
 			wantErr: databaseError,
@@ -482,7 +501,7 @@ func TestStore_CreatePrincipalKind(t *testing.T) {
 			t.Parallel()
 			store, pool := newTestStore(t)
 			test.setupMock(pool)
-			created, err := store.CreatePrincipalKind(context.Background(), environmentID, principalKindID)
+			created, err := store.CreatePrincipalKind(context.Background(), environmentID, principalKindName)
 			assert.Equal(t, test.want, created)
 			if test.wantErr == nil {
 				assert.NoError(t, err)
@@ -494,8 +513,9 @@ func TestStore_CreatePrincipalKind(t *testing.T) {
 	}
 }
 
-const expectedGetPrincipalKindsByEnvironmentIDSQL = `SELECT environment_id, principal_kind, created_at ` +
-	`FROM schema_environments_principal_kinds WHERE environment_id = $1`
+const expectedGetPrincipalKindsByEnvironmentIDSQL = `SELECT epk.environment_id, epk.principal_kind, k.name AS principal_kind_name, ` +
+	`epk.created_at FROM schema_environments_principal_kinds AS epk JOIN kind AS k ON epk.principal_kind = k.id ` +
+	`WHERE epk.environment_id = $1`
 
 // TestStore_GetPrincipalKindsByEnvironmentID verifies environment principal kind mapping and empty results.
 func TestStore_GetPrincipalKindsByEnvironmentID(t *testing.T) {
@@ -504,7 +524,7 @@ func TestStore_GetPrincipalKindsByEnvironmentID(t *testing.T) {
 	environmentID := int32(42)
 	createdAt := time.Date(2026, 11, 5, 6, 7, 8, 0, time.UTC)
 	secondCreatedAt := createdAt.Add(time.Minute)
-	columns := []string{"environment_id", "principal_kind", "created_at"}
+	columns := []string{"environment_id", "principal_kind", "principal_kind_name", "created_at"}
 	databaseError := errors.New("database unavailable")
 	expectRows := func(pool pgxmock.PgxPoolIface, rows *pgxmock.Rows) {
 		pool.ExpectQuery(expectedGetPrincipalKindsByEnvironmentIDSQL).
@@ -519,13 +539,13 @@ func TestStore_GetPrincipalKindsByEnvironmentID(t *testing.T) {
 		{
 			name: "success_-_maps_all_fields",
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				rows := pool.NewRows(columns).AddRow(environmentID, int32(99), createdAt).
-					AddRow(environmentID, int32(100), secondCreatedAt)
+				rows := pool.NewRows(columns).AddRow(environmentID, int32(99), "PrincipalA", createdAt).
+					AddRow(environmentID, int32(100), "PrincipalB", secondCreatedAt)
 				expectRows(pool, rows)
 			},
 			want: []services.EnvironmentPrincipalKind{
-				{EnvironmentID: environmentID, PrincipalKindID: 99, CreatedAt: createdAt},
-				{EnvironmentID: environmentID, PrincipalKindID: 100, CreatedAt: secondCreatedAt},
+				{EnvironmentID: environmentID, PrincipalKindID: 99, PrincipalKindName: "PrincipalA", CreatedAt: createdAt},
+				{EnvironmentID: environmentID, PrincipalKindID: 100, PrincipalKindName: "PrincipalB", CreatedAt: secondCreatedAt},
 			},
 		},
 		{
@@ -546,7 +566,7 @@ func TestStore_GetPrincipalKindsByEnvironmentID(t *testing.T) {
 		{
 			name: "error_-_preserves_row_error",
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				rows := pool.NewRows(columns).AddRow(environmentID, int32(99), createdAt).
+				rows := pool.NewRows(columns).AddRow(environmentID, int32(99), "PrincipalA", createdAt).
 					RowError(0, databaseError)
 				expectRows(pool, rows)
 			},

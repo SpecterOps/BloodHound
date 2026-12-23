@@ -52,8 +52,8 @@ const renderDatePicker = (props: RenderDatePickerOptions = {}) => {
         clickAway: () => user.click(document.body),
         clickInput: () => user.click(screen.getByRole('textbox')),
         onDateChangeMock,
-        openCalendar: () => user.click(screen.getByRole('button', { name: /choose date/i })),
-        selectDate: (date: string) => user.click(screen.getAllByRole('gridcell', { name: date })[0]),
+        openCalendar: () => user.click(screen.getByRole('button', { name: /^(choose|change) date/i })),
+        selectDate: (name: string) => user.click(screen.getByRole('gridcell', { name })),
         typeInput: (text: string) => user.type(screen.getByRole('textbox'), text),
     };
 };
@@ -75,9 +75,15 @@ describe('ManagedDatePicker - date validation', () => {
         const { openCalendar, selectDate } = renderDatePicker();
 
         await openCalendar();
-        await selectDate('3');
+        const spokenDate = 'Friday, January 3rd, two thousand twenty five';
+        expect(screen.getByRole('gridcell', { name: spokenDate })).toHaveAttribute(
+            'aria-braillelabel',
+            'Friday, January 3rd, 2025'
+        );
+        await selectDate(spokenDate);
 
         expect(screen.getByRole('textbox')).toHaveValue('2025-01-03');
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
     it('displays a validation error', async () => {
@@ -166,6 +172,23 @@ describe('ManagedDatePicker - value', () => {
 
         expect(calendarDay).toBeInTheDocument();
         expect(calendarDay).toHaveTextContent('1');
+    });
+});
+
+describe('ManagedDatePicker - calendar button', () => {
+    it('names the calendar button and dialog after the hint', async () => {
+        const user = userEvent.setup();
+        renderDatePicker({ hint: 'Start Date' });
+
+        await user.click(screen.getByRole('button', { name: 'Choose Start Date' }));
+
+        expect(screen.getByRole('dialog', { name: 'Choose Start Date' })).toBeInTheDocument();
+    });
+
+    it('does not use the format mask as the calendar button name', () => {
+        renderDatePicker();
+
+        expect(screen.getByRole('button', { name: 'Choose Date' })).toBeInTheDocument();
     });
 });
 

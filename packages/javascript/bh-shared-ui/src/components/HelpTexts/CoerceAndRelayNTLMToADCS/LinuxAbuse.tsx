@@ -14,8 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Link } from '@mui/material';
-import { Typography } from 'doodle-ui';
+import { Link, Typography } from 'doodle-ui';
 import { FC } from 'react';
 
 const LinuxAbuse: FC = () => {
@@ -24,13 +23,8 @@ const LinuxAbuse: FC = () => {
             <Typography variant='body1'>1. Start the Relay Server</Typography>
             <Typography variant='body2'>
                 The NTLM relay can be executed with{' '}
-                <Link
-                    target='_blank'
-                    rel='noopener noreferrer'
-                    href='https://github.com/fortra/impacket/blob/master/examples/ntlmrelayx.py'>
-                    ntlmrelayx.py
-                </Link>
-                . To relay to the enterprise CA and enroll a certificate, specify the HTTP(S) endpoint as the target and
+                <Link href='https://github.com/fortra/impacket/blob/master/examples/ntlmrelayx.py'>ntlmrelayx.py</Link>.
+                To relay to the enterprise CA and enroll a certificate, specify the HTTP(S) endpoint as the target and
                 use the arguments:
             </Typography>
             <Typography component={'pre'}>{'--adcs --template <TEMPLATE_NAME>'}</Typography>
@@ -38,21 +32,16 @@ const LinuxAbuse: FC = () => {
             <Typography variant='body1'>2. Coerce the Target Computer</Typography>
             <Typography variant='body2'>
                 Several coercion methods are documented here:{' '}
-                <Link
-                    target='_blank'
-                    rel='noopener noreferrer'
-                    href='https://github.com/p0dalirius/windows-coerced-authentication-methods'>
+                <Link href='https://github.com/p0dalirius/windows-coerced-authentication-methods'>
                     Windows Coerced Authentication Methods
                 </Link>
                 .
             </Typography>
             <Typography variant='body2'>
                 Every coercion technique has prerequisites that must be met on the target. The following command uses{' '}
-                <Link target='_blank' rel='noopener noreferrer' href='https://github.com/TheManticoreProject/coercer'>
-                    Manticore Coercer
-                </Link>{' '}
-                to attempt all relevant WebDAV coercion techniques. Success depends on the prerequisites for at least
-                one technique being met.
+                <Link href='https://github.com/TheManticoreProject/coercer'>Manticore Coercer</Link> to attempt all
+                relevant WebDAV coercion techniques. Success depends on the prerequisites for at least one technique
+                being met.
             </Typography>
             <Typography component={'pre'}>
                 {

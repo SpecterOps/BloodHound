@@ -34,6 +34,7 @@ const (
 	ActionCreateUser                   Action = "CreateUser"
 	ActionUpdateParameter              Action = "UpdateParameter"
 	ActionToggleEarlyAccessFeatureFlag Action = "ToggleEarlyAccessFeatureFlag"
+	ActionCreateAuthToken              Action = "CreateAuthToken"
 
 	ActionUpdateGraphRetentionPolicy Action = "UpdateGraphRetentionPolicy"
 	ActionDeleteGraphRetentionPolicy Action = "DeleteGraphRetentionPolicy"

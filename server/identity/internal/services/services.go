@@ -20,15 +20,20 @@ package services
 
 import (
 	"context"
+	"crypto/rand"
 	"database/sql"
+	"encoding/base64"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"slices"
 	"time"
 
 	"github.com/gofrs/uuid"
 	"github.com/specterops/bloodhound/packages/go/params"
+	"github.com/specterops/bloodhound/server/appcfg"
+	"github.com/specterops/bloodhound/server/audit"
 )
 
 type Permission struct {
@@ -123,12 +128,33 @@ type AuthTokenRequester struct {
 	CanManageUsers bool
 }
 
-const authTokenUserIDField = "user_id"
+// CreateAuthTokenRequest is the input for creating an auth token. An empty UserID
+// targets the requester.
+type CreateAuthTokenRequest struct {
+	Name   string
+	UserID string
+}
+
+// CreatedAuthToken is an auth token together with its secret key. The key is only
+// ever returned to the client at creation time.
+type CreatedAuthToken struct {
+	AuthToken
+	Key string
+}
+
+const (
+	authTokenUserIDField = "user_id"
+	authTokenHMACMethod  = "hmac-sha2-256"
+	authTokenKeyLength   = 40
+)
 
 var (
 	ErrInvalidAuthTokenUserID            = errors.New("invalid UUID")
 	ErrAuthTokenUserIDRequiresAdmin      = errors.New("filtering tokens by another user's user_id requires admin privileges")
 	ErrAuthTokenUserIDOperatorNotAllowed = errors.New("non-admin users may only apply the eq operator when filtering by user_id")
+	ErrAPITokensDisabled                 = errors.New("API key creation is disabled")
+	ErrAuthTokenTargetRequiresAdmin      = errors.New("missing permission to create tokens for other users")
+	ErrAuthTokenKeyGeneration            = errors.New("failed to generate auth token key")
 )
 
 // UserMinimal is the minimal, non-sensitive representation of an active BloodHound user.
@@ -144,6 +170,18 @@ type AuthTokenReader interface {
 	ListAuthTokens(ctx context.Context, queryFilters params.Filters, sortItems params.SortItems) ([]AuthToken, error)
 }
 
+// TokenConfigReader reads the application settings that govern auth token creation.
+type TokenConfigReader interface {
+	GetConfigAPITokens(ctx context.Context) (appcfg.APITokensParameter, error)
+	GetConfigAPITokenExpiration(ctx context.Context) (appcfg.APITokenExpirationParameter, error)
+}
+
+// Auditor records the intent and outcome of an auditable operation under a shared commit ID.
+type Auditor interface {
+	Begin(ctx context.Context, entry audit.Entry) (uuid.UUID, error)
+	Complete(ctx context.Context, commitID uuid.UUID, entry audit.Entry, operationErr error) error
+}
+
 type Database interface {
 	GetRole(ctx context.Context, id int32) (Role, error)
 	GetPermission(ctx context.Context, id int) (Permission, error)
@@ -152,12 +190,18 @@ type Database interface {
 	ListActiveUsersMinimal(ctx context.Context, queryFilters params.Filters, sortItems params.SortItems) ([]UserMinimal, error)
 	ListPermissions(ctx context.Context, queryFilters params.Filters, sortItems params.SortItems) ([]Permission, error)
 	ListAuthTokens(ctx context.Context, queryFilters params.Filters, sortItems params.SortItems) ([]AuthToken, error)
+	CreateAuthToken(ctx context.Context, authToken CreatedAuthToken) (CreatedAuthToken, error)
 }
 
 type Service struct {
 	db                Database
 	authTokenReader   AuthTokenReader
 	createUserService UserCreator
+	tokenConfigReader TokenConfigReader
+	auditor           Auditor
+	auditLogStdout    bool
+	randomSource      io.Reader
+	now               func() time.Time
 }
 
 type Option func(*Service)
@@ -177,8 +221,43 @@ func WithAuthTokenReader(reader AuthTokenReader) Option {
 	}
 }
 
-func NewService(databaseInterface Database, options ...Option) *Service {
-	var service = &Service{db: databaseInterface, authTokenReader: databaseInterface}
+// WithAuditLogStdout also writes identity audit entries to stdout.
+func WithAuditLogStdout(enabled bool) Option {
+	return func(service *Service) {
+		service.auditLogStdout = enabled
+	}
+}
+
+// WithRandomSource replaces crypto/rand as the source of auth token key bytes.
+func WithRandomSource(randomSource io.Reader) Option {
+	return func(service *Service) {
+		service.randomSource = randomSource
+	}
+}
+
+// WithClock replaces time.Now as the source of auth token timestamps.
+func WithClock(now func() time.Time) Option {
+	return func(service *Service) {
+		service.now = now
+	}
+}
+
+func NewService(databaseInterface Database, tokenConfigReader TokenConfigReader, auditor Auditor, options ...Option) *Service {
+	if tokenConfigReader == nil {
+		panic("identity: token config reader must not be nil")
+	}
+	if auditor == nil {
+		panic("identity: auditor must not be nil")
+	}
+
+	var service = &Service{
+		db:                databaseInterface,
+		authTokenReader:   databaseInterface,
+		tokenConfigReader: tokenConfigReader,
+		auditor:           auditor,
+		randomSource:      rand.Reader,
+		now:               time.Now,
+	}
 	for _, option := range options {
 		option(service)
 	}
@@ -271,4 +350,116 @@ func scopeAuthTokenFilters(requester AuthTokenRequester, queryFilters params.Fil
 	}}
 
 	return scopedFilters, nil
+}
+
+// CheckAPITokensEnabled returns ErrAPITokensDisabled when API token creation is
+// turned off. Handlers call it before reading the request so the disabled
+// response wins over every other error.
+func (s *Service) CheckAPITokensEnabled(ctx context.Context) error {
+	apiTokensParameter, _ := s.tokenConfigReader.GetConfigAPITokens(ctx)
+	if !apiTokensParameter.Enabled {
+		return ErrAPITokensDisabled
+	}
+	return nil
+}
+
+// CreateAuthToken creates an auth token for the requester, or for another user when
+// the requester can manage users.
+func (s *Service) CreateAuthToken(ctx context.Context, requester AuthTokenRequester, request CreateAuthTokenRequest) (CreatedAuthToken, error) {
+	var (
+		targetUserID = request.UserID
+		now          = s.now().UTC()
+		keyBytes     = make([]byte, authTokenKeyLength)
+	)
+
+	if err := s.CheckAPITokensEnabled(ctx); err != nil {
+		return CreatedAuthToken{}, err
+	}
+
+	if targetUserID == "" {
+		targetUserID = requester.UserID.String()
+	}
+
+	if targetUserID != requester.UserID.String() && !requester.CanManageUsers {
+		return CreatedAuthToken{}, ErrAuthTokenTargetRequiresAdmin
+	}
+
+	ownerID, err := uuid.FromString(targetUserID)
+	if err != nil {
+		return CreatedAuthToken{}, fmt.Errorf("parsing auth token user_id: %w", err)
+	}
+
+	tokenID, err := uuid.NewV4()
+	if err != nil {
+		return CreatedAuthToken{}, fmt.Errorf("generating auth token id: %w", err)
+	}
+
+	if _, err := io.ReadFull(s.randomSource, keyBytes); err != nil {
+		return CreatedAuthToken{}, fmt.Errorf("%w: %w", ErrAuthTokenKeyGeneration, err)
+	}
+
+	authToken := CreatedAuthToken{
+		AuthToken: AuthToken{
+			ID:         tokenID,
+			UserID:     uuid.NullUUID{UUID: ownerID, Valid: true},
+			Name:       sql.NullString{String: request.Name, Valid: true},
+			HmacMethod: authTokenHMACMethod,
+			LastAccess: now,
+			CreatedBy:  uuid.NullUUID{UUID: requester.UserID, Valid: true},
+		},
+		Key: base64.StdEncoding.EncodeToString(keyBytes),
+	}
+
+	apiTokenExpirationParameter, _ := s.tokenConfigReader.GetConfigAPITokenExpiration(ctx)
+	if apiTokenExpirationParameter.Enabled {
+		authToken.ExpiresAt = sql.NullTime{Time: now.AddDate(0, 0, apiTokenExpirationParameter.ExpirationPeriod), Valid: true}
+	}
+
+	return s.createAuditedAuthToken(ctx, authToken)
+}
+
+// createAuditedAuthToken writes the audit intent, inserts the token, then writes the
+// success or failure outcome. The intent and outcome rows are written outside any
+// token transaction so a failed insert still leaves an audit record.
+func (s *Service) createAuditedAuthToken(ctx context.Context, authToken CreatedAuthToken) (CreatedAuthToken, error) {
+	var (
+		entry = audit.Entry{
+			Action:      audit.ActionCreateAuthToken,
+			Fields:      authTokenAuditData(authToken.AuthToken),
+			LogToStdout: s.auditLogStdout,
+		}
+		commitID     uuid.UUID
+		createdToken CreatedAuthToken
+		operationErr error
+		err          error
+	)
+
+	if commitID, err = s.auditor.Begin(ctx, entry); err != nil {
+		return CreatedAuthToken{}, fmt.Errorf("writing create auth token audit intent: %w", err)
+	}
+
+	createdToken, operationErr = s.db.CreateAuthToken(ctx, authToken)
+	if err = s.auditor.Complete(ctx, commitID, entry, operationErr); err != nil {
+		return CreatedAuthToken{}, fmt.Errorf("writing create auth token audit outcome: %w", err)
+	}
+
+	return createdToken, operationErr
+}
+
+// The key is deliberately absent.
+func authTokenAuditData(authToken AuthToken) map[string]any {
+	var tokenName any
+	if authToken.Name.Valid {
+		tokenName = authToken.Name.String
+	}
+
+	return map[string]any{
+		"id":          authToken.ID,
+		"user_id":     authToken.UserID,
+		"client_id":   nil,
+		"created_by":  authToken.CreatedBy,
+		"name":        tokenName,
+		"last_access": authToken.LastAccess,
+		"expires_at":  authToken.ExpiresAt,
+	}
 }

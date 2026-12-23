@@ -477,7 +477,10 @@ describe('MainNav subnav item', () => {
                 subNav: [
                     {
                         title: 'Section',
-                        items: [{ label: 'Child', path: '/administration/child' } as SubNavItem],
+                        items: [
+                            { label: 'Child', path: '/administration/child' } as SubNavItem,
+                            { label: 'Second Child', path: '/administration/second-child' } as SubNavItem,
+                        ],
                     },
                 ],
             },
@@ -546,4 +549,109 @@ describe('MainNav subnav item', () => {
         expect(await screen.findByTestId('sub-nav')).toBeInTheDocument();
         expect(screen.getByText('Child')).toBeInTheDocument();
     });
+
+    it.each([false, true])(
+        'returns to Administration on Shift+Tab from the first submenu link with nav expanded=%s',
+        async (isExpanded) => {
+            const user = userEvent.setup();
+            window.localStorage.setItem(NAV_EXPANDED_STORAGE_KEY, JSON.stringify(isExpanded));
+            render(
+                <MainNav
+                    mainNavData={{
+                        ...subNavData,
+                        secondaryList: [
+                            ...subNavData.secondaryList,
+                            {
+                                label: 'Log Out',
+                                icon: <AppIcon.LineChart size={24} />,
+                                onClick: vi.fn(),
+                                testId: 'global_nav-test-logout',
+                            },
+                        ],
+                    }}
+                />
+            );
+            const trigger = screen.getByRole('button', { name: 'Administration' });
+            act(() => trigger.focus());
+            await user.keyboard('{Enter}');
+            await user.tab();
+            expect(screen.getByRole('link', { name: 'Second Child' })).toHaveFocus();
+
+            await user.tab({ shift: true });
+            expect(screen.getByRole('link', { name: 'Child' })).toHaveFocus();
+
+            await user.tab({ shift: true });
+            expect(trigger).toHaveFocus();
+            expect(screen.queryByTestId('sub-nav')).not.toBeInTheDocument();
+
+            await user.tab({ shift: true });
+            expect(screen.getByRole('link', { name: 'Link Item 2' })).toHaveFocus();
+            window.localStorage.clear();
+        }
+    );
+
+    it('keeps the submenu open on mouse leave while a submenu link has focus', async () => {
+        const user = userEvent.setup();
+        render(<MainNav mainNavData={subNavData} />);
+        await user.click(screen.getByRole('button', { name: 'Administration' }));
+        const submenu = screen.getByTestId('sub-nav');
+        const firstLink = screen.getByRole('link', { name: 'Child' });
+        expect(firstLink).toHaveFocus();
+
+        await user.hover(submenu);
+        await user.unhover(submenu);
+
+        expect(submenu).toBeInTheDocument();
+        expect(firstLink).toHaveFocus();
+        await user.keyboard('{Escape}');
+        expect(screen.queryByTestId('sub-nav')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Administration' })).toHaveFocus();
+    });
+
+    it('closes on outside click and leaves focus on the clicked element', async () => {
+        const user = userEvent.setup();
+        render(
+            <>
+                <MainNav mainNavData={subNavData} />
+                <button>Outside action</button>
+            </>
+        );
+        await user.click(screen.getByRole('button', { name: 'Administration' }));
+        expect(screen.getByRole('link', { name: 'Child' })).toHaveFocus();
+
+        const outsideButton = screen.getByRole('button', { name: 'Outside action' });
+        await user.click(outsideButton);
+
+        expect(screen.queryByTestId('sub-nav')).not.toBeInTheDocument();
+        expect(outsideButton).toHaveFocus();
+    });
+
+    it.each([false, true])(
+        'focuses the first submenu link on Enter and restores trigger focus on Escape with nav expanded=%s',
+        async (isExpanded) => {
+            const user = userEvent.setup();
+            window.localStorage.setItem(NAV_EXPANDED_STORAGE_KEY, JSON.stringify(isExpanded));
+            render(<MainNav mainNavData={subNavData} />);
+            const trigger = screen.getByRole('button', { name: 'Administration' });
+            act(() => trigger.focus());
+
+            await user.keyboard('{Enter}');
+
+            expect(trigger).toHaveAttribute('aria-expanded', 'true');
+            expect(screen.getByRole('link', { name: 'Child' })).toHaveFocus();
+
+            await user.tab();
+            expect(screen.getByRole('link', { name: 'Second Child' })).toHaveFocus();
+
+            await user.keyboard('{Escape}');
+
+            expect(screen.queryByTestId('sub-nav')).not.toBeInTheDocument();
+            expect(trigger).toHaveAttribute('aria-expanded', 'false');
+            expect(trigger).toHaveFocus();
+
+            await user.keyboard('{Enter}');
+            expect(screen.getByRole('link', { name: 'Child' })).toHaveFocus();
+            window.localStorage.clear();
+        }
+    );
 });

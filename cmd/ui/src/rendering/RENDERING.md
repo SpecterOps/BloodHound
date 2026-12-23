@@ -61,11 +61,13 @@ A `direction` value can also be passed in to handle groups that have edges going
 **Example Usage:**
 
 ```
+import { lightThemeColors } from 'doodle-ui';
+
 graph.addEdgeWithKey(key, edge.source, edge.target, {
     size: 3,
     type: 'curved',
     label: edge.label,
-    color: '#406F8E',
+    color: lightThemeColors.secondary.main,
     groupPosition: 5,
     groupSize: 10,
     direction: EdgeDirection.BACKWARDS

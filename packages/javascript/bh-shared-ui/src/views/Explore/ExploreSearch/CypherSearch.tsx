@@ -26,7 +26,6 @@ import ProcessingIndicator from '../../../components/Animations';
 import {
     useCreateSavedQuery,
     useExploreGraph,
-    useFeatureFlag,
     useKeybindings,
     usePermissions,
     useQueryPermissions,
@@ -64,9 +63,6 @@ const CypherSearchInner = ({
         useSavedQueriesContext();
 
     const { cypherQuery, setCypherQuery, performSearch } = cypherSearchState;
-
-    const { data: featureFlagData, isLoading, isError } = useFeatureFlag('tier_management_engine');
-    const privilegeZonesEnabled = !isLoading && !isError && featureFlagData?.enabled;
 
     const [showCommonQueries, setShowCommonQueries] = useState(false);
     const [messageState, setMessageState] = useState<MessageState>({
@@ -323,7 +319,7 @@ const CypherSearchInner = ({
                             <CypherEditor
                                 ref={cypherEditorRef}
                                 className={cn(
-                                    '[&_.cm-content]:saturate-200 flex grow flex-col cursor-text border border-black/[.23] rounded bg-white dark:bg-[#002b36] min-h-24 max-h-24 overflow-auto [@media(min-height:720px)]:max-h-72 [&_.cm-tooltip]:max-w-lg',
+                                    '[&_.cm-content]:saturate-200 flex grow flex-col cursor-text border border-black/[.23] rounded bg-common-white dark:bg-[var(--cypher-editor-dark-fill)] min-h-24 max-h-24 overflow-auto [@media(min-height:720px)]:max-h-72 [&_.cm-tooltip]:max-w-lg',
                                     showCommonQueries && '[@media(min-height:720px)]:max-h-[20lvh]'
                                 )}
                                 value={cypherQuery}
@@ -372,7 +368,7 @@ const CypherSearchInner = ({
                         </div>
 
                         <div className='flex gap-2 justify-end'>
-                            {checkPermission(Permission.GRAPH_DB_WRITE) && privilegeZonesEnabled && (
+                            {checkPermission(Permission.GRAPH_DB_WRITE) && (
                                 <TagToZoneLabel cypherQuery={cypherSearchState.cypherQuery}></TagToZoneLabel>
                             )}
                             <ButtonGroup aria-label='Save query actions'>

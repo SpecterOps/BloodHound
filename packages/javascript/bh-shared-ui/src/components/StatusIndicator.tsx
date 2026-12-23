@@ -24,9 +24,9 @@ type Props = {
 };
 
 const STATUS_COLORS = {
-    good: 'fill-[#BCD3A8]', // Light Olive Green
-    bad: 'fill-[#D9442E]', // Red
-    pending: 'fill-[#5CC3AD]', // Aqua Green
+    good: 'fill-palette-light-green-200',
+    bad: 'fill-palette-red-600',
+    pending: 'fill-palette-teal-300',
 } as const satisfies Record<IndicatorType, string>;
 
 /**

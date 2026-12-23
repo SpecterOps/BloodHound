@@ -16,7 +16,7 @@
 
 import { ColumnDef } from '@tanstack/react-table';
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DataTable } from './DataTable';
 
 vi.mock('@tanstack/react-virtual', () => ({
@@ -39,6 +39,57 @@ const columns: ColumnDef<Person>[] = [
 ];
 
 describe('DataTable', () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    it.each([
+        { growLastColumn: false, overflowing: false },
+        { growLastColumn: true, overflowing: false },
+        { growLastColumn: true, overflowing: true },
+    ])(
+        'shows the last data column resize handle only without growLastColumn: %o',
+        ({ growLastColumn, overflowing }) => {
+            vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(500);
+            vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(overflowing ? 1000 : 500);
+
+            render(
+                <DataTable
+                    columns={[...columns, { id: 'details', header: 'Details' }]}
+                    data={[{ name: 'Ada Lovelace' }]}
+                    enableResizing
+                    growLastColumn={growLastColumn}
+                />
+            );
+
+            expect(screen.getByRole('columnheader', { name: 'Name' }).querySelector('.resizer')).not.toBeNull();
+            const lastColumnHandle = screen.getByRole('columnheader', { name: 'Details' }).querySelector('.resizer');
+            expect(lastColumnHandle !== null).toBe(!growLastColumn);
+
+            const spacer = screen.queryByRole('columnheader', { name: 'empty placeholder column' });
+            expect(spacer !== null).toBe(growLastColumn && !overflowing);
+            expect(spacer?.querySelector('.resizer') ?? null).toBeNull();
+        }
+    );
+
+    it('clears date labels and exposes fallback text when a cell loses its date', () => {
+        const dateColumns: ColumnDef<{ date: string | null }>[] = [
+            {
+                accessorKey: 'date',
+                header: 'Date',
+                cell: ({ row }) => row.original.date ?? 'Never',
+                meta: { dateAccessibility: 'date-only' },
+            },
+        ];
+        const { rerender } = render(<DataTable columns={dateColumns} data={[{ date: '2026-12-07' }]} />);
+
+        const dateCell = screen.getByRole('cell', { name: 'December 7th, two thousand twenty six' });
+        expect(dateCell).toHaveAttribute('aria-braillelabel', 'December 7th, 2026');
+
+        rerender(<DataTable columns={dateColumns} data={[{ date: null }]} />);
+
+        expect(screen.getByRole('cell', { name: 'Never' })).toBe(dateCell);
+        expect(dateCell).not.toHaveAttribute('aria-braillelabel');
+    });
+
     it('keeps the default empty table content-sized', () => {
         render(<DataTable columns={columns} data={[]} />);
 

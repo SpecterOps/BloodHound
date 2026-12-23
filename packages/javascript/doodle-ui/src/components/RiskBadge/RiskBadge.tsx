@@ -17,12 +17,14 @@
 import { type VariantProps } from 'class-variance-authority';
 import { ColorOptions } from '../../types';
 import { cn, getConditionalStyles, getCssColor } from '../utils';
-import { RiskBadgeContentVariants, RiskBadgePropVariants } from './RiskBadge.styles';
+import { RiskBadgeContentVariants, riskBadgeLabelClasses, RiskBadgePropVariants } from './RiskBadge.styles';
 
 export interface RiskBadgeProps
     extends React.HTMLAttributes<HTMLDivElement>,
         VariantProps<typeof RiskBadgePropVariants> {
     color?: ColorOptions;
+    /** Skip the inline fill, border, and shadow so labelClassName sets the colors. */
+    unstyled?: boolean;
     outlined: boolean;
     label?: React.ReactNode;
     labelClassName?: string;
@@ -32,21 +34,22 @@ function RiskBadge(props: RiskBadgeProps) {
     const {
         className,
         labelClassName,
-        color: _color = 'secondary',
+        color = 'secondary',
+        unstyled = false,
         outlined = false,
         type,
         label = 'md-circle',
         ...rest
     } = props;
 
-    const cssColor = getCssColor(_color);
+    const cssColor = getCssColor(color);
     const labeled = type === 'labeled' || type === 'sm-labeled';
 
     const riskBadgeStyle = getConditionalStyles(
-        [!outlined, { backgroundColor: cssColor }],
-        [!!outlined, { borderColor: cssColor }],
+        [!unstyled && !outlined, { backgroundColor: cssColor }],
+        [!unstyled && !!outlined, { borderColor: cssColor }],
         [
-            !!(outlined && labeled),
+            !unstyled && !!(outlined && labeled),
             { boxShadow: `inset 0 0 0 2px ${cssColor}` }, // rather than shifting the elements sizing to account for the border, we can use inner shadow
         ]
     );
@@ -55,7 +58,7 @@ function RiskBadge(props: RiskBadgeProps) {
         <div role='status' className={cn(RiskBadgePropVariants({ type }), className)} {...rest}>
             <div
                 style={riskBadgeStyle}
-                className={cn(RiskBadgeContentVariants({ outlined, type }), 'risk-badge-label', labelClassName)}>
+                className={cn(RiskBadgeContentVariants({ outlined, type }), riskBadgeLabelClasses, labelClassName)}>
                 <span>{labeled ? label : null}</span>
             </div>
         </div>

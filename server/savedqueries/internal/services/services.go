@@ -25,7 +25,10 @@ import (
 	"time"
 )
 
-var ErrSavedQueryNotFound = errors.New("saved query not found")
+var (
+	ErrSavedQueryNotFound      = errors.New("saved query not found")
+	ErrSavedQueryAlreadyExists = errors.New("saved query already exists")
+)
 
 type Actor struct {
 	UserID          string
@@ -40,9 +43,19 @@ type SavedQuery struct {
 	Description       string
 	Category          string
 	SchemaExtensionID *int32
+	QueryKey          *string
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
 	DeletedAt         sql.NullTime
+}
+
+// SavedQueryPermission records read access permissions for a saved query
+type SavedQueryPermission struct {
+	QueryID        int64
+	SharedToUserID *string
+	Public         bool
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
 }
 
 type SavedQueryAccess struct {
@@ -51,6 +64,11 @@ type SavedQueryAccess struct {
 
 type Database interface {
 	GetSavedQuery(ctx context.Context, savedQueryID int64, actorUserID string) (SavedQuery, SavedQueryAccess, error)
+	GetSavedQueriesByExtensionID(ctx context.Context, schemaExtensionID int32) ([]SavedQuery, error)
+	CreateSavedQuery(ctx context.Context, userID string, name string, query string, description string, schemaExtensionID *int32, queryKey *string, category string) (SavedQuery, error)
+	UpdateSavedQuery(ctx context.Context, savedQueryID int64, name string, query string, description string, category string) (SavedQuery, error)
+	DeleteSavedQuery(ctx context.Context, savedQueryID int64) error
+	CreateSavedQueryPermissionToPublic(ctx context.Context, queryID int64) (SavedQueryPermission, error)
 }
 
 type Service struct {

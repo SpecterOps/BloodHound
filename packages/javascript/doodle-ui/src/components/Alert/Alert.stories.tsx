@@ -14,6 +14,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import { faRotateRight } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { Button } from '../Button';
@@ -27,7 +29,9 @@ const meta = {
         docs: {
             description: {
                 component:
-                    'A contextual feedback message for user actions. Alerts communicate status or important information and support an optional title alongside body content. Use the `variant` prop to convey different severities — `default`, `error`, `info`, `success`, or `warning`.',
+                    'A contextual feedback message for user actions. ' +
+                    'Alerts communicate status or important information and support an optional title alongside body content. ' +
+                    'Use the `variant` prop to convey different severities — `default`, `error`, `info`, `success`, or `warning` — or `loading` for work in progress.',
             },
         },
     },
@@ -42,9 +46,14 @@ const meta = {
         action: {
             control: 'object',
             description:
-                'Optional action button rendered inside the alert. Accepts an object with a `label` string and an `onClick` handler.',
+                'Optional action button with a `label` and an `onClick` handler. ' +
+                'Set `isDisabled` to disable the button. ' +
+                'Use `ariaLabel` to set its accessible name, especially for icon-only actions. ' +
+                'By default the accessible name is the label string, or `Alert action` for other labels.',
             table: {
-                type: { summary: '{ label: string; onClick: () => void }' },
+                type: {
+                    summary: '{ label: ReactNode; onClick: () => void; isDisabled?: boolean; ariaLabel?: string }',
+                },
                 defaultValue: { summary: 'undefined' },
             },
         },
@@ -57,13 +66,17 @@ const meta = {
                 defaultValue: { summary: 'undefined' },
             },
         },
+        closeAlertAriaLabel: {
+            control: 'text',
+            description: 'Optional accessible name for the close button.',
+        },
         title: {
             control: 'text',
             description: 'Optional heading rendered above the alert body content.',
         },
         variant: {
             control: 'select',
-            options: ['default', 'error', 'info', 'success', 'warning'],
+            options: ['default', 'error', 'info', 'success', 'warning', 'loading'],
             description: 'Controls the visual style of the alert to convey semantic meaning.',
             table: {
                 defaultValue: { summary: 'default' },
@@ -148,9 +161,34 @@ export const WithAction: Story = {
     parameters: {
         docs: {
             description: {
-                story: 'Use the `action` prop to render a labelled button inside the alert. Provide a `label` string and an `onClick` handler — this is useful for surfacing a single contextual action alongside the alert message, such as a retry, undo, or navigation link.',
+                story: 'Use the `action` prop to render a button inside the alert. A string `label` supplies both the visible text and the default accessible name.',
             },
         },
+    },
+};
+
+export const WithDisabledAction: Story = {
+    args: {
+        action: {
+            label: 'Retry',
+            onClick: () => undefined,
+            isDisabled: true,
+        },
+        children: 'Retry is unavailable until the connection is restored.',
+        title: 'Connection lost',
+        variant: 'warning',
+    },
+};
+
+export const WithIconOnlyAction: Story = {
+    args: {
+        action: {
+            label: <FontAwesomeIcon icon={faRotateRight} aria-hidden='true' />,
+            onClick: () => undefined,
+            ariaLabel: 'Retry connection',
+        },
+        children: 'Try connecting again.',
+        title: 'Connection lost',
     },
 };
 
@@ -158,7 +196,7 @@ export const Variants: Story = {
     parameters: {
         docs: {
             description: {
-                story: 'Each `variant` applies a distinct visual style to communicate semantic meaning. Use `default` for general messages, `info` for informational context, `success` to confirm a completed action, `warning` to signal potential issues, and `error` to indicate something went wrong.',
+                story: 'Each `variant` applies a distinct visual style to communicate semantic meaning. Use `default` for general messages, `info` for informational context, `success` to confirm a completed action, `warning` to signal potential issues, `error` to indicate something went wrong, and `loading` while work is in progress.',
             },
             source: {
                 code: `
@@ -171,12 +209,15 @@ export const Variants: Story = {
     </Alert>
     <Alert variant='success' title='Success'>
         Your action was completed successfully.
-    </Alert>    
+    </Alert>
     <Alert variant='warning' title='Warning'>
         Proceed with caution — this action may have unintended effects.
     </Alert>
     <Alert variant='error' title='Error'>
         Something went wrong. Please try again.
+    </Alert>
+    <Alert variant='loading' title='Loading'>
+        Your request is in progress.
     </Alert>
 </div>`,
                 language: 'tsx',
@@ -200,6 +241,9 @@ export const Variants: Story = {
             </Alert>
             <Alert variant='error' title='Error'>
                 Something went wrong. Please try again.
+            </Alert>
+            <Alert variant='loading' title='Loading'>
+                Your request is in progress.
             </Alert>
         </div>
     ),

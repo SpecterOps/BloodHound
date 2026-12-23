@@ -29,7 +29,6 @@ const Marketplace = React.lazy(() => import('src/views/Marketplace'));
 const DownloadCollectors = React.lazy(() => import('src/views/DownloadCollectors'));
 const Administration = React.lazy(() => import('src/views/Administration'));
 const ApiExplorer = React.lazy(() => import('bh-shared-ui/ApiExplorer'));
-const GroupManagement = React.lazy(() => import('src/views/GroupManagement/GroupManagement'));
 const PrivilegeZones = React.lazy(() => import('src/views/PrivilegeZones'));
 
 export const ROUTES: Routable[] = [
@@ -60,12 +59,6 @@ export const ROUTES: Routable[] = [
     {
         path: routes.ROUTE_EXPLORE,
         component: ExploreGraphView,
-        authenticationRequired: true,
-        navigation: true,
-    },
-    {
-        path: routes.ROUTE_GROUP_MANAGEMENT,
-        component: GroupManagement,
         authenticationRequired: true,
         navigation: true,
     },
