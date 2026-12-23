@@ -1,1 +1,1 @@
-{"id":"82485602abcc661913a43d646fd98335.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/cmd/api/src/auth/totp_test.go:TestGenerateTOTPSecret","name":"TestGenerateTOTPSecret","status":"passed","testResultsByEnv":{"default":"4f721c2577d47827d42c2c3f4eaf3d24"}}
+{"id":"82485602abcc661913a43d646fd98335.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/cmd/api/src/auth/totp_test.go:TestGenerateTOTPSecret","name":"TestGenerateTOTPSecret","status":"passed","testResultsByEnv":{"default":"18d4ffea3386e87c0bdfbe7553a0cb28"}}
