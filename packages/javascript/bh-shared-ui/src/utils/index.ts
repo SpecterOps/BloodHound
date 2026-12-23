@@ -30,6 +30,7 @@ export * from './formValidationRules';
 export * from './freeIconsList';
 export * from './icons';
 export * from './jobs';
+export * from './keyboard';
 export * from './number';
 export * from './numberFormatting';
 export * from './object';
