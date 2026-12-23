@@ -14,41 +14,28 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box, Link } from '@mui/material';
+import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
-        <Box className='overflow-x-auto'>
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://github.com/PowerShellMafia/PowerSploit/blob/dev/Recon/PowerView.ps1'>
+        <div className='overflow-x-auto'>
+            <Link href='https://github.com/PowerShellMafia/PowerSploit/blob/dev/Recon/PowerView.ps1'>
                 https://github.com/PowerShellMafia/PowerSploit/blob/dev/Recon/PowerView.ps1
             </Link>
             <br />
-            <Link target='_blank' rel='noopener noreferrer' href='https://www.youtube.com/watch?v=z8thoG7gPd0'>
-                https://www.youtube.com/watch?v=z8thoG7gPd0
-            </Link>
+            <Link href='https://www.youtube.com/watch?v=z8thoG7gPd0'>https://www.youtube.com/watch?v=z8thoG7gPd0</Link>
             <br />
-            <Link target='_blank' rel='noopener noreferrer' href='https://www.sixdub.net/?p=579'>
-                https://www.sixdub.net/?p=579
-            </Link>
+            <Link href='https://www.sixdub.net/?p=579'>https://www.sixdub.net/?p=579</Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://www.ultimatewindowssecurity.com/securitylog/encyclopedia/event.aspx?eventID=4724'>
+            <Link href='https://www.ultimatewindowssecurity.com/securitylog/encyclopedia/event.aspx?eventID=4724'>
                 https://www.ultimatewindowssecurity.com/securitylog/encyclopedia/event.aspx?eventID=4724
             </Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://www.thehacker.recipes/ad/movement/dacl/forcechangepassword'>
+            <Link href='https://www.thehacker.recipes/ad/movement/dacl/forcechangepassword'>
                 https://www.thehacker.recipes/ad/movement/dacl/forcechangepassword
             </Link>
-        </Box>
+        </div>
     );
 };
 
