@@ -14,12 +14,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// React 18 forwards this ARIA attribute but warns when it is set through JSX.
-export function setBrailleLabel(element: HTMLElement | null, label?: string) {
-    if (label) element?.setAttribute('aria-braillelabel', label);
-    else element?.removeAttribute('aria-braillelabel');
-}
-
 export const cypherEditorSurfaceClasses = 'bg-common-white dark:bg-[var(--cypher-editor-dark-fill)]';
 
 export const navHoverClasses =
