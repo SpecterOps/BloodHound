@@ -15,7 +15,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { useCallback, useEffect } from 'react';
 import { NavigateFunction } from 'react-router-dom';
-import { useAppNavigate } from '../../utils';
+import { isTypingTarget, useAppNavigate } from '../../utils';
 
 type KeyBindingCallbackOptions = {
     navigate: NavigateFunction;
@@ -35,13 +35,25 @@ export const useAddKeyBinding = (handleKeyDown: (e: KeyboardEvent) => void) => {
     }, [handleKeyDown]);
 };
 
+export const useEscapeKey = (onEscape: () => void) => {
+    const handleKeyDown = useCallback(
+        (event: KeyboardEvent) => {
+            if (event.key !== 'Escape' || event.defaultPrevented || isTypingTarget(event.target)) return;
+
+            onEscape();
+        },
+        [onEscape]
+    );
+
+    useAddKeyBinding(handleKeyDown);
+};
+
 export const useKeybindings = (bindings: KeyBindingsWithShift = {}) => {
     const navigate = useAppNavigate();
     const handleKeyDown = useCallback(
         (event: KeyboardEvent) => {
             // Ignore shortcuts when user is typing in input fields
-            const target = event.target as HTMLElement;
-            if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) {
+            if (isTypingTarget(event.target)) {
                 return;
             }
 
