@@ -17,7 +17,7 @@
 package ad
 
 import (
-	"github.com/specterops/bloodhound/packages/go/analysis/tiering"
+	"github.com/specterops/bloodhound/packages/go/graphschema"
 	"github.com/specterops/bloodhound/packages/go/graphschema/ad"
 	"github.com/specterops/dawgs/graph"
 	"github.com/specterops/dawgs/ops"
@@ -167,7 +167,7 @@ func SelectGPOTierZeroCandidateFilter(node *graph.Node) bool {
 		// GPOs don’t apply to groups.
 		return false
 	}
-	return tiering.IsTierZero(node)
+	return graphschema.IsTierZero(node)
 }
 
 func SelectGPOContainerCandidateFilter(node *graph.Node) bool {

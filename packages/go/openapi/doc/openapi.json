@@ -15345,9 +15345,9 @@
         }
       ],
       "get": {
-        "operationId": "GetLatestTierZeroComboNode",
-        "summary": "Get latest tier zero combo node",
-        "description": "Get latest tier zero combo node",
+        "operationId": "GetLatestZoneMetaNode",
+        "summary": "Get latest zone meta node",
+        "description": "Get the latest meta node for a domain in the requested zone.",
         "tags": [
           "Analysis",
           "Enterprise"

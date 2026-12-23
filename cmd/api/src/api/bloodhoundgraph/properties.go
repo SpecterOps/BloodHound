@@ -17,7 +17,6 @@
 package bloodhoundgraph
 
 import (
-	"github.com/specterops/bloodhound/packages/go/analysis/tiering"
 	"github.com/specterops/bloodhound/packages/go/graphschema"
 	"github.com/specterops/dawgs/graph"
 )
@@ -26,13 +25,15 @@ func getNodeDisplayProperties(primaryDisplayKinds graphschema.PrimaryDisplayKind
 	properties := target.Properties.Map
 
 	// Set the node level. This is legacy behavior that should be eventually refactored.
-	if tiering.IsTierZero(target) {
+	if graphschema.IsTierZero(target) {
 		properties["level"] = 0
 		// Set tier zero state to control glyph
 		properties["isTierZero"] = true
 	} else {
 		properties["isTierZero"] = false
 	}
+
+	properties["isOwnedObject"] = graphschema.IsOwned(target)
 
 	// Set the legacy node type
 	properties["nodetype"] = graphschema.GetNodeKindDisplayLabel(primaryDisplayKinds, target)

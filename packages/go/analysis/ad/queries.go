@@ -25,8 +25,8 @@ import (
 	"github.com/RoaringBitmap/roaring/v2/roaring64"
 	"github.com/specterops/bloodhound/packages/go/analysis/ad/wellknown"
 	"github.com/specterops/bloodhound/packages/go/analysis/post"
-	"github.com/specterops/bloodhound/packages/go/analysis/tiering"
 	"github.com/specterops/bloodhound/packages/go/bhlog/measure"
+	"github.com/specterops/bloodhound/packages/go/graphschema"
 	"github.com/specterops/bloodhound/packages/go/graphschema/ad"
 	"github.com/specterops/bloodhound/packages/go/graphschema/common"
 	"github.com/specterops/dawgs/cardinality"
@@ -198,7 +198,7 @@ func FetchGPOAffectedTierZeroPathDelegate(tx graph.Transaction, node *graph.Node
 					BranchQuery:   FilterContainsRelationship,
 					DescentFilter: descentFilter,
 					PathFilter: func(ctx *ops.TraversalContext, segment *graph.PathSegment) bool {
-						return tiering.IsTierZero(node)
+						return graphschema.IsTierZero(node)
 					},
 				}, SelectGPOTierZeroCandidateFilter); err != nil {
 					return nil, err
