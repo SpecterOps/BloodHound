@@ -19,7 +19,6 @@ import {
     AlertRetryRequest,
     ClearDatabaseRequest,
     CreateAlertRequest,
-    CreateAssetGroupRequest,
     CreateAssetGroupTagRequest,
     CreateAzureHoundClientRequest,
     CreateAzureHoundEventRequest,
@@ -46,8 +45,6 @@ import {
     QueryScope,
     RequestOptions,
     UpdateAlertRequest,
-    UpdateAssetGroupRequest,
-    UpdateAssetGroupSelectorRequest,
     UpdateAssetGroupTagRequest,
     UpdateAzureHoundClientRequest,
     UpdateAzureHoundEventRequest,
@@ -70,8 +67,6 @@ import {
 import {
     ActiveDirectoryDataQualityResponse,
     AssetGroupMemberCountsResponse,
-    AssetGroupMembersResponse,
-    AssetGroupResponse,
     AssetGroupTagMemberInfoResponse,
     AssetGroupTagMembersResponse,
     AssetGroupTagResponse,
@@ -477,51 +472,6 @@ class BHEAPIClient {
         return this.baseClient.post('/api/v2/asset-group-tags/certifications', requestBody);
     };
 
-    /* asset group isolation (AGI) */
-
-    createAssetGroup = (assetGroup: CreateAssetGroupRequest, options?: RequestOptions) =>
-        this.baseClient.post('/api/v2/asset-groups', assetGroup, options);
-
-    getAssetGroup = (assetGroupId: string, options?: RequestOptions) =>
-        this.baseClient.get(`/api/v2/asset-groups/${assetGroupId}`, options);
-
-    deleteAssetGroup = (assetGroupId: string, options?: RequestOptions) =>
-        this.baseClient.delete(`/api/v2/asset-groups/${assetGroupId}`, options);
-
-    updateAssetGroup = (assetGroupId: string, assetGroup: UpdateAssetGroupRequest, options?: RequestOptions) =>
-        this.baseClient.put(`/api/v2/asset-groups/${assetGroupId}`, assetGroup, options);
-
-    updateAssetGroupSelector = (
-        assetGroupId: number,
-        selectorChangeset: UpdateAssetGroupSelectorRequest[],
-        options?: RequestOptions
-    ) => this.baseClient.put(`/api/v2/asset-groups/${assetGroupId}/selectors`, selectorChangeset, options);
-
-    deleteAssetGroupSelector = (assetGroupId: string, selectorId: string, options?: RequestOptions) =>
-        this.baseClient.delete(`/api/v2/asset-groups/${assetGroupId}/selectors/${selectorId}`, options);
-
-    listAssetGroupCollections = (assetGroupId: string, options?: RequestOptions) =>
-        this.baseClient.get(`/api/v2/asset-groups/${assetGroupId}/collections`, options);
-
-    listAssetGroupMembers = (assetGroupId: number, params?: types.AssetGroupMemberParams, options?: RequestOptions) =>
-        this.baseClient.get<AssetGroupMembersResponse>(
-            `/api/v2/asset-groups/${assetGroupId}/members`,
-            Object.assign({ params }, options)
-        );
-
-    getAssetGroupMembersCount = (
-        assetGroupId: string,
-        params?: Pick<types.AssetGroupMemberParams, 'environment_id' | 'environment_kind'>,
-        options?: RequestOptions
-    ) =>
-        this.baseClient.get<AssetGroupMemberCountsResponse>(
-            `/api/v2/asset-groups/${assetGroupId}/members/counts`,
-            Object.assign({ params }, options)
-        );
-
-    listAssetGroups = (options?: RequestOptions) =>
-        this.baseClient.get<AssetGroupResponse>('/api/v2/asset-groups', options);
-
     /* attack paths */
 
     /**
@@ -656,18 +606,6 @@ class BHEAPIClient {
                 options
             )
         );
-
-    getAssetGroupComboNode = (assetGroupId: string, domainsid?: string, options?: RequestOptions) => {
-        return this.baseClient.get<BasicResponse<types.FlatGraphResponse>>(
-            `/api/v2/asset-groups/${assetGroupId}/combo-node`,
-            Object.assign(
-                {
-                    params: { domainsid: domainsid },
-                },
-                options
-            )
-        );
-    };
 
     /* qa */
 

@@ -17,8 +17,6 @@
 package tiering
 
 import (
-	"github.com/specterops/bloodhound/packages/go/graphschema/ad"
-	"github.com/specterops/bloodhound/packages/go/graphschema/common"
 	"github.com/specterops/dawgs/graph"
 	"github.com/specterops/dawgs/query"
 )
@@ -33,44 +31,30 @@ type SearchTierNodesCtx struct {
 	SearchPrimaryTierNodesRel graph.Criteria
 }
 
-func NewSearchTierNodesCtx(tieringEnabled bool, isTierZero bool, tierID int, primaryKind graph.Kind, tierKinds ...graph.Kind) SearchTierNodesCtx {
+func NewSearchTierNodesCtx(isTierZero bool, tierID int, primaryKind graph.Kind, tierKinds ...graph.Kind) SearchTierNodesCtx {
 	return SearchTierNodesCtx{
 		PrimaryTierID:             tierID,
 		IsTierZero:                isTierZero,
 		PrimaryTierKind:           primaryKind,
-		SearchTierNodesRel:        searchTierNodesRel(tieringEnabled, tierKinds...),
-		SearchTierNodes:           SearchTierNodes(tieringEnabled, tierKinds...),
-		SearchPrimaryTierNodes:    SearchTierNodes(tieringEnabled, primaryKind),
-		SearchPrimaryTierNodesRel: searchTierNodesRel(tieringEnabled, primaryKind),
+		SearchTierNodesRel:        searchTierNodesRel(tierKinds...),
+		SearchTierNodes:           SearchTierNodes(tierKinds...),
+		SearchPrimaryTierNodes:    SearchTierNodes(primaryKind),
+		SearchPrimaryTierNodesRel: searchTierNodesRel(primaryKind),
 	}
 }
 
-func SearchTierNodes(tieringEnabled bool, tierKinds ...graph.Kind) graph.Criteria {
-	if tieringEnabled {
-		// Default to tier zero in the event no tierKinds are supplied
-		if len(tierKinds) == 0 {
-			tierKinds = append(tierKinds, KindTagTierZero)
-		}
-		return query.KindIn(query.Node(), tierKinds...)
-	} else {
-		return query.And(
-			query.IsNotNull(query.NodeProperty(common.SystemTags.String())),
-			query.StringContains(query.NodeProperty(common.SystemTags.String()), ad.AdminTierZero),
-		)
+func SearchTierNodes(tierKinds ...graph.Kind) graph.Criteria {
+	// Default to tier zero in the event no tierKinds are supplied
+	if len(tierKinds) == 0 {
+		tierKinds = append(tierKinds, KindTagTierZero)
 	}
+	return query.KindIn(query.Node(), tierKinds...)
 }
 
-func searchTierNodesRel(tieringEnabled bool, tierKinds ...graph.Kind) graph.Criteria {
-	if tieringEnabled {
-		// Default to tier zero in the event no tierKinds are supplied
-		if len(tierKinds) == 0 {
-			tierKinds = append(tierKinds, KindTagTierZero)
-		}
-		return query.KindIn(query.Start(), tierKinds...)
-	} else {
-		return query.And(
-			query.IsNotNull(query.StartProperty(common.SystemTags.String())),
-			query.StringContains(query.StartProperty(common.SystemTags.String()), ad.AdminTierZero),
-		)
+func searchTierNodesRel(tierKinds ...graph.Kind) graph.Criteria {
+	// Default to tier zero in the event no tierKinds are supplied
+	if len(tierKinds) == 0 {
+		tierKinds = append(tierKinds, KindTagTierZero)
 	}
+	return query.KindIn(query.Start(), tierKinds...)
 }

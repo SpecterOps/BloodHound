@@ -22,10 +22,6 @@ const GLOBAL_CLOSE_SNACKBAR = 'app/global/CLOSESNACKBAR';
 const GLOBAL_REMOVE_SNACKBAR = 'app/global/REMOVESNACKBAR';
 const GLOBAL_SET_EXPANDED = 'app/global/SETEXPANDED';
 const GLOBAL_SET_DOMAIN = 'app/global/SETDOMAIN';
-const GLOBAL_FETCH_ASSET_GROUPS = 'app/global/GLOBALFETCHASSETGROUPS';
-const GLOBAL_SET_ASSET_GROUPS = 'app/global/GLOBALSETASSETGROUPS';
-const GLOBAL_SET_ASSET_GROUP_INDEX = 'app/global/GLOBALSETASSETGROUPINDEX';
-const GLOBAL_SET_ASSET_GROUP_EDIT = 'app/global/GLOBALSETASSETGROUPEDIT';
 const GLOBAL_SET_DARK_MODE = 'app/global/GLOBALSETDARKMODE';
 const GLOBAL_SET_EXPLORE_LAYOUT = 'app/global/GLOBAL_SET_EXPLORE_LAYOUT';
 const GLOBAL_SET_IS_EXPLORE_GRAPH_HIGHLIGHT = 'app/global/GLOBAL_SET_IS_EXPLORE_GRAPH_HIGHLIGHT';
@@ -40,11 +36,7 @@ const GLOBAL_SET_TIMEOUT_SETTING = 'app/global/GLOBALSETTIMEOUTSETTING';
 export {
     GLOBAL_ADD_SNACKBAR,
     GLOBAL_CLOSE_SNACKBAR,
-    GLOBAL_FETCH_ASSET_GROUPS,
     GLOBAL_REMOVE_SNACKBAR,
-    GLOBAL_SET_ASSET_GROUP_EDIT,
-    GLOBAL_SET_ASSET_GROUP_INDEX,
-    GLOBAL_SET_ASSET_GROUPS,
     GLOBAL_SET_AUTO_RUN_QUERIES,
     GLOBAL_SET_DARK_MODE,
     GLOBAL_SET_DOMAIN,
@@ -76,9 +68,6 @@ export interface GlobalViewState {
 
 export interface GlobalOptionsState {
     domain: Environment | null;
-    assetGroups: any[];
-    assetGroupIndex: number | null;
-    assetGroupEdit: number | null;
 }
 
 export interface GlobalAccordionsState {
@@ -139,23 +128,6 @@ export interface SetDomainAction {
     domain: Environment | null;
 }
 
-export interface FetchAssetGroupsAction {
-    type: typeof GLOBAL_FETCH_ASSET_GROUPS;
-}
-
-export interface SetAssetGroupsAction {
-    type: typeof GLOBAL_SET_ASSET_GROUPS;
-    assetGroups: any[];
-}
-export interface SetAssetGroupIndexAction {
-    type: typeof GLOBAL_SET_ASSET_GROUP_INDEX;
-    assetGroupIndex: number | null;
-}
-export interface SetAssetGroupEditAction {
-    type: typeof GLOBAL_SET_ASSET_GROUP_EDIT;
-    assetGroupId: number | null;
-}
-
 export interface SetIsExploreTableSelectedAction {
     type: typeof GLOBAL_SET_IS_EXPLORE_TABLE_SELECTED;
     isExploreTableSelected: boolean;
@@ -185,12 +157,7 @@ export interface SetIsExploreGraphLabelClipAction {
     isExploreGraphLabelClip: boolean;
 }
 
-export type GlobalOptionsActionTypes =
-    | SetDomainAction
-    | FetchAssetGroupsAction
-    | SetAssetGroupsAction
-    | SetAssetGroupIndexAction
-    | SetAssetGroupEditAction;
+export type GlobalOptionsActionTypes = SetDomainAction;
 
 export interface SetExpandedAction {
     type: typeof GLOBAL_SET_EXPANDED;

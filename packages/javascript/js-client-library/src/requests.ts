@@ -87,27 +87,6 @@ export type CreateSelectorRequest = {
 export type UpdateSelectorRequest = Partial<CreateSelectorRequest & { disabled: boolean }> &
     Pick<AssetGroupTagSelector, 'id'>;
 
-export interface CreateAssetGroupRequest {
-    name: string;
-    tag: string;
-}
-
-export interface UpdateAssetGroupRequest {
-    name: string;
-}
-
-export interface CreateAssetGroupSelectorRequest {
-    node_label: string;
-    selector_name: string;
-    sid: string;
-}
-
-export interface UpdateAssetGroupSelectorRequest {
-    selector_name: string;
-    sid: string;
-    action: 'add' | 'remove';
-}
-
 export interface CreateSharpHoundClientRequest {
     domain_controller: string;
     name: string;
@@ -282,7 +261,6 @@ export interface DeleteUserQueryPermissionsRequest {
 }
 
 export interface ClearDatabaseRequest {
-    deleteAssetGroupSelectors: number[];
     deleteCollectedGraphData: boolean;
     deleteDataQualityHistory: boolean;
     deleteFileIngestHistory: boolean;

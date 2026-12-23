@@ -14,23 +14,18 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box, Link } from '@mui/material';
+import { Box } from '@mui/material';
+import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
         <Box className='overflow-x-auto'>
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://michael-eder.net/post/2018/native_rdp_pass_the_hash/'>
+            <Link href='https://michael-eder.net/post/2018/native_rdp_pass_the_hash/'>
                 https://michael-eder.net/post/2018/native_rdp_pass_the_hash/
             </Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://www.kali.org/penetration-testing/passing-hash-remote-desktop/'>
+            <Link href='https://www.kali.org/penetration-testing/passing-hash-remote-desktop/'>
                 https://www.kali.org/penetration-testing/passing-hash-remote-desktop/
             </Link>
         </Box>

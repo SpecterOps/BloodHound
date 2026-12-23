@@ -207,10 +207,7 @@ describe('GraphView', () => {
             rest.get('/api/v2/features', (_req, res, ctx) =>
                 res(
                     ctx.json({
-                        data: [
-                            { key: 'opengraph_extension_management', enabled: true },
-                            { key: 'tier_management_engine', enabled: false },
-                        ],
+                        data: [{ key: 'opengraph_extension_management', enabled: true }],
                     })
                 )
             ),

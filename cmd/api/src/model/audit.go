@@ -49,12 +49,6 @@ const (
 	AuditLogActionUpdateUser AuditLogAction = "UpdateUser"
 	AuditLogActionDeleteUser AuditLogAction = "DeleteUser"
 
-	AuditLogActionCreateAssetGroup AuditLogAction = "CreateAssetGroup"
-	AuditLogActionUpdateAssetGroup AuditLogAction = "UpdateAssetGroup"
-	AuditLogActionDeleteAssetGroup AuditLogAction = "DeleteAssetGroup"
-
-	AuditLogActionDeleteAssetGroupSelector AuditLogAction = "DeleteAssetGroupSelector"
-
 	AuditLogActionCreateAuthToken           AuditLogAction = "CreateAuthToken"
 	AuditLogActionUpdateAuthTokenExpiration AuditLogAction = "UpdateAuthTokenExpiration"
 	AuditLogActionDeleteExpiredAuthTokens   AuditLogAction = "DeleteExpiredAuthTokens"

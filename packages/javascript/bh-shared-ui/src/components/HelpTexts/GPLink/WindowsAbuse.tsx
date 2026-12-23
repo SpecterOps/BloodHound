@@ -14,8 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Link } from '@mui/material';
-import { Typography } from 'doodle-ui';
+import { Link, Typography } from 'doodle-ui';
 import { FC } from 'react';
 import { EdgeInfoProps } from '../index';
 
@@ -34,10 +33,7 @@ const WindowsAbuse: FC<EdgeInfoProps> = () => {
             <Typography variant='body2'>
                 On a domain-joined Windows machine, you can edit GPOs with the native Group Policy Management Console
                 (GPMC). On a non-domain-joined Windows machine, use the{' '}
-                <Link target='_blank' rel='noopener noreferrer' href='https://github.com/CCob/DRSAT'>
-                    DRSAT (Disconnected RSAT)
-                </Link>{' '}
-                tool.
+                <Link href='https://github.com/CCob/DRSAT'>DRSAT (Disconnected RSAT)</Link> tool.
             </Typography>
         </>
     );

@@ -149,35 +149,6 @@ func (mr *MockDatabaseMockRecorder) CreateADDataQualityStats(ctx, stats any) *go
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateADDataQualityStats", reflect.TypeOf((*MockDatabase)(nil).CreateADDataQualityStats), ctx, stats)
 }
 
-// CreateAssetGroup mocks base method.
-func (m *MockDatabase) CreateAssetGroup(ctx context.Context, name, tag string, systemGroup bool) (model.AssetGroup, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CreateAssetGroup", ctx, name, tag, systemGroup)
-	ret0, _ := ret[0].(model.AssetGroup)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// CreateAssetGroup indicates an expected call of CreateAssetGroup.
-func (mr *MockDatabaseMockRecorder) CreateAssetGroup(ctx, name, tag, systemGroup any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateAssetGroup", reflect.TypeOf((*MockDatabase)(nil).CreateAssetGroup), ctx, name, tag, systemGroup)
-}
-
-// CreateAssetGroupCollection mocks base method.
-func (m *MockDatabase) CreateAssetGroupCollection(ctx context.Context, collection model.AssetGroupCollection, entries model.AssetGroupCollectionEntries) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CreateAssetGroupCollection", ctx, collection, entries)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// CreateAssetGroupCollection indicates an expected call of CreateAssetGroupCollection.
-func (mr *MockDatabaseMockRecorder) CreateAssetGroupCollection(ctx, collection, entries any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateAssetGroupCollection", reflect.TypeOf((*MockDatabase)(nil).CreateAssetGroupCollection), ctx, collection, entries)
-}
-
 // CreateAssetGroupHistoryRecord mocks base method.
 func (m *MockDatabase) CreateAssetGroupHistoryRecord(ctx context.Context, actorId, email, target string, action model.AssetGroupHistoryAction, assetGroupTagId int, environmentId, note null.String) error {
 	m.ctrl.T.Helper()
@@ -789,20 +760,6 @@ func (mr *MockDatabaseMockRecorder) DeleteAnalysisRequest(ctx any) *gomock.Call 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteAnalysisRequest", reflect.TypeOf((*MockDatabase)(nil).DeleteAnalysisRequest), ctx)
 }
 
-// DeleteAssetGroup mocks base method.
-func (m *MockDatabase) DeleteAssetGroup(ctx context.Context, assetGroup model.AssetGroup) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "DeleteAssetGroup", ctx, assetGroup)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// DeleteAssetGroup indicates an expected call of DeleteAssetGroup.
-func (mr *MockDatabaseMockRecorder) DeleteAssetGroup(ctx, assetGroup any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteAssetGroup", reflect.TypeOf((*MockDatabase)(nil).DeleteAssetGroup), ctx, assetGroup)
-}
-
 // DeleteAssetGroupHistoryRecordsByCreatedDate mocks base method.
 func (m *MockDatabase) DeleteAssetGroupHistoryRecordsByCreatedDate(ctx context.Context, createdAt time.Time) (int64, error) {
 	m.ctrl.T.Helper()
@@ -816,34 +773,6 @@ func (m *MockDatabase) DeleteAssetGroupHistoryRecordsByCreatedDate(ctx context.C
 func (mr *MockDatabaseMockRecorder) DeleteAssetGroupHistoryRecordsByCreatedDate(ctx, createdAt any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteAssetGroupHistoryRecordsByCreatedDate", reflect.TypeOf((*MockDatabase)(nil).DeleteAssetGroupHistoryRecordsByCreatedDate), ctx, createdAt)
-}
-
-// DeleteAssetGroupSelector mocks base method.
-func (m *MockDatabase) DeleteAssetGroupSelector(ctx context.Context, selector model.AssetGroupSelector) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "DeleteAssetGroupSelector", ctx, selector)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// DeleteAssetGroupSelector indicates an expected call of DeleteAssetGroupSelector.
-func (mr *MockDatabaseMockRecorder) DeleteAssetGroupSelector(ctx, selector any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteAssetGroupSelector", reflect.TypeOf((*MockDatabase)(nil).DeleteAssetGroupSelector), ctx, selector)
-}
-
-// DeleteAssetGroupSelectorsForAssetGroups mocks base method.
-func (m *MockDatabase) DeleteAssetGroupSelectorsForAssetGroups(ctx context.Context, assetGroupIds []int) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "DeleteAssetGroupSelectorsForAssetGroups", ctx, assetGroupIds)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// DeleteAssetGroupSelectorsForAssetGroups indicates an expected call of DeleteAssetGroupSelectorsForAssetGroups.
-func (mr *MockDatabaseMockRecorder) DeleteAssetGroupSelectorsForAssetGroups(ctx, assetGroupIds any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteAssetGroupSelectorsForAssetGroups", reflect.TypeOf((*MockDatabase)(nil).DeleteAssetGroupSelectorsForAssetGroups), ctx, assetGroupIds)
 }
 
 // DeleteAssetGroupTag mocks base method.
@@ -1286,21 +1215,6 @@ func (mr *MockDatabaseMockRecorder) GetAggregatedSelectorNodesCertification(ctx,
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAggregatedSelectorNodesCertification", reflect.TypeOf((*MockDatabase)(nil).GetAggregatedSelectorNodesCertification), ctx, sqlFilter, skip, limit)
 }
 
-// GetAllAssetGroups mocks base method.
-func (m *MockDatabase) GetAllAssetGroups(ctx context.Context, order string, filter model.SQLFilter) (model.AssetGroups, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetAllAssetGroups", ctx, order, filter)
-	ret0, _ := ret[0].(model.AssetGroups)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetAllAssetGroups indicates an expected call of GetAllAssetGroups.
-func (mr *MockDatabaseMockRecorder) GetAllAssetGroups(ctx, order, filter any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAllAssetGroups", reflect.TypeOf((*MockDatabase)(nil).GetAllAssetGroups), ctx, order, filter)
-}
-
 // GetAllAuthTokens mocks base method.
 func (m *MockDatabase) GetAllAuthTokens(ctx context.Context, order string, filter model.SQLFilter) (model.AuthTokens, error) {
 	m.ctrl.T.Helper()
@@ -1467,36 +1381,6 @@ func (mr *MockDatabaseMockRecorder) GetAnalysisRequest(ctx any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAnalysisRequest", reflect.TypeOf((*MockDatabase)(nil).GetAnalysisRequest), ctx)
 }
 
-// GetAssetGroup mocks base method.
-func (m *MockDatabase) GetAssetGroup(ctx context.Context, id int32) (model.AssetGroup, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetAssetGroup", ctx, id)
-	ret0, _ := ret[0].(model.AssetGroup)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetAssetGroup indicates an expected call of GetAssetGroup.
-func (mr *MockDatabaseMockRecorder) GetAssetGroup(ctx, id any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAssetGroup", reflect.TypeOf((*MockDatabase)(nil).GetAssetGroup), ctx, id)
-}
-
-// GetAssetGroupCollections mocks base method.
-func (m *MockDatabase) GetAssetGroupCollections(ctx context.Context, assetGroupID int32, order string, filter model.SQLFilter) (model.AssetGroupCollections, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetAssetGroupCollections", ctx, assetGroupID, order, filter)
-	ret0, _ := ret[0].(model.AssetGroupCollections)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetAssetGroupCollections indicates an expected call of GetAssetGroupCollections.
-func (mr *MockDatabaseMockRecorder) GetAssetGroupCollections(ctx, assetGroupID, order, filter any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAssetGroupCollections", reflect.TypeOf((*MockDatabase)(nil).GetAssetGroupCollections), ctx, assetGroupID, order, filter)
-}
-
 // GetAssetGroupHistoryRecords mocks base method.
 func (m *MockDatabase) GetAssetGroupHistoryRecords(ctx context.Context, sqlFilter model.SQLFilter, sortItems model.Sort, skip, limit int) ([]model.AssetGroupHistory, int, error) {
 	m.ctrl.T.Helper()
@@ -1511,21 +1395,6 @@ func (m *MockDatabase) GetAssetGroupHistoryRecords(ctx context.Context, sqlFilte
 func (mr *MockDatabaseMockRecorder) GetAssetGroupHistoryRecords(ctx, sqlFilter, sortItems, skip, limit any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAssetGroupHistoryRecords", reflect.TypeOf((*MockDatabase)(nil).GetAssetGroupHistoryRecords), ctx, sqlFilter, sortItems, skip, limit)
-}
-
-// GetAssetGroupSelector mocks base method.
-func (m *MockDatabase) GetAssetGroupSelector(ctx context.Context, id int32) (model.AssetGroupSelector, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetAssetGroupSelector", ctx, id)
-	ret0, _ := ret[0].(model.AssetGroupSelector)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetAssetGroupSelector indicates an expected call of GetAssetGroupSelector.
-func (mr *MockDatabaseMockRecorder) GetAssetGroupSelector(ctx, id any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAssetGroupSelector", reflect.TypeOf((*MockDatabase)(nil).GetAssetGroupSelector), ctx, id)
 }
 
 // GetAssetGroupSelectorNodeExpandedOrderedByIdAndPosition mocks base method.
@@ -2274,21 +2143,6 @@ func (mr *MockDatabaseMockRecorder) GetKindsByNames(ctx any, names ...any) *gomo
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetKindsByNames", reflect.TypeOf((*MockDatabase)(nil).GetKindsByNames), varargs...)
 }
 
-// GetLatestAssetGroupCollection mocks base method.
-func (m *MockDatabase) GetLatestAssetGroupCollection(ctx context.Context, assetGroupID int32) (model.AssetGroupCollection, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetLatestAssetGroupCollection", ctx, assetGroupID)
-	ret0, _ := ret[0].(model.AssetGroupCollection)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetLatestAssetGroupCollection indicates an expected call of GetLatestAssetGroupCollection.
-func (mr *MockDatabaseMockRecorder) GetLatestAssetGroupCollection(ctx, assetGroupID any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetLatestAssetGroupCollection", reflect.TypeOf((*MockDatabase)(nil).GetLatestAssetGroupCollection), ctx, assetGroupID)
-}
-
 // GetOrderedAssetGroupTagTiers mocks base method.
 func (m *MockDatabase) GetOrderedAssetGroupTagTiers(ctx context.Context) ([]model.AssetGroupTag, error) {
 	m.ctrl.T.Helper()
@@ -2786,21 +2640,6 @@ func (mr *MockDatabaseMockRecorder) GetSourceKindsByIDs(ctx any, ids ...any) *go
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetSourceKindsByIDs", reflect.TypeOf((*MockDatabase)(nil).GetSourceKindsByIDs), varargs...)
 }
 
-// GetTimeRangedAssetGroupCollections mocks base method.
-func (m *MockDatabase) GetTimeRangedAssetGroupCollections(ctx context.Context, assetGroupID int32, from, to int64, order string) (model.AssetGroupCollections, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetTimeRangedAssetGroupCollections", ctx, assetGroupID, from, to, order)
-	ret0, _ := ret[0].(model.AssetGroupCollections)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetTimeRangedAssetGroupCollections indicates an expected call of GetTimeRangedAssetGroupCollections.
-func (mr *MockDatabaseMockRecorder) GetTimeRangedAssetGroupCollections(ctx, assetGroupID, from, to, order any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetTimeRangedAssetGroupCollections", reflect.TypeOf((*MockDatabase)(nil).GetTimeRangedAssetGroupCollections), ctx, assetGroupID, from, to, order)
-}
-
 // GetTraversableRelationshipKindsByExtensionID mocks base method.
 func (m *MockDatabase) GetTraversableRelationshipKindsByExtensionID(ctx context.Context, extensionID int32) (model.GraphSchemaRelationshipKinds, error) {
 	m.ctrl.T.Helper()
@@ -3265,18 +3104,6 @@ func (mr *MockDatabaseMockRecorder) SetUserSessionFlag(ctx, userSession, key, st
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetUserSessionFlag", reflect.TypeOf((*MockDatabase)(nil).SetUserSessionFlag), ctx, userSession, key, state)
 }
 
-// SweepAssetGroupCollections mocks base method.
-func (m *MockDatabase) SweepAssetGroupCollections(ctx context.Context) {
-	m.ctrl.T.Helper()
-	m.ctrl.Call(m, "SweepAssetGroupCollections", ctx)
-}
-
-// SweepAssetGroupCollections indicates an expected call of SweepAssetGroupCollections.
-func (mr *MockDatabaseMockRecorder) SweepAssetGroupCollections(ctx any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SweepAssetGroupCollections", reflect.TypeOf((*MockDatabase)(nil).SweepAssetGroupCollections), ctx)
-}
-
 // SweepSAMLConsumedIdentifiers mocks base method.
 func (m *MockDatabase) SweepSAMLConsumedIdentifiers(ctx context.Context) error {
 	m.ctrl.T.Helper()
@@ -3315,35 +3142,6 @@ func (m *MockDatabase) TerminateUserSessionsBySSOProvider(ctx context.Context, s
 func (mr *MockDatabaseMockRecorder) TerminateUserSessionsBySSOProvider(ctx, ssoProvider any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TerminateUserSessionsBySSOProvider", reflect.TypeOf((*MockDatabase)(nil).TerminateUserSessionsBySSOProvider), ctx, ssoProvider)
-}
-
-// UpdateAssetGroup mocks base method.
-func (m *MockDatabase) UpdateAssetGroup(ctx context.Context, assetGroup model.AssetGroup) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "UpdateAssetGroup", ctx, assetGroup)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// UpdateAssetGroup indicates an expected call of UpdateAssetGroup.
-func (mr *MockDatabaseMockRecorder) UpdateAssetGroup(ctx, assetGroup any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateAssetGroup", reflect.TypeOf((*MockDatabase)(nil).UpdateAssetGroup), ctx, assetGroup)
-}
-
-// UpdateAssetGroupSelectors mocks base method.
-func (m *MockDatabase) UpdateAssetGroupSelectors(ctx context.Context, assetGroup model.AssetGroup, selectorSpecs []model.AssetGroupSelectorSpec, systemSelector bool) (model.UpdatedAssetGroupSelectors, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "UpdateAssetGroupSelectors", ctx, assetGroup, selectorSpecs, systemSelector)
-	ret0, _ := ret[0].(model.UpdatedAssetGroupSelectors)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// UpdateAssetGroupSelectors indicates an expected call of UpdateAssetGroupSelectors.
-func (mr *MockDatabaseMockRecorder) UpdateAssetGroupSelectors(ctx, assetGroup, selectorSpecs, systemSelector any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateAssetGroupSelectors", reflect.TypeOf((*MockDatabase)(nil).UpdateAssetGroupSelectors), ctx, assetGroup, selectorSpecs, systemSelector)
 }
 
 // UpdateAssetGroupTag mocks base method.
