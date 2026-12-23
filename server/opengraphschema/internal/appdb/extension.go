@@ -299,7 +299,7 @@ func (s *Store) DeleteExtension(ctx context.Context, extensionID int32) error {
 	for _, nodeKind := range nodeKinds {
 		if !nodeKind.IsDisplayKind {
 			// Ignore ErrDuplicateCustomNodeKindName. This indicates the kind is already tracked, nothing to do.
-			_, err := insertCustomNodeKind(ctx, tx, services.CustomNodeKind{KindID: nodeKind.KindID, KindName: nodeKind.Name, Config: CustomNodeKindStubConfig})
+			_, err := insertCustomNodeKind(ctx, tx, services.CustomNodeKind{KindID: nodeKind.KindID, KindName: nodeKind.Name, Config: services.CustomNodeKindStubConfig})
 			if err != nil && !errors.Is(err, services.ErrDuplicateCustomNodeKindName) {
 				return fmt.Errorf("failed to create stub for non-display node kind %q: %w", nodeKind.Name, err)
 			}

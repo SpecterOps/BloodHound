@@ -36,3 +36,15 @@ packages:
       include-interface-regex: "^[A-Z]"
       exclude-subpkg-regex:
         - mocks
+  # Generate a test-only Database mock in services to avoid an import cycle.
+  github.com/specterops/bloodhound/server/opengraphschema/internal/services:
+    config:
+      include-interface-regex: "^[A-Z]"
+    interfaces:
+      Database:
+        configs:
+          - {}
+          - dir: "{{.InterfaceDir}}"
+            filename: "mock_database_internal_test.go"
+            pkgname: services
+            structname: "mockDatabase"
