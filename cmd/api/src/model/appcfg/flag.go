@@ -48,6 +48,7 @@ const (
 	FeatureManagedOpenHoundCollection   = "managed_openhound_collection"
 	FeatureAPIKeyExpirationSupport      = "api_key_expiration_support"
 	FeatureCollectorSupportBundle       = "collector_support_bundle"
+	FeatureCollectorSelfUpdate          = "collector_self_update"
 	FeatureArtifactExpirationCleanup    = "artifact_expiration_cleanup"
 	FeatureVariableAnalysisMode         = "variable_analysis_mode"
 	FeatureUseRawObjectID               = "use_raw_object_id"

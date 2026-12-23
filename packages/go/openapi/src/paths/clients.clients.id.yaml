@@ -76,6 +76,13 @@ put:
             provided_identifier:
               type: string
               description: Optional identifier used to associate an external identity-provider token with this client.
+            automatic_updates:
+              type: boolean
+              description: |
+                Opts a SharpHound Enterprise client in to (`true`) or out of (`false`) automatic updates. Leave it out
+                to keep the client's current opt-in. Setting it needs the `collector_support_bundle` and
+                `collector_self_update` feature flags. BloodHound queues new releases for an opted-in client only
+                while the `clients.self_update` setting is `automatic`; opting in installs nothing by itself.
   responses:
     200:
       description: OK
@@ -94,6 +101,12 @@ put:
       $ref: './../responses/forbidden.yaml'
     404:
       $ref: './../responses/not-found.yaml'
+    409:
+      description: Conflict. `automatic_updates` was set for a client that is not a SharpHound Enterprise client.
+      content:
+        application/json:
+          schema:
+            $ref: './../schemas/api.error-wrapper.yaml'
     429:
       $ref: './../responses/too-many-requests.yaml'
     500:

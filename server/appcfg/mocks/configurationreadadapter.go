@@ -232,3 +232,63 @@ func (_c *MockConfigurationReadAdapter_GetConfigScheduledAnalysis_Call) RunAndRe
 	_c.Call.Return(run)
 	return _c
 }
+
+// GetConfigSelfUpdate provides a mock function for the type MockConfigurationReadAdapter
+func (_mock *MockConfigurationReadAdapter) GetConfigSelfUpdate(ctx context.Context) (appcfg.SelfUpdateParameter, error) {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetConfigSelfUpdate")
+	}
+
+	var r0 appcfg.SelfUpdateParameter
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) (appcfg.SelfUpdateParameter, error)); ok {
+		return returnFunc(ctx)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context) appcfg.SelfUpdateParameter); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		r0 = ret.Get(0).(appcfg.SelfUpdateParameter)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockConfigurationReadAdapter_GetConfigSelfUpdate_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetConfigSelfUpdate'
+type MockConfigurationReadAdapter_GetConfigSelfUpdate_Call struct {
+	*mock.Call
+}
+
+// GetConfigSelfUpdate is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *MockConfigurationReadAdapter_Expecter) GetConfigSelfUpdate(ctx interface{}) *MockConfigurationReadAdapter_GetConfigSelfUpdate_Call {
+	return &MockConfigurationReadAdapter_GetConfigSelfUpdate_Call{Call: _e.mock.On("GetConfigSelfUpdate", ctx)}
+}
+
+func (_c *MockConfigurationReadAdapter_GetConfigSelfUpdate_Call) Run(run func(ctx context.Context)) *MockConfigurationReadAdapter_GetConfigSelfUpdate_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockConfigurationReadAdapter_GetConfigSelfUpdate_Call) Return(v appcfg.SelfUpdateParameter, err error) *MockConfigurationReadAdapter_GetConfigSelfUpdate_Call {
+	_c.Call.Return(v, err)
+	return _c
+}
+
+func (_c *MockConfigurationReadAdapter_GetConfigSelfUpdate_Call) RunAndReturn(run func(ctx context.Context) (appcfg.SelfUpdateParameter, error)) *MockConfigurationReadAdapter_GetConfigSelfUpdate_Call {
+	_c.Call.Return(run)
+	return _c
+}

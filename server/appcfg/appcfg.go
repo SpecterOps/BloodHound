@@ -38,6 +38,23 @@ type (
 	Auditor                     = services.Auditor
 	APITokensParameter          = services.APITokensParameter
 	APITokenExpirationParameter = services.APITokenExpirationParameter
+
+	// SelfUpdateParameter is the tenant's self-update setting for SharpHound Enterprise clients.
+	SelfUpdateParameter = services.SelfUpdateParameter
+
+	// SelfUpdateMode is disabled, manual or automatic.
+	SelfUpdateMode = services.SelfUpdateMode
+)
+
+const (
+	// SelfUpdateModeDisabled means no update may be queued for any client.
+	SelfUpdateModeDisabled = services.SelfUpdateModeDisabled
+
+	// SelfUpdateModeManual means operators queue each update themselves.
+	SelfUpdateModeManual = services.SelfUpdateModeManual
+
+	// SelfUpdateModeAutomatic means BloodHound also queues new releases for clients opted in to automatic updates.
+	SelfUpdateModeAutomatic = services.SelfUpdateModeAutomatic
 )
 
 // ConfigurationReadAdapter supplies GetConfig<Type> methods for fetching typed parameter values.
@@ -46,6 +63,9 @@ type ConfigurationReadAdapter interface {
 	GetConfigScheduledAnalysis(ctx context.Context) (ScheduledAnalysisParameter, error)
 	GetConfigAPITokens(ctx context.Context) (APITokensParameter, error)
 	GetConfigAPITokenExpiration(ctx context.Context) (APITokenExpirationParameter, error)
+
+	// GetConfigSelfUpdate returns the tenant's self-update setting for SharpHound Enterprise clients.
+	GetConfigSelfUpdate(ctx context.Context) (SelfUpdateParameter, error)
 }
 
 func NewConfigurationReadAdapter(pool *pgxpool.Pool) ConfigurationReadAdapter {

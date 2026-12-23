@@ -17043,6 +17043,10 @@
                   "provided_identifier": {
                     "type": "string",
                     "description": "Optional identifier used to associate an external identity-provider token with this client."
+                  },
+                  "automatic_updates": {
+                    "type": "boolean",
+                    "description": "Opts a SharpHound Enterprise client in to (`true`) or out of (`false`) automatic updates. Leave it out\nto keep the client's current opt-in. Setting it needs the `collector_support_bundle` and\n`collector_self_update` feature flags. BloodHound queues new releases for an opted-in client only\nwhile the `clients.self_update` setting is `automatic`; opting in installs nothing by itself.\n"
                   }
                 }
               }
@@ -17076,6 +17080,16 @@
           },
           "404": {
             "$ref": "#/components/responses/not-found"
+          },
+          "409": {
+            "description": "Conflict. `automatic_updates` was set for a client that is not a SharpHound Enterprise client.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api.error-wrapper"
+                }
+              }
+            }
           },
           "429": {
             "$ref": "#/components/responses/too-many-requests"
@@ -20806,7 +20820,7 @@
             "$ref": "#/components/responses/not-found"
           },
           "409": {
-            "description": "Conflict. For `update` operations: the client does not support remote updates, the target version is not\nnewer than the client's version, or an update to another version is already queued or running.\n",
+            "description": "Conflict. For `update` operations: the client does not support self-update, the target version is not\nnewer than the client's version, or an update to another version is already queued or running.\n",
             "content": {
               "application/json": {
                 "schema": {
@@ -27948,6 +27962,11 @@
                     "$ref": "#/components/schemas/null.string"
                   }
                 ]
+              },
+              "automatic_updates": {
+                "type": "boolean",
+                "readOnly": true,
+                "description": "Whether the client is opted in to automatic updates. BloodHound queues new releases for it only while\nthe `clients.self_update` setting is `automatic`. Set with `PUT /api/v2/clients/{client_id}`.\n"
               }
             }
           }
@@ -31839,7 +31858,7 @@
           "target_version": {
             "type": "string",
             "pattern": "^[0-9]{1,9}\\.[0-9]{1,9}\\.[0-9]{1,9}$",
-            "description": "Required for `update` operations, refused for other types. The SharpHound Enterprise version to install,\nas major.minor.patch. It must be newer than the version the client reports, and the client must report\na version that supports remote updates.\n"
+            "description": "Required for `update` operations, refused for other types. The SharpHound Enterprise version to install,\nas major.minor.patch. It must be newer than the version the client reports, and the client must report\na version that supports self-update. Updates are refused (403) while the `clients.self_update`\nsetting is `disabled`.\n"
           },
           "expires_at": {
             "type": "string",

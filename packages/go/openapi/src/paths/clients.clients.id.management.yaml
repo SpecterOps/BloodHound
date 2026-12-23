@@ -67,7 +67,7 @@ post:
       $ref: './../responses/not-found.yaml'
     409:
       description: |
-        Conflict. For `update` operations: the client does not support remote updates, the target version is not
+        Conflict. For `update` operations: the client does not support self-update, the target version is not
         newer than the client's version, or an update to another version is already queued or running.
       content:
         application/json:
