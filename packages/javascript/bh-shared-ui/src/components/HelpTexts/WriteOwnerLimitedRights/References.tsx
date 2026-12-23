@@ -14,23 +14,18 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box, Link } from '@mui/material';
+import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
-        <Box className='overflow-x-auto'>
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://www.hub.trimarcsecurity.com/post/trimarc-whitepaper-owner-or-pwnd'>
+        <div className='overflow-x-auto'>
+            <Link href='https://www.hub.trimarcsecurity.com/post/trimarc-whitepaper-owner-or-pwnd'>
                 https://www.hub.trimarcsecurity.com/post/trimarc-whitepaper-owner-or-pwnd
             </Link>
             <br />
-            <Link target='_blank' rel='noopener noreferrer' href='https://github.com/JimSycurity/OwnerOrPwned'>
-                https://github.com/JimSycurity/OwnerOrPwned
-            </Link>
-        </Box>
+            <Link href='https://github.com/JimSycurity/OwnerOrPwned'>https://github.com/JimSycurity/OwnerOrPwned</Link>
+        </div>
     );
 };
 

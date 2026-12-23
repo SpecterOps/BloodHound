@@ -14,23 +14,18 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box, Link } from '@mui/material';
+import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
-        <Box className='overflow-x-auto'>
-            <Link target='_blank' rel='noopener noreferrer' href='https://adsecurity.org/?tag=ad-delegation'>
-                https://adsecurity.org/?tag=ad-delegation
-            </Link>
+        <div className='overflow-x-auto'>
+            <Link href='https://adsecurity.org/?tag=ad-delegation'>https://adsecurity.org/?tag=ad-delegation</Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://www.itprotoday.com/management-mobility/view-or-remove-active-directory-delegated-permissions '>
-                https://www.itprotoday.com/management-mobility/view-or-remove-active-directory-delegated-permissions{' '}
+            <Link href='https://www.itprotoday.com/management-mobility/view-or-remove-active-directory-delegated-permissions'>
+                https://www.itprotoday.com/management-mobility/view-or-remove-active-directory-delegated-permissions
             </Link>
-        </Box>
+        </div>
     );
 };
 

@@ -14,23 +14,18 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box, Link } from '@mui/material';
+import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
-        <Box className='overflow-x-auto'>
-            <Link target='_blank' rel='noopener noreferrer' href='https://github.com/simondotsh/DirSync'>
-                https://github.com/simondotsh/DirSync
-            </Link>
+        <div className='overflow-x-auto'>
+            <Link href='https://github.com/simondotsh/DirSync'>https://github.com/simondotsh/DirSync</Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://simondotsh.com/infosec/2022/07/11/dirsync.html'>
+            <Link href='https://simondotsh.com/infosec/2022/07/11/dirsync.html'>
                 https://simondotsh.com/infosec/2022/07/11/dirsync.html
             </Link>
-        </Box>
+        </div>
     );
 };
 
