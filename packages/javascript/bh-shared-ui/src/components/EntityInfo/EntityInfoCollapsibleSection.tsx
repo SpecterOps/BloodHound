@@ -51,6 +51,8 @@ export const EntityInfoCollapsibleSection: React.FC<
         isError?: boolean;
         error?: any;
         isExpanded: boolean;
+        /** Overrides the default of disabling while loading or when the count is zero. */
+        isDisabled?: boolean;
     }>
 > = ({
     children,
@@ -62,9 +64,10 @@ export const EntityInfoCollapsibleSection: React.FC<
     isError = false,
     error = null,
     isExpanded,
+    isDisabled,
 }) => {
     const styles = useCollapsibleSectionStyles();
-    const disabled = isLoading || (count === 0 && !isError);
+    const disabled = isDisabled ?? (isLoading || (count === 0 && !isError));
 
     return (
         <Accordion
