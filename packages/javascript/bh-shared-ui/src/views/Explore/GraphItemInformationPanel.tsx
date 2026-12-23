@@ -18,7 +18,7 @@ import { HTMLProps } from 'react';
 import { EntityInfoDataTableGraphed, EntityInfoPanel } from '../../components';
 import { isNodeResponse, isRelationshipResponse, useExploreSelectedItem, useTagsQuery } from '../../hooks';
 import { EdgeInfoPane } from './EdgeInfo';
-import { getPrivilegeZoneTables } from './EntityPrivilegeZoneSections';
+import { getPrivilegeZoneTables } from './EntityPrivilegeZoneSection';
 
 const defaultClasses: HTMLProps<HTMLElement>['className'] = 'bottom-0 top-0 py-4 absolute right-4';
 

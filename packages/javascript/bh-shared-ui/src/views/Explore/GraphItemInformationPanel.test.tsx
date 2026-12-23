@@ -232,6 +232,27 @@ describe('GraphItemInformationPanel privilege zone sections', () => {
         expect(memberInfoRequests).toEqual(['1']);
     });
 
+    it('shows an error, without retrying, when access to rules is denied', async () => {
+        const user = userEvent.setup();
+        nodeKinds = ['CustomKind', 'Tag_Tier_Zero'];
+        server.use(
+            rest.get('/api/v2/asset-group-tags/:tagId/members/:memberId', (req, res, ctx) => {
+                memberInfoRequests.push(req.params.tagId as string);
+                return res(ctx.status(403), ctx.json({ errors: [{ message: 'forbidden' }] }));
+            })
+        );
+        // Use the app's default retry behavior instead of the test client's retry: false
+        render(<GraphItemInformationPanel />, { route: `/?selectedItem=${nodeId}`, queryClient: new QueryClient() });
+
+        await user.click(await findParent());
+
+        const tierZero = await screen.findByRole('button', { name: /^Tier Zero/ });
+        expect(await within(tierZero).findByRole('alert')).toBeInTheDocument();
+        expect(tierZero).toBeEnabled();
+        expect(within(tierZero).queryByText('0')).not.toBeInTheDocument();
+        expect(memberInfoRequests).toEqual(['1']);
+    });
+
     it('explains instead of fetching rules for users without access to all environments', async () => {
         const user = userEvent.setup();
         nodeKinds = ['CustomKind', 'Tag_Tier_Zero'];

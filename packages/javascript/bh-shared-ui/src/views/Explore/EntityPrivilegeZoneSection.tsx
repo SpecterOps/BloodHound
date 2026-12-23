@@ -28,10 +28,11 @@ import {
     useExploreParams,
     useExploreSelectedItem,
     useMemberInfo,
+    usePZPathParams,
     useRoleBasedFiltering,
     useTagsQuery,
 } from '../../hooks';
-import { detailsPath, labelsPath, privilegeZonesPath, rulesPath, zonesPath } from '../../routes';
+import { labelsPath, zonesPath } from '../../routes';
 import { cn, EntityInfoDataTableProps } from '../../utils';
 
 type TagGroup = {
@@ -57,10 +58,11 @@ const tagGroups: TagGroup[] = [
     },
 ];
 
-const isNotFoundError = (error: unknown) => isAxiosError(error) && error.response?.status === 404;
+const hasStatus = (error: unknown, status: number) => isAxiosError(error) && error.response?.status === status;
 
-// Retry transient failures as usual, but not a 404, which only means no rule currently selects the node
-const retryUnlessNotFound = (failureCount: number, error: unknown) => !isNotFoundError(error) && failureCount < 3;
+// Retry transient failures as usual, but not a 404 (no rule currently selects the node) or a 403 (no access)
+const retryTransientErrors = (failureCount: number, error: unknown) =>
+    !hasStatus(error, 404) && !hasStatus(error, 403) && failureCount < 3;
 
 const TagRulesSection: React.FC<{
     tag: AssetGroupTag;
@@ -69,6 +71,7 @@ const TagRulesSection: React.FC<{
     parentLabel: string;
 }> = ({ tag, node, tagPath, parentLabel }) => {
     const { expandedPanelSections, setExploreParams } = useExploreParams();
+    const { ruleDetailsLink } = usePZPathParams();
     // Rule membership requires access to all environments, so environment-restricted users only see tag membership
     const isRoleBasedFiltering = useRoleBasedFiltering();
     const isMatched = isTaggedObject(node, tag);
@@ -76,10 +79,10 @@ const TagRulesSection: React.FC<{
     const memberInfoQuery = useMemberInfo(
         canFetchRules ? tag.id.toString() : '',
         canFetchRules ? node.node_id.toString() : '',
-        { retry: retryUnlessNotFound }
+        { retry: retryTransientErrors }
     );
     // A stale tag kind with no remaining rule selections returns 404; show it as no rules rather than an error
-    const isNotFound = isNotFoundError(memberInfoQuery.error);
+    const isNotFound = hasStatus(memberInfoQuery.error, 404);
     const rules = memberInfoQuery.data?.selectors ?? [];
 
     let count: number | undefined = undefined;
@@ -88,7 +91,7 @@ const TagRulesSection: React.FC<{
 
     // Namespaced so a tag named like another panel section (e.g. "Sessions") does not expand that section too
     const sectionKey = `${parentLabel}:${tag.name}`;
-    const isExpanded = expandedPanelSections?.[0] === parentLabel && expandedPanelSections?.[1] === sectionKey;
+    const isExpanded = !!expandedPanelSections?.includes(sectionKey);
 
     const handleChange = (isOpen: boolean) => {
         setExploreParams({ expandedPanelSections: isOpen ? [parentLabel, sectionKey] : [parentLabel] });
@@ -119,7 +122,7 @@ const TagRulesSection: React.FC<{
                         <AppLink
                             className='block truncate text-link underline'
                             title={rule.name}
-                            to={`/${privilegeZonesPath}/${tagPath}/${tag.id}/${rulesPath}/${rule.id}/${detailsPath}`}>
+                            to={ruleDetailsLink(tag.id, rule.id, tagPath)}>
                             {rule.name}
                         </AppLink>
                     </li>
@@ -157,6 +160,8 @@ const TagGroupRules: React.FC<{ group: TagGroup; tags: AssetGroupTag[]; node: No
 /**
  * Cascading Explore entity panel section listing every zone, then every label, with each child showing the rules
  * that selected the currently selected node. Unmatched tags remain listed with a zero count.
+ *
+ * Its props exist only to satisfy the EntityTables contract; the node comes from the Explore selection instead.
  */
 export const EntityPrivilegeZoneSection: React.FC<EntityInfoDataTableProps> = () => {
     const { expandedPanelSections, setExploreParams } = useExploreParams();
@@ -174,7 +179,7 @@ export const EntityPrivilegeZoneSection: React.FC<EntityInfoDataTableProps> = ()
         (total, { tags }) => total + tags.filter((tag) => isTaggedObject(node, tag)).length,
         0
     );
-    const isExpanded = expandedPanelSections?.[0] === PrivilegeZonesSectionLabel;
+    const isExpanded = !!expandedPanelSections?.includes(PrivilegeZonesSectionLabel);
 
     const handleChange = (isOpen: boolean) => {
         setExploreParams({ expandedPanelSections: isOpen ? [PrivilegeZonesSectionLabel] : [] });
