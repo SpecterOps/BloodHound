@@ -54,6 +54,9 @@ const (
 	SupportAccountProvisioningKey       ParameterKey = "auth.support_account_provisioning"
 	GraphStorageOptimizationKey         ParameterKey = "analysis.graph_storage_optimization"
 	CustomSubClaimKey                   ParameterKey = "auth.custom_sub_claim_key"
+
+	// SelfUpdateKey is the tenant-wide setting for self-update of SharpHound Enterprise clients (BHE only).
+	SelfUpdateKey ParameterKey = "clients.self_update"
 )
 
 // Map is a convenience function for mapping the data stored in the Value Parameter struct member onto
@@ -183,6 +186,47 @@ type GraphStorageOptimizationParameter struct {
 
 type CustomSubClaimKeyParameter struct {
 	ClaimKey string `json:"claim_key"`
+}
+
+// SelfUpdateMode says how BloodHound may update SharpHound Enterprise clients. It can only restrict updates: a
+// host that has not opted in is never updated, whatever the mode.
+type SelfUpdateMode string
+
+const (
+	// SelfUpdateModeDisabled means no update may be queued for any client.
+	SelfUpdateModeDisabled SelfUpdateMode = "disabled"
+
+	// SelfUpdateModeManual means operators queue each update themselves. It is the default.
+	SelfUpdateModeManual SelfUpdateMode = "manual"
+
+	// SelfUpdateModeAutomatic means operators may queue updates, and BloodHound also queues new releases for the
+	// clients opted in to automatic updates.
+	SelfUpdateModeAutomatic SelfUpdateMode = "automatic"
+)
+
+// SelfUpdateParameter is the value of SelfUpdateKey.
+type SelfUpdateParameter struct {
+	// Mode is disabled, manual or automatic.
+	Mode SelfUpdateMode `json:"mode"`
+}
+
+// isKnown reports whether s is one of the defined modes.
+func (s SelfUpdateMode) isKnown() bool {
+	switch s {
+	case SelfUpdateModeDisabled, SelfUpdateModeManual, SelfUpdateModeAutomatic:
+		return true
+	default:
+		return false
+	}
+}
+
+// Validate refuses a mode that is not disabled, manual or automatic.
+func (s SelfUpdateParameter) Validate() error {
+	if !s.Mode.isKnown() {
+		return fmt.Errorf("mode must be one of %s, %s or %s", SelfUpdateModeDisabled, SelfUpdateModeManual, SelfUpdateModeAutomatic)
+	}
+
+	return nil
 }
 
 const (
@@ -435,6 +479,20 @@ var (
 			GetType: func() any { return CustomSubClaimKeyParameter{} },
 			HydrationRules: ParamTypeHydrationRules[CustomSubClaimKeyParameter]{
 				Default: CustomSubClaimKeyParameter{ClaimKey: ""},
+			},
+		},
+		SelfUpdateKey: {
+			AllowAPIAccess: true,
+			GetType:        func() any { return SelfUpdateParameter{} },
+			HydrationRules: ParamTypeHydrationRules[SelfUpdateParameter]{
+				Default: SelfUpdateParameter{Mode: SelfUpdateModeManual},
+				// A stored mode this version does not know restricts as much as possible, so it never allows more
+				// than whoever stored it meant.
+				Normalize: func(parameter *SelfUpdateParameter) {
+					if !parameter.Mode.isKnown() {
+						parameter.Mode = SelfUpdateModeDisabled
+					}
+				},
 			},
 		},
 	}
