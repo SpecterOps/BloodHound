@@ -33,7 +33,7 @@ import {
     type AssetGroupTagType,
     type RequestOptions,
 } from 'js-client-library';
-import { useInfiniteQuery, useQuery } from 'react-query';
+import { useInfiniteQuery, useQuery, type UseQueryOptions } from 'react-query';
 import { TagLabelPrefix } from '../../constants';
 import { SortOrderAscending, type SortOrder } from '../../types';
 import { apiClient, type GenericQueryOptions } from '../../utils';
@@ -364,8 +364,13 @@ export const useRuleMembersInfiniteQuery = (
         enabled: tagId !== undefined && ruleId !== undefined && (enabled === undefined ? true : enabled),
     });
 
-export const useMemberInfo = (tagId: string = '', memberId: string = '') =>
+export const useMemberInfo = (
+    tagId: string = '',
+    memberId: string = '',
+    queryOptions?: Pick<UseQueryOptions, 'retry'>
+) =>
     useQuery({
+        ...queryOptions,
         queryKey: privilegeZonesKeys.memberDetail(tagId, memberId),
         queryFn: async ({ signal }) => {
             return apiClient.getAssetGroupTagMemberInfo(tagId, memberId, { signal }).then((res) => {

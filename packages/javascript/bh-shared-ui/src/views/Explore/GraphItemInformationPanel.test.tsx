@@ -18,6 +18,7 @@ import userEvent from '@testing-library/user-event';
 import { AssetGroupTagTypeLabel, AssetGroupTagTypeOwned, AssetGroupTagTypeZone } from 'js-client-library';
 import { rest } from 'msw';
 import { setupServer } from 'msw/node';
+import { QueryClient } from 'react-query';
 import { render, screen, waitFor, within } from '../../test-utils';
 import { Roles } from '../../utils/roles';
 import GraphItemInformationPanel from './GraphItemInformationPanel';
@@ -210,21 +211,25 @@ describe('GraphItemInformationPanel privilege zone sections', () => {
         expect(memberInfoRequests).toEqual([]);
     });
 
-    it('shows zero rules instead of an error when a tagged node has no rule selections', async () => {
+    it('shows zero rules without retrying when a tagged node has no rule selections', async () => {
         const user = userEvent.setup();
         nodeKinds = ['CustomKind', 'Tag_Tier_Zero'];
         server.use(
-            rest.get('/api/v2/asset-group-tags/:tagId/members/:memberId', (_req, res, ctx) =>
-                res(ctx.status(404), ctx.json({ errors: [{ message: 'resource not found' }] }))
-            )
+            rest.get('/api/v2/asset-group-tags/:tagId/members/:memberId', (req, res, ctx) => {
+                memberInfoRequests.push(req.params.tagId as string);
+                return res(ctx.status(404), ctx.json({ errors: [{ message: 'resource not found' }] }));
+            })
         );
-        renderPanel();
+        // Use the app's default retry behavior instead of the test client's retry: false
+        const queryClient = new QueryClient();
+        render(<GraphItemInformationPanel />, { route: `/?selectedItem=${nodeId}`, queryClient });
 
         await user.click(await findParent());
 
         const tierZero = await screen.findByRole('button', { name: /^Tier Zero/ });
         await waitFor(() => expect(within(tierZero).getByText('0')).toBeInTheDocument());
         expect(within(tierZero).queryByRole('alert')).not.toBeInTheDocument();
+        expect(memberInfoRequests).toEqual(['1']);
     });
 
     it('explains instead of fetching rules for users without access to all environments', async () => {

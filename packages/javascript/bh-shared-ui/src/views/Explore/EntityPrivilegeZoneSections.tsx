@@ -57,6 +57,11 @@ const tagGroups: TagGroup[] = [
     },
 ];
 
+const isNotFoundError = (error: unknown) => isAxiosError(error) && error.response?.status === 404;
+
+// Retry transient failures as usual, but not a 404, which only means no rule currently selects the node
+const retryUnlessNotFound = (failureCount: number, error: unknown) => !isNotFoundError(error) && failureCount < 3;
+
 const TagRulesSection: React.FC<{
     tag: AssetGroupTag;
     node: NodeDetails;
@@ -70,10 +75,11 @@ const TagRulesSection: React.FC<{
     const canFetchRules = isMatched && !isRoleBasedFiltering;
     const memberInfoQuery = useMemberInfo(
         canFetchRules ? tag.id.toString() : '',
-        canFetchRules ? node.node_id.toString() : ''
+        canFetchRules ? node.node_id.toString() : '',
+        { retry: retryUnlessNotFound }
     );
     // A stale tag kind with no remaining rule selections returns 404; show it as no rules rather than an error
-    const isNotFound = isAxiosError(memberInfoQuery.error) && memberInfoQuery.error.response?.status === 404;
+    const isNotFound = isNotFoundError(memberInfoQuery.error);
     const rules = memberInfoQuery.data?.selectors ?? [];
 
     let count: number | undefined = undefined;
@@ -99,7 +105,9 @@ const TagRulesSection: React.FC<{
             isExpanded={isExpanded}
             onChange={handleChange}>
             {isMatched && isRoleBasedFiltering && (
-                <p className='p-2 text-sm'>Viewing the rules for this object requires access to all environments.</p>
+                <Typography variant='body2' className='p-2'>
+                    Viewing the rules for this object requires access to all environments.
+                </Typography>
             )}
             <ul aria-label={`${tag.name} rules`}>
                 {rules.map((rule, index) => (
@@ -130,7 +138,7 @@ const TagGroupRules: React.FC<{ group: TagGroup; tags: AssetGroupTag[]; node: No
 
     return (
         <div role='group' aria-labelledby={headingId}>
-            <Typography id={headingId} component='h5' variant='subtitle2' className='px-4 pt-3 pb-1 uppercase'>
+            <Typography id={headingId} component='h6' variant='subtitle2' className='px-4 pt-3 pb-1 uppercase'>
                 {group.label}
             </Typography>
             {tags.map((tag) => (
