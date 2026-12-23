@@ -14,8 +14,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { hideBySelector } from 'bh-playwright-testing/axe';
 import { test } from 'bh-playwright-testing';
+import { hideBySelector } from 'bh-playwright-testing/axe';
 
 test.describe('Administration - Database Management - has no detectable WCAG A/AA violations', () => {
     test.beforeEach(async ({ page }) => {
@@ -102,7 +102,7 @@ test.describe('Administration - Database Management - has no detectable WCAG A/A
 
     test('delete confirmation dialog', async ({ page, checkA11y }) => {
         await page.goto('/ui/administration/database-management');
-        await page.getByRole('checkbox', { name: 'All asset group selectors' }).check();
+        await page.getByRole('checkbox', { name: 'File ingest log history' }).check();
         await page.getByRole('button', { name: 'Delete' }).click();
         await hideBySelector(page, '#content-wrapper');
 

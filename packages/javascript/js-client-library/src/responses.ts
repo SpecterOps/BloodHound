@@ -276,42 +276,10 @@ export type AssetGroupTagMemberInfoResponse = BasicResponse<{
     member: AssetGroupTagMemberInfo;
 }>;
 
-export type AssetGroupSelector = TimestampFields & {
-    id: number;
-    asset_group_id: number;
-    name: string;
-    selector: string;
-    system_selector: boolean;
-};
-
-export type AssetGroup = TimestampFields & {
-    id: number;
-    name: string;
-    tag: string;
-    member_count: number;
-    system_group: boolean;
-    Selectors: AssetGroupSelector[];
-};
-
-export type AssetGroupMember = {
-    asset_group_id: number;
-    custom_member: boolean;
-    environment_id: string;
-    environment_kind: string;
-    kinds: string[];
-    name: string;
-    object_id: string;
-    primary_kind: string;
-};
-
 export type AssetGroupMemberCounts = {
     total_count: number;
-    counts: Record<AssetGroupMember['primary_kind'], number>;
+    counts: Record<string, number>;
 };
-
-export type AssetGroupResponse = BasicResponse<{ asset_groups: AssetGroup[] }>;
-
-export type AssetGroupMembersResponse = PaginatedResponse<{ members: AssetGroupMember[] }>;
 
 export type AssetGroupMemberCountsResponse = BasicResponse<AssetGroupMemberCounts>;
 
