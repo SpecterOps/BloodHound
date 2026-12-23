@@ -14,20 +14,18 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box, Link } from '@mui/material';
+import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
-        <Box className='overflow-x-auto'>
-            <Link target='_blank' rel='noopener noreferrer' href='https://wald0.com/?p=179'>
-                https://wald0.com/?p=179
-            </Link>
+        <div className='overflow-x-auto'>
+            <Link href='https://wald0.com/?p=179'>https://wald0.com/?p=179</Link>
             <br />
-            <Link target='_blank' rel='noopener noreferrer' href='https://blog.cptjesus.com/posts/bloodhound15'>
+            <Link href='https://blog.cptjesus.com/posts/bloodhound15'>
                 https://blog.cptjesus.com/posts/bloodhound15
             </Link>
-        </Box>
+        </div>
     );
 };
 

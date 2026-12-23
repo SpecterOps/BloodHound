@@ -14,19 +14,16 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box, Link } from '@mui/material';
+import { Box } from '@mui/material';
+import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
         <Box className='overflow-x-auto'>
-            <Link target='_blank' rel='noopener noreferrer' href='https://github.com/BloodHoundAD/BARK'>
-                Andy Robbins - BARK.ps1
-            </Link>
+            <Link href='https://github.com/BloodHoundAD/BARK'>Andy Robbins - BARK.ps1</Link>
             <br />
-            <Link target='_blank' rel='noopener noreferrer' href='https://medium.com/p/52b29354fc54'>
-                Managed Identity Attack Paths, Part 2: Logic Apps
-            </Link>
+            <Link href='https://medium.com/p/52b29354fc54'>Managed Identity Attack Paths, Part 2: Logic Apps</Link>
         </Box>
     );
 };
