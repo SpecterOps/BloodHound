@@ -15,11 +15,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Popover, PopoverContent, PopoverTrigger, Skeleton } from 'doodle-ui';
-import { RulesKey } from 'js-client-library';
+import { AssetGroupTagTypeZone, RulesKey } from 'js-client-library';
 import { useCallback, useState } from 'react';
 import { AppIcon } from '../../../components';
 import EntityInfoCollapsibleSection from '../../../components/EntityInfo/EntityInfoCollapsibleSection';
-import { useExploreParams, useMemberInfo, usePZPathParams, usePZQueryParams } from '../../../hooks';
+import {
+    useAssetGroupTagInfo,
+    useExploreParams,
+    useMemberInfo,
+    usePZPathParams,
+    usePZQueryParams,
+} from '../../../hooks';
 import { adaptClickHandlerToKeyDown, cn, useAppNavigate } from '../../../utils';
 import { RuleTabValue } from '../utils';
 import { useSelectedDetailsTabsContext } from './SelectedDetailsTabs/SelectedDetailsTabsContext';
@@ -49,6 +55,8 @@ const EntityRulesInformation: React.FC = () => {
     };
 
     const memberInfoQuery = useMemberInfo(assetGroupTagId?.toString() ?? '', selectedItem ?? '');
+    const { data: tag } = useAssetGroupTagInfo(assetGroupTagId?.toString() ?? '');
+    const sectionLabel = tag ? `${tag.name} ${tag.type === AssetGroupTagTypeZone ? 'Zone' : 'Label'} Rules` : 'Rules';
 
     const handleMenuClick = (index: number) => {
         setMenuOpen((prev) => ({
@@ -86,7 +94,7 @@ const EntityRulesInformation: React.FC = () => {
         return (
             <>
                 <EntityInfoCollapsibleSection
-                    label='Rules'
+                    label={sectionLabel}
                     count={memberInfoQuery.data[RulesKey]?.length}
                     isExpanded={!!isExpandedPanelSection}
                     onChange={handleOnChange}>

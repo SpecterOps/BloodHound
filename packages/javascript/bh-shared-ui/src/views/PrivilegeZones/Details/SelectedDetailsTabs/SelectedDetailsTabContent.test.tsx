@@ -14,6 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import { AssetGroupTagTypeLabel } from 'js-client-library';
 import { rest } from 'msw';
 import { setupServer } from 'msw/node';
 import { mockSourceKindsHandler, zoneHandlers } from '../../../../mocks';
@@ -106,5 +107,85 @@ describe('Selected Details Tab Content', () => {
 
         expect(await screen.findByText('OpenGraph Value')).toBeInTheDocument();
         expect(screen.queryByText('Unable to load object information for this node.')).not.toBeInTheDocument();
+    });
+    it('shows Rules above Object Information on the Object tab', async () => {
+        server.use(
+            rest.get('/api/v2/asset-group-tags/:tagId/members/:memberId', async (_req, res, ctx) => {
+                return res(
+                    ctx.json({
+                        data: {
+                            member: {
+                                id: 123,
+                                asset_group_tag_id: 1,
+                                name: 'ADMIN@EXAMPLE.COM',
+                                object_id: 'ADMIN-ID',
+                                selectors: [{ id: 7, name: 'Admins Rule' }],
+                            },
+                        },
+                    })
+                );
+            }),
+            rest.get('/api/v2/nodes/:id', async (_req, res, ctx) => {
+                return res(
+                    ctx.json({
+                        data: {
+                            node_id: 123,
+                            kinds: [{ name: 'User', node_kind_id: 1 }],
+                            properties: { name: 'ADMIN@EXAMPLE.COM', objectid: 'ADMIN-ID' },
+                        },
+                    })
+                );
+            })
+        );
+
+        render(<SelectedDetailsTabContent currentDetailsTab={ObjectTabValue} tagId='1' memberId='123' />, {
+            route: '/?assetGroupTagId=1&selectedItem=123',
+        });
+
+        const objectInformation = await screen.findByText('Object Information');
+        const rules = await screen.findByText('tag-0 Zone Rules');
+
+        expect(rules.compareDocumentPosition(objectInformation) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+    it('names the Rules section after the label being viewed', async () => {
+        server.use(
+            rest.get('/api/v2/asset-group-tags/:tagId', async (_req, res, ctx) => {
+                return res(
+                    ctx.json({ data: { tag: zoneMocks.createAssetGroupTag(2, 'NHI', AssetGroupTagTypeLabel) } })
+                );
+            }),
+            rest.get('/api/v2/asset-group-tags/:tagId/members/:memberId', async (_req, res, ctx) => {
+                return res(
+                    ctx.json({
+                        data: {
+                            member: {
+                                id: 123,
+                                asset_group_tag_id: 2,
+                                name: 'SVC@EXAMPLE.COM',
+                                object_id: 'SVC-ID',
+                                selectors: [{ id: 8, name: 'Service Accounts' }],
+                            },
+                        },
+                    })
+                );
+            }),
+            rest.get('/api/v2/nodes/:id', async (_req, res, ctx) => {
+                return res(
+                    ctx.json({
+                        data: {
+                            node_id: 123,
+                            kinds: [{ name: 'User', node_kind_id: 1 }],
+                            properties: { name: 'SVC@EXAMPLE.COM', objectid: 'SVC-ID' },
+                        },
+                    })
+                );
+            })
+        );
+
+        render(<SelectedDetailsTabContent currentDetailsTab={ObjectTabValue} tagId='2' memberId='123' />, {
+            route: '/?assetGroupTagId=2&selectedItem=123',
+        });
+
+        expect(await screen.findByText('NHI Label Rules')).toBeInTheDocument();
     });
 });

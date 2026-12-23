@@ -38,7 +38,7 @@ export const SelectedDetails: FC = () => {
                     selectedNode={selectedNode}
                     showPlaceholderMessage={true}
                     DataTable={EntityInfoDataTable}
-                    additionalTables={[
+                    priorityTables={[
                         {
                             sectionProps: { id: memberQuery.data.object_id, label: 'Rules' },
                             TableComponent: EntityRulesInformation,
