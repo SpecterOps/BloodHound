@@ -116,7 +116,7 @@ func Register(deps Deps) {
 	}, deps.IdentityOptions...)
 	featureflags.Register(deps.Router, deps.Pool, auditLogAdapter)
 	graphdb.Register(deps.Router, deps.Pool, deps.Graph, deps.DogTags)
-	opengraphschema.Register(deps.Router, deps.Pool, featureFlagAdapter)
+	opengraphschema.Register(deps.Router, deps.Pool, featureFlagAdapter, deps.Graph)
 	dataquality.Register(deps.Router, deps.Pool, etacService)
 	savedqueries.Register(deps.Router, deps.Pool)
 }

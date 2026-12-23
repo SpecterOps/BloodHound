@@ -39,6 +39,7 @@ const (
 	FeatureAlerts                       = services.FeatureAlerts
 	FeatureArtifactExpirationCleanup    = services.FeatureArtifactExpirationCleanup
 	FeatureOpenGraphExtensionManagement = services.FeatureOpenGraphExtensionManagement
+	FeatureTierManagement               = services.FeatureTierManagement
 )
 
 type Auditor = services.Auditor

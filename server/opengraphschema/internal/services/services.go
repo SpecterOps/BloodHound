@@ -75,21 +75,33 @@ type FeatureFlag interface {
 	IsEnabled(ctx context.Context, key string) (bool, error)
 }
 
+// KindRefresher reloads the graph database's in-memory kind maps. The extension upsert calls it after
+// committing so newly created kinds are usable right away.
+type KindRefresher interface {
+	RefreshKinds(ctx context.Context) error
+}
+
 // Service implements the OpenGraph schema use cases on top of a Database implementation.
 type Service struct {
 	db                           Database
 	savedQueriesAdapterGenerator savedqueries.ExtensionSavedQueriesAdapterGenerator
 	pzRulesAdapterGenerator      assetgrouptags.ExtensionPZRulesAdapterGenerator
 	markdownValidator            *markdownValidator
+	featureFlags                 FeatureFlag
+	kindRefresher                KindRefresher
 }
 
 // NewService constructs a Service backed by the supplied Database implementation. The adapter generators
 // let the extension upsert run the saved queries and PZ rules slices on its own transaction.
-func NewService(databaseInterface Database, savedQueriesAdapterGenerator savedqueries.ExtensionSavedQueriesAdapterGenerator, pzRulesAdapterGenerator assetgrouptags.ExtensionPZRulesAdapterGenerator) *Service {
+// The feature flag reader and kind refresher are used only by the extension upsert, so callers that never
+// upsert may pass nil.
+func NewService(databaseInterface Database, savedQueriesAdapterGenerator savedqueries.ExtensionSavedQueriesAdapterGenerator, pzRulesAdapterGenerator assetgrouptags.ExtensionPZRulesAdapterGenerator, featureFlags FeatureFlag, kindRefresher KindRefresher) *Service {
 	return &Service{
 		db:                           databaseInterface,
 		savedQueriesAdapterGenerator: savedQueriesAdapterGenerator,
 		pzRulesAdapterGenerator:      pzRulesAdapterGenerator,
 		markdownValidator:            newMarkdownValidator(),
+		featureFlags:                 featureFlags,
+		kindRefresher:                kindRefresher,
 	}
 }
