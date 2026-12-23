@@ -54,14 +54,18 @@ type OpenGraphSchemaRequestAdapter interface {
 // NewOpenGraphSchemaRequestAdapter builds a ready-to-use open graph schema
 // adapter backed by the pgx pool, wiring the store and service together so
 // callers obtain the service without reaching into the persistence layer.
+// The adapter only exposes read capabilities, so the feature flag reader and kind refresher that only the
+// extension upsert uses are left nil.
 func NewOpenGraphSchemaRequestAdapter(pool *pgxpool.Pool) OpenGraphSchemaRequestAdapter {
-	return services.NewService(appdb.NewStore(pool), savedqueries.NewExtensionSavedQueriesAdapterGenerator(), assetgrouptags.NewExtensionPZRulesAdapterGenerator())
+	return services.NewService(appdb.NewStore(pool), savedqueries.NewExtensionSavedQueriesAdapterGenerator(), assetgrouptags.NewExtensionPZRulesAdapterGenerator(), nil, nil)
 }
 
-func Register(routerInst *router.Router, pool *pgxpool.Pool, featureFlagsService services.FeatureFlag) {
+// Register wires the open graph schema store, service and handlers and attaches their routes. The kind
+// refresher reloads the graph kinds after an extension upsert commits.
+func Register(routerInst *router.Router, pool *pgxpool.Pool, featureFlagsService services.FeatureFlag, kindRefresher services.KindRefresher) {
 	var (
 		store      = appdb.NewStore(pool)
-		service    = services.NewService(store, savedqueries.NewExtensionSavedQueriesAdapterGenerator(), assetgrouptags.NewExtensionPZRulesAdapterGenerator())
+		service    = services.NewService(store, savedqueries.NewExtensionSavedQueriesAdapterGenerator(), assetgrouptags.NewExtensionPZRulesAdapterGenerator(), featureFlagsService, kindRefresher)
 		handlerSet = handlers.NewHandlersContainer(service)
 	)
 	routes.Register(routerInst, handlerSet, featureFlagsService)

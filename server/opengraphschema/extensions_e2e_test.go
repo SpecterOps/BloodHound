@@ -73,7 +73,7 @@ func TestListExtensions(t *testing.T) {
 			{name: "permission denied", enabled: true, permissions: model.Permissions{auth.Permissions().GraphDBRead}, wantStatus: http.StatusForbidden},
 		}
 	)
-	opengraphschema.Register(&routerInst, pool, featureflags.NewFeatureFlagRequestAdapter(pool))
+	opengraphschema.Register(&routerInst, pool, featureflags.NewFeatureFlagRequestAdapter(pool), nil)
 	for _, testCase := range tests {
 		t.Run(testCase.name, func(t *testing.T) {
 			_, err := pool.Exec(ctx, "DELETE FROM schema_extensions")

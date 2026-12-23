@@ -41,6 +41,7 @@ const (
 	FeatureFindingsPrioritizationV0     = appcfg.FeatureFindingsPrioritizationV0
 	FeatureArtifactExpirationCleanup    = "artifact_expiration_cleanup"
 	FeatureOpenGraphExtensionManagement = "opengraph_extension_management"
+	FeatureTierManagement               = appcfg.FeatureTierManagement
 )
 
 // Request source values used by the feature flags slice.
