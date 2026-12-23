@@ -93,6 +93,9 @@ func (s Resources) OpenGraphSchemaIngest(response http.ResponseWriter, request *
 		return
 	} else if updated, err = s.OpenGraphSchemaService.UpsertOpenGraphExtension(ctx, graphExtensionInput); err != nil {
 		switch {
+		case errors.Is(err, model.ErrGraphExtensionSamePrecedence):
+			// The release is already installed, for example by an earlier attempt whose response was lost.
+			api.WriteErrorResponse(ctx, api.BuildErrorResponse(http.StatusConflict, err.Error(), request), response)
 		case strings.Contains(err.Error(), model.ErrGraphExtensionValidation.Error()) ||
 			strings.Contains(err.Error(), model.ErrGraphExtensionBuiltIn.Error()):
 			api.WriteErrorResponse(ctx, api.BuildErrorResponse(http.StatusBadRequest, err.Error(), request), response)

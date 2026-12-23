@@ -21,6 +21,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/specterops/bloodhound/cmd/api/src/model"
 	"github.com/specterops/dawgs/graph"
@@ -62,6 +63,14 @@ func (s *OpenGraphSchemaService) UpsertOpenGraphExtension(ctx context.Context, o
 	)
 
 	if result, err = s.openGraphSchemaRepository.UpsertOpenGraphExtension(ctx, openGraphExtension); err != nil {
+		// An equal-precedence upload may be a retry after the write committed but its kind refresh failed.
+		// Reload only persisted kinds; the rejected payload must never be reconciled.
+		if errors.Is(err, model.ErrGraphExtensionSamePrecedence) {
+			if refreshErr := s.graphDBKindRepository.RefreshKinds(ctx); refreshErr != nil {
+				slog.WarnContext(ctx, "Kind refresh failed on same-precedence extension upload", slog.Any("error", refreshErr))
+			}
+			return false, err
+		}
 		// Translate database-level errors to validation errors for consistent API responses
 		if model.ErrIsGraphSchemaDuplicateError(err) {
 			return false, fmt.Errorf("%w: %w", model.ErrGraphExtensionValidation, err)
@@ -73,12 +82,30 @@ func (s *OpenGraphSchemaService) UpsertOpenGraphExtension(ctx context.Context, o
 			return false, fmt.Errorf("%w: %w", model.ErrGraphExtensionValidation, err)
 		}
 		return false, fmt.Errorf("graph schema upsert error: %w", err)
-	} else if err = s.graphDBKindRepository.RefreshKinds(ctx); err != nil {
-		return false, fmt.Errorf("%w: %w", model.ErrGraphDBRefreshKinds, err)
+	} else if err = s.refreshKindsAfterCommit(ctx); err != nil {
+		return result.ExtensionExisted, fmt.Errorf("extension upsert committed: %w", err)
 	}
 
 	logExtensionUpsertCompletion(ctx, result)
 	return result.ExtensionExisted, nil
+}
+
+func (s *OpenGraphSchemaService) refreshKinds(ctx context.Context) error {
+	if err := s.graphDBKindRepository.RefreshKinds(ctx); err != nil {
+		return fmt.Errorf("%w: %w", model.ErrGraphDBRefreshKinds, err)
+	}
+	return nil
+}
+
+func (s *OpenGraphSchemaService) refreshKindsAfterCommit(ctx context.Context) error {
+	if err := s.refreshKinds(ctx); err != nil {
+		slog.WarnContext(ctx, "Kind refresh failed after extension commit; retrying refresh only", slog.Any("error", err))
+		// The write is durable even if the request was canceled. Give recovery its own bounded lifetime.
+		recoveryCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		return s.refreshKinds(recoveryCtx)
+	}
+	return nil
 }
 
 // logExtensionUpsertCompletion records the persisted reconciliation counts for a successful extension upsert.

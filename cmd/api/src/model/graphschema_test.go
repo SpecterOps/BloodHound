@@ -37,6 +37,19 @@ func baseExtensionInput() ExtensionInput {
 	}
 }
 
+// extensionWithMinimumVersion returns a minimal valid input with the given release and min_supported_version.
+func extensionWithMinimumVersion(extensionVersion, minimumVersion string) GraphExtensionInput {
+	var extensionInput = baseExtensionInput()
+
+	extensionInput.Version = extensionVersion
+	extensionInput.MinSupportedVersion = &minimumVersion
+
+	return GraphExtensionInput{
+		ExtensionInput: extensionInput,
+		NodeKindsInput: NodesInput{{Name: "AD_node kind 1"}},
+	}
+}
+
 func Test_validateGraphExtension(t *testing.T) {
 	t.Parallel()
 
@@ -69,13 +82,13 @@ func Test_validateGraphExtension(t *testing.T) {
 			wantErr: fmt.Errorf("graph schema extension version is required"),
 		},
 		{
-			name: "fail - invalid extension version",
+			name: "fail - extension version missing v prefix",
 			args: args{
 				graphExtension: GraphExtensionInput{
 					ExtensionInput: ExtensionInput{
 						Name:        "Test extension",
 						DisplayName: "Test extension",
-						Version:     "1.0",
+						Version:     "1.0.0",
 					},
 				},
 			},
@@ -946,6 +959,41 @@ func Test_validateGraphExtension(t *testing.T) {
 				},
 			},
 			wantErr: fmt.Errorf("graph schema saved query Invalid query contains invalid Cypher"),
+		},
+		{
+			name:    "fail - min_supported_version newer than version",
+			args:    args{graphExtension: extensionWithMinimumVersion("v1.0.0", "v2.0.0")},
+			wantErr: fmt.Errorf(`graph schema extension version "v1.0.0" must be greater than or equal to min_supported_version "v2.0.0"`),
+		},
+		{
+			name:    "fail - prerelease version below final min_supported_version",
+			args:    args{graphExtension: extensionWithMinimumVersion("v1.2.0-rc.1", "v1.2.0")},
+			wantErr: fmt.Errorf(`graph schema extension version "v1.2.0-rc.1" must be greater than or equal to min_supported_version "v1.2.0"`),
+		},
+		{
+			name:    "success - min_supported_version equal to version",
+			args:    args{graphExtension: extensionWithMinimumVersion("v1.2.0", "v1.2.0")},
+			wantErr: nil,
+		},
+		{
+			name:    "fail - version includes build metadata",
+			args:    args{graphExtension: extensionWithMinimumVersion("v1.4.0+repackaged", "v1.0.0")},
+			wantErr: fmt.Errorf(`graph schema extension version "v1.4.0+repackaged" must not include build metadata`),
+		},
+		{
+			name:    "fail - min_supported_version includes build metadata",
+			args:    args{graphExtension: extensionWithMinimumVersion("v1.4.0", "v1.4.0+collector")},
+			wantErr: fmt.Errorf(`graph schema min_supported_version "v1.4.0+collector" must not include build metadata`),
+		},
+		{
+			name:    "success - prerelease version and min_supported_version",
+			args:    args{graphExtension: extensionWithMinimumVersion("v1.4.0-rc.2", "v1.4.0-rc.1")},
+			wantErr: nil,
+		},
+		{
+			name:    "success - min_supported_version older than version",
+			args:    args{graphExtension: extensionWithMinimumVersion("v1.4.0", "v1.0.0")},
+			wantErr: nil,
 		},
 		{
 			name: "success - valid ExtensionInput",

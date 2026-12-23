@@ -295,7 +295,7 @@ func TestOpenGraphSchemaService_UpsertGraphSchemaExtension(t *testing.T) {
 					mock.EXPECT().UpsertOpenGraphExtension(gomock.Any(), baseSimpleGraphExtensionInput()).Return(model.GraphExtensionUpsertResult{}, nil)
 				},
 				setupGraphDBKindsRepositoryMock: func(t *testing.T, mock *schemamocks.MockGraphDBKindRepository) {
-					mock.EXPECT().RefreshKinds(gomock.Any()).Return(fmt.Errorf("test error"))
+					mock.EXPECT().RefreshKinds(gomock.Any()).Return(fmt.Errorf("test error")).Times(2)
 				},
 			},
 			args: args{
@@ -695,6 +695,55 @@ func TestOpenGraphSchemaService_UpsertGraphSchemaExtension(t *testing.T) {
 				return
 			}
 			require.NoError(t, err)
+		})
+	}
+}
+
+func TestOpenGraphSchemaService_PostCommitRefresh(t *testing.T) {
+	for _, retryErr := range []error{nil, errors.New("graph unavailable")} {
+		t.Run(fmt.Sprintf("retry error=%v", retryErr), func(t *testing.T) {
+			var (
+				ctrl        = gomock.NewController(t)
+				schema      = schemamocks.NewMockOpenGraphSchemaRepository(ctrl)
+				kinds       = schemamocks.NewMockGraphDBKindRepository(ctrl)
+				service     = opengraphschema.NewOpenGraphSchemaService(schema, kinds, nil)
+				ctx, cancel = context.WithCancel(t.Context())
+				input       = baseSimpleGraphExtensionInput()
+			)
+			defer cancel()
+			gomock.InOrder(
+				schema.EXPECT().UpsertOpenGraphExtension(ctx, input).Return(model.GraphExtensionUpsertResult{ExtensionExisted: true}, nil),
+				kinds.EXPECT().RefreshKinds(ctx).DoAndReturn(func(context.Context) error {
+					cancel()
+					return context.Canceled
+				}),
+				kinds.EXPECT().RefreshKinds(gomock.Any()).DoAndReturn(func(recoveryCtx context.Context) error {
+					_, bounded := recoveryCtx.Deadline()
+					require.True(t, bounded)
+					require.NoError(t, recoveryCtx.Err())
+					return retryErr
+				}),
+			)
+			existed, err := service.UpsertOpenGraphExtension(ctx, input)
+			require.True(t, existed)
+			if retryErr == nil {
+				require.NoError(t, err)
+			} else {
+				require.ErrorIs(t, err, model.ErrGraphDBRefreshKinds)
+				require.ErrorIs(t, err, retryErr)
+				require.ErrorContains(t, err, "upsert committed")
+				// A new request hits the DB's version guard. Refresh persisted kinds, but never accept the retry as a successful update.
+				rejection := fmt.Errorf("version check: %w", model.ErrGraphExtensionSamePrecedence)
+				for _, refreshErr := range []error{retryErr, nil} {
+					gomock.InOrder(
+						schema.EXPECT().UpsertOpenGraphExtension(t.Context(), input).Return(model.GraphExtensionUpsertResult{}, rejection),
+						kinds.EXPECT().RefreshKinds(t.Context()).Return(refreshErr),
+					)
+					_, err := service.UpsertOpenGraphExtension(t.Context(), input)
+					require.ErrorIs(t, err, rejection)
+					require.ErrorIs(t, err, model.ErrGraphExtensionValidation)
+				}
+			}
 		})
 	}
 }
