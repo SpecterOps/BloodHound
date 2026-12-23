@@ -58,3 +58,29 @@ allOf:
         type: string
         format: date-time
         readOnly: true
+      target_version:
+        description: The SharpHound Enterprise version an update installs, as major.minor.patch. Null for other operation types.
+        readOnly: true
+        allOf:
+          - $ref: './null.string.response.yaml'
+      expires_at:
+        description: When an update may no longer start. The client rejects an update it claims at or after this time. Null for other operation types.
+        readOnly: true
+        allOf:
+          - $ref: './null.time.response.yaml'
+      reason:
+        description: The short snake_case code the client sent to say why the operation did not succeed. Null when there is none.
+        readOnly: true
+        allOf:
+          - $ref: './null.string.response.yaml'
+      update:
+        description: How an update ended, as the client reported it. Null until an update operation ends, and for other operation types.
+        type: object
+        nullable: true
+        readOnly: true
+        properties:
+          result:
+            $ref: './enum.client-management-operation-update-result.yaml'
+          installed_version:
+            type: string
+            description: The major.minor.patch version of the client that reported the result.

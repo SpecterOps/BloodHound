@@ -65,6 +65,14 @@ post:
       $ref: './../responses/forbidden.yaml'
     404:
       $ref: './../responses/not-found.yaml'
+    409:
+      description: |
+        Conflict. For `update` operations: the client does not support remote updates, the target version is not
+        newer than the client's version, or an update to another version is already queued or running.
+      content:
+        application/json:
+          schema:
+            $ref: './../schemas/api.error-wrapper.yaml'
     429:
       $ref: './../responses/too-many-requests.yaml'
     500:
