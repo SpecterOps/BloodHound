@@ -76,6 +76,30 @@ describe('PrivilegeZonesCypherEditor Search component for Zone Management', () =
         expect(screen.getByRole('button', { name: 'Run' })).toBeInTheDocument();
     });
 
+    const paragraphWithText = (text: string) => (_: string, element: Element | null) =>
+        element?.tagName === 'P' && element.textContent === text;
+    const directObjectsDefinition =
+        'Direct Objects are returned by the Cypher query. Expanded Objects are related objects BloodHound adds when it evaluates the rule.';
+    const azureExample =
+        'For example, if your query returns an Azure resource group, the group appears under Direct Objects. Resources inside it, such as virtual machines, can appear under Expanded Objects.';
+    const exploreNote = 'View in Explore will only return Direct Objects.';
+
+    it('explains Direct and Expanded Objects without the Explore note in the preview', () => {
+        render(<PrivilegeZonesCypherEditor preview />);
+
+        expect(screen.getByText(paragraphWithText(directObjectsDefinition))).toBeInTheDocument();
+        expect(screen.getByText(paragraphWithText(azureExample))).toBeInTheDocument();
+        expect(screen.queryByText(paragraphWithText(exploreNote))).not.toBeInTheDocument();
+    });
+
+    it('explains Direct and Expanded Objects with the Explore note in the editable builder', () => {
+        render(<PrivilegeZonesCypherEditor preview={false} />);
+
+        expect(screen.getByText(paragraphWithText(directObjectsDefinition))).toBeInTheDocument();
+        expect(screen.getByText(paragraphWithText(azureExample))).toBeInTheDocument();
+        expect(screen.getByText(paragraphWithText(exploreNote))).toBeInTheDocument();
+    });
+
     it('runs the query and calls dispatch to set the node results', async () => {
         const user = userEvent.setup();
         const dispatch = vi.fn();
