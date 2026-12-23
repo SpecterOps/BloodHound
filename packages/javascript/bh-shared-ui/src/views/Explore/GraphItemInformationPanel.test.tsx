@@ -105,7 +105,7 @@ describe('GraphItemInformationPanel privilege zone sections', () => {
     });
     afterAll(() => server.close());
 
-    it('renders Zones and Labels collapsed, above Object Information', async () => {
+    it('renders Zones and Labels collapsed, at the bottom of the panel for a custom kind', async () => {
         nodeKinds = ['CustomKind', 'Tag_Tier_Zero', 'Tag_NHI'];
         renderPanel();
 
@@ -115,12 +115,23 @@ describe('GraphItemInformationPanel privilege zone sections', () => {
 
         expect(zones).toHaveAttribute('aria-expanded', 'false');
         expect(labels).toHaveAttribute('aria-expanded', 'false');
+        expect(objectInformation.compareDocumentPosition(zones) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(zones.compareDocumentPosition(labels) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(labels.compareDocumentPosition(objectInformation) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
         // Parent counts are the number of matched tags in each group
         expect(within(zones).getByText('1')).toBeInTheDocument();
         expect(within(labels).getByText('1')).toBeInTheDocument();
+    });
+
+    it('renders Zones and Labels after the relationship sections for a built-in kind', async () => {
+        nodeKinds = ['Base', 'User', 'Tag_Tier_Zero'];
+        renderPanel();
+
+        const zones = await screen.findByRole('button', { name: /^Zones/ });
+        const lastRelationshipSection = await screen.findByRole('button', { name: /^Inbound Object Control/ });
+
+        expect(lastRelationshipSection.compareDocumentPosition(zones) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(zones.compareDocumentPosition(getSection('Labels')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     it('lists every zone by position with matched rule counts, and unmatched zones disabled at zero', async () => {

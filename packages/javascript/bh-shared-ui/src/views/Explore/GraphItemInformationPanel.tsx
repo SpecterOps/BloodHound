@@ -46,7 +46,7 @@ const GraphItemInformationPanel = () => {
                 className={defaultClasses}
                 selectedNode={selectedItemQuery.data}
                 DataTable={EntityInfoDataTableGraphed}
-                priorityTables={getPrivilegeZoneTables(selectedItemQuery.data.node_id.toString(), tagsQuery.data)}
+                additionalTables={getPrivilegeZoneTables(selectedItemQuery.data.node_id.toString(), tagsQuery.data)}
             />
         );
     }
