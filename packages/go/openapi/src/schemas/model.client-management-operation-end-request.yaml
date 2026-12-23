@@ -28,3 +28,24 @@ properties:
       - succeeded
       - failed
       - canceled
+  reason:
+    type: string
+    pattern: '^[a-z0-9_]{1,64}$'
+    description: Optional, for any operation type. A short snake_case code saying why the operation did not succeed.
+  update:
+    type: object
+    description: |
+      Required for `update` operations that end as succeeded or failed, refused otherwise. `status` must be
+      `succeeded` exactly when `result` is `succeeded`.
+    required:
+      - result
+      - installed_version
+    properties:
+      result:
+        $ref: './enum.client-management-operation-update-result.yaml'
+      installed_version:
+        type: string
+        pattern: '^[0-9]{1,9}\.[0-9]{1,9}\.[0-9]{1,9}(\.[0-9]{1,9})?(-[0-9A-Za-z.-]{1,64})?(\+[0-9A-Za-z.-]{1,64})?$'
+        description: |
+          The version of the client sending the completion: major.minor.patch, optionally followed by a build
+          number, a -prerelease tag and a +build tag.
