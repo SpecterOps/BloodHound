@@ -360,7 +360,7 @@ gh-actions-lockfile-check:
     # ignore empty lines
     [[ -n "$deletedFile" ]] || continue
     if [[ -f "$LOCK" ]] && grep -qF "$(basename "$deletedFile")" "$LOCK"; then
-      echo "::Warning file=$deletedFile:: Workflow is deleted but is still in actions.lock. Run a full 'gh actions-lock' to prune it."
+      echo "::Warning file=$deletedFile::Workflow is deleted but is still in actions.lock. Run a full 'gh actions-lock' to prune it."
     fi
   done < <(git diff --name-only --diff-filter=D $BASE_REF...HEAD -- "${WF_GLOBS[@]}")
 
