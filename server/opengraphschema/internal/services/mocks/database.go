@@ -23,6 +23,7 @@ import (
 	"context"
 
 	"github.com/specterops/bloodhound/packages/go/params"
+	"github.com/specterops/bloodhound/packages/go/pgtransaction"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/services"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -52,6 +53,68 @@ type MockDatabase_Expecter struct {
 
 func (_m *MockDatabase) EXPECT() *MockDatabase_Expecter {
 	return &MockDatabase_Expecter{mock: &_m.Mock}
+}
+
+// BeginTransaction provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) BeginTransaction(ctx context.Context) (pgtransaction.Transaction, error) {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for BeginTransaction")
+	}
+
+	var r0 pgtransaction.Transaction
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) (pgtransaction.Transaction, error)); ok {
+		return returnFunc(ctx)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context) pgtransaction.Transaction); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(pgtransaction.Transaction)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockDatabase_BeginTransaction_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'BeginTransaction'
+type MockDatabase_BeginTransaction_Call struct {
+	*mock.Call
+}
+
+// BeginTransaction is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *MockDatabase_Expecter) BeginTransaction(ctx interface{}) *MockDatabase_BeginTransaction_Call {
+	return &MockDatabase_BeginTransaction_Call{Call: _e.mock.On("BeginTransaction", ctx)}
+}
+
+func (_c *MockDatabase_BeginTransaction_Call) Run(run func(ctx context.Context)) *MockDatabase_BeginTransaction_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_BeginTransaction_Call) Return(transaction pgtransaction.Transaction, err error) *MockDatabase_BeginTransaction_Call {
+	_c.Call.Return(transaction, err)
+	return _c
+}
+
+func (_c *MockDatabase_BeginTransaction_Call) RunAndReturn(run func(ctx context.Context) (pgtransaction.Transaction, error)) *MockDatabase_BeginTransaction_Call {
+	_c.Call.Return(run)
+	return _c
 }
 
 // GetExtension provides a mock function for the type MockDatabase
@@ -500,6 +563,59 @@ func (_c *MockDatabase_ListExtensions_Call) Return(extensions []services.Extensi
 }
 
 func (_c *MockDatabase_ListExtensions_Call) RunAndReturn(run func(ctx context.Context, extensionFilters params.Filters, sort params.SortItems, skip int, limit int) ([]services.Extension, int, error)) *MockDatabase_ListExtensions_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// NewTransactionStore provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) NewTransactionStore(transaction pgtransaction.Transaction) services.Database {
+	ret := _mock.Called(transaction)
+
+	if len(ret) == 0 {
+		panic("no return value specified for NewTransactionStore")
+	}
+
+	var r0 services.Database
+	if returnFunc, ok := ret.Get(0).(func(pgtransaction.Transaction) services.Database); ok {
+		r0 = returnFunc(transaction)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(services.Database)
+		}
+	}
+	return r0
+}
+
+// MockDatabase_NewTransactionStore_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'NewTransactionStore'
+type MockDatabase_NewTransactionStore_Call struct {
+	*mock.Call
+}
+
+// NewTransactionStore is a helper method to define mock.On call
+//   - transaction pgtransaction.Transaction
+func (_e *MockDatabase_Expecter) NewTransactionStore(transaction interface{}) *MockDatabase_NewTransactionStore_Call {
+	return &MockDatabase_NewTransactionStore_Call{Call: _e.mock.On("NewTransactionStore", transaction)}
+}
+
+func (_c *MockDatabase_NewTransactionStore_Call) Run(run func(transaction pgtransaction.Transaction)) *MockDatabase_NewTransactionStore_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 pgtransaction.Transaction
+		if args[0] != nil {
+			arg0 = args[0].(pgtransaction.Transaction)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_NewTransactionStore_Call) Return(database services.Database) *MockDatabase_NewTransactionStore_Call {
+	_c.Call.Return(database)
+	return _c
+}
+
+func (_c *MockDatabase_NewTransactionStore_Call) RunAndReturn(run func(transaction pgtransaction.Transaction) services.Database) *MockDatabase_NewTransactionStore_Call {
 	_c.Call.Return(run)
 	return _c
 }

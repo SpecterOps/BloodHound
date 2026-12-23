@@ -439,7 +439,7 @@ func (s *Store) CreateCustomNodeKinds(ctx context.Context, customNodeKinds []ser
 		}
 	}
 
-	tx, err := s.db.BeginTx(ctx, pgx.TxOptions{})
+	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return emptyCustomNodeKinds, fmt.Errorf("beginning transaction: %s", err)
 	}
@@ -590,7 +590,7 @@ func (s *Store) UpdateCustomNodeKind(ctx context.Context, customNodeKind service
 
 	var zeroCustomNodeKind services.CustomNodeKind
 
-	tx, err := s.db.BeginTx(ctx, pgx.TxOptions{})
+	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return zeroCustomNodeKind, fmt.Errorf("beginning custom node kind update transaction: %w", err)
 	}
