@@ -192,20 +192,21 @@ func TestExtractBundleFromZip(t *testing.T) {
 			},
 		},
 		{
-			name:    "zip schema with findings requires pz_rules.json",
+			name:    "zip schema with findings does not require pz_rules.json",
 			archive: newExtensionZip(t, map[string]string{"schema.json": validSchemaWithFindingsJSON}),
 			expected: expectedResults{
-				errorText: "extension declares relationship findings and requires a \"pz_rules.json\" component",
+				schemaName: "TestExtension",
 			},
 		},
 		{
-			name: "zip schema with findings requires at least one pz rule",
+			name: "zip schema with findings and empty pz_rules.json is valid",
 			archive: newExtensionZip(t, map[string]string{
 				"schema.json":   validSchemaWithFindingsJSON,
 				"pz_rules.json": `{"pz_rules": []}`,
 			}),
 			expected: expectedResults{
-				errorText: "extension declares relationship findings and \"pz_rules.json\" must contain at least one rule",
+				schemaName: "TestExtension",
+				hasPZRules: true,
 			},
 		},
 		{
@@ -432,48 +433,4 @@ func TestExtractExtensionDataFromJSON(t *testing.T) {
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "unable to decode graph extension payload")
 	})
-}
-func TestValidateZipBundle(t *testing.T) {
-	var (
-		schemaWithFindings = model.GraphExtensionPayload{
-			GraphRelationshipFindings: []model.RelationshipFindingsPayload{
-				{Name: "T0Example"},
-			},
-		}
-		tests = []struct {
-			name        string
-			payload     model.GraphExtensionPayload
-			wantErrText string
-		}{
-			{
-				name:    "community extension (no findings) is valid without pz_rules",
-				payload: model.GraphExtensionPayload{},
-			},
-			{
-				name:        "enterprise extension (findings) without pz_rules is rejected",
-				payload:     schemaWithFindings,
-				wantErrText: "requires a \"pz_rules.json\" component",
-			},
-			{
-				name: "enterprise extension (findings) with pz_rules is valid",
-				payload: func() model.GraphExtensionPayload {
-					var payload = schemaWithFindings
-					payload.PZRules = &model.PZRulesPayload{{Name: "Test rule"}}
-					return payload
-				}(),
-			},
-		}
-	)
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			err := validateZipBundle(tt.payload)
-			if tt.wantErrText != "" {
-				require.Error(t, err)
-				assert.Contains(t, err.Error(), tt.wantErrText)
-			} else {
-				require.NoError(t, err)
-			}
-		})
-	}
 }

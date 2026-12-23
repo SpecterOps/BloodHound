@@ -200,6 +200,28 @@ func TestGraphExtensionInput_validate(t *testing.T) {
 			wantError: "finding relationship kind TEST_Missing not declared as a relationship kind",
 		},
 		{
+			name:      "empty finding environment kind",
+			configure: func(input *GraphExtensionInput) { input.RelationshipFindingsInput[0].EnvironmentKindName = "" },
+			wantError: "graph schema relationship finding TEST_Finding environment kind is required",
+		},
+		{
+			name:      "whitespace finding environment kind",
+			configure: func(input *GraphExtensionInput) { input.RelationshipFindingsInput[0].EnvironmentKindName = "  " },
+			wantError: "graph schema relationship finding TEST_Finding environment kind is required",
+		},
+		{
+			name: "finding environment kind from another extension",
+			configure: func(input *GraphExtensionInput) {
+				input.RelationshipFindingsInput[0].EnvironmentKindName = "OTHER_Environment"
+			},
+		},
+		{
+			name: "findings without PZ rules",
+			configure: func(input *GraphExtensionInput) {
+				input.PZRulesInput = nil
+			},
+		},
+		{
 			name: "duplicate findings",
 			configure: func(input *GraphExtensionInput) {
 				input.RelationshipFindingsInput = append(input.RelationshipFindingsInput, input.RelationshipFindingsInput[0])
