@@ -73,7 +73,6 @@ export const DEFAULT_ICON_BACKGROUND_COLOR = commonColors.white;
 export const DEFAULT_GLYPH_BACKGROUND_COLOR = DEFAULT_ICON_COLOR;
 export const DEFAULT_GLYPH_COLOR = DEFAULT_ICON_BACKGROUND_COLOR;
 
-// BED-10952 tracks the remaining literal icon colors without exact palette matches.
 export const NODE_ICONS: IconDictionary = {
     [ActiveDirectoryNodeKind.User]: {
         icon: faUser,

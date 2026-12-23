@@ -21,4 +21,4 @@ export const formDescriptionClasses = 'text-sm';
 
 export const formMessageClasses = 'text-error text-sm';
 
-export const formRequiredIndicatorClasses = 'text-status-error-main';
+export const formRequiredIndicatorClasses = 'text-error';

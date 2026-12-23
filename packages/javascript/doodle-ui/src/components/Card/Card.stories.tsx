@@ -90,7 +90,7 @@ export const NotificationsCard: Story = {
                                 <span className='flex h-2 w-2 translate-y-1 rounded-full bg-sky-500' />
                                 <div className='space-y-1'>
                                     <p className='text-sm font-medium leading-none'>{notification.title}</p>
-                                    <p className='text-sm text-muted-foreground'>{notification.description}</p>
+                                    <p className='text-sm text-muted'>{notification.description}</p>
                                 </div>
                             </div>
                         ))}
@@ -124,7 +124,7 @@ export const BloodHoundUICountCard: Story = {
                         </CardContent>
                     </div>
                     <div className='pt-3 pr-3'>
-                        <div className='bg-neutral-light-5 dark:bg-neutral-dark-5 w-8 h-8 rounded-full flex items-center justify-center'>
+                        <div className='bg-elevation-5 w-8 h-8 rounded-full flex items-center justify-center'>
                             <FontAwesomeIcon icon={faGlobe} />
                         </div>
                     </div>

@@ -55,7 +55,7 @@ const FileContent: React.FC<FileIngestCompletedTask> = (ingest) =>
 /** Displays file ingest errors and warnings */
 const FileErrors: React.FC<FileIngestCompletedTask> = ({ errors, warnings }) => (
     <div className='p-3'>
-        <div className='p-3 bg-neutral-3'>
+        <div className='p-3 bg-elevation-3'>
             {errors.length > 0 && (
                 <Alert severity='error'>
                     <AlertTitle>{errors.length === 1 ? 'Error Message:' : 'Error Messages:'}</AlertTitle>
@@ -125,7 +125,7 @@ export const FileIngestDetailsPanel = ({ ingest }: Props) => {
             Header={IngestHeader}
             items={ingest}
             openIndex={0}
-            itemClassName='bg-neutral-1 border border-solid border-neutral-light-4 dark:border-neutral-900 rounded-lg overflow-hidden'
+            itemClassName='panel rounded-lg overflow-hidden'
         />
     );
 };

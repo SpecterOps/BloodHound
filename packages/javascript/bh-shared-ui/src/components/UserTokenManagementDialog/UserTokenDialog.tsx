@@ -38,7 +38,7 @@ const UserTokenDialog: React.FC<{
                 <DialogContentText>
                     Below is the new authentication token. Make sure to save this key, it will not be displayed again.
                 </DialogContentText>
-                <DialogContentText variant={'body2'} className='bg-neutral-3 mt-2 p-2 rounded-lg'>
+                <DialogContentText variant='body2' className='bg-elevation-3 mt-2 p-2 rounded-lg'>
                     Key: {token?.key}
                     <br />
                     ID: {token?.id}

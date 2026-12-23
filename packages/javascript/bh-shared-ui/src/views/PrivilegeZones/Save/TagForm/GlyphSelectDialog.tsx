@@ -118,7 +118,7 @@ export const VirtualizedIconList = ({ filteredList, selectedIcon, onClick }: Vir
             itemSize={64 * 3}
             innerElementType={InnerElement}
             width='100%'
-            className='rounded-md bg-neutral-3'
+            className='rounded-md bg-elevation-3'
             initialScrollOffset={0}>
             {Row}
         </FixedSizeList>
@@ -219,7 +219,7 @@ const GlyphSelectDialog: React.FC<{
                                     : `${filteredList.length} matching ${filteredList.length === 1 ? 'result' : 'results'}`
                             }
                         />
-                        <div className='p-2 size-full bg-neutral-3 rounded-md'>
+                        <div className='p-2 size-full bg-elevation-3 rounded-md'>
                             <VirtualizedIconList
                                 filteredList={filteredList}
                                 selectedIcon={selectedIcon}

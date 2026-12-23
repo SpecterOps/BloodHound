@@ -76,8 +76,8 @@ describe('MultiSelect', () => {
         expect(checkbox).toHaveClass(
             'enabled:data-[state=unchecked]:!border-[color:var(--input-border-default)]',
             'group-hover:enabled:!border-current',
-            'group-hover:enabled:data-[state=checked]:!border-[color:var(--text-contrast)]',
-            'group-hover:enabled:data-[state=checked]:!bg-[color:var(--text-contrast)]',
+            'group-hover:enabled:data-[state=checked]:!border-[color:var(--text-inverse)]',
+            'group-hover:enabled:data-[state=checked]:!bg-[color:var(--text-inverse)]',
             'group-hover:enabled:data-[state=checked]:!text-secondary'
         );
     });
@@ -364,7 +364,7 @@ describe('MultiSelect', () => {
             name: /menu item a/i,
         });
 
-        expect(trigger).toHaveClass('bg-[color:var(--select-trigger-outlined-fill)]');
+        expect(trigger).toHaveClass('bg-surface');
         expect(trigger).toHaveClass('ring-1');
         expect(trigger).not.toHaveClass('bg-primary');
     });

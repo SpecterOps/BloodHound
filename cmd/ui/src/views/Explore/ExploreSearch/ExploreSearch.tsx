@@ -198,10 +198,10 @@ const ExploreSearch: React.FC = () => {
                 value={activeTab}
                 onValueChange={handleTabChange}
                 activationMode='manual'
-                className='flex min-h-0 flex-col rounded-lg bg-neutral-2 border border-solid border-neutral-light-4 dark:border-neutral-900'>
+                className='flex min-h-0 flex-col rounded-lg bg-surface-subtle border border-solid border-panel'>
                 <div
                     className={cn(
-                        'h-10 shrink-0 w-full flex gap-1 items-center rounded-t-lg pointer-events-auto text-main bg-neutral-2',
+                        'h-10 shrink-0 w-full flex gap-1 items-center rounded-t-lg pointer-events-auto text-main bg-surface-subtle',
                         { 'rounded-b-lg overflow-y-hidden': !showSearchWidget }
                     )}
                     data-testid='explore_search-container_header'>

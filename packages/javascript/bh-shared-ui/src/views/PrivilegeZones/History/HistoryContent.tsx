@@ -31,10 +31,6 @@ const tableProps: DataTableProps['TableProps'] = {
     disableDefaultOverflowAuto: true,
 };
 
-const tableHeaderProps: DataTableProps['TableHeaderProps'] = {
-    className: 'sticky top-0 z-10 shadow-sm text-base',
-};
-
 const tableHeadProps: DataTableProps['TableHeadProps'] = {
     className: 'py-4 text-center',
 };
@@ -96,10 +92,10 @@ const HistoryContent = () => {
                         className='overflow-y-auto min-h-32 h-full flex flex-col rounded-b-md'>
                         <DataTable
                             aria-label='History Log Table'
-                            className='border-0 bg-neutral-1'
+                            className='border-0 bg-surface'
                             data={records}
                             shouldFillHeight
-                            TableHeaderProps={tableHeaderProps}
+                            stickyHeader
                             TableHeadProps={tableHeadProps}
                             TableProps={tableProps}
                             TableCellProps={tableCellProps}

@@ -48,9 +48,9 @@ const SearchResultItem: FC<{
             dense
             style={style}
             className={cn(
-                'group/search-result w-[584px] cursor-pointer hover:bg-secondary hover:text-common-white hover:dark:bg-primary hover:dark:text-common-dark focus:bg-secondary focus:text-common-white focus:dark:bg-primary focus:dark:text-common-dark focus-visible:bg-secondary focus-visible:text-common-white focus-visible:dark:bg-primary focus-visible:dark:text-common-dark',
+                'group/search-result w-[584px] cursor-pointer hover:bg-interactive hover:text-inverse focus:bg-interactive focus:text-inverse focus-visible:bg-interactive focus-visible:text-inverse',
                 {
-                    'bg-secondary text-common-white dark:bg-primary dark:text-common-dark': highlightedIndex === index,
+                    'bg-interactive text-inverse': highlightedIndex === index,
                 }
             )}
             key={item.objectId}
@@ -66,8 +66,7 @@ const SearchResultItem: FC<{
                             <Tooltip
                                 tooltip={item.label || item.objectId}
                                 contentProps={{
-                                    className:
-                                        'z-[1400] max-w-80 break-words dark:bg-neutral-dark-5 dark:text-white border-0',
+                                    className: 'z-[1400] max-w-80 break-words border-0',
                                 }}>
                                 <div className='truncate'>
                                     <HighlightedText text={item.label || item.objectId} search={keyword} inheritColor />
@@ -77,15 +76,14 @@ const SearchResultItem: FC<{
                                 <Tooltip
                                     tooltip={subtitle}
                                     contentProps={{
-                                        className:
-                                            'z-[1400] max-w-80 break-words dark:bg-neutral-dark-5 dark:text-white border-0',
+                                        className: 'z-[1400] max-w-80 break-words border-0',
                                     }}>
                                     <Typography
                                         variant='caption'
                                         className={cn(
-                                            'line-clamp-1 break-words text-light group-hover/search-result:text-common-white group-hover/search-result:dark:text-common-dark group-focus/search-result:text-common-white group-focus/search-result:dark:text-common-dark group-focus-visible/search-result:text-common-white group-focus-visible/search-result:dark:text-common-dark',
+                                            'line-clamp-1 break-words text-muted group-hover/search-result:text-inverse group-focus/search-result:text-inverse group-focus-visible/search-result:text-inverse',
                                             {
-                                                'text-common-white dark:text-common-dark': highlightedIndex === index,
+                                                'text-inverse': highlightedIndex === index,
                                             }
                                         )}>
                                         {subtitle}

@@ -142,7 +142,7 @@ const SavedQueryPermissions: React.FC<SavedQueryPermissionsProps> = (props: Save
                     const name = row.original.name;
                     const email = row.original.email;
                     return (
-                        <div className='dark:text-neutral-light-1 text-nowrap text-black w-full'>
+                        <div className='text-main text-nowrap w-full'>
                             <p className='underline mb-0.5'>{name}</p>
                             <p className='text-muted'>{email}</p>
                         </div>
@@ -188,7 +188,7 @@ const SavedQueryPermissions: React.FC<SavedQueryPermissionsProps> = (props: Save
                             onChange={(event: React.ChangeEvent<HTMLInputElement>) => handleInput(event.target.value)}
                         />
                     </div>
-                    <div className='h-[335px] overflow-auto border border-solid border-neutral-light-4 dark:border-neutral-900'>
+                    <div className='h-[335px] overflow-auto border border-panel'>
                         {filteredUsers?.length ? (
                             <DataTable
                                 className='border-0'

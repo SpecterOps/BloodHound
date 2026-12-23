@@ -45,7 +45,7 @@ const ObjectCountPanel: FC = () => {
                     <Badge label={'0'} />
                 </div>
 
-                <div className='border-neutral-light-3 dark:border-neutral-dark-3'>
+                <div className='border-elevation-3'>
                     <span className='text-base'>There was an error fetching this data</span>
                 </div>
             </Card>
@@ -63,7 +63,7 @@ const ObjectCountPanel: FC = () => {
                 {Object.entries(objectsCountQuery.data.counts).map(([key, value]) => {
                     return (
                         <div
-                            className='flex justify-between mt-4 items-center rounded-lg px-2 py-1 -mx-2 hover:bg-neutral-light-4 dark:hover:bg-neutral-dark-4'
+                            className='flex justify-between mt-4 items-center rounded-lg px-2 py-1 -mx-2 hover:bg-surface-hover'
                             key={key}>
                             <div className='flex gap-1'>
                                 <NodeIcon nodeType={key} />

@@ -22,7 +22,7 @@ import { EntityField, cn, format } from '../../utils';
 import { adaptClickHandlerToKeyDown } from '../../utils/adaptClickHandlerToKeyDown';
 
 const accordionCountClassName =
-    'flex h-[1.6rem] min-w-12 items-center justify-center rounded-lg bg-neutral-5 px-2 text-[0.9rem] font-bold leading-[1.6em]';
+    'flex h-[1.6rem] min-w-12 items-center justify-center rounded-lg bg-elevation-5 px-2 text-[0.9rem] font-bold leading-[1.6em]';
 
 export const exclusionList = [
     'gid',
@@ -93,7 +93,7 @@ export const SubHeader: React.FC<{ label: string; count?: number; isLoading?: bo
                 <div className={accordionCountClassName}>
                     <span
                         aria-label={`Loading ${label}`}
-                        className='size-5 animate-spin rounded-full border-2 border-neutral-4 border-t-primary'
+                        className='size-5 animate-spin rounded-full border-2 border-elevation-4 border-t-primary'
                         role='progressbar'
                     />
                 </div>
@@ -110,11 +110,15 @@ export const SubHeader: React.FC<{ label: string; count?: number; isLoading?: bo
     );
 };
 
-export const FieldsContainer: React.FC<PropsWithChildren<{ className?: string }>> = ({ children, className }) => {
+export const FieldsContainer: React.FC<PropsWithChildren<{ className?: string; striped?: boolean }>> = ({
+    children,
+    className,
+    striped = true,
+}) => {
     return (
         <div
             className={cn(
-                '[&>:nth-child(even)]:bg-[color:var(--data-table-row-even-fill)] [&>:nth-child(odd)]:bg-[color:var(--data-table-row-odd-fill)]',
+                striped && '[&>:nth-child(even)]:bg-elevation-3 [&>:nth-child(odd)]:bg-surface-subtle',
                 className
             )}>
             {children}
@@ -161,7 +165,7 @@ export const Field: React.FC<EntityField> = (entityField) => {
                 <Typography
                     component='span'
                     variant='body2'
-                    className='inline-flex items-center font-semibold text-text-main'>
+                    className='inline-flex items-center font-semibold text-main'>
                     <span className='mr-2'>{formattedLabel}</span>
                     <EntityPropertyCopyMenu property={keyprop} value={value} />
                 </Typography>
@@ -199,7 +203,7 @@ export const Field: React.FC<EntityField> = (entityField) => {
                         <Typography
                             component='span'
                             variant='body2'
-                            className='inline-flex items-center font-semibold text-text-main'>
+                            className='inline-flex items-center font-semibold text-main'>
                             <span className='mr-2'>{formattedLabel}</span>
                             <EntityPropertyCopyMenu
                                 property={keyprop}

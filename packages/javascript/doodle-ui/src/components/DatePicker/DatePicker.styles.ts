@@ -16,7 +16,7 @@
 
 import { cva } from 'class-variance-authority';
 
-export const datePickerInputClasses = cva('bg-[color:var(--date-picker-input-fill)] peer', {
+export const datePickerInputClasses = cva('bg-surface peer', {
     variants: {
         variant: {
             outlined: '',
@@ -24,7 +24,7 @@ export const datePickerInputClasses = cva('bg-[color:var(--date-picker-input-fil
                 'px-2',
                 // Border images ignore border-radius, keeping the underline flat without changing the focus outline.
                 '[border-image:linear-gradient(var(--input-border-default),var(--input-border-default))_1]',
-                'focus:[border-image:linear-gradient(var(--input-border-focus),var(--input-border-focus))_1]',
+                'focus:[border-image:linear-gradient(var(--interactive),var(--interactive))_1]',
             ],
         },
     },
@@ -33,10 +33,10 @@ export const datePickerInputClasses = cva('bg-[color:var(--date-picker-input-fil
 export const datePickerTriggerClasses =
     'h-6 p-0 opacity-50 hover:opacity-100 peer-hover:opacity-100 focus-visible:opacity-100';
 
-export const datePickerContentClasses = 'w-auto p-3 border border-[color:var(--date-picker-content-border)] z-[1500]';
+export const datePickerContentClasses = 'w-auto p-3 border border-[var(--date-picker-content-border)] z-[1500]';
 
 export const datePickerStyles = {
     wrapper: 'relative',
     iconTrigger: 'absolute right-2 top-1/2 -translate-y-1/2',
-    selectedDay: 'bg-primary text-neutral-light-1',
+    selectedDay: 'bg-primary text-common-white',
 };

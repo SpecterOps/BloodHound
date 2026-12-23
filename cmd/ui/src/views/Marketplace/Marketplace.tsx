@@ -87,7 +87,7 @@ const sortedDevelopmentExtensions = sortByName(developmentExtensions);
 const prereleaseLinkLabel = 'Sign up to learn more';
 
 const formatItemCount = (count: number) => `${count} item${count === 1 ? '' : 's'}`;
-const sectionDividerClasses = 'mt-8 border-t border-neutral-light-4 pt-8 dark:border-neutral-dark-4';
+const sectionDividerClasses = 'mt-8 border-t border-elevation-4 pt-8';
 
 const Marketplace = () => {
     const [search, setSearch] = useState('');
@@ -119,7 +119,7 @@ const Marketplace = () => {
                 <div className='relative w-full lg:w-96 xl:w-[30rem]'>
                     <AppIcon.MagnifyingGlass
                         aria-hidden='true'
-                        className='pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-muted-foreground'
+                        className='pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-muted'
                         size={20}
                     />
                     <Input
@@ -133,7 +133,7 @@ const Marketplace = () => {
                     />
                 </div>
                 <div className='flex items-center gap-2'>
-                    <label className='font-medium text-muted-foreground' htmlFor='marketplace-type-filter'>
+                    <label className='font-medium text-muted' htmlFor='marketplace-type-filter'>
                         Type
                     </label>
                     <Select onValueChange={(value: MarketplaceTypeFilter) => setTypeFilter(value)} value={typeFilter}>
@@ -155,7 +155,7 @@ const Marketplace = () => {
                     </Select>
                 </div>
                 <div className='flex items-center gap-2'>
-                    <label className='font-medium text-muted-foreground' htmlFor='marketplace-publisher-filter'>
+                    <label className='font-medium text-muted' htmlFor='marketplace-publisher-filter'>
                         Publisher
                     </label>
                     <Select
@@ -179,7 +179,7 @@ const Marketplace = () => {
                     </Select>
                 </div>
                 <div className='flex items-center gap-2'>
-                    <label className='font-medium text-muted-foreground' htmlFor='marketplace-availability-filter'>
+                    <label className='font-medium text-muted' htmlFor='marketplace-availability-filter'>
                         Availability
                     </label>
                     <Select
@@ -209,17 +209,17 @@ const Marketplace = () => {
                     <section aria-label='Community Extensions'>
                         <Typography className='mb-2' component='h2' variant='h2'>
                             Community Extensions{' '}
-                            <span className='ml-1 text-base font-normal text-muted-foreground'>
+                            <span className='ml-1 text-base font-normal text-muted'>
                                 · {formatItemCount(filteredCommunityExtensions.length)}
                             </span>
                         </Typography>
-                        <Typography className='mb-4 text-muted-foreground' variant='body2'>
+                        <Typography className='mb-4 text-muted' variant='body2'>
                             Open-source OpenGraph extensions authored and maintained by community members.
                         </Typography>
                         <div
                             aria-label='Community Extensions disclaimer'
-                            className='mb-5 rounded-md border border-neutral-light-4 bg-neutral-light-1 p-4 dark:border-neutral-dark-4 dark:bg-neutral-dark-2'>
-                            <Typography className='text-muted-foreground' variant='body2'>
+                            className='mb-5 rounded-md border border-elevation-4 bg-neutral-light-1 p-4 dark:bg-neutral-dark-2'>
+                            <Typography className='text-muted' variant='body2'>
                                 {COMMUNITY_EXTENSIONS_DISCLAIMER}
                             </Typography>
                         </div>
@@ -242,11 +242,11 @@ const Marketplace = () => {
                         className={showCommunityExtensions ? sectionDividerClasses : undefined}>
                         <Typography className='mb-2' component='h2' variant='h2'>
                             Community Integrations{' '}
-                            <span className='ml-1 text-base font-normal text-muted-foreground'>
+                            <span className='ml-1 text-base font-normal text-muted'>
                                 · {formatItemCount(filteredCommunityIntegrations.length)}
                             </span>
                         </Typography>
-                        <Typography className='mb-5 text-muted-foreground' variant='body2'>
+                        <Typography className='mb-5 text-muted' variant='body2'>
                             Community tools that connect to BloodHound Community Edition for analysis, automation, and
                             local workflows.
                         </Typography>
@@ -271,24 +271,20 @@ const Marketplace = () => {
                         }>
                         <Typography className='mb-2' component='h2' variant='h2'>
                             OpenGraph Enterprise Extensions{' '}
-                            <span className='ml-1 text-base font-normal text-muted-foreground'>
+                            <span className='ml-1 text-base font-normal text-muted'>
                                 · {formatItemCount(filteredEnterpriseExtensions.length)}
                             </span>
                         </Typography>
-                        <Typography className='mb-5 text-muted-foreground' variant='body2'>
+                        <Typography className='mb-5 text-muted' variant='body2'>
                             SpecterOps-authored OpenGraph extensions for additional identity and infrastructure
                             platforms.
                         </Typography>
                         <div
                             aria-label='BloodHound Enterprise extension capabilities'
-                            className='mb-5 flex flex-col gap-4 rounded-md bg-status-info-fill p-4 text-status-info-text lg:flex-row lg:items-center lg:justify-between'
+                            className='mb-5 flex flex-col gap-4 rounded-md bg-info-fill p-4 text-info lg:flex-row lg:items-center lg:justify-between'
                             role='note'>
                             <div className='flex items-start gap-3'>
-                                <AppIcon.Info
-                                    aria-hidden='true'
-                                    className='mt-0.5 shrink-0 text-status-info-main'
-                                    size={24}
-                                />
+                                <AppIcon.Info aria-hidden='true' className='mt-0.5 shrink-0' status='info' size={24} />
                                 <div>
                                     <Typography component='h3' variant='h3'>
                                         Unlock automated analysis with BloodHound Enterprise
@@ -334,11 +330,11 @@ const Marketplace = () => {
                         }>
                         <Typography className='mb-2' component='h2' variant='h2'>
                             OpenGraph Enterprise Extensions in Development{' '}
-                            <span className='ml-1 text-base font-normal text-muted-foreground'>
+                            <span className='ml-1 text-base font-normal text-muted'>
                                 · {formatItemCount(filteredDevelopmentExtensions.length)}
                             </span>
                         </Typography>
-                        <Typography className='mb-5 text-muted-foreground' variant='body2'>
+                        <Typography className='mb-5 text-muted' variant='body2'>
                             Explore OpenGraph extensions in active development. Roadmap items and availability are
                             subject to change.
                         </Typography>
@@ -368,24 +364,20 @@ const Marketplace = () => {
                         }>
                         <Typography className='mb-2' component='h2' variant='h2'>
                             Enterprise Integrations{' '}
-                            <span className='ml-1 text-base font-normal text-muted-foreground'>
+                            <span className='ml-1 text-base font-normal text-muted'>
                                 · {formatItemCount(filteredEnterpriseIntegrations.length)}
                             </span>
                         </Typography>
-                        <Typography className='mb-5 text-muted-foreground' variant='body2'>
+                        <Typography className='mb-5 text-muted' variant='body2'>
                             Supported integrations that connect BloodHound Enterprise with security, automation, and IT
                             operations platforms.
                         </Typography>
                         <div
                             aria-label='BloodHound Enterprise integration capabilities'
-                            className='mb-5 flex flex-col gap-4 rounded-md bg-status-info-fill p-4 text-status-info-text lg:flex-row lg:items-center lg:justify-between'
+                            className='mb-5 flex flex-col gap-4 rounded-md bg-info-fill p-4 text-info lg:flex-row lg:items-center lg:justify-between'
                             role='note'>
                             <div className='flex items-start gap-3'>
-                                <AppIcon.Info
-                                    aria-hidden='true'
-                                    className='mt-0.5 shrink-0 text-status-info-main'
-                                    size={24}
-                                />
+                                <AppIcon.Info aria-hidden='true' className='mt-0.5 shrink-0' status='info' size={24} />
                                 <div>
                                     <Typography component='h3' variant='h3'>
                                         Connect your security ecosystem with BloodHound Enterprise
@@ -422,7 +414,7 @@ const Marketplace = () => {
                     !showEnterpriseIntegrations &&
                     !showCommunityIntegrations &&
                     !showDevelopmentExtensions && (
-                        <Typography className='py-12 text-center text-muted-foreground' role='status' variant='body1'>
+                        <Typography className='py-12 text-center text-muted' role='status' variant='body1'>
                             No Marketplace items match your search and filters.
                         </Typography>
                     )}

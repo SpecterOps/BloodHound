@@ -14,11 +14,14 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { VisuallyHidden } from 'doodle-ui';
+import { IconStatus, statusIconClasses, VisuallyHidden } from 'doodle-ui';
 import React from 'react';
+import { cn } from '../../../utils/theme';
 
 export interface BaseSVGProps extends Omit<React.SVGProps<SVGSVGElement>, 'name'> {
     size?: number;
+    /** Colors the icon with the status icon color. A text color in `className` still wins. */
+    status?: IconStatus;
 }
 
 export const BaseSVG: React.FC<
@@ -29,10 +32,10 @@ export const BaseSVG: React.FC<
         name: string;
     }
 > = (props) => {
-    const { size = 16, name, children, ...rest } = props;
+    const { size = 16, name, children, status, className, ...rest } = props;
 
     return (
-        <svg width={size} height={size} {...rest}>
+        <svg width={size} height={size} className={cn(status && statusIconClasses[status], className)} {...rest}>
             {children}
             <VisuallyHidden>{`app-icon-${name}`}</VisuallyHidden>
         </svg>

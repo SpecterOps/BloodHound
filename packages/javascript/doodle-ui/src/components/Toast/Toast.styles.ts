@@ -45,12 +45,12 @@ export const toastRootVariants = cva(
         variants: {
             // Matches the Alert fill so toasts tucked behind the frontmost one keep their color.
             variant: {
-                default: 'bg-status-indeterminate-fill',
-                error: 'bg-status-error-fill',
-                info: 'bg-status-info-fill',
-                success: 'bg-status-success-fill',
-                warning: 'bg-status-warning-fill',
-                loading: 'bg-status-indeterminate-fill',
+                default: 'bg-indeterminate-fill',
+                error: 'bg-error-fill',
+                info: 'bg-info-fill',
+                success: 'bg-success-fill',
+                warning: 'bg-warning-fill',
+                loading: 'bg-indeterminate-fill',
             },
         },
         defaultVariants: {

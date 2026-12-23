@@ -47,7 +47,7 @@ const TestSlide: React.FC<{ index: number }> = ({ index }) => {
         <div className='p-1 border-2'>
             <div>
                 <div className='flex aspect-square items-center justify-center p-6'>
-                    <span className='text-4xl font-semibold text-black dark:text-white'>{index + 1}</span>
+                    <span className='text-4xl font-semibold text-main'>{index + 1}</span>
                 </div>
             </div>
         </div>

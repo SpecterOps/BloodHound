@@ -96,7 +96,7 @@ export const SortableHeader: React.FC<SortableHeaderProps> = (props) => {
                                     </span>
                                     <TooltipPortal>
                                         <TooltipContent
-                                            className='max-w-80 dark:bg-neutral-dark-5 border-0'
+                                            className='max-w-80 border-0'
                                             data-testid='column-header_tooltip-content-text'>
                                             {tooltipText}
                                         </TooltipContent>
