@@ -38,7 +38,6 @@ const (
 	FeatureAutoTagT0ParentObjects       = "auto_tag_t0_parent_objects"
 	FeatureOIDCSupport                  = "oidc_support"
 	FeatureNTLMPostProcessing           = "ntlm_post_processing"
-	FeatureTierManagement               = "tier_management_engine"
 	FeatureChangelog                    = "changelog"
 	FeatureETAC                         = "environment_targeted_access_control"
 	FeatureOpenGraphSearch              = "opengraph_search"
@@ -121,11 +120,6 @@ func GetFlagEnabled(ctx context.Context, service GetFlagByKeyer, key string) boo
 	} else {
 		return flag.Enabled
 	}
-}
-
-// TODO Cleanup after Tiering GA
-func GetTieringEnabled(ctx context.Context, service GetFlagByKeyer) bool {
-	return GetFlagEnabled(ctx, service, FeatureTierManagement)
 }
 
 // GetOpenHoundEnabled returns true if the OpenHound Support feature flag is enabled.
