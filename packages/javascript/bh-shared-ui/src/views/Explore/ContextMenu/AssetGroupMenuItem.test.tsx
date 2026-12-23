@@ -24,7 +24,7 @@ import { createAuthStateWithPermissions } from '../../../mocks';
 import { withoutErrorLogging } from '../../../mocks/stderr';
 import { render, screen } from '../../../test-utils';
 import { Permission, apiClient } from '../../../utils';
-import { AssetGroupMenuItem } from './AssetGroupMenuItemPrivilegeZonesEnabled';
+import { AssetGroupMenuItem } from './AssetGroupMenuItem';
 
 const assetGroupTags = {
     data: {
@@ -76,13 +76,6 @@ const getEntityInfoTestProps = () => ({
 });
 
 const server = setupServer(
-    rest.get('/api/v2/features', (req, res, ctx) => {
-        return res(
-            ctx.json({
-                data: [{ id: 1, key: 'tier_management_engine', enabled: true }],
-            })
-        );
-    }),
     rest.get('/api/v2/asset-group-tags', (req, res, ctx) => {
         return res(ctx.json(assetGroupTags));
     }),
@@ -114,6 +107,8 @@ describe('AssetGroupMenuItem', () => {
     afterAll(() => server.close());
 
     it('shows a loading state', async () => {
+        server.use(rest.get('/api/v2/asset-group-tags', (_req, res, ctx) => res(ctx.delay('infinite'))));
+
         render(
             <Menu open modal={false}>
                 <MenuContent>
