@@ -395,18 +395,17 @@ export const useAssetGroupTagInfo = (tagId: string) =>
         enabled: tagId !== '',
     });
 
-export const useOrderedTags = () => {
-    const select = (tags: AssetGroupTag[]) =>
-        tags
-            .filter((tag) => tag.type === AssetGroupTagTypeZone)
-            .sort((a, b) => {
-                const aPos = a.position ?? 0;
-                const bPos = b.position ?? 0;
-                return aPos - bPos;
-            });
+/** Zones ordered by position, highest privilege first. */
+export const selectOrderedZones = (tags: AssetGroupTag[]) =>
+    tags
+        .filter((tag) => tag.type === AssetGroupTagTypeZone)
+        .sort((a, b) => {
+            const aPos = a.position ?? 0;
+            const bPos = b.position ?? 0;
+            return aPos - bPos;
+        });
 
-    return useTagsQuery({ select });
-};
+export const useOrderedTags = () => useTagsQuery({ select: selectOrderedZones });
 
 export const useHighestPrivilegeTag = () => {
     const { data: orderedTags, isLoading, isError } = useOrderedTags();
@@ -422,12 +421,12 @@ export const useHighestPrivilegeTagId = () => {
     return { isLoading, isError, tagId };
 };
 
-export const useLabels = () => {
-    const labelTypes: AssetGroupTagType[] = [AssetGroupTagTypeLabel, AssetGroupTagTypeOwned];
-    const select = (tags: AssetGroupTag[]) => tags.filter((tag) => labelTypes.includes(tag.type));
+const labelTypes: AssetGroupTagType[] = [AssetGroupTagTypeLabel, AssetGroupTagTypeOwned];
 
-    return useTagsQuery({ select });
-};
+/** Labels, including the Owned tag. */
+export const selectLabels = (tags: AssetGroupTag[]) => tags.filter((tag) => labelTypes.includes(tag.type));
+
+export const useLabels = () => useTagsQuery({ select: selectLabels });
 
 export const useOwnedTagId = () => {
     const tagsQuery = useTagsQuery();
