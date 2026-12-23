@@ -19,13 +19,10 @@ import { enableMapSet } from 'immer';
 import Cookies from 'js-cookie';
 import throttle from 'lodash/throttle';
 import { TypedUseSelectorHook, useDispatch, useSelector } from 'react-redux';
-import createSagaMiddleware from 'redux-saga';
 import * as reducers from 'src/ducks';
 import { GlobalViewState } from './ducks/global/types';
 
 enableMapSet();
-
-const sagaMiddleware = createSagaMiddleware();
 
 const appReducer = combineReducers({
     ...reducers,
@@ -91,9 +88,7 @@ const initStore = (preloadedState: PreloadedState<RootState>) => {
     return configureStore({
         reducer: rootReducer,
         preloadedState: preloadedState,
-        middleware: (getDefaultMiddleware) => {
-            return [...getDefaultMiddleware({ serializableCheck: false }), sagaMiddleware];
-        },
+        middleware: (getDefaultMiddleware) => getDefaultMiddleware({ serializableCheck: false }),
     });
 };
 
