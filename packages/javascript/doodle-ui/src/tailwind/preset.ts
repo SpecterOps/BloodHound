@@ -39,18 +39,9 @@ export default {
                 main: 'var(--text-main)',
                 muted: 'var(--text-muted)',
                 disabled: 'var(--disabled)',
-                // Status colors come in two roles:
-                // - `text-{status}` is for text. It meets 4.5:1 on surface in both themes.
-                // - `text-{status}-icon` is the brighter --status-*-main shade for icons and other graphics, and for
-                //   large text. In light mode it is 3.3:1 to 3.9:1 on surface: enough for graphics (WCAG 1.4.11) and
-                //   large text, not for body text.
-                // Error is the one status with two text shades. `text-error` is the -main shade: unlike the other -main
-                // shades it meets 4.5:1, so it is used for error messages on regular surfaces (form validation, load
-                // failures). `text-error-strong` is the higher-contrast --status-error-text shade for error labels in
-                // badges, alerts and status cells, the same role as `text-success`, `text-warning` and `text-info`.
-                // DESIGN DECISION: `border-{status}` and `bg-{status}` use the -main shade, but `text-{status}` uses
-                // the -text shade, so one name means two colors depending on the property. Consider renaming the
-                // border and background utilities to match the -icon role.
+                // Status utilities are named by role; each property gets the shade that meets contrast for it.
+                // `border-{status}` uses the -main shade (graphics need 3:1). `text-{status}` uses the -text shade
+                // (text needs 4.5:1), except `text-error`, which is -main because that shade already meets 4.5:1.
                 error: 'var(--status-error-main)',
                 'error-strong': 'var(--status-error-text)',
                 'error-icon': 'var(--status-error-main)',
@@ -118,7 +109,6 @@ export default {
                 'neutral-800': 'var(--neutral-800)',
                 'neutral-900': 'var(--neutral-900)',
 
-                // elevation: 'var(--elevation-0)',
                 'elevation-1': 'var(--elevation-1)',
                 'elevation-2': 'var(--elevation-2)',
                 'elevation-3': 'var(--elevation-3)',
@@ -136,21 +126,14 @@ export default {
 
                 'bhe-main': 'var(--bhe-main)',
                 'brand-orange': 'var(--brand-orange)',
-                // 'sp-main': 'var(--sp-main)',
                 'bhce-main': 'var(--bhce-main)',
 
-                // 'brand-primary-dark-purple': 'var(--brand-primary-dark-purple)',
-                // 'brand-primary-deep-purple': 'var(--brand-primary-deep-purple)',
-                // 'brand-primary-medium-blue': 'var(--brand-primary-medium-blue)',
                 // 'brand-primary-highlight-neon-blue': 'var(--brand-primary-highlight-neon-blue)',
                 // 'brand-primary-highlight-orange': 'var(--brand-primary-highlight-orange)',
                 // 'brand-secondary-medium-purple': 'var(--brand-secondary-medium-purple)',
                 // 'brand-secondary-light-purple': 'var(--brand-secondary-light-purple)',
                 // 'brand-secondary-light-blue-gray': 'var(--brand-secondary-light-blue-gray)',
                 // 'brand-secondary-highlight-light-blue': 'var(--brand-secondary-highlight-light-blue)',
-                // 'brand-secondary-highlight-green': 'var(--brand-secondary-highlight-green)',
-
-                // 'input-border-hover': 'var(--input-border-hover)',
 
                 'dropdown-trigger-border': 'var(--dropdown-trigger-border)',
                 'dropdown-popover-border': 'var(--dropdown-popover-border)',
@@ -169,18 +152,12 @@ export default {
                 // 'nav-item-hover': 'var(--nav-item-hover)',
                 // 'nav-item-active': 'var(--nav-item-active)',
 
-                // 'platform-badge-bg': 'var(--platform-badge-bg)',
-
                 // 'edge-color': 'var(--edge-color)',
                 // 'edge-label-bg': 'var(--edge-label-bg)',
                 // 'edge-label-text': 'var(--edge-label-text)',
 
                 icon: 'var(--icon)',
-                // 'icon-contrast': 'var(--icon-contrast)',
                 // divider: 'var(--divider)',
-
-                // 'risk-mitigated': 'var(--risk-mitigated)',
-                // 'risk-accepted': 'var(--risk-accepted)',
             },
             backgroundColor: {
                 'control-disabled': 'var(--button-disabled-fill)',
