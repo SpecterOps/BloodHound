@@ -45,3 +45,9 @@ func (s *ConfigurationAdapter) GetConfigAPITokens(ctx context.Context) (services
 func (s *ConfigurationAdapter) GetConfigAPITokenExpiration(ctx context.Context) (services.APITokenExpirationParameter, error) {
 	return s.reader.GetConfig[services.APITokenExpirationParameter](ctx, services.APITokenExpiration)
 }
+
+// GetConfigSelfUpdate returns the tenant's self-update setting, or the default (manual) and an error when it
+// cannot be read.
+func (s *ConfigurationAdapter) GetConfigSelfUpdate(ctx context.Context) (services.SelfUpdateParameter, error) {
+	return s.reader.GetConfig[services.SelfUpdateParameter](ctx, services.SelfUpdateKey)
+}
