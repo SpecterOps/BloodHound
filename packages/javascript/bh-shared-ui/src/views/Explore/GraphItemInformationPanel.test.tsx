@@ -96,6 +96,7 @@ const server = setupServer(
 const renderPanel = () => render(<GraphItemInformationPanel />, { route: `/?selectedItem=${nodeId}` });
 
 const getSection = (label: string) => screen.getByRole('button', { name: new RegExp(`^${label}`) });
+const findParent = () => screen.findByRole('button', { name: /^Privilege Zones & Labels/ });
 
 describe('GraphItemInformationPanel privilege zone sections', () => {
     beforeAll(() => server.listen({ onUnhandledRequest: 'bypass' }));
@@ -105,45 +106,59 @@ describe('GraphItemInformationPanel privilege zone sections', () => {
     });
     afterAll(() => server.close());
 
-    it('renders Zones and Labels collapsed, at the bottom of the panel for a custom kind', async () => {
+    it('renders one collapsed Privilege Zones & Labels section at the bottom of the panel for a custom kind', async () => {
         nodeKinds = ['CustomKind', 'Tag_Tier_Zero', 'Tag_NHI'];
         renderPanel();
 
-        const zones = await screen.findByRole('button', { name: /^Zones/ });
-        const labels = getSection('Labels');
+        const parent = await findParent();
         const objectInformation = await screen.findByText('Object Information');
 
-        expect(zones).toHaveAttribute('aria-expanded', 'false');
-        expect(labels).toHaveAttribute('aria-expanded', 'false');
-        expect(objectInformation.compareDocumentPosition(zones) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(zones.compareDocumentPosition(labels) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(screen.getAllByRole('button', { name: /^Privilege Zones & Labels/ })).toHaveLength(1);
+        expect(parent).toHaveAttribute('aria-expanded', 'false');
+        expect(objectInformation.compareDocumentPosition(parent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
-        // Parent counts are the number of matched tags in each group
-        expect(within(zones).getByText('1')).toBeInTheDocument();
-        expect(within(labels).getByText('1')).toBeInTheDocument();
+        // The parent count is the number of zones and labels the node belongs to
+        expect(within(parent).getByText('2')).toBeInTheDocument();
     });
 
-    it('renders Zones and Labels after the relationship sections for a built-in kind', async () => {
+    it('renders the section after the relationship sections for a built-in kind', async () => {
         nodeKinds = ['Base', 'User', 'Tag_Tier_Zero'];
         renderPanel();
 
-        const zones = await screen.findByRole('button', { name: /^Zones/ });
+        const parent = await findParent();
         const lastRelationshipSection = await screen.findByRole('button', { name: /^Inbound Object Control/ });
 
-        expect(lastRelationshipSection.compareDocumentPosition(zones) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(zones.compareDocumentPosition(getSection('Labels')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(lastRelationshipSection.compareDocumentPosition(parent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
-    it('lists every zone by position with matched rule counts, and unmatched zones disabled at zero', async () => {
+    it('groups zones above labels under subheadings', async () => {
+        const user = userEvent.setup();
+        nodeKinds = ['CustomKind', 'Tag_Tier_Zero', 'Tag_NHI'];
+        renderPanel();
+
+        await user.click(await findParent());
+
+        const zonesGroup = await screen.findByRole('group', { name: 'Zones' });
+        const labelsGroup = screen.getByRole('group', { name: 'Labels' });
+        expect(zonesGroup.compareDocumentPosition(labelsGroup) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+        const titles = (group: HTMLElement) =>
+            within(group)
+                .getAllByRole('button')
+                .map((button) => within(button).getByRole('heading').textContent);
+        expect(titles(zonesGroup)).toEqual(['Tier Zero', 'Zone B']);
+        expect(titles(labelsGroup)).toEqual(['Demo Label', 'NHI', 'Owned']);
+    });
+
+    it('shows matched rule counts and links, and unmatched zones disabled at zero', async () => {
         const user = userEvent.setup();
         nodeKinds = ['CustomKind', 'Tag_Tier_Zero'];
         renderPanel();
 
-        await user.click(await screen.findByRole('button', { name: /^Zones/ }));
+        await user.click(await findParent());
 
         const tierZero = await screen.findByRole('button', { name: /^Tier Zero/ });
         const zoneB = getSection('Zone B');
-        expect(tierZero.compareDocumentPosition(zoneB) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         await waitFor(() => expect(within(tierZero).getByText('2')).toBeInTheDocument());
         expect(within(zoneB).getByText('0')).toBeInTheDocument();
         expect(zoneB).toHaveAttribute('aria-disabled', 'true');
@@ -161,19 +176,12 @@ describe('GraphItemInformationPanel privilege zone sections', () => {
         );
     });
 
-    it('lists labels and Owned by name under Labels, titled by tag name', async () => {
+    it('links label rules to the labels route', async () => {
         const user = userEvent.setup();
         nodeKinds = ['CustomKind', 'Tag_NHI'];
         renderPanel();
 
-        await user.click(await screen.findByRole('button', { name: /^Labels/ }));
-
-        const labelButtons = await screen.findAllByRole('button', { name: /^(Demo Label|NHI|Owned)/ });
-        expect(labelButtons.map((button) => within(button).getByRole('heading').textContent)).toEqual([
-            'Demo Label',
-            'NHI',
-            'Owned',
-        ]);
+        await user.click(await findParent());
         await waitFor(() => expect(within(getSection('NHI')).getByText('1')).toBeInTheDocument());
 
         await user.click(getSection('NHI'));
@@ -184,21 +192,21 @@ describe('GraphItemInformationPanel privilege zone sections', () => {
         );
     });
 
-    it('still lists all zones for a node in no zone or label, without fetching rules', async () => {
+    it('still lists every zone and label for a node in none, without fetching rules', async () => {
         const user = userEvent.setup();
         nodeKinds = ['CustomKind'];
         renderPanel();
 
-        const zones = await screen.findByRole('button', { name: /^Zones/ });
-        expect(within(zones).getByText('0')).toBeInTheDocument();
-        expect(zones).not.toHaveAttribute('aria-disabled', 'true');
+        const parent = await findParent();
+        expect(within(parent).getByText('0')).toBeInTheDocument();
+        expect(parent).not.toHaveAttribute('aria-disabled', 'true');
 
-        await user.click(zones);
-        const tierZero = await screen.findByRole('button', { name: /^Tier Zero/ });
-        expect(within(tierZero).getByText('0')).toBeInTheDocument();
-        expect(tierZero).toHaveAttribute('aria-disabled', 'true');
-        expect(within(getSection('Zone B')).getByText('0')).toBeInTheDocument();
-        expect(getSection('Zone B')).toHaveAttribute('aria-disabled', 'true');
+        await user.click(parent);
+        for (const name of ['Tier Zero', 'Zone B', 'Demo Label', 'NHI', 'Owned']) {
+            const section = await screen.findByRole('button', { name: new RegExp(`^${name}`) });
+            expect(within(section).getByText('0')).toBeInTheDocument();
+            expect(section).toHaveAttribute('aria-disabled', 'true');
+        }
         expect(memberInfoRequests).toEqual([]);
     });
 
@@ -212,7 +220,7 @@ describe('GraphItemInformationPanel privilege zone sections', () => {
         );
         renderPanel();
 
-        await user.click(await screen.findByRole('button', { name: /^Zones/ }));
+        await user.click(await findParent());
 
         const tierZero = await screen.findByRole('button', { name: /^Tier Zero/ });
         await waitFor(() => expect(within(tierZero).getByText('0')).toBeInTheDocument());
@@ -229,7 +237,7 @@ describe('GraphItemInformationPanel privilege zone sections', () => {
         );
         renderPanel();
 
-        await user.click(await screen.findByRole('button', { name: /^Zones/ }));
+        await user.click(await findParent());
         await user.click(await screen.findByRole('button', { name: /^Tier Zero/ }));
 
         expect(

@@ -14,8 +14,9 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import { Typography } from 'doodle-ui';
 import { AssetGroupTag, isAxiosError, NodeDetails } from 'js-client-library';
-import React from 'react';
+import React, { useId } from 'react';
 import EntityInfoCollapsibleSection from '../../components/EntityInfo/EntityInfoCollapsibleSection';
 import { EntityTables } from '../../components/EntityInfo/EntityInfoPanel';
 import { AppLink } from '../../components/Navigation';
@@ -41,17 +42,16 @@ type TagGroup = {
 
 const byName = (a: AssetGroupTag, b: AssetGroupTag) => a.name.localeCompare(b.name);
 
-export const ZonesSectionLabel = 'Zones';
-export const LabelsSectionLabel = 'Labels';
+export const PrivilegeZonesSectionLabel = 'Privilege Zones & Labels';
 
 const tagGroups: TagGroup[] = [
     {
-        label: ZonesSectionLabel,
+        label: 'Zones',
         tagPath: zonesPath,
         getTags: selectOrderedZones,
     },
     {
-        label: LabelsSectionLabel,
+        label: 'Labels',
         tagPath: labelsPath,
         getTags: (tags) => selectLabels(tags).sort(byName),
     },
@@ -121,46 +121,77 @@ const TagRulesSection: React.FC<{
     );
 };
 
+const TagGroupRules: React.FC<{ group: TagGroup; tags: AssetGroupTag[]; node: NodeDetails }> = ({
+    group,
+    tags,
+    node,
+}) => {
+    const headingId = useId();
+
+    return (
+        <div role='group' aria-labelledby={headingId}>
+            <Typography id={headingId} component='h5' variant='subtitle2' className='px-4 pt-3 pb-1 uppercase'>
+                {group.label}
+            </Typography>
+            {tags.map((tag) => (
+                <TagRulesSection
+                    key={tag.id}
+                    tag={tag}
+                    node={node}
+                    tagPath={group.tagPath}
+                    parentLabel={PrivilegeZonesSectionLabel}
+                />
+            ))}
+        </div>
+    );
+};
+
 /**
- * Cascading Explore entity panel section listing every zone or label, with each child showing the rules that
- * selected the currently selected node. Unmatched tags remain listed with a zero count.
+ * Cascading Explore entity panel section listing every zone, then every label, with each child showing the rules
+ * that selected the currently selected node. Unmatched tags remain listed with a zero count.
  */
-export const EntityPrivilegeZoneSection: React.FC<EntityInfoDataTableProps> = ({ label }) => {
+export const EntityPrivilegeZoneSection: React.FC<EntityInfoDataTableProps> = () => {
     const { expandedPanelSections, setExploreParams } = useExploreParams();
     const { selectedItemQuery } = useExploreSelectedItem();
     const tagsQuery = useTagsQuery();
 
-    const group = tagGroups.find((tagGroup) => tagGroup.label === label);
     const node = selectedItemQuery.data;
 
-    if (!group || !isNodeResponse(node)) return null;
+    if (!isNodeResponse(node)) return null;
 
-    const tags = group.getTags(tagsQuery.data ?? []);
-    const matchedCount = tags.filter((tag) => isTaggedObject(node, tag)).length;
-    const isExpanded = expandedPanelSections?.[0] === label;
+    const groups = tagGroups
+        .map((group) => ({ group, tags: group.getTags(tagsQuery.data ?? []) }))
+        .filter(({ tags }) => tags.length > 0);
+    const matchedCount = groups.reduce(
+        (total, { tags }) => total + tags.filter((tag) => isTaggedObject(node, tag)).length,
+        0
+    );
+    const isExpanded = expandedPanelSections?.[0] === PrivilegeZonesSectionLabel;
 
     const handleChange = (isOpen: boolean) => {
-        setExploreParams({ expandedPanelSections: isOpen ? [label] : [] });
+        setExploreParams({ expandedPanelSections: isOpen ? [PrivilegeZonesSectionLabel] : [] });
     };
 
     return (
         <EntityInfoCollapsibleSection
-            label={label}
+            label={PrivilegeZonesSectionLabel}
             count={matchedCount}
             isDisabled={false}
             isExpanded={isExpanded}
             onChange={handleChange}>
-            {tags.map((tag) => (
-                <TagRulesSection key={tag.id} tag={tag} node={node} tagPath={group.tagPath} parentLabel={label} />
+            {groups.map(({ group, tags }) => (
+                <TagGroupRules key={group.label} group={group} tags={tags} node={node} />
             ))}
         </EntityInfoCollapsibleSection>
     );
 };
 
 export const getPrivilegeZoneTables = (nodeId: string, tags: AssetGroupTag[] | undefined): EntityTables =>
-    tagGroups
-        .filter((group) => group.getTags(tags ?? []).length > 0)
-        .map((group) => ({
-            sectionProps: { id: nodeId, label: group.label },
-            TableComponent: EntityPrivilegeZoneSection,
-        }));
+    tags && tags.length > 0
+        ? [
+              {
+                  sectionProps: { id: nodeId, label: PrivilegeZonesSectionLabel },
+                  TableComponent: EntityPrivilegeZoneSection,
+              },
+          ]
+        : [];
