@@ -17,7 +17,7 @@ import React from 'react';
 import { usePrimaryKind } from '../../hooks';
 import { isBuiltInKind } from '../../utils';
 import { EntityInfoContentProps } from '../../utils/content';
-import EntityInfoList from './EntityInfoDataTableList';
+import EntityInfoList, { EntityInfoAdditionalTables } from './EntityInfoDataTableList';
 import EntityInfoDataTablePriorityList from './EntityInfoDataTablePriorityList';
 import EntityObjectInformation from './EntityObjectInformation';
 import { KindInfoItems } from './KindInfoItems';
@@ -33,7 +33,10 @@ const EntityInfoContent: React.FC<EntityInfoContentProps> = (props) => {
             {isBuiltInKind(primaryKind) ? (
                 <EntityInfoList {...props} />
             ) : (
-                <KindInfoItems items={props.selectedNode.info} />
+                <>
+                    <KindInfoItems items={props.selectedNode.info} />
+                    <EntityInfoAdditionalTables additionalTables={props.additionalTables} />
+                </>
             )}
         </div>
     );
