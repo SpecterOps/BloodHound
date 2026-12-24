@@ -1,4 +1,4 @@
-// Copyright 2023 Specter Ops, Inc.
+// Copyright 2026 Specter Ops, Inc.
 //
 // Licensed under the Apache License, Version 2.0
 // you may not use this file except in compliance with the License.
@@ -14,8 +14,26 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-export { default as AssetGroupAutocomplete } from './AssetGroupAutocomplete';
-export { default as AssetGroupChangelogTable } from './AssetGroupChangelogTable';
-export { default } from './AssetGroupEdit';
-export { default as AutocompleteOption } from './AutocompleteOption';
-export * from './types';
+package graphschema
+
+import (
+	"github.com/specterops/dawgs/graph"
+)
+
+const (
+	StrTagTierZero = "Tag_Tier_Zero"
+	StrTagOwned    = "Tag_Owned"
+)
+
+var (
+	KindTagTierZero = graph.StringKind(StrTagTierZero)
+	KindTagOwned    = graph.StringKind(StrTagOwned)
+)
+
+func IsTierZero(node *graph.Node) bool {
+	return node.Kinds.ContainsOneOf(KindTagTierZero)
+}
+
+func IsOwned(node *graph.Node) bool {
+	return node.Kinds.ContainsOneOf(KindTagOwned)
+}

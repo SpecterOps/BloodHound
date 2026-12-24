@@ -86,13 +86,6 @@ const server = setupServer(
     rest.delete('/api/v2/saved-queries/:id', (req, res, ctx) => {
         return res(ctx.status(201));
     }),
-    rest.get('/api/v2/features', async (req, res, ctx) => {
-        return res(
-            ctx.json({
-                data: [{ id: 16, key: 'tier_management_engine', enabled: true }],
-            })
-        );
-    }),
     rest.get('/api/v2/self', async (req, res, ctx) => {
         return res(
             ctx.json({

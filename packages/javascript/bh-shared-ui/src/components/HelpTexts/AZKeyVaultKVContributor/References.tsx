@@ -14,31 +14,24 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box, Link } from '@mui/material';
+import { Box } from '@mui/material';
+import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
         <Box className='overflow-x-auto'>
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://blog.netspi.com/maintaining-azure-persistence-via-automation-accounts/ '>
-                https://blog.netspi.com/maintaining-azure-persistence-via-automation-accounts/{' '}
+            <Link href='https://blog.netspi.com/maintaining-azure-persistence-via-automation-accounts/'>
+                https://blog.netspi.com/maintaining-azure-persistence-via-automation-accounts/
             </Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://blog.netspi.com/azure-automation-accounts-key-stores/'>
+            <Link href='https://blog.netspi.com/azure-automation-accounts-key-stores/'>
                 https://blog.netspi.com/azure-automation-accounts-key-stores/
             </Link>
             <br />
-            <Link target='_blank' rel='noopener noreferrer' href='https://blog.netspi.com/get-azurepasswords/'>
-                https://blog.netspi.com/get-azurepasswords/
-            </Link>
+            <Link href='https://blog.netspi.com/get-azurepasswords/'>https://blog.netspi.com/get-azurepasswords/</Link>
             <br />
-            <Link target='_blank' rel='noopener noreferrer' href='https://blog.netspi.com/attacking-azure-cloud-shell/'>
+            <Link href='https://blog.netspi.com/attacking-azure-cloud-shell/'>
                 https://blog.netspi.com/attacking-azure-cloud-shell/
             </Link>
         </Box>

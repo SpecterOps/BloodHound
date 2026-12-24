@@ -15,8 +15,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 export * from './BasicObjectInfoFields';
-export * from './ContextMenu/AssetGroupMenuItemPrivilegeZonesEnabled';
-export { default as ContextMenuPrivilegeZonesEnabled } from './ContextMenu/ContextMenuPrivilegeZonesEnabled';
+export * from './ContextMenu/AssetGroupMenuItem';
+export { default as ContextMenu } from './ContextMenu/ContextMenu';
 export { default as CopyMenuItem } from './ContextMenu/CopyMenuItem';
 export { default as GraphContextMenu } from './ContextMenu/GraphContextMenu';
 export * from './ExploreSearch';

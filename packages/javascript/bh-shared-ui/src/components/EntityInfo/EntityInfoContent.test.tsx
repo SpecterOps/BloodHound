@@ -76,9 +76,6 @@ afterAll(() => server.close());
 describe('EntityInfoContent', () => {
     it('displays all associated custom labels in the object information section', async () => {
         server.use(
-            rest.get('/api/v2/features', (_req, res, ctx) => {
-                return res(ctx.json({ data: [{ key: 'tier_management_engine', enabled: true }] }));
-            }),
             rest.get('/api/v2/asset-group-tags', (_req, res, ctx) => {
                 return res(
                     ctx.json({

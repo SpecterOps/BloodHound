@@ -14,23 +14,18 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box, Link } from '@mui/material';
+import { Box } from '@mui/material';
+import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
         <Box className='overflow-x-auto'>
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/permissions-reference#privileged-role-administrator'>
+            <Link href='https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/permissions-reference#privileged-role-administrator'>
                 Microsoft Entra built-in roles: Privileged Role Administrator
             </Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://powerzure.readthedocs.io/en/latest/Functions/operational.html#add-azureadrole'>
+            <Link href='https://powerzure.readthedocs.io/en/latest/Functions/operational.html#add-azureadrole'>
                 https://powerzure.readthedocs.io/en/latest/Functions/operational.html#add-azureadrole
             </Link>
         </Box>

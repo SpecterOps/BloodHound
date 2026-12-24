@@ -979,39 +979,6 @@ func tagAssetGroupNodes(ctx context.Context, db database.Database, graphDb graph
 	return errs.Errors()
 }
 
-func clearAssetGroupTags(ctx context.Context, db database.Database, graphDb graph.Database) error {
-	if tags, err := db.GetAssetGroupTags(ctx, model.SQLFilter{}); err != nil {
-		return err
-	} else {
-		for _, tag := range tags {
-			tagKind := tag.ToKind()
-			if err = graphDb.WriteTransaction(ctx, func(tx graph.Transaction) error {
-				if taggedNodeSet, err := ops.FetchNodeSet(tx.Nodes().Filter(query.Kind(query.Node(), tagKind))); err != nil {
-					return err
-				} else {
-					for _, node := range taggedNodeSet {
-						node.DeleteKinds(tagKind)
-						node.StripAllPropertiesExcept()
-					}
-
-					if err := ops.UpdateNodes(ctx, graphDb, taggedNodeSet.Slice(), AGTBatchNodeUpdateSize); err != nil {
-						slog.WarnContext(
-							ctx,
-							"AGT: Error cleaning nodes",
-							attr.Error(err),
-						)
-					}
-				}
-
-				return nil
-			}); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
 func ClearAssetGroupTagNodeSet(ctx context.Context, graphDb graph.Database, assetGroupTag model.AssetGroupTag) error {
 	tagKind := assetGroupTag.ToKind()
 	if err := graphDb.WriteTransaction(ctx, func(tx graph.Transaction) error {
@@ -1126,7 +1093,38 @@ func migrateCustomObjectIdSelectorNames(ctx context.Context, db database.Databas
 	return nil
 }
 
-// TODO Cleanup tieringEnabled after Tiering GA
+// clearSystemTags removes the legacy system_tags property from all non-meta nodes so tagging can rewrite it from
+// current Tier Zero membership.
+// TODO Cleanup system tagging after Tiering GA
+func clearSystemTags(ctx context.Context, db graph.Database) error {
+	defer measure.ContextMeasure(
+		ctx,
+		slog.LevelInfo,
+		"Clear Legacy System Tags",
+		attr.Namespace("analysis"),
+		attr.Function("clearSystemTags"),
+		attr.Scope("process"),
+	)()
+
+	var (
+		props   = graph.NewProperties()
+		filters = []graph.Criteria{graphschema.IgnoreMetaFilter, query.IsNotNull(query.NodeProperty(common.SystemTags.String()))}
+	)
+
+	props.Delete(common.SystemTags.String())
+
+	return db.WriteTransaction(ctx, func(tx graph.Transaction) error {
+		if ids, err := ops.FetchNodeIDs(tx.Nodes().Filter(query.And(filters...))); err != nil {
+			return err
+		} else {
+			return tx.Nodes().Filterf(func() graph.Criteria {
+				return query.InIDs(query.NodeID(), ids...)
+			}).Update(props)
+		}
+	})
+}
+
+// TODO Cleanup migrateCustomObjectIdSelectorNames
 func TagAssetGroupsAndTierZero(ctx context.Context, db database.Database, graphDb graph.Database) []error {
 	defer measure.ContextLogAndMeasure(
 		ctx,
@@ -1139,77 +1137,31 @@ func TagAssetGroupsAndTierZero(ctx context.Context, db database.Database, graphD
 
 	var errs []error
 
-	if appcfg.GetTieringEnabled(ctx, db) {
-		// Tiering enabled, we don't want system tags present
-		if err := clearSystemTags(ctx, graphDb); err != nil {
-			slog.ErrorContext(
-				ctx,
-				"AGT: wiping old system tags",
-				attr.Error(err),
-			)
-			errs = append(errs, err)
-		}
+	// TODO Cleanup system tagging after Tiering GA
+	if err := clearSystemTags(ctx, graphDb); err != nil {
+		slog.ErrorContext(
+			ctx,
+			"AGT: wiping old system tags",
+			attr.Error(err),
+		)
+		errs = append(errs, err)
+	}
 
-		if err := migrateCustomObjectIdSelectorNames(ctx, db, graphDb); err != nil {
-			slog.ErrorContext(
-				ctx,
-				"AGT: migrating custom selector names failed",
-				attr.Error(err),
-			)
-			errs = append(errs, err)
-		}
+	if err := migrateCustomObjectIdSelectorNames(ctx, db, graphDb); err != nil {
+		slog.ErrorContext(
+			ctx,
+			"AGT: migrating custom selector names failed",
+			attr.Error(err),
+		)
+		errs = append(errs, err)
+	}
 
-		if selectErrs := selectAssetGroupNodes(ctx, db, graphDb); len(selectErrs) > 0 {
-			errs = append(errs, selectErrs...)
-		}
+	if selectErrs := selectAssetGroupNodes(ctx, db, graphDb); len(selectErrs) > 0 {
+		errs = append(errs, selectErrs...)
+	}
 
-		if tagErrs := tagAssetGroupNodes(ctx, db, graphDb); len(tagErrs) > 0 {
-			errs = append(errs, tagErrs...)
-		}
-	} else {
-		// Tiering disabled, we don't want nodes with tagged kinds
-		if err := clearAssetGroupTags(ctx, db, graphDb); err != nil {
-			slog.ErrorContext(
-				ctx,
-				"AGT: clearing tags failed",
-				attr.Error(err),
-			)
-			errs = append(errs, err)
-		}
-
-		if err := clearSystemTags(ctx, graphDb); err != nil {
-			slog.ErrorContext(
-				ctx,
-				"Failed clearing system tags",
-				attr.Error(err),
-			)
-			errs = append(errs, err)
-		} else if err := updateAssetGroupIsolationTags(ctx, db, graphDb); err != nil {
-			slog.ErrorContext(
-				ctx,
-				"Failed updating asset group isolation tags",
-				attr.Error(err),
-			)
-			errs = append(errs, err)
-		}
-
-		if err := tagActiveDirectoryTierZero(ctx, db, graphDb); err != nil {
-			slog.ErrorContext(
-				ctx,
-				"Failed tagging Active Directory attack path roots",
-				attr.Error(err),
-			)
-			errs = append(errs, err)
-		}
-
-		if err := parallelTagAzureTierZero(ctx, graphDb); err != nil {
-			slog.ErrorContext(
-				ctx,
-				"Failed tagging Azure attack path roots",
-				attr.Error(err),
-			)
-			errs = append(errs, err)
-		}
+	if tagErrs := tagAssetGroupNodes(ctx, db, graphDb); len(tagErrs) > 0 {
+		errs = append(errs, tagErrs...)
 	}
 
 	return errs

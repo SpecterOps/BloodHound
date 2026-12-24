@@ -31,7 +31,7 @@ import {
     useExploreSelectedItem,
     usePZPathParams,
 } from '../../../hooks';
-import { AssetGroupMenuItem } from './AssetGroupMenuItemPrivilegeZonesEnabled';
+import { AssetGroupMenuItem } from './AssetGroupMenuItem';
 import CopyMenuItem from './CopyMenuItem';
 import GraphContextMenu from './GraphContextMenu';
 

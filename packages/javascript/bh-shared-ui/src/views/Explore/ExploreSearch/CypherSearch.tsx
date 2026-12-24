@@ -26,7 +26,6 @@ import ProcessingIndicator from '../../../components/Animations';
 import {
     useCreateSavedQuery,
     useExploreGraph,
-    useFeatureFlag,
     useKeybindings,
     usePermissions,
     useQueryPermissions,
@@ -64,9 +63,6 @@ const CypherSearchInner = ({
         useSavedQueriesContext();
 
     const { cypherQuery, setCypherQuery, performSearch } = cypherSearchState;
-
-    const { data: featureFlagData, isLoading, isError } = useFeatureFlag('tier_management_engine');
-    const privilegeZonesEnabled = !isLoading && !isError && featureFlagData?.enabled;
 
     const [showCommonQueries, setShowCommonQueries] = useState(false);
     const [messageState, setMessageState] = useState<MessageState>({
@@ -372,7 +368,7 @@ const CypherSearchInner = ({
                         </div>
 
                         <div className='flex gap-2 justify-end'>
-                            {checkPermission(Permission.GRAPH_DB_WRITE) && privilegeZonesEnabled && (
+                            {checkPermission(Permission.GRAPH_DB_WRITE) && (
                                 <TagToZoneLabel cypherQuery={cypherSearchState.cypherQuery}></TagToZoneLabel>
                             )}
                             <ButtonGroup aria-label='Save query actions'>

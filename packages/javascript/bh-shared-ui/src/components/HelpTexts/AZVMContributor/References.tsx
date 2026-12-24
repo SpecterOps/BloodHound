@@ -14,16 +14,14 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box, Link } from '@mui/material';
+import { Box } from '@mui/material';
+import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
         <Box className='overflow-x-auto'>
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://blog.netspi.com/running-powershell-scripts-on-azure-vms/'>
+            <Link href='https://blog.netspi.com/running-powershell-scripts-on-azure-vms/'>
                 https://blog.netspi.com/running-powershell-scripts-on-azure-vms/
             </Link>
         </Box>

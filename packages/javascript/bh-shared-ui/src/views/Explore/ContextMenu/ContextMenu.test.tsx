@@ -20,16 +20,9 @@ import { setupServer } from 'msw/node';
 import { createAuthStateWithPermissions, mockSourceKindsHandler } from '../../../mocks';
 import { render, screen } from '../../../test-utils';
 import { Permission } from '../../../utils';
-import ContextMenu from './ContextMenuPrivilegeZonesEnabled';
+import ContextMenu from './ContextMenu';
 
 const server = setupServer(
-    rest.get('/api/v2/features', (req, res, ctx) => {
-        return res(
-            ctx.json({
-                data: [{ id: 1, key: 'tier_management_engine', enabled: true }],
-            })
-        );
-    }),
     rest.get('/api/v2/self', (req, res, ctx) => {
         return res(
             ctx.json({
