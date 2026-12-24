@@ -14,30 +14,22 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box, Link } from '@mui/material';
+import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
-        <Box className='overflow-x-auto'>
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://simondotsh.com/infosec/2022/12/12/assessing-smsa.html'>
+        <div className='overflow-x-auto'>
+            <Link href='https://simondotsh.com/infosec/2022/12/12/assessing-smsa.html'>
                 https://simondotsh.com/infosec/2022/12/12/assessing-smsa.html
             </Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://www.ired.team/offensive-security/credential-access-and-credential-dumping/dumping-lsa-secrets'>
+            <Link href='https://www.ired.team/offensive-security/credential-access-and-credential-dumping/dumping-lsa-secrets'>
                 https://www.ired.team/offensive-security/credential-access-and-credential-dumping/dumping-lsa-secrets
             </Link>
             <br />
-            <Link target='_blank' rel='noopener noreferrer' href='https://github.com/gentilkiwi/mimikatz'>
-                https://github.com/gentilkiwi/mimikatz
-            </Link>
-        </Box>
+            <Link href='https://github.com/gentilkiwi/mimikatz'>https://github.com/gentilkiwi/mimikatz</Link>
+        </div>
     );
 };
 

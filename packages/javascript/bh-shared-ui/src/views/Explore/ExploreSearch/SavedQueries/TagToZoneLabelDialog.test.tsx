@@ -22,73 +22,11 @@ import { setupServer } from 'msw/node';
 import { vi } from 'vitest';
 import { render, screen } from '../../../../test-utils';
 
-const testZones = [
-    {
-        id: 34,
-        type: 1,
-        kind_id: 199,
-        name: 'Tier One',
-        description: 'T1',
-        created_at: '2025-08-04T22:01:58.504711Z',
-        created_by: '4e09c965-65bd-4f15-ae71-5075a6fed14b',
-        updated_at: '2025-08-04T22:01:58.504711Z',
-        updated_by: '4e09c965-65bd-4f15-ae71-5075a6fed14b',
-        deleted_at: null,
-        deleted_by: null,
-        position: 2,
-        require_certify: false,
-        analysis_enabled: false,
-        counts: {
-            selectors: 0,
-            members: 0,
-        },
-    },
-    {
-        id: 1,
-        type: 1,
-        kind_id: 175,
-        name: 'Tier Zero',
-        description: 'Tier Zero',
-        created_at: '2025-08-04T21:23:41.015481Z',
-        created_by: 'SYSTEM',
-        updated_at: '2025-08-04T21:23:41.015481Z',
-        updated_by: 'SYSTEM',
-        deleted_at: null,
-        deleted_by: null,
-        position: 1,
-        require_certify: false,
-        analysis_enabled: true,
-        counts: {
-            selectors: 17,
-            members: 177,
-        },
-    },
-];
-
 const handlers = [
-    rest.get('/api/v2/asset-groups', (req, res, ctx) => {
-        return res(
-            ctx.json({
-                data: testZones,
-            })
-        );
-    }),
     rest.get('/api/v2/asset-group-tags', (req, res, ctx) => {
         return res(
             ctx.json({
                 data: {},
-            })
-        );
-    }),
-    rest.get('/api/v2/features', async (_req, res, ctx) => {
-        return res(
-            ctx.json({
-                data: [
-                    {
-                        key: 'tier_management_engine',
-                        enabled: true,
-                    },
-                ],
             })
         );
     }),

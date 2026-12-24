@@ -21,9 +21,9 @@ import { alertTitleClasses } from '../Alert/Alert.styles';
 import { cn } from '../utils';
 import { toastAlertClasses, toastContentClasses, toastRootVariants, toastViewportClasses } from './Toast.styles';
 import {
-    DEFAULT_TOAST_TIMEOUT,
     isToastType,
     registerRenderedToaster,
+    TOAST_DURATION_MS,
     toastManager,
     type ToastActionProps,
 } from './toastManager';
@@ -32,6 +32,7 @@ const toAlertAction = (actionProps: ToastActionProps | undefined) => {
     if (!actionProps) return undefined;
 
     const { children, onClick, disabled } = actionProps;
+    // ToastActionProps requires aria-label when children is not a string, so the last fallback only guards plain JS callers.
     const ariaLabel = actionProps['aria-label'] ?? (typeof children === 'string' ? children : 'Notification action');
 
     return { label: children, onClick, isDisabled: disabled, ariaLabel };
@@ -71,8 +72,6 @@ const ToastList = () => {
 };
 
 export type ToasterProps = {
-    /** Default milliseconds before a toast closes on its own. `0` keeps toasts open until dismissed. */
-    timeout?: number;
     /** Maximum number of toasts shown at once. */
     limit?: number;
     /** Extra classes for the toast viewport, for example to change its z-index. */
@@ -83,11 +82,11 @@ export type ToasterProps = {
  * Renders the toasts created with `toast`, at the top-right of the screen.
  * Mount it once, at the top level of the app: every mounted `Toaster` shows every toast.
  */
-export const Toaster = ({ className, limit, timeout = DEFAULT_TOAST_TIMEOUT }: ToasterProps) => {
+export const Toaster = ({ className, limit }: ToasterProps) => {
     useLayoutEffect(registerRenderedToaster, []);
 
     return (
-        <BaseUIToast.Provider toastManager={toastManager} timeout={timeout} limit={limit}>
+        <BaseUIToast.Provider toastManager={toastManager} timeout={TOAST_DURATION_MS.default} limit={limit}>
             <BaseUIToast.Portal>
                 <BaseUIToast.Viewport className={cn(toastViewportClasses, className)}>
                     <ToastList />

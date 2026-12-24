@@ -14,23 +14,18 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box, Link } from '@mui/material';
+import { Box } from '@mui/material';
+import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
         <Box className='overflow-x-auto'>
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/permissions-reference#application-administrator'>
+            <Link href='https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/permissions-reference#application-administrator'>
                 Microsoft Entra built-in roles: Application Administrator
             </Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://dirkjanm.io/azure-ad-privilege-escalation-application-admin/'>
+            <Link href='https://dirkjanm.io/azure-ad-privilege-escalation-application-admin/'>
                 https://dirkjanm.io/azure-ad-privilege-escalation-application-admin/
             </Link>
         </Box>

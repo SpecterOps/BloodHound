@@ -57,9 +57,10 @@ type (
 
 // EnvironmentPrincipalKind describes a principal kind configured for an environment.
 type EnvironmentPrincipalKind struct {
-	EnvironmentID   int32
-	PrincipalKindID int32
-	CreatedAt       time.Time
+	EnvironmentID     int32
+	PrincipalKindID   int32
+	PrincipalKindName string
+	CreatedAt         time.Time
 }
 
 // Environment describes a schema environment and its owning extension.

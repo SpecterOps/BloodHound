@@ -276,42 +276,10 @@ export type AssetGroupTagMemberInfoResponse = BasicResponse<{
     member: AssetGroupTagMemberInfo;
 }>;
 
-export type AssetGroupSelector = TimestampFields & {
-    id: number;
-    asset_group_id: number;
-    name: string;
-    selector: string;
-    system_selector: boolean;
-};
-
-export type AssetGroup = TimestampFields & {
-    id: number;
-    name: string;
-    tag: string;
-    member_count: number;
-    system_group: boolean;
-    Selectors: AssetGroupSelector[];
-};
-
-export type AssetGroupMember = {
-    asset_group_id: number;
-    custom_member: boolean;
-    environment_id: string;
-    environment_kind: string;
-    kinds: string[];
-    name: string;
-    object_id: string;
-    primary_kind: string;
-};
-
 export type AssetGroupMemberCounts = {
     total_count: number;
-    counts: Record<AssetGroupMember['primary_kind'], number>;
+    counts: Record<string, number>;
 };
-
-export type AssetGroupResponse = BasicResponse<{ asset_groups: AssetGroup[] }>;
-
-export type AssetGroupMembersResponse = PaginatedResponse<{ members: AssetGroupMember[] }>;
 
 export type AssetGroupMemberCountsResponse = BasicResponse<AssetGroupMemberCounts>;
 
@@ -495,6 +463,62 @@ export type Extension = {
 };
 
 export type GetExtensionsResponse = BasicResponse<{ extensions: Extension[] }>;
+
+export type MarketplaceCapability =
+    | 'collect-data'
+    | 'extend-graph-coverage'
+    | 'enrich-entities'
+    | 'integrations'
+    | 'visualize-data';
+
+export type MarketplaceSupport = 'specterops' | 'community' | 'unvalidated';
+
+export type MarketplaceLifecycle =
+    | 'ea'
+    | 'general'
+    | 'enterprise'
+    | 'community'
+    | 'new'
+    | 'beta'
+    | 'coming-soon'
+    | 'deprecated';
+
+export type MarketplaceInstallationStatus = 'not-installed' | 'installed' | 'update-available';
+
+export type MarketplaceItem = {
+    manifest_version: number;
+    display_name: string;
+    extension_name: string;
+    version: string;
+    description: string;
+    platform: string;
+    capability: MarketplaceCapability[];
+    author: string;
+    type: 'extension' | 'integration';
+    support?: MarketplaceSupport;
+    lifecycle?: MarketplaceLifecycle[];
+    required_collection_access?: { text: string; documentation_url?: string }[];
+    installation?:
+        | { method: 's3'; artifact_key: string; documentation_url?: never }
+        | { method: 'documentation'; documentation_url: string; artifact_key?: never };
+    light_mode_logo?: string;
+    dark_mode_logo?: string;
+    /** Omitted for instruction-only and Community listings. */
+    installation_status?: MarketplaceInstallationStatus;
+    installed_version?: string | null;
+    updated_at: string;
+};
+
+export type GetMarketplaceItemsResponse = PaginatedResponse<{ items: MarketplaceItem[] }>;
+
+export type GetMarketplacePlatformsResponse = BasicResponse<{ platforms: string[] }>;
+
+export type MarketplaceInstall = {
+    extension_name: string;
+    version: string;
+};
+
+export type InstallMarketplaceExtensionResponse = BasicResponse<{ extension: MarketplaceInstall }>;
 
 export type FindingTypeResponse = BasicResponse<{ finding: string; title: string }[]>;
 

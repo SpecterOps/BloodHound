@@ -14,20 +14,17 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { faGem, faSkull } from '@fortawesome/free-solid-svg-icons';
 import {
     EdgeTraversability,
-    GLYPH_SCALE,
     GetIconInfo,
     IconDictionary,
     REL_ID_PREFIX,
     TagGlyphs,
     Theme,
     getGlyphFromKinds,
-    getModifiedSvgUrlFromIcon,
     getNodeSource,
 } from 'bh-shared-ui';
-import { commonColors, darkThemeColors, lightThemeColors } from 'doodle-ui';
+import { darkThemeColors, lightThemeColors } from 'doodle-ui';
 import { MultiDirectedGraph } from 'graphology';
 import { random } from 'graphology-layout';
 import forceAtlas2 from 'graphology-layout-forceatlas2';
@@ -66,7 +63,6 @@ type GraphOptions = {
     customIcons: IconDictionary;
     hideNodes: boolean;
     tagGlyphs: TagGlyphs;
-    pzFeatureFlagEnabled: boolean | undefined;
     themedOptions?: ThemedOptions;
     edgeTraversability?: EdgeTraversability;
 };
@@ -103,62 +99,25 @@ export const initGraph = (items: GraphData, options: GraphOptions) => {
     return graph;
 };
 
-const GLYPHS = {
-    TIER_ZERO: getModifiedSvgUrlFromIcon(faGem, {
-        styles: { color: commonColors.white, scale: GLYPH_SCALE },
-    }),
-    TIER_ZERO_DARK: getModifiedSvgUrlFromIcon(faGem, {
-        styles: { color: commonColors.black, scale: GLYPH_SCALE },
-    }),
-    OWNED_OBJECT: getModifiedSvgUrlFromIcon(faSkull, {
-        styles: { color: commonColors.white, scale: GLYPH_SCALE },
-    }),
-    OWNED_OBJECT_DARK: getModifiedSvgUrlFromIcon(faSkull, {
-        styles: { color: commonColors.black, scale: GLYPH_SCALE },
-    }),
-};
-
-export const getNodeGlyphs = (
-    node: GraphNode,
-    options: GraphOptions & { themedOptions: ThemedOptions },
-    standardGlyphs: typeof GLYPHS
-) => {
-    const { themedOptions, pzFeatureFlagEnabled, tagGlyphs } = options;
+export const getNodeGlyphs = (node: GraphNode, options: GraphOptions & { themedOptions: ThemedOptions }) => {
+    const { themedOptions, tagGlyphs } = options;
     const glyphs: Glyph[] = [];
 
-    if (pzFeatureFlagEnabled) {
-        if (node.kinds.includes(tagGlyphs.owned)) {
-            glyphs.push({
-                location: GlyphLocation.BOTTOM_RIGHT,
-                image: tagGlyphs.ownedGlyph,
-                ...themedOptions.glyph.colors,
-            });
-        }
+    if (node.kinds.includes(tagGlyphs.owned)) {
+        glyphs.push({
+            location: GlyphLocation.BOTTOM_RIGHT,
+            image: tagGlyphs.ownedGlyph,
+            ...themedOptions.glyph.colors,
+        });
+    }
 
-        const glyphImage = getGlyphFromKinds(node.kinds, tagGlyphs);
-        if (glyphImage) {
-            glyphs.push({
-                location: GlyphLocation.TOP_RIGHT,
-                image: glyphImage,
-                ...themedOptions.glyph.colors,
-            });
-        }
-    } else {
-        if (node.isOwnedObject) {
-            glyphs.push({
-                location: GlyphLocation.BOTTOM_RIGHT,
-                image: options.darkMode ? standardGlyphs.OWNED_OBJECT_DARK : standardGlyphs.OWNED_OBJECT,
-                ...themedOptions.glyph.colors,
-            });
-        }
-
-        if (node.isTierZero) {
-            glyphs.push({
-                location: GlyphLocation.TOP_RIGHT,
-                image: options.darkMode ? standardGlyphs.TIER_ZERO_DARK : standardGlyphs.TIER_ZERO,
-                ...themedOptions.glyph.colors,
-            });
-        }
+    const glyphImage = getGlyphFromKinds(node.kinds, tagGlyphs);
+    if (glyphImage) {
+        glyphs.push({
+            location: GlyphLocation.TOP_RIGHT,
+            image: glyphImage,
+            ...themedOptions.glyph.colors,
+        });
     }
 
     return glyphs;
@@ -188,7 +147,7 @@ const initGraphNodes = (
         nodeParams.color = iconInfo.color;
         nodeParams.image = iconInfo.url || '';
 
-        const glyphs = getNodeGlyphs(node, options, GLYPHS);
+        const glyphs = getNodeGlyphs(node, options);
         if (glyphs.length > 0) {
             nodeParams.glyphs = glyphs;
             nodeParams.type = 'glyphs';

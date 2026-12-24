@@ -14,8 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Link } from '@mui/material';
-import { Typography } from 'doodle-ui';
+import { Link, Typography } from 'doodle-ui';
 import { FC } from 'react';
 
 const Abuse: FC = () => {
@@ -23,10 +22,7 @@ const Abuse: FC = () => {
         <>
             <Typography variant='body2'>Use PowerShell or PowerZure to fetch the key from the key vault</Typography>
             <Typography variant='body2'>Via PowerZure</Typography>
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://powerzure.readthedocs.io/en/latest/Functions/operational.html#export-azurekeyvaultcontent'>
+            <Link href='https://powerzure.readthedocs.io/en/latest/Functions/operational.html#export-azurekeyvaultcontent'>
                 Export-AzureKeyVaultContent
             </Link>
         </>

@@ -330,22 +330,6 @@ paths:
     $ref: "./paths/config.features.id.toggle.yaml"
 
   # asset isolation
-  /api/v2/asset-groups:
-    $ref: "./paths/asset-isolation.asset-groups.yaml"
-  /api/v2/asset-groups/{asset_group_id}:
-    $ref: "./paths/asset-isolation.asset-groups.id.yaml"
-  /api/v2/asset-groups/{asset_group_id}/collections:
-    $ref: "./paths/asset-isolation.asset-groups.id.collections.yaml"
-  /api/v2/asset-groups/{asset_group_id}/selectors:
-    $ref: "./paths/asset-isolation.asset-groups.id.selectors.yaml"
-  /api/v2/asset-groups/{asset_group_id}/selectors/{asset_group_selector_id}:
-    $ref: "./paths/asset-isolation.asset-groups.id.selectors.id.yaml"
-  /api/v2/asset-groups/{asset_group_id}/custom-selectors:
-    $ref: "./paths/asset-isolation.asset-groups.id.custom-selectors.yaml"
-  /api/v2/asset-groups/{asset_group_id}/members:
-    $ref: "./paths/asset-isolation.asset-groups.id.members.yaml"
-  /api/v2/asset-groups/{asset_group_id}/members/counts:
-    $ref: "./paths/asset-isolation.asset-groups.id.members.counts.yaml"
   /api/v2/asset-group-tags/{asset_group_tag_id}/members/{asset_group_member_id}:
     $ref: "./paths/asset-isolation.asset-group-tags.id.members.id.yaml"
   /api/v2/asset-group-tags:
@@ -702,8 +686,6 @@ paths:
     $ref: "./paths/analysis.meta-nodes.id.yaml"
   /api/v2/meta-trees/{domain_id}:
     $ref: "./paths/analysis.meta-trees.id.yaml"
-  /api/v2/asset-groups/{asset_group_id}/combo-node:
-    $ref: "./paths/analysis.asset-groups.id.combo-node.yaml"
 
   # client ingest
   /api/v2/ingest:

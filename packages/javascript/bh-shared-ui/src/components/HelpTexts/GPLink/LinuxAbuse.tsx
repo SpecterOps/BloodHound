@@ -14,8 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Link } from '@mui/material';
-import { Typography } from 'doodle-ui';
+import { Link, Typography } from 'doodle-ui';
 import { FC } from 'react';
 import { EdgeInfoProps } from '../index';
 
@@ -31,16 +30,13 @@ const LinuxAbuse: FC<EdgeInfoProps> = () => {
             </Typography>
 
             <Typography variant='body2'>
-                The{' '}
-                <Link target='_blank' rel='noopener noreferrer' href='https://github.com/synacktiv/GroupPolicyBackdoor'>
-                    GroupPolicyBackdoor.py
-                </Link>{' '}
-                tool can perform the attack from Linux. First, define a module file that describes the configuration to
-                inject. The example below defines a computer configuration with an immediate scheduled task that adds a
-                domain user as a local administrator. The filter limits the configuration to a specific target.
+                The <Link href='https://github.com/synacktiv/GroupPolicyBackdoor'>GroupPolicyBackdoor.py</Link> tool can
+                perform the attack from Linux. First, define a module file that describes the configuration to inject.
+                The example below defines a computer configuration with an immediate scheduled task that adds a domain
+                user as a local administrator. The filter limits the configuration to a specific target.
             </Typography>
 
-            <Typography component={'pre'}>
+            <Typography component='pre'>
                 {'[MODULECONFIG]\n' +
                     'name = Scheduled Tasks\n' +
                     'type = computer\n' +
@@ -58,18 +54,15 @@ const LinuxAbuse: FC<EdgeInfoProps> = () => {
                 Save this configuration as Scheduled_task_add.ini, then inject it into the target GPO with the 'inject'
                 command.
             </Typography>
-            <Typography component={'pre'}>
+            <Typography component='pre'>
                 {
                     'python3 gpb.py gpo inject -d "corp.com" --dc "dc.corp.com" -u "user" -p "password" -m Scheduled_task_add.ini -n "TARGETGPO"'
                 }
             </Typography>
 
             <Typography variant='body2'>
-                Alternatively,{' '}
-                <Link target='_blank' rel='noopener noreferrer' href='https://github.com/Hackndo/pyGPOAbuse'>
-                    pyGPOAbuse.py
-                </Link>{' '}
-                can also be used for this purpose.
+                Alternatively, <Link href='https://github.com/Hackndo/pyGPOAbuse'>pyGPOAbuse.py</Link> can also be used
+                for this purpose.
             </Typography>
         </>
     );

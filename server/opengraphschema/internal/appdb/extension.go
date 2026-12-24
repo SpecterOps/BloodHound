@@ -255,7 +255,7 @@ func (s *Store) UpdateExtension(ctx context.Context, extension services.Extensio
 func (s *Store) DeleteExtension(ctx context.Context, extensionID int32) error {
 	// TODO BED-10577: also insert audit log
 
-	tx, err := s.db.BeginTx(ctx, pgx.TxOptions{})
+	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("beginning transaction: %s", err)
 	}
@@ -299,7 +299,7 @@ func (s *Store) DeleteExtension(ctx context.Context, extensionID int32) error {
 	for _, nodeKind := range nodeKinds {
 		if !nodeKind.IsDisplayKind {
 			// Ignore ErrDuplicateCustomNodeKindName. This indicates the kind is already tracked, nothing to do.
-			_, err := insertCustomNodeKind(ctx, tx, services.CustomNodeKind{KindID: nodeKind.KindID, KindName: nodeKind.Name, Config: CustomNodeKindStubConfig})
+			_, err := insertCustomNodeKind(ctx, tx, services.CustomNodeKind{KindID: nodeKind.KindID, KindName: nodeKind.Name, Config: services.CustomNodeKindStubConfig})
 			if err != nil && !errors.Is(err, services.ErrDuplicateCustomNodeKindName) {
 				return fmt.Errorf("failed to create stub for non-display node kind %q: %w", nodeKind.Name, err)
 			}

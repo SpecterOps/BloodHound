@@ -14,8 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Link } from '@mui/material';
-import { Typography } from 'doodle-ui';
+import { Link, Typography } from 'doodle-ui';
 import { FC } from 'react';
 
 const Abuse: FC = () => {
@@ -26,10 +25,7 @@ const Abuse: FC = () => {
                 for other users, etc.
             </Typography>
             <Typography variant='body2'>Via PowerZure</Typography>
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://powerzure.readthedocs.io/en/latest/Functions/operational.html'>
+            <Link href='https://powerzure.readthedocs.io/en/latest/Functions/operational.html'>
                 https://powerzure.readthedocs.io/en/latest/Functions/operational.html
             </Link>
             <Typography variant='body2'>

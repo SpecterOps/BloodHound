@@ -69,8 +69,9 @@ export const multiSelectLoadingRowsClasses = 'flex items-center gap-2 mx-1 p-2 p
 
 export const multiSelectStateRowClasses = 'px-3 py-2 text-center text-main';
 
-export const multiSelectContentClasses =
-    'w-[var(--radix-popover-trigger-width)] rounded-lg bg-[color:var(--select-content-fill)] p-0 text-main';
+export const multiSelectContentSurfaceClasses = 'rounded-lg bg-[color:var(--select-content-fill)] p-0 text-main';
+
+export const multiSelectContentClasses = cn('w-[var(--radix-popover-trigger-width)]', multiSelectContentSurfaceClasses);
 
 export const multiSelectSearchRowClasses = 'flex items-center gap-0 p-2';
 
