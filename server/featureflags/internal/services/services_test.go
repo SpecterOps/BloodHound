@@ -21,7 +21,6 @@ import (
 	"testing"
 
 	"github.com/gofrs/uuid"
-	"github.com/specterops/bloodhound/cmd/api/src/model"
 	"github.com/specterops/bloodhound/server/audit"
 	"github.com/specterops/bloodhound/server/featureflags/internal/services"
 	"github.com/specterops/bloodhound/server/featureflags/internal/services/mocks"
@@ -33,7 +32,6 @@ import (
 // construct a service and set expectations through a single value.
 type serviceMocks struct {
 	database *mocks.MockDatabase
-	analysis *mocks.MockAnalysisRequestSubmitter
 	auditor  *mocks.MockAuditor
 }
 
@@ -44,10 +42,9 @@ func newServiceUnderTest(t *testing.T) (*services.Service, serviceMocks) {
 	var (
 		m = serviceMocks{
 			database: mocks.NewMockDatabase(t),
-			analysis: mocks.NewMockAnalysisRequestSubmitter(t),
 			auditor:  mocks.NewMockAuditor(t),
 		}
-		svc = services.NewService(m.database, m.analysis, m.auditor)
+		svc = services.NewService(m.database, m.auditor)
 	)
 	return svc, m
 }
@@ -91,21 +88,14 @@ func TestNewService_NilDependenciesPanic(t *testing.T) {
 		{
 			name: "Error: nil Database",
 			construct: func(m serviceMocks) {
-				services.NewService(nil, m.analysis, m.auditor)
+				services.NewService(nil, m.auditor)
 			},
 			wantPanic: "feature-flag: service requires a non-nil Database",
 		},
 		{
-			name: "Error: nil AnalysisRequestSubmitter",
-			construct: func(m serviceMocks) {
-				services.NewService(m.database, nil, m.auditor)
-			},
-			wantPanic: "feature-flag: service requires a non-nil AnalysisRequestSubmitter",
-		},
-		{
 			name: "Error: nil Auditor",
 			construct: func(m serviceMocks) {
-				services.NewService(m.database, m.analysis, nil)
+				services.NewService(m.database, nil)
 			},
 			wantPanic: "feature-flag: service requires a non-nil Auditor",
 		},
@@ -116,7 +106,6 @@ func TestNewService_NilDependenciesPanic(t *testing.T) {
 			t.Parallel()
 			m := serviceMocks{
 				database: mocks.NewMockDatabase(t),
-				analysis: mocks.NewMockAnalysisRequestSubmitter(t),
 				auditor:  mocks.NewMockAuditor(t),
 			}
 			assert.PanicsWithValue(t, test.wantPanic, func() {
@@ -309,14 +298,12 @@ func TestService_ToggleFlag(t *testing.T) {
 	t.Parallel()
 
 	var (
-		ctx                = context.Background()
-		unexpectedErr      = errors.New("connection refused")
-		setFlagErr         = errors.New("set flag failed")
-		rollbackErr        = errors.New("rollback set flag failed")
-		requestAnalysisErr = errors.New("request analysis failed")
-		auditIntentErr     = errors.New("audit intent failed")
-		auditOutcomeErr    = errors.New("audit outcome failed")
-		updatableFlag      = services.FeatureFlag{
+		ctx             = context.Background()
+		unexpectedErr   = errors.New("connection refused")
+		setFlagErr      = errors.New("set flag failed")
+		auditIntentErr  = errors.New("audit intent failed")
+		auditOutcomeErr = errors.New("audit outcome failed")
+		updatableFlag   = services.FeatureFlag{
 			ID:            7,
 			Key:           services.FeatureOpenHoundSupport,
 			Enabled:       false,
@@ -328,12 +315,6 @@ func TestService_ToggleFlag(t *testing.T) {
 			Enabled:       true,
 			UserUpdatable: false,
 		}
-		findingsPrioritizationFlag = services.FeatureFlag{
-			ID:            9,
-			Key:           services.FeatureFindingsPrioritizationV0,
-			Enabled:       false,
-			UserUpdatable: true,
-		}
 	)
 
 	type args struct {
@@ -341,9 +322,8 @@ func TestService_ToggleFlag(t *testing.T) {
 		featureID int32
 	}
 	type want struct {
-		flag        services.FeatureFlag
-		err         error
-		rollbackErr error
+		flag services.FeatureFlag
+		err  error
 	}
 	type testCase struct {
 		name       string
@@ -355,9 +335,6 @@ func TestService_ToggleFlag(t *testing.T) {
 	toggledUpdatableFlag := updatableFlag
 	toggledUpdatableFlag.Enabled = true
 
-	enabledFindingsPrioritizationFlag := findingsPrioritizationFlag
-	enabledFindingsPrioritizationFlag.Enabled = true
-
 	testCases := []testCase{
 		{
 			name: "Success: toggles the flag and returns the updated value",
@@ -368,28 +345,6 @@ func TestService_ToggleFlag(t *testing.T) {
 				m.database.EXPECT().SetFlag(ctx, toggledUpdatableFlag).Return(nil)
 			},
 			want: want{flag: toggledUpdatableFlag},
-		},
-		{
-			name: "Success: requests no-post-processing analysis when findings prioritization is enabled",
-			args: args{ctx: ctx, featureID: findingsPrioritizationFlag.ID},
-			setupMocks: func(m serviceMocks) {
-				m.database.EXPECT().GetFlagByID(ctx, findingsPrioritizationFlag.ID).Return(findingsPrioritizationFlag, nil)
-				expectAudit(m, ctx, enabledFindingsPrioritizationFlag, nil)
-				m.database.EXPECT().SetFlag(ctx, enabledFindingsPrioritizationFlag).Return(nil)
-				m.analysis.EXPECT().SubmitAnalysisRequest(ctx, services.PrioritizationFlagRequestSource, model.AnalysisModeNoPostProcessing).Return(nil)
-			},
-			want: want{flag: enabledFindingsPrioritizationFlag},
-		},
-		{
-			name: "Success: requests no-post-processing analysis when findings prioritization is disabled",
-			args: args{ctx: ctx, featureID: enabledFindingsPrioritizationFlag.ID},
-			setupMocks: func(m serviceMocks) {
-				m.database.EXPECT().GetFlagByID(ctx, enabledFindingsPrioritizationFlag.ID).Return(enabledFindingsPrioritizationFlag, nil)
-				expectAudit(m, ctx, findingsPrioritizationFlag, nil)
-				m.database.EXPECT().SetFlag(ctx, findingsPrioritizationFlag).Return(nil)
-				m.analysis.EXPECT().SubmitAnalysisRequest(ctx, services.PrioritizationFlagRequestSource, model.AnalysisModeNoPostProcessing).Return(nil)
-			},
-			want: want{flag: findingsPrioritizationFlag},
 		},
 		{
 			name: "Error: does not update the flag when audit intent fails",
@@ -440,32 +395,6 @@ func TestService_ToggleFlag(t *testing.T) {
 			},
 			want: want{flag: toggledUpdatableFlag, err: setFlagErr},
 		},
-		{
-			name: "Error: propagates errors from SubmitAnalysisRequest",
-			args: args{ctx: ctx, featureID: findingsPrioritizationFlag.ID},
-			setupMocks: func(m serviceMocks) {
-				m.database.EXPECT().GetFlagByID(ctx, findingsPrioritizationFlag.ID).Return(findingsPrioritizationFlag, nil)
-				expectAudit(m, ctx, enabledFindingsPrioritizationFlag, nil)
-				m.database.EXPECT().SetFlag(ctx, enabledFindingsPrioritizationFlag).Return(nil)
-				m.analysis.EXPECT().SubmitAnalysisRequest(ctx, services.PrioritizationFlagRequestSource, model.AnalysisModeNoPostProcessing).Return(requestAnalysisErr)
-				expectAudit(m, ctx, findingsPrioritizationFlag, nil)
-				m.database.EXPECT().SetFlag(ctx, findingsPrioritizationFlag).Return(nil)
-			},
-			want: want{flag: findingsPrioritizationFlag, err: requestAnalysisErr},
-		},
-		{
-			name: "Error: propagates rollback errors from SubmitAnalysisRequest failure",
-			args: args{ctx: ctx, featureID: findingsPrioritizationFlag.ID},
-			setupMocks: func(m serviceMocks) {
-				m.database.EXPECT().GetFlagByID(ctx, findingsPrioritizationFlag.ID).Return(findingsPrioritizationFlag, nil)
-				expectAudit(m, ctx, enabledFindingsPrioritizationFlag, nil)
-				m.database.EXPECT().SetFlag(ctx, enabledFindingsPrioritizationFlag).Return(nil)
-				m.analysis.EXPECT().SubmitAnalysisRequest(ctx, services.PrioritizationFlagRequestSource, model.AnalysisModeNoPostProcessing).Return(requestAnalysisErr)
-				expectAudit(m, ctx, findingsPrioritizationFlag, rollbackErr)
-				m.database.EXPECT().SetFlag(ctx, findingsPrioritizationFlag).Return(rollbackErr)
-			},
-			want: want{flag: findingsPrioritizationFlag, err: requestAnalysisErr, rollbackErr: rollbackErr},
-		},
 	}
 
 	for _, testCase := range testCases {
@@ -480,9 +409,6 @@ func TestService_ToggleFlag(t *testing.T) {
 				assert.ErrorIs(t, err, testCase.want.err)
 			} else {
 				require.NoError(t, err)
-			}
-			if testCase.want.rollbackErr != nil {
-				assert.ErrorIs(t, err, testCase.want.rollbackErr)
 			}
 			assert.Equal(t, testCase.want.flag, got)
 		})

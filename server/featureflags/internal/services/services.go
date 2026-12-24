@@ -26,7 +26,6 @@ import (
 
 	"github.com/gofrs/uuid"
 	"github.com/specterops/bloodhound/cmd/api/src/model"
-	"github.com/specterops/bloodhound/cmd/api/src/model/appcfg"
 	"github.com/specterops/bloodhound/server/audit"
 )
 
@@ -38,14 +37,8 @@ const (
 	FeatureManagedOpenHoundCollection   = "managed_openhound_collection"
 	FeatureCollectorHealth              = "collector_health"
 	FeatureAlerts                       = "alerts"
-	FeatureFindingsPrioritizationV0     = appcfg.FeatureFindingsPrioritizationV0
 	FeatureArtifactExpirationCleanup    = "artifact_expiration_cleanup"
 	FeatureOpenGraphExtensionManagement = "opengraph_extension_management"
-)
-
-// Request source values used by the feature flags slice.
-const (
-	PrioritizationFlagRequestSource = appcfg.PrioritizationFlagRequestSource
 )
 
 // ErrNotFound indicates that no feature flag exists for the requested key.
@@ -87,10 +80,6 @@ type Database interface {
 	SetFlag(ctx context.Context, featureFlag FeatureFlag) error
 }
 
-type AnalysisRequestSubmitter interface {
-	SubmitAnalysisRequest(ctx context.Context, requestedBy string, analysisMode model.AnalysisMode) error
-}
-
 type Auditor interface {
 	Begin(ctx context.Context, entry audit.Entry) (uuid.UUID, error)
 	Complete(ctx context.Context, commitID uuid.UUID, entry audit.Entry, operationErr error) error
@@ -105,8 +94,7 @@ type Reader struct {
 // Service implements feature-flag use cases on top of a Database implementation.
 type Service struct {
 	*Reader
-	analysisRequester AnalysisRequestSubmitter
-	auditor           Auditor
+	auditor Auditor
 }
 
 func NewReader(databaseInterface Database) *Reader {
@@ -120,17 +108,14 @@ func NewReader(databaseInterface Database) *Reader {
 // NewService constructs a Service from the supplied Database port. The
 // PostgreSQL implementation (Store) lives alongside in sql.go so callers obtain
 // a ready-to-use service without taking on a storage-layer dependency directly.
-func NewService(db Database, analysisRequester AnalysisRequestSubmitter, auditor Auditor) *Service {
+func NewService(db Database, auditor Auditor) *Service {
 	if db == nil {
 		panic("feature-flag: service requires a non-nil Database")
-	}
-	if analysisRequester == nil {
-		panic("feature-flag: service requires a non-nil AnalysisRequestSubmitter")
 	}
 	if auditor == nil {
 		panic("feature-flag: service requires a non-nil Auditor")
 	}
-	return &Service{Reader: &Reader{db: db}, analysisRequester: analysisRequester, auditor: auditor}
+	return &Service{Reader: &Reader{db: db}, auditor: auditor}
 }
 
 // GetFlagByKey returns the feature flag for the supplied key, or ErrNotFound
@@ -154,12 +139,10 @@ func (s *Reader) GetAllFlags(ctx context.Context) ([]FeatureFlag, error) {
 }
 
 // ToggleFlag enables/disables the feature flag by the feature flag id.
-// Findings prioritization toggles request analysis to create or remove zone nodes.
 func (s *Service) ToggleFlag(ctx context.Context, id int32) (FeatureFlag, error) {
 	var (
-		analysisRequestSource string
-		flag                  FeatureFlag
-		err                   error
+		flag FeatureFlag
+		err  error
 	)
 
 	if flag, err = s.db.GetFlagByID(ctx, id); err != nil {
@@ -174,22 +157,6 @@ func (s *Service) ToggleFlag(ctx context.Context, id int32) (FeatureFlag, error)
 
 	if err := s.setFlag(ctx, flag); err != nil {
 		return flag, err
-	}
-
-	if flag.Key == FeatureFindingsPrioritizationV0 {
-		analysisRequestSource = PrioritizationFlagRequestSource
-	}
-
-	if analysisRequestSource != "" {
-		if err := s.analysisRequester.SubmitAnalysisRequest(ctx, analysisRequestSource, model.AnalysisModeNoPostProcessing); err != nil {
-			flag.Enabled = !flag.Enabled
-
-			if rollbackErr := s.setFlag(ctx, flag); rollbackErr != nil {
-				return flag, errors.Join(err, rollbackErr)
-			}
-
-			return flag, err
-		}
 	}
 
 	return flag, nil

@@ -25,7 +25,6 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/specterops/bloodhound/cmd/api/src/api/router"
-	"github.com/specterops/bloodhound/server/analysis"
 	"github.com/specterops/bloodhound/server/featureflags/internal/appdb"
 	"github.com/specterops/bloodhound/server/featureflags/internal/handlers"
 	"github.com/specterops/bloodhound/server/featureflags/internal/routes"
@@ -53,10 +52,9 @@ func NewFeatureFlagRequestAdapter(pool *pgxpool.Pool) FeatureFlagRequestAdapter 
 
 func Register(routerInst *router.Router, pool *pgxpool.Pool, auditor Auditor) {
 	var (
-		store             = appdb.NewStore(pool)
-		analysisRequester = analysis.NewAnalysisRequestSubmitter(pool)
-		svc               = services.NewService(store, analysisRequester, auditor)
-		handlerSet        = handlers.NewHandlersContainer(svc)
+		store      = appdb.NewStore(pool)
+		svc        = services.NewService(store, auditor)
+		handlerSet = handlers.NewHandlersContainer(svc)
 	)
 
 	routes.Register(routerInst, handlerSet)
