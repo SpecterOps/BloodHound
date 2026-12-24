@@ -812,6 +812,8 @@ paths:
     $ref: "./paths/clients.clients.id.artifacts.id.download-url.yaml"
   /api/v2/clients/{client_id}/artifacts/{artifact_id}/download:
     $ref: "./paths/clients.clients.id.artifacts.id.download.yaml"
+  /api/v2/clients/update-packages/{version}:
+    $ref: "./paths/clients.clients.update-packages.version.yaml"
 
   #  tasks (deprecated)
   /api/v2/tasks/available:
