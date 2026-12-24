@@ -103,11 +103,23 @@ export const PrivilegeZonesCypherEditor: FC<{
                         this selector.
                     </p>
                 )}
-                <p className='italic text-sm px-5 py-2'>
-                    Note: The sample results from running this cypher search may include additional entities that are
-                    not directly associated with the cypher query due to default rule expansion. In contrast, 'View in
-                    Explore' will show only the entities that are directly associated with the cypher query.
-                </p>
+                <div className='px-5 py-2 text-sm'>
+                    <p>
+                        <strong>Direct Objects</strong> are returned by the Cypher query.{' '}
+                        <strong>Expanded Objects</strong> are related objects BloodHound adds when it evaluates the
+                        rule.
+                    </p>
+                    <p className='mt-2'>
+                        For example, if your query returns an <strong>Azure resource group</strong>, the group appears
+                        under <strong>Direct Objects</strong>. Resources inside it, such as virtual machines, can appear
+                        under <strong>Expanded Objects</strong>.
+                    </p>
+                    {!preview && (
+                        <p className='mt-2'>
+                            <strong>View in Explore</strong> will only return <strong>Direct Objects</strong>.
+                        </p>
+                    )}
+                </div>
             </CardHeader>
             <CardContent className='px-6' data-testid='privilege-zones_cypher-container'>
                 <div
