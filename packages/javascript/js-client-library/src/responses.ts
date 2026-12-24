@@ -406,8 +406,13 @@ export type CreateCollectorJobSecretResponse = BasicResponse<CollectorJobSecretB
 export type UpdateCollectorJobSecretResponse = BasicResponse<CollectorJobSecretBody>;
 
 // ---------------------------------------------------------------------------
-//  Collectors - Support Bundles (Management Operations)
+//  Collectors - Support Bundles and Updates (Management Operations)
 // ---------------------------------------------------------------------------
+export enum ManagementOperationType {
+    SUPPORT_BUNDLE = 'support_bundle',
+    UPDATE = 'update',
+}
+
 export enum ManagementOperationStatus {
     QUEUED = 'queued',
     RUNNING = 'running',
@@ -424,6 +429,14 @@ export enum ArtifactStatus {
     CANCELED = 'canceled',
 }
 
+// How an update ended on the host, as the client reported it.
+export enum ManagementOperationUpdateResult {
+    SUCCEEDED = 'succeeded',
+    REJECTED = 'rejected',
+    ROLLED_BACK = 'rolled_back',
+    FAILED = 'failed',
+}
+
 export type ManagementOperation = {
     id: string;
     client_id: string;
@@ -431,10 +444,21 @@ export type ManagementOperation = {
     // total byte size of the artifact to download
     artifact_size: number | null;
     artifact_status: ArtifactStatus | null;
-    type: 'support_bundle';
+    type: ManagementOperationType;
     status: ManagementOperationStatus;
     started_at: string | null;
     completed_at: string | null;
+    // the major.minor.patch version an update installs; null for other operation types
+    target_version: string | null;
+    // when an update may no longer start; null for other operation types
+    expires_at: string | null;
+    // the short snake_case code the client sent to say why the operation did not succeed
+    reason: string | null;
+    // how an update ended; null until an update ends, and for other operation types
+    update: {
+        result: ManagementOperationUpdateResult;
+        installed_version: string;
+    } | null;
 };
 
 export type SupportBundleSummaryStatus = {

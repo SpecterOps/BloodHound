@@ -577,6 +577,7 @@ export type Client = {
     issuer_address: string;
     issuer_address_override: string;
     support_bundle_summary: SupportBundleSummaryStatus;
+    automatic_updates: boolean;
 };
 
 export type FileIngestJob = TimestampFields & {

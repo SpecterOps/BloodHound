@@ -42,6 +42,7 @@ export enum ConfigurationKey {
     APITokenExpiration = 'auth.api_token_expiration',
     ScheduledAnalysis = 'analysis.scheduled',
     SupportAccountProvisioning = 'auth.support_account_provisioning',
+    SelfUpdate = 'clients.self_update',
 }
 
 export type PasswordExpirationConfiguration = {
@@ -127,6 +128,24 @@ export type SupportAccountConfiguration = {
     };
 };
 
+// How BloodHound may update SharpHound Enterprise clients. It only restricts updates: a host that has not opted in is
+// never updated, whatever the mode.
+export enum SelfUpdateMode {
+    // no update may be queued for any client
+    Disabled = 'disabled',
+    // operators queue each update themselves (the default)
+    Manual = 'manual',
+    // BloodHound also queues new releases for the clients opted in to automatic updates
+    Automatic = 'automatic',
+}
+
+export type SelfUpdateConfiguration = {
+    key: ConfigurationKey.SelfUpdate;
+    value: {
+        mode: SelfUpdateMode;
+    };
+};
+
 export type ConfigurationPayload =
     | PasswordExpirationConfiguration
     | Neo4jConfiguration
@@ -138,7 +157,8 @@ export type ConfigurationPayload =
     | APITokenExpirationConfiguration
     | ScheduledAnalysisConfiguration
     | TimeoutLimitConfiguration
-    | SupportAccountConfiguration;
+    | SupportAccountConfiguration
+    | SelfUpdateConfiguration;
 
 export const getConfigurationFromKey = (config: GetConfigurationResponse | undefined, key: ConfigurationKey) => {
     return config?.data.find((c) => c.key === key);
@@ -241,4 +261,13 @@ export const parseSupportAccountConfiguration = (
     const config = getConfigurationFromKey(response, key);
 
     return config?.key == key ? config : undefined;
+};
+
+export const parseSelfUpdateConfiguration = (
+    response: GetConfigurationResponse | undefined
+): ConfigurationWithMetadata<SelfUpdateConfiguration> | undefined => {
+    const key = ConfigurationKey.SelfUpdate;
+    const config = getConfigurationFromKey(response, key);
+
+    return config?.key === key ? config : undefined;
 };

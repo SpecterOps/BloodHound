@@ -138,6 +138,16 @@ export interface UpdateSharpHoundClientRequest {
     issuer_address?: string;
     issuer_address_override?: string;
     provided_identifier?: string;
+    automatic_updates?: boolean;
+}
+
+// Queues an update of a SharpHound Enterprise client to target_version (major.minor.patch).
+export interface QueueClientUpdateRequest {
+    target_version: string;
+    // when the update may start; left out, it is due at once
+    execution_time?: string;
+    // the update is not started at or after this time; the server defaults it to 30 days after it is due
+    expires_at?: string;
 }
 
 export interface UpdateAzureHoundClientRequest {

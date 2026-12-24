@@ -44,6 +44,7 @@ import {
     PreviewSelectorsRequest,
     PutUserAuthSecretRequest,
     QueryScope,
+    QueueClientUpdateRequest,
     RequestOptions,
     UpdateAlertRequest,
     UpdateAssetGroupRequest,
@@ -130,6 +131,7 @@ import {
     ListFileIngestJobsResponse,
     ListFileTypesForIngestResponse,
     ManagementOperation,
+    ManagementOperationType,
     OpenGraphDataQualityResponse,
     PaginatedResponse,
     PostureFindingTrendsResponse,
@@ -961,6 +963,15 @@ class BHEAPIClient {
         this.baseClient.post<ManagementOperation>(
             `/api/v2/clients/${clientId}/management`,
             { operation_type },
+            options
+        );
+
+    // Queues an update of a SharpHound Enterprise client. Returns the update already queued or running for the
+    // client when it targets the same version.
+    requestClientUpdate = (clientId: string, request: QueueClientUpdateRequest, options?: RequestOptions) =>
+        this.baseClient.post<BasicResponse<ManagementOperation>>(
+            `/api/v2/clients/${clientId}/management`,
+            { operation_type: ManagementOperationType.UPDATE, ...request },
             options
         );
 
