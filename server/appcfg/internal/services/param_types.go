@@ -41,6 +41,7 @@ const (
 	ScheduledAnalysis                   ParameterKey = "analysis.scheduled"
 	ClientMetricsKey                    ParameterKey = "pipeline.client_metrics"
 	IngestRuntimeKey                    ParameterKey = "pipeline.ingest_runtime"
+	AnalysisReadinessKey                ParameterKey = "pipeline.analysis_readiness"
 	APITokenExpiration                  ParameterKey = "auth.api_token_expiration"
 	TrustedProxiesConfig                ParameterKey = "http.trusted_proxies"
 	FedEULACustomTextKey                ParameterKey = "eula.custom_text"
@@ -144,6 +145,53 @@ type SupportAccountProvisioningParameter struct {
 	// Setting disabled as false means that you are explicitly opting into the feature
 	Enabled    bool                 `json:"enabled,omitempty"`
 	SessionTTL duration.ISODuration `json:"session_ttl,omitempty"`
+}
+
+// AnalysisReadinessParameter controls how the BHE datapipe finishes nearly-complete jobs before it
+// starts analysis: a bounded re-check of ingest tasks for jobs that have ended, then a capped settle
+// window for collection jobs that were already running when analysis became needed.
+type AnalysisReadinessParameter struct {
+	// RecheckEnabled turns the re-check of ended jobs' ingest tasks on or off.
+	RecheckEnabled bool `json:"recheck_enabled"`
+
+	// RecheckMaxPasses limits how many extra ingest passes the re-check makes after the snapshot pass.
+	RecheckMaxPasses int `json:"recheck_max_passes" validate:"integer,min=1,max=10"`
+
+	// RecheckMaxSeconds is the upper bound, in seconds, of the re-check's time budget.
+	RecheckMaxSeconds int `json:"recheck_max_seconds" validate:"integer,min=0,max=1800"`
+
+	// RecheckAnalysisRatio sets the re-check's time budget as a ratio, from 0 to 1, of the last analysis
+	// duration. The budget is the smaller of this ratio times that duration and RecheckMaxSeconds.
+	RecheckAnalysisRatio float64 `json:"recheck_analysis_ratio"`
+
+	// SettleEnabled turns the settle window before analysis on or off.
+	SettleEnabled bool `json:"settle_enabled"`
+
+	// SettleMaxSeconds is the upper bound, in seconds, of the settle window's cap. 600 is the hard limit.
+	SettleMaxSeconds int `json:"settle_max_seconds" validate:"integer,min=0,max=600"`
+
+	// SettleAnalysisRatio sets the settle window's cap as a ratio, from 0 to 1, of the last analysis
+	// duration. The cap is the smaller of this ratio times that duration and SettleMaxSeconds.
+	SettleAnalysisRatio float64 `json:"settle_analysis_ratio"`
+}
+
+// Validate checks the integer field ranges with the validation tags, then what the tags cannot express:
+// the integer validator ignores a minimum of 0, so the seconds fields are checked for negative values
+// here, and both ratios must be between 0 and 1.
+func (s AnalysisReadinessParameter) Validate() error {
+	if errs := validation.Validate(s); errs != nil {
+		return errs
+	} else if s.RecheckMaxSeconds < 0 {
+		return fmt.Errorf("recheck_max_seconds must be >= 0")
+	} else if s.SettleMaxSeconds < 0 {
+		return fmt.Errorf("settle_max_seconds must be >= 0")
+	} else if s.RecheckAnalysisRatio < 0 || s.RecheckAnalysisRatio > 1 {
+		return fmt.Errorf("recheck_analysis_ratio must be between 0 and 1")
+	} else if s.SettleAnalysisRatio < 0 || s.SettleAnalysisRatio > 1 {
+		return fmt.Errorf("settle_analysis_ratio must be between 0 and 1")
+	}
+
+	return nil
 }
 
 // IngestRuntimeParameter controls BHE ingest sessions.
@@ -307,6 +355,10 @@ var (
 		IngestRuntimeKey: {
 			AllowAPIAccess: true,
 			GetType:        func() any { return IngestRuntimeParameter{} },
+		},
+		AnalysisReadinessKey: {
+			AllowAPIAccess: true,
+			GetType:        func() any { return AnalysisReadinessParameter{} },
 		},
 		ClientMetricsKey: {
 			AllowAPIAccess: true,
