@@ -128,7 +128,7 @@ describe('EntityInfoDataTableList', () => {
             />
         );
 
-        expect(await screen.findByText('Rules')).toBeInTheDocument();
+        expect(await screen.findByText('tag-0 Zone Rules')).toBeInTheDocument();
     });
 
     it('Hides selector information if additionalSections is false', async () => {
