@@ -17,6 +17,7 @@ package services_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"testing"
 
@@ -33,7 +34,7 @@ import (
 )
 
 // TestService_UpsertExtension covers creating and updating an extension, and checks that nothing is
-// committed when a step fails.
+// committed when a step fails and that kinds are refreshed only after a commit.
 func TestService_UpsertExtension(t *testing.T) {
 	t.Parallel()
 
@@ -45,6 +46,7 @@ func TestService_UpsertExtension(t *testing.T) {
 		savedQueriesAdapter          *savedqueriesmocks.MockExtensionSavedQueriesAdapter
 		pzRulesAdapterGenerator      *assetgrouptagsmocks.MockExtensionPZRulesAdapterGenerator
 		pzRulesAdapter               *assetgrouptagsmocks.MockExtensionPZRulesAdapter
+		kindRefresher                *mocks.MockKindRefresher
 	}
 
 	type expected struct {
@@ -62,14 +64,19 @@ func TestService_UpsertExtension(t *testing.T) {
 	var (
 		ctx                 = context.Background()
 		unexpectedErr       = errors.New("database unavailable")
-		extensionInput      = services.ExtensionInput{Name: "ext", DisplayName: "Extension", Version: "1.0.0", Namespace: "EXT"}
-		graphExtensionInput = services.GraphExtensionInput{ExtensionInput: extensionInput}
+		extensionInput      = services.ExtensionInput{Name: "ext", DisplayName: "Extension", Version: "v1.0.0", Namespace: "EXT"}
+		infoInput           = services.KindInfoInput{InfoKey: "overview", Title: "Overview", Content: json.RawMessage(`{"markdown":{"content":"Overview"}}`)}
+		nodeInput           = services.NodeInput{Name: "EXT_Node", IsDisplayKind: true, Icon: "user", IconColor: "#FFFFFF", Info: services.KindInfoInputs{infoInput}}
+		nodeKind            = services.NodeKind{ID: 1, KindID: 11, Name: "EXT_Node", IsDisplayKind: true, Icon: "user", Color: "#FFFFFF"}
+		nodeInfo            = services.KindInfo{ID: 100, KindID: 11, NodeKindID: &nodeKind.ID, InfoKey: "overview", Title: "Overview"}
+		nodeIcon            = services.CustomNodeKind{KindName: "EXT_Node", SchemaNodeKindId: &nodeKind.ID, Config: services.CustomNodeKindConfig{Icon: services.DisplayNodeIcon{Type: services.DisplayNodeTypeFontAwesome, Name: "user", Color: "#FFFFFF"}}}
+		graphExtensionInput = services.GraphExtensionInput{ExtensionInput: extensionInput, NodeKindsInput: services.NodesInput{nodeInput}}
 		nameFilter          = params.Filters{"name": []params.Filter{{Operator: params.Equals, Value: "ext", SetOperator: params.FilterAnd, IsStringData: true}}}
 		extensionFilter     = params.Filters{"schema_extension_id": {{Operator: params.Equals, Value: "5", SetOperator: params.FilterAnd}}}
-		newExtension        = services.Extension{Name: "ext", DisplayName: "Extension", Version: "1.0.0", Namespace: "EXT"}
-		createdExtension    = services.Extension{ID: 5, Name: "ext", DisplayName: "Extension", Version: "1.0.0", Namespace: "EXT"}
-		storedExtension     = services.Extension{ID: 5, Name: "ext", DisplayName: "Old", Version: "0.9.0", Namespace: "OLD"}
-		updatedExtension    = services.Extension{ID: 5, Name: "ext", DisplayName: "Extension", Version: "1.0.0", Namespace: "EXT"}
+		newExtension        = services.Extension{Name: "ext", DisplayName: "Extension", Version: "v1.0.0", Namespace: "EXT"}
+		createdExtension    = services.Extension{ID: 5, Name: "ext", DisplayName: "Extension", Version: "v1.0.0", Namespace: "EXT"}
+		storedExtension     = services.Extension{ID: 5, Name: "ext", DisplayName: "Old", Version: "v0.9.0", Namespace: "OLD"}
+		updatedExtension    = services.Extension{ID: 5, Name: "ext", DisplayName: "Extension", Version: "v1.0.0", Namespace: "EXT"}
 		builtinExtension    = services.Extension{ID: 1, Name: "ext", IsBuiltin: true}
 		beginTransaction    = func(mock mock) {
 			mock.database.EXPECT().BeginTransaction(ctx).Return(mock.transaction, nil)
@@ -83,9 +90,19 @@ func TestService_UpsertExtension(t *testing.T) {
 			mock.transactionStore.EXPECT().ListExtensions(ctx, nameFilter, params.SortItems{}, 0, 1).Return([]services.Extension{}, 0, nil)
 			mock.transactionStore.EXPECT().CreateExtension(ctx, newExtension).Return(createdExtension, nil)
 		}
-		fetchEmptyExtensionSchema = func(mock mock) {
+		createNodeKind = func(mock mock) {
 			mock.transactionStore.EXPECT().GetGraphSchemaNodeKindsByExtensionId(ctx, int32(5)).Return([]services.NodeKind{}, nil)
+			mock.transactionStore.EXPECT().CreateGraphSchemaNodeKind(ctx, int32(5), nodeInput).Return(nodeKind, nil)
+			mock.transactionStore.EXPECT().CreateKindInfo(ctx, int32(11), &nodeKind.ID, (*int32)(nil), infoInput).Return(nodeInfo, nil)
+		}
+		createNodeIcon = func(mock mock) {
 			mock.transactionStore.EXPECT().GetCustomNodeKinds(ctx).Return([]services.CustomNodeKind{}, nil)
+			mock.transactionStore.EXPECT().CreateCustomNodeKinds(ctx, []services.CustomNodeKind{nodeIcon}).Return([]services.CustomNodeKind{nodeIcon}, nil)
+		}
+		// The stored schema is empty, so the upload's node kind and its icon are created.
+		fetchEmptyExtensionSchema = func(mock mock) {
+			createNodeKind(mock)
+			createNodeIcon(mock)
 			mock.transactionStore.EXPECT().GetGraphSchemaRelationshipKindsByExtensionId(ctx, int32(5)).Return([]services.RelationshipKind{}, nil)
 			mock.transactionStore.EXPECT().ListEnvironments(ctx, extensionFilter, params.SortItems(nil), 0, 0).Return([]services.Environment{}, 0, nil)
 			mock.transactionStore.EXPECT().GetFindingsByExtensionId(ctx, int32(5)).Return([]services.Finding{}, nil)
@@ -94,23 +111,20 @@ func TestService_UpsertExtension(t *testing.T) {
 			mock.savedQueriesAdapter.EXPECT().ReconcileExtensionSavedQueries(ctx, int32(5), savedqueries.SavedQueriesInput{}).Return(reconcile.Result[savedqueries.SavedQuery]{}, nil)
 			mock.pzRulesAdapter.EXPECT().ReconcileExtensionPZRules(ctx, int32(5), assetgrouptags.PZRulesInput{}).Return(reconcile.Result[assetgrouptags.AssetGroupTagSelector]{}, nil)
 		}
-		infoInput         = services.KindInfoInput{InfoKey: "overview", Title: "Overview"}
-		nodeInput         = services.NodeInput{Name: "EXT_Node", IsDisplayKind: true, Icon: "user", IconColor: "#FFFFFF", Info: services.KindInfoInputs{infoInput}}
 		relationshipInput = services.RelationshipKindInput{Name: "EXT_Edge", Info: services.KindInfoInputs{infoInput}}
-		environmentInput  = services.EnvironmentInput{EnvironmentKindName: "EXT_Env", SourceKindName: "EXT_Source"}
-		findingInput      = services.RelationshipFindingInput{Name: "EXT_Finding", RelationshipKindName: "EXT_Edge", EnvironmentKindName: "EXT_Env"}
-		savedQueryInput   = services.SavedQueryInput{QueryKey: "ext-query", Name: "Query", Query: "MATCH (n) RETURN n"}
-		pzRuleInput       = services.PZRuleInput{ExtensionRuleId: "ext-rule", Name: "Rule", Seeds: []services.SelectorSeedInput{{Type: services.SelectorTypeCypher, Value: "MATCH (n) RETURN n"}}, Enabled: true}
+		environmentInput  = services.EnvironmentInput{EnvironmentKindName: "EXT_Node", SourceKindName: "EXT_Source"}
+		findingInput      = services.RelationshipFindingInput{Name: "EXT_Finding", RelationshipKindName: "EXT_Edge", EnvironmentKindName: "EXT_Node"}
+		savedQueryInput   = services.SavedQueryInput{QueryKey: "EXT_query", Name: "Query", Query: "MATCH (n) RETURN n"}
+		pzRuleInput       = services.PZRuleInput{ExtensionRuleId: "EXT_rule", Name: "Rule", Seeds: []services.SelectorSeedInput{{Type: services.SelectorTypeCypher, Value: "MATCH (n) RETURN n"}}, Enabled: true}
 		schemaInput       = services.GraphExtensionInput{ExtensionInput: extensionInput, NodeKindsInput: services.NodesInput{nodeInput}, RelationshipKindsInput: []services.RelationshipKindInput{relationshipInput}, EnvironmentsInput: services.EnvironmentsInput{environmentInput}, RelationshipFindingsInput: []services.RelationshipFindingInput{findingInput}, SavedQueriesInput: services.SavedQueriesInput{savedQueryInput}, PZRulesInput: services.PZRulesInput{pzRuleInput}}
-		nodeKind          = services.NodeKind{ID: 1, KindID: 11, Name: "EXT_Node", IsDisplayKind: true, Icon: "user", Color: "#FFFFFF"}
 		relationshipKind  = services.RelationshipKind{ID: 2, KindID: 12, Name: "EXT_Edge"}
-		nodeInfo          = services.KindInfo{ID: 100, KindID: 11, NodeKindID: &nodeKind.ID, InfoKey: "overview", Title: "Overview"}
 		relationshipInfo  = services.KindInfo{ID: 101, KindID: 12, RelationshipKindID: &relationshipKind.ID, InfoKey: "overview", Title: "Overview"}
-		nodeIcon          = services.CustomNodeKind{KindName: "EXT_Node", SchemaNodeKindId: &nodeKind.ID, Config: services.CustomNodeKindConfig{Icon: services.DisplayNodeIcon{Type: services.DisplayNodeTypeFontAwesome, Name: "user", Color: "#FFFFFF"}}}
-		environment       = services.Environment{ID: 3, EnvironmentKindName: "EXT_Env"}
+		environment       = services.Environment{ID: 3, EnvironmentKindName: "EXT_Node"}
 		finding           = services.Finding{ID: 4, Name: "EXT_Finding"}
 		savedQuery        = savedqueries.SavedQuery{ID: 6, Name: "Query"}
 		selector          = assetgrouptags.AssetGroupTagSelector{ID: 7, Name: "Rule"}
+		createdNodeKinds  = reconcile.Result[services.NodeKind]{Created: []services.NodeKind{nodeKind}}
+		createdNodeInfos  = reconcile.Result[services.KindInfo]{Created: []services.KindInfo{nodeInfo}}
 	)
 
 	tt := []testData{
@@ -124,8 +138,9 @@ func TestService_UpsertExtension(t *testing.T) {
 				fetchEmptyExtensionSchema(mock)
 				reconcileEmptyAdapterInputs(mock)
 				mock.transaction.EXPECT().Commit(ctx).Return(nil)
+				mock.kindRefresher.EXPECT().RefreshKinds(ctx).Return(nil)
 			},
-			expected: expected{result: services.GraphExtensionUpsertResult{ExtensionExisted: false, Extension: createdExtension}},
+			expected: expected{result: services.GraphExtensionUpsertResult{ExtensionExisted: false, Extension: createdExtension, NodeKindsResult: createdNodeKinds, KindInfosResult: createdNodeInfos}},
 		},
 		{
 			name:  "success_-_updates_extension",
@@ -137,8 +152,9 @@ func TestService_UpsertExtension(t *testing.T) {
 				fetchEmptyExtensionSchema(mock)
 				reconcileEmptyAdapterInputs(mock)
 				mock.transaction.EXPECT().Commit(ctx).Return(nil)
+				mock.kindRefresher.EXPECT().RefreshKinds(ctx).Return(nil)
 			},
-			expected: expected{result: services.GraphExtensionUpsertResult{ExtensionExisted: true, Extension: updatedExtension}},
+			expected: expected{result: services.GraphExtensionUpsertResult{ExtensionExisted: true, Extension: updatedExtension, NodeKindsResult: createdNodeKinds, KindInfosResult: createdNodeInfos}},
 		},
 		{
 			name:  "error_-_beginning_transaction",
@@ -204,27 +220,25 @@ func TestService_UpsertExtension(t *testing.T) {
 			input: schemaInput,
 			setupMocks: func(mock mock) {
 				createExtension(mock)
-				mock.transactionStore.EXPECT().GetGraphSchemaNodeKindsByExtensionId(ctx, int32(5)).Return([]services.NodeKind{}, nil)
-				mock.transactionStore.EXPECT().CreateGraphSchemaNodeKind(ctx, int32(5), nodeInput).Return(nodeKind, nil)
-				mock.transactionStore.EXPECT().CreateKindInfo(ctx, int32(11), &nodeKind.ID, (*int32)(nil), infoInput).Return(nodeInfo, nil)
-				mock.transactionStore.EXPECT().GetCustomNodeKinds(ctx).Return([]services.CustomNodeKind{}, nil)
-				mock.transactionStore.EXPECT().CreateCustomNodeKinds(ctx, []services.CustomNodeKind{nodeIcon}).Return([]services.CustomNodeKind{nodeIcon}, nil)
+				createNodeKind(mock)
+				createNodeIcon(mock)
 				mock.transactionStore.EXPECT().GetGraphSchemaRelationshipKindsByExtensionId(ctx, int32(5)).Return([]services.RelationshipKind{}, nil)
 				mock.transactionStore.EXPECT().CreateGraphSchemaRelationshipKind(ctx, int32(5), relationshipInput).Return(relationshipKind, nil)
 				mock.transactionStore.EXPECT().CreateKindInfo(ctx, int32(12), (*int32)(nil), &relationshipKind.ID, infoInput).Return(relationshipInfo, nil)
 				mock.transactionStore.EXPECT().ListEnvironments(ctx, extensionFilter, params.SortItems(nil), 0, 0).Return([]services.Environment{}, 0, nil)
-				mock.transactionStore.EXPECT().CreateEnvironment(ctx, int32(5), "EXT_Env", "EXT_Source").Return(environment, nil)
+				mock.transactionStore.EXPECT().CreateEnvironment(ctx, int32(5), "EXT_Node", "EXT_Source").Return(environment, nil)
 				mock.transactionStore.EXPECT().GetFindingsByExtensionId(ctx, int32(5)).Return([]services.Finding{}, nil)
-				mock.transactionStore.EXPECT().CreateFinding(ctx, services.FindingTypeRelationship, int32(5), "EXT_Edge", "EXT_Env", "EXT_Finding", "", "").Return(finding, nil)
+				mock.transactionStore.EXPECT().CreateFinding(ctx, services.FindingTypeRelationship, int32(5), "EXT_Edge", "EXT_Node", "EXT_Finding", "", "").Return(finding, nil)
 				mock.transactionStore.EXPECT().CreateRemediation(ctx, int32(4), "", "", "", "").Return(services.Remediation{}, nil)
-				mock.savedQueriesAdapter.EXPECT().ReconcileExtensionSavedQueries(ctx, int32(5), savedqueries.SavedQueriesInput{{QueryKey: "ext-query", Name: "Query", Query: "MATCH (n) RETURN n"}}).Return(reconcile.Result[savedqueries.SavedQuery]{Created: []savedqueries.SavedQuery{savedQuery}}, nil)
+				mock.savedQueriesAdapter.EXPECT().ReconcileExtensionSavedQueries(ctx, int32(5), savedqueries.SavedQueriesInput{{QueryKey: "EXT_query", Name: "Query", Query: "MATCH (n) RETURN n"}}).Return(reconcile.Result[savedqueries.SavedQuery]{Created: []savedqueries.SavedQuery{savedQuery}}, nil)
 				// The seed type is written as its number (2, Cypher) because assetgrouptags does not export its constants.
-				mock.pzRulesAdapter.EXPECT().ReconcileExtensionPZRules(ctx, int32(5), assetgrouptags.PZRulesInput{{ExtensionRuleId: "ext-rule", Name: "Rule", Seeds: []assetgrouptags.SelectorSeed{{Type: 2, Value: "MATCH (n) RETURN n"}}, Enabled: true}}).Return(reconcile.Result[assetgrouptags.AssetGroupTagSelector]{Created: []assetgrouptags.AssetGroupTagSelector{selector}}, nil)
+				mock.pzRulesAdapter.EXPECT().ReconcileExtensionPZRules(ctx, int32(5), assetgrouptags.PZRulesInput{{ExtensionRuleId: "EXT_rule", Name: "Rule", Seeds: []assetgrouptags.SelectorSeed{{Type: 2, Value: "MATCH (n) RETURN n"}}, Enabled: true}}).Return(reconcile.Result[assetgrouptags.AssetGroupTagSelector]{Created: []assetgrouptags.AssetGroupTagSelector{selector}}, nil)
 				mock.transaction.EXPECT().Commit(ctx).Return(nil)
+				mock.kindRefresher.EXPECT().RefreshKinds(ctx).Return(nil)
 			},
 			expected: expected{result: services.GraphExtensionUpsertResult{
 				Extension:                  createdExtension,
-				NodeKindsResult:            reconcile.Result[services.NodeKind]{Created: []services.NodeKind{nodeKind}},
+				NodeKindsResult:            createdNodeKinds,
 				RelationshipKindsResult:    reconcile.Result[services.RelationshipKind]{Created: []services.RelationshipKind{relationshipKind}},
 				KindInfosResult:            reconcile.Result[services.KindInfo]{Created: []services.KindInfo{nodeInfo, relationshipInfo}},
 				EnvironmentsResult:         reconcile.Result[services.Environment]{Created: []services.Environment{environment}},
@@ -247,7 +261,7 @@ func TestService_UpsertExtension(t *testing.T) {
 			input: graphExtensionInput,
 			setupMocks: func(mock mock) {
 				createExtension(mock)
-				mock.transactionStore.EXPECT().GetGraphSchemaNodeKindsByExtensionId(ctx, int32(5)).Return([]services.NodeKind{}, nil)
+				createNodeKind(mock)
 				mock.transactionStore.EXPECT().GetCustomNodeKinds(ctx).Return(nil, unexpectedErr)
 			},
 			expected: expected{err: unexpectedErr},
@@ -257,8 +271,8 @@ func TestService_UpsertExtension(t *testing.T) {
 			input: graphExtensionInput,
 			setupMocks: func(mock mock) {
 				createExtension(mock)
-				mock.transactionStore.EXPECT().GetGraphSchemaNodeKindsByExtensionId(ctx, int32(5)).Return([]services.NodeKind{}, nil)
-				mock.transactionStore.EXPECT().GetCustomNodeKinds(ctx).Return([]services.CustomNodeKind{}, nil)
+				createNodeKind(mock)
+				createNodeIcon(mock)
 				mock.transactionStore.EXPECT().GetGraphSchemaRelationshipKindsByExtensionId(ctx, int32(5)).Return(nil, unexpectedErr)
 			},
 			expected: expected{err: unexpectedErr},
@@ -268,8 +282,8 @@ func TestService_UpsertExtension(t *testing.T) {
 			input: graphExtensionInput,
 			setupMocks: func(mock mock) {
 				createExtension(mock)
-				mock.transactionStore.EXPECT().GetGraphSchemaNodeKindsByExtensionId(ctx, int32(5)).Return([]services.NodeKind{}, nil)
-				mock.transactionStore.EXPECT().GetCustomNodeKinds(ctx).Return([]services.CustomNodeKind{}, nil)
+				createNodeKind(mock)
+				createNodeIcon(mock)
 				mock.transactionStore.EXPECT().GetGraphSchemaRelationshipKindsByExtensionId(ctx, int32(5)).Return([]services.RelationshipKind{}, nil)
 				mock.transactionStore.EXPECT().ListEnvironments(ctx, extensionFilter, params.SortItems(nil), 0, 0).Return(nil, 0, unexpectedErr)
 			},
@@ -280,8 +294,8 @@ func TestService_UpsertExtension(t *testing.T) {
 			input: graphExtensionInput,
 			setupMocks: func(mock mock) {
 				createExtension(mock)
-				mock.transactionStore.EXPECT().GetGraphSchemaNodeKindsByExtensionId(ctx, int32(5)).Return([]services.NodeKind{}, nil)
-				mock.transactionStore.EXPECT().GetCustomNodeKinds(ctx).Return([]services.CustomNodeKind{}, nil)
+				createNodeKind(mock)
+				createNodeIcon(mock)
 				mock.transactionStore.EXPECT().GetGraphSchemaRelationshipKindsByExtensionId(ctx, int32(5)).Return([]services.RelationshipKind{}, nil)
 				mock.transactionStore.EXPECT().ListEnvironments(ctx, extensionFilter, params.SortItems(nil), 0, 0).Return([]services.Environment{}, 0, nil)
 				mock.transactionStore.EXPECT().GetFindingsByExtensionId(ctx, int32(5)).Return(nil, unexpectedErr)
@@ -309,6 +323,24 @@ func TestService_UpsertExtension(t *testing.T) {
 			},
 			expected: expected{err: unexpectedErr},
 		},
+		{
+			name:       "error_-_invalid_extension",
+			input:      services.GraphExtensionInput{ExtensionInput: extensionInput},
+			setupMocks: func(mock) {},
+			expected:   expected{err: services.ErrGraphExtensionValidation},
+		},
+		{
+			name:  "error_-_refreshing_kinds",
+			input: graphExtensionInput,
+			setupMocks: func(mock mock) {
+				createExtension(mock)
+				fetchEmptyExtensionSchema(mock)
+				reconcileEmptyAdapterInputs(mock)
+				mock.transaction.EXPECT().Commit(ctx).Return(nil)
+				mock.kindRefresher.EXPECT().RefreshKinds(ctx).Return(unexpectedErr)
+			},
+			expected: expected{err: unexpectedErr},
+		},
 	}
 
 	for _, testCase := range tt {
@@ -319,7 +351,8 @@ func TestService_UpsertExtension(t *testing.T) {
 				databaseMock                     = mocks.NewMockDatabase(t)
 				savedQueriesAdapterGeneratorMock = savedqueriesmocks.NewMockExtensionSavedQueriesAdapterGenerator(t)
 				pzRulesAdapterGeneratorMock      = assetgrouptagsmocks.NewMockExtensionPZRulesAdapterGenerator(t)
-				service                          = services.NewService(databaseMock, savedQueriesAdapterGeneratorMock, pzRulesAdapterGeneratorMock)
+				kindRefresherMock                = mocks.NewMockKindRefresher(t)
+				service                          = services.NewService(databaseMock, savedQueriesAdapterGeneratorMock, pzRulesAdapterGeneratorMock, kindRefresherMock)
 			)
 
 			testCase.setupMocks(mock{
@@ -330,11 +363,78 @@ func TestService_UpsertExtension(t *testing.T) {
 				savedQueriesAdapter:          savedqueriesmocks.NewMockExtensionSavedQueriesAdapter(t),
 				pzRulesAdapterGenerator:      pzRulesAdapterGeneratorMock,
 				pzRulesAdapter:               assetgrouptagsmocks.NewMockExtensionPZRulesAdapter(t),
+				kindRefresher:                kindRefresherMock,
 			})
 			actual, err := service.UpsertExtension(ctx, testCase.input)
 
 			assert.Equal(t, testCase.expected.result, actual)
 			assert.ErrorIs(t, err, testCase.expected.err)
+		})
+	}
+}
+
+// TestService_UpsertExtension_ErrorTranslation checks which save errors are reported as validation errors.
+func TestService_UpsertExtension_ErrorTranslation(t *testing.T) {
+	t.Parallel()
+
+	type testData struct {
+		name           string
+		saveErr        error
+		wantValidation bool
+	}
+
+	var (
+		ctx   = context.Background()
+		input = services.GraphExtensionInput{
+			ExtensionInput: services.ExtensionInput{Name: "ext", DisplayName: "Extension", Version: "v1.0.0", Namespace: "EXT"},
+			NodeKindsInput: services.NodesInput{{
+				Name: "EXT_Node", IsDisplayKind: true, Icon: "user", IconColor: "#FFFFFF",
+				Info: services.KindInfoInputs{{InfoKey: "overview", Title: "Overview", Content: json.RawMessage(`{"markdown":{"content":"Overview"}}`)}},
+			}},
+		}
+		nameFilter = params.Filters{"name": []params.Filter{{Operator: params.Equals, Value: "ext", SetOperator: params.FilterAnd, IsStringData: true}}}
+	)
+
+	tt := []testData{
+		{name: "error_-_duplicate_extension_name", saveErr: services.ErrDuplicateExtensionName, wantValidation: true},
+		{name: "error_-_duplicate_namespace", saveErr: services.ErrDuplicateExtensionNamespace, wantValidation: true},
+		{name: "error_-_duplicate_node_kind", saveErr: services.ErrDuplicateSchemaNodeKindName, wantValidation: true},
+		{name: "error_-_duplicate_relationship_kind", saveErr: services.ErrDuplicateSchemaRelationshipKindName, wantValidation: true},
+		{name: "error_-_duplicate_environment", saveErr: services.ErrDuplicateSchemaEnvironment, wantValidation: true},
+		{name: "error_-_duplicate_finding", saveErr: services.ErrDuplicateSchemaFindingName, wantValidation: true},
+		{name: "error_-_duplicate_principal_kind", saveErr: services.ErrDuplicatePrincipalKind, wantValidation: true},
+		{name: "error_-_duplicate_info_position", saveErr: services.ErrKindInfoDuplicatePosition, wantValidation: true},
+		{name: "error_-_duplicate_info_key", saveErr: services.ErrKindInfoDuplicateInfoKey, wantValidation: true},
+		{name: "error_-_info_kind_not_found", saveErr: services.ErrKindInfoKindNotFound, wantValidation: true},
+		{name: "error_-_builtin_extension", saveErr: services.ErrGraphExtensionBuiltIn},
+		{name: "error_-_unexpected", saveErr: errors.New("database unavailable")},
+	}
+
+	for _, testCase := range tt {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			var (
+				databaseMock                     = mocks.NewMockDatabase(t)
+				transactionStoreMock             = mocks.NewMockDatabase(t)
+				transactionMock                  = transactionmocks.NewMockTransaction(t)
+				savedQueriesAdapterGeneratorMock = savedqueriesmocks.NewMockExtensionSavedQueriesAdapterGenerator(t)
+				pzRulesAdapterGeneratorMock      = assetgrouptagsmocks.NewMockExtensionPZRulesAdapterGenerator(t)
+				service                          = services.NewService(databaseMock, savedQueriesAdapterGeneratorMock, pzRulesAdapterGeneratorMock, mocks.NewMockKindRefresher(t))
+			)
+
+			databaseMock.EXPECT().BeginTransaction(ctx).Return(transactionMock, nil)
+			databaseMock.EXPECT().NewTransactionStore(transactionMock).Return(transactionStoreMock)
+			savedQueriesAdapterGeneratorMock.EXPECT().NewTransactionAdapter(transactionMock).Return(savedqueriesmocks.NewMockExtensionSavedQueriesAdapter(t))
+			pzRulesAdapterGeneratorMock.EXPECT().NewTransactionAdapter(transactionMock).Return(assetgrouptagsmocks.NewMockExtensionPZRulesAdapter(t))
+			transactionMock.EXPECT().Rollback(ctx).Return(nil)
+			transactionStoreMock.EXPECT().ListExtensions(ctx, nameFilter, params.SortItems{}, 0, 1).Return(nil, 0, testCase.saveErr)
+
+			actual, err := service.UpsertExtension(ctx, input)
+
+			assert.Equal(t, services.GraphExtensionUpsertResult{}, actual)
+			assert.ErrorIs(t, err, testCase.saveErr)
+			assert.Equal(t, testCase.wantValidation, errors.Is(err, services.ErrGraphExtensionValidation))
 		})
 	}
 }
