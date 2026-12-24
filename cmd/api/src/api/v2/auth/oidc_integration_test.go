@@ -610,10 +610,22 @@ func TestManagementResource_OIDCOutboundPolicy(t *testing.T) {
 
 			if testCase.expectedError == "" {
 				mockDB.EXPECT().CreateAuditLog(gomock.Any(), gomock.Any()).Times(2)
+				// The callback looks up the user to bind the identity, then session creation looks the user up again
 				mockDB.EXPECT().LookupUser(gomock.Any(), userEmail).Return(model.User{
 					PrincipalName: userEmail,
 					SSOProviderID: null.Int32From(provider.ID),
-				}, nil)
+				}, nil).Times(2)
+
+				// The first OIDC sign-in binds the token's issuer and subject to the user. Google's token uses a schemeless issuer
+				expectedIssuer := issuer
+
+				if testCase.legacyGoogleIssuer {
+					expectedIssuer = "accounts.google.com"
+				}
+
+				mockDB.EXPECT().UpdateUser(gomock.Any(), gomock.Cond(func(updatedUser model.User) bool {
+					return updatedUser.OIDCIssuer == null.StringFrom(expectedIssuer) && updatedUser.OIDCSubject == null.StringFrom("test-user")
+				})).Return(nil)
 				mockDB.EXPECT().GetConfigurationParameter(gomock.Any(), appcfg.SessionTTLHours).Return(appcfg.Parameter{}, nil).Times(2)
 				mockDB.EXPECT().CreateUserSession(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, session model.UserSession) (model.UserSession, error) {
 					assert.Equal(t, model.SessionAuthProviderOIDC, session.AuthProviderType)

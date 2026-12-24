@@ -76,7 +76,7 @@ func NewManagementResource(authConfig config.Configuration, db database.Database
 		QueryParameterFilterParser: model.NewQueryParameterFilterParser(),
 		authorizer:                 authorizer,
 		authenticator:              authenticator,
-		OIDC:                       &oidc.Client{},
+		OIDC:                       oidc.NewDefaultClient(),
 		SAML:                       &saml.Client{},
 		GraphQuery:                 graphQuery,
 		DogTags:                    dogTagsService,

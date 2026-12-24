@@ -511,15 +511,10 @@ func (s ManagementResource) getOIDCClaims(reqCtx context.Context, provider *oidc
 		return claims, errors.New("token response must include id_token as a string")
 	} else if idToken, err := oidcVerifier.Verify(reqCtx, rawIDToken); err != nil {
 		return claims, fmt.Errorf("id token verification: %v", err)
-	} else if idToken.Issuer != ssoProvider.OIDCProvider.Issuer && // OpenID Connect Discovery §4.3 requires exact equality: https://openid.net/specs/openid-connect-discovery-1_0.html#ProviderConfigurationValidation
-		(ssoProvider.OIDCProvider.Issuer != "https://accounts.google.com" || idToken.Issuer != "accounts.google.com") { // Match go-oidc's exception for Google's schemeless token issuer when the configured issuer is https://accounts.google.com
-		return claims, errors.New("ID token issuer does not match the configured OIDC issuer url")
 	} else if err := idToken.Claims(&claims); errors.Is(err, ErrEmailMissing) {
 		return claims, err
 	} else if err != nil {
 		return claims, fmt.Errorf("parse claims: %v", err)
-	} else if claims.Issuer.ValueOrZero() == "" {
-		return claims, errors.New("id token is missing an issuer")
 	} else if claims.Subject.ValueOrZero() == "" {
 		return claims, errors.New("id token is missing a subject")
 	} else {

@@ -27,8 +27,6 @@ import (
 
 //go:generate go run go.uber.org/mock/mockgen -copyright_file=../../../../../LICENSE.header -destination=./mocks/oidc.go -package=mocks . Service
 
-var oidcHTTPClient = newHTTPClient(http.DefaultTransport.(*http.Transport), net.DefaultResolver.LookupNetIP)
-
 // Service wraps go-oidc so discovery, signing-key retrieval, and token exchange share the same HTTP client
 type Service interface {
 	NewProvider(ctx context.Context, issuer string) (*oidc.Provider, error)
@@ -39,18 +37,14 @@ type Client struct {
 	httpClient *http.Client
 }
 
+// NewDefaultClient applies the OIDC destination policy to Go's default transport settings and DNS resolver
+func NewDefaultClient() *Client {
+	return NewClient(http.DefaultTransport.(*http.Transport), net.DefaultResolver.LookupNetIP)
+}
+
 // NewClient applies the OIDC destination policy to a transport with custom network settings
 func NewClient(transport *http.Transport, lookupIP func(context.Context, string, string) ([]netip.Addr, error)) *Client {
 	return &Client{httpClient: newHTTPClient(transport, lookupIP)}
-}
-
-// client returns the configured HTTP client or falls back to the shared OIDC client
-func (s *Client) client() *http.Client {
-	if s.httpClient != nil {
-		return s.httpClient
-	}
-
-	return oidcHTTPClient
 }
 
 func (s *Client) NewProvider(ctx context.Context, issuer string) (*oidc.Provider, error) {
@@ -58,11 +52,11 @@ func (s *Client) NewProvider(ctx context.Context, issuer string) (*oidc.Provider
 		return nil, err
 	}
 
-	discoveryContext := oidc.ClientContext(ctx, s.client())
+	discoveryContext := oidc.ClientContext(ctx, s.httpClient)
 
 	return oidc.NewProvider(discoveryContext, issuer)
 }
 
 func (s *Client) DoRequest(request *http.Request) (*http.Response, error) {
-	return s.client().Do(request)
+	return s.httpClient.Do(request)
 }
