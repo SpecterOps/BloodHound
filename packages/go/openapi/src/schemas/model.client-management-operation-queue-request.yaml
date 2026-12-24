@@ -31,8 +31,8 @@ properties:
     description: |
       Required for `update` operations, refused for other types. The SharpHound Enterprise version to install,
       as major.minor.patch. It must be newer than the version the client reports, and the client must report
-      a version that supports self-update. Updates are refused (403) while the `clients.self_update`
-      setting is `disabled`.
+      a version that supports self-update. BloodHound must have an update package for it, or the request is
+      refused (400). Updates are refused (403) while the `clients.self_update` setting is `disabled`.
   expires_at:
     type: string
     format: date-time

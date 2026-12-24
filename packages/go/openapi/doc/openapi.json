@@ -31858,7 +31858,7 @@
           "target_version": {
             "type": "string",
             "pattern": "^[0-9]{1,9}\\.[0-9]{1,9}\\.[0-9]{1,9}$",
-            "description": "Required for `update` operations, refused for other types. The SharpHound Enterprise version to install,\nas major.minor.patch. It must be newer than the version the client reports, and the client must report\na version that supports self-update. Updates are refused (403) while the `clients.self_update`\nsetting is `disabled`.\n"
+            "description": "Required for `update` operations, refused for other types. The SharpHound Enterprise version to install,\nas major.minor.patch. It must be newer than the version the client reports, and the client must report\na version that supports self-update. BloodHound must have an update package for it, or the request is\nrefused (400). Updates are refused (403) while the `clients.self_update` setting is `disabled`.\n"
           },
           "expires_at": {
             "type": "string",
