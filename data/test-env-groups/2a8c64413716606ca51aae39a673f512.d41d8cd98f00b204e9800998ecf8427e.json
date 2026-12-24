@@ -1,1 +1,1 @@
-{"id":"2a8c64413716606ca51aae39a673f512.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/cmd/api/src/daemons/gc/data_pruning_test.go:TestGC_Start","name":"TestGC_Start","status":"passed","testResultsByEnv":{"default":"93466995e7a6ad1cde78a28d234397c4"}}
+{"id":"2a8c64413716606ca51aae39a673f512.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/cmd/api/src/daemons/gc/data_pruning_test.go:TestGC_Start","name":"TestGC_Start","status":"passed","testResultsByEnv":{"default":"456e0984c52f0d2377f70c53f64081f4"}}
