@@ -79,7 +79,7 @@ export const initGraph = (items: GraphData, options: GraphOptions) => {
             highlightedBackground: theme.link,
             highlightedText: theme.neutral.primary,
         },
-        nodeBorderColor: theme.contrast,
+        nodeBorderColor: options.darkMode ? darkThemeColors.edge.color : theme.contrast,
         glyph: {
             colors: {
                 backgroundColor: theme.contrast,

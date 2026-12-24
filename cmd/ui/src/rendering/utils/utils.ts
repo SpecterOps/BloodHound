@@ -24,8 +24,8 @@ export const ENDING_ZOOM_FADE_RATIO = 0.3;
 /** Padding displayed around label for node or edge */
 export const LABEL_PADDING = 3;
 
-/** Padding displayed around a node */
-export const NODE_PADDING = 2;
+/** Width of the selection halo in CSS pixels */
+const SELECTION_HALO_WIDTH = 3;
 
 /** Gap between the bottom of a node and the top of its label */
 export const LABEL_NODE_MARGIN = 4;
@@ -191,8 +191,8 @@ export const getNodeRadius = (highlighted: boolean, inverseSqrtZoomRatio: number
 
     if (!size) return radius;
 
-    if (highlighted) radius = (size + NODE_PADDING + 2) * inverseSqrtZoomRatio;
-    else radius = size * inverseSqrtZoomRatio;
+    radius = size * inverseSqrtZoomRatio;
+    if (highlighted) radius += SELECTION_HALO_WIDTH;
 
     return radius;
 };
