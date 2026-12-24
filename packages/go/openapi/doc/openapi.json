@@ -30367,6 +30367,7 @@
             "type": "object",
             "required": [
               "schedules",
+              "version",
               "created_at",
               "updated_at"
             ],
@@ -30376,6 +30377,12 @@
                 "items": {
                   "$ref": "#/components/schemas/model.collector-job-schedule-minimal"
                 }
+              },
+              "version": {
+                "type": "string",
+                "description": "The job type version this profile was created or last edited against.",
+                "format": "semver",
+                "example": "v1.2.0"
               },
               "created_at": {
                 "type": "string",
