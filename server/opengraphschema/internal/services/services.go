@@ -87,21 +87,18 @@ type Service struct {
 	savedQueriesAdapterGenerator savedqueries.ExtensionSavedQueriesAdapterGenerator
 	pzRulesAdapterGenerator      assetgrouptags.ExtensionPZRulesAdapterGenerator
 	markdownValidator            *markdownValidator
-	featureFlags                 FeatureFlag
 	kindRefresher                KindRefresher
 }
 
 // NewService constructs a Service backed by the supplied Database implementation. The adapter generators
 // let the extension upsert run the saved queries and PZ rules slices on its own transaction.
-// The feature flag reader and kind refresher are used only by the extension upsert, so callers that never
-// upsert may pass nil.
-func NewService(databaseInterface Database, savedQueriesAdapterGenerator savedqueries.ExtensionSavedQueriesAdapterGenerator, pzRulesAdapterGenerator assetgrouptags.ExtensionPZRulesAdapterGenerator, featureFlags FeatureFlag, kindRefresher KindRefresher) *Service {
+// The kind refresher is used only by the extension upsert, so callers that never upsert may pass nil.
+func NewService(databaseInterface Database, savedQueriesAdapterGenerator savedqueries.ExtensionSavedQueriesAdapterGenerator, pzRulesAdapterGenerator assetgrouptags.ExtensionPZRulesAdapterGenerator, kindRefresher KindRefresher) *Service {
 	return &Service{
 		db:                           databaseInterface,
 		savedQueriesAdapterGenerator: savedQueriesAdapterGenerator,
 		pzRulesAdapterGenerator:      pzRulesAdapterGenerator,
 		markdownValidator:            newMarkdownValidator(),
-		featureFlags:                 featureFlags,
 		kindRefresher:                kindRefresher,
 	}
 }

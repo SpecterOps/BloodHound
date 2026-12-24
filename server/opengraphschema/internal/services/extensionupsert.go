@@ -26,7 +26,6 @@ import (
 	"github.com/specterops/bloodhound/packages/go/pgtransaction"
 	"github.com/specterops/bloodhound/packages/go/reconcile"
 	"github.com/specterops/bloodhound/server/assetgrouptags"
-	"github.com/specterops/bloodhound/server/featureflags"
 	"github.com/specterops/bloodhound/server/savedqueries"
 )
 
@@ -44,40 +43,25 @@ type GraphExtensionUpsertResult struct {
 	PZRulesResult              reconcile.Result[assetgrouptags.AssetGroupTagSelector]
 }
 
-// UpsertExtension creates or updates an extension along with all of its schema. Before the transaction opens, PZ
-// rules are dropped if tier management is disabled, then the input is validated. The save is a single transaction,
-// so a failed save leaves the database as it was. Graph kinds are refreshed after the commit; if that fails, the
-// error is returned but the saved data stays.
+// UpsertExtension creates or updates an extension along with all of its schema. The input is validated before the
+// transaction opens. The save is a single transaction, so a failed save leaves the database as it was. Graph kinds
+// are refreshed after the commit; if that fails, the error is returned but the saved data stays.
 func (s *Service) UpsertExtension(ctx context.Context, graphExtensionInput GraphExtensionInput) (GraphExtensionUpsertResult, error) {
 	var (
 		result GraphExtensionUpsertResult
 		err    error
-
-		filteredInput = graphExtensionInput
 	)
 
-	// PZ rules only have an effect when tier management is on, so drop them when it is off.
-	if filteredInput.PZRulesInput != nil {
-		if tierManagementEnabled, featureFlagErr := s.featureFlags.IsEnabled(ctx, featureflags.FeatureTierManagement); featureFlagErr != nil {
-			return GraphExtensionUpsertResult{}, fmt.Errorf("checking tier management feature flag: %w", featureFlagErr)
-		} else if !tierManagementEnabled {
-			slog.WarnContext(ctx, "Skipping extension privilege zone rules because tier management is disabled",
-				slog.String("extension_name", filteredInput.ExtensionInput.Name),
-			)
-			filteredInput.PZRulesInput = nil
-		}
-	}
-
-	if err = s.ValidateExtension(filteredInput); err != nil {
+	if err = s.ValidateExtension(graphExtensionInput); err != nil {
 		return GraphExtensionUpsertResult{}, err
 	}
 
 	slog.InfoContext(ctx, "Validated OpenGraph extension",
-		slog.String("extension_name", filteredInput.ExtensionInput.Name),
-		slog.String("extension_version", filteredInput.ExtensionInput.Version),
+		slog.String("extension_name", graphExtensionInput.ExtensionInput.Name),
+		slog.String("extension_version", graphExtensionInput.ExtensionInput.Version),
 	)
 
-	if result, err = s.upsertExtension(ctx, filteredInput); err != nil {
+	if result, err = s.upsertExtension(ctx, graphExtensionInput); err != nil {
 		// Translate database-level errors to validation errors for consistent API responses
 		if isGraphSchemaDuplicateError(err) || errors.Is(err, ErrKindInfoKindNotFound) {
 			return GraphExtensionUpsertResult{}, fmt.Errorf("%w: %w", ErrGraphExtensionValidation, err)

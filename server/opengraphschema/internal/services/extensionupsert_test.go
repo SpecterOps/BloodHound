@@ -26,7 +26,6 @@ import (
 	"github.com/specterops/bloodhound/packages/go/reconcile"
 	"github.com/specterops/bloodhound/server/assetgrouptags"
 	assetgrouptagsmocks "github.com/specterops/bloodhound/server/assetgrouptags/mocks"
-	"github.com/specterops/bloodhound/server/featureflags"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/services"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/services/mocks"
 	"github.com/specterops/bloodhound/server/savedqueries"
@@ -41,7 +40,6 @@ func TestService_UpsertExtension(t *testing.T) {
 
 	type mock struct {
 		database                     *mocks.MockDatabase
-		featureFlags                 *mocks.MockFeatureFlag
 		transactionStore             *mocks.MockDatabase
 		transaction                  *transactionmocks.MockTransaction
 		savedQueriesAdapterGenerator *savedqueriesmocks.MockExtensionSavedQueriesAdapterGenerator
@@ -221,7 +219,6 @@ func TestService_UpsertExtension(t *testing.T) {
 			name:  "success_-_returns_schema_results",
 			input: schemaInput,
 			setupMocks: func(mock mock) {
-				mock.featureFlags.EXPECT().IsEnabled(ctx, featureflags.FeatureTierManagement).Return(true, nil)
 				createExtension(mock)
 				createNodeKind(mock)
 				createNodeIcon(mock)
@@ -327,28 +324,6 @@ func TestService_UpsertExtension(t *testing.T) {
 			expected: expected{err: unexpectedErr},
 		},
 		{
-			// The rule key has no namespace prefix, so this only succeeds if the rules are dropped before validation runs.
-			name:  "success_-_drops_pz_rules_when_tier_management_disabled",
-			input: services.GraphExtensionInput{ExtensionInput: extensionInput, NodeKindsInput: services.NodesInput{nodeInput}, PZRulesInput: services.PZRulesInput{{ExtensionRuleId: "no-prefix", Name: "Rule", Seeds: pzRuleInput.Seeds}}},
-			setupMocks: func(mock mock) {
-				mock.featureFlags.EXPECT().IsEnabled(ctx, featureflags.FeatureTierManagement).Return(false, nil)
-				createExtension(mock)
-				fetchEmptyExtensionSchema(mock)
-				reconcileEmptyAdapterInputs(mock)
-				mock.transaction.EXPECT().Commit(ctx).Return(nil)
-				mock.kindRefresher.EXPECT().RefreshKinds(ctx).Return(nil)
-			},
-			expected: expected{result: services.GraphExtensionUpsertResult{Extension: createdExtension, NodeKindsResult: createdNodeKinds, KindInfosResult: createdNodeInfos}},
-		},
-		{
-			name:  "error_-_checking_tier_management_flag",
-			input: schemaInput,
-			setupMocks: func(mock mock) {
-				mock.featureFlags.EXPECT().IsEnabled(ctx, featureflags.FeatureTierManagement).Return(false, unexpectedErr)
-			},
-			expected: expected{err: unexpectedErr},
-		},
-		{
 			name:       "error_-_invalid_extension",
 			input:      services.GraphExtensionInput{ExtensionInput: extensionInput},
 			setupMocks: func(mock) {},
@@ -374,16 +349,14 @@ func TestService_UpsertExtension(t *testing.T) {
 
 			var (
 				databaseMock                     = mocks.NewMockDatabase(t)
-				featureFlagsMock                 = mocks.NewMockFeatureFlag(t)
 				savedQueriesAdapterGeneratorMock = savedqueriesmocks.NewMockExtensionSavedQueriesAdapterGenerator(t)
 				pzRulesAdapterGeneratorMock      = assetgrouptagsmocks.NewMockExtensionPZRulesAdapterGenerator(t)
 				kindRefresherMock                = mocks.NewMockKindRefresher(t)
-				service                          = services.NewService(databaseMock, savedQueriesAdapterGeneratorMock, pzRulesAdapterGeneratorMock, featureFlagsMock, kindRefresherMock)
+				service                          = services.NewService(databaseMock, savedQueriesAdapterGeneratorMock, pzRulesAdapterGeneratorMock, kindRefresherMock)
 			)
 
 			testCase.setupMocks(mock{
 				database:                     databaseMock,
-				featureFlags:                 featureFlagsMock,
 				transactionStore:             mocks.NewMockDatabase(t),
 				transaction:                  transactionmocks.NewMockTransaction(t),
 				savedQueriesAdapterGenerator: savedQueriesAdapterGeneratorMock,
@@ -447,7 +420,7 @@ func TestService_UpsertExtension_ErrorTranslation(t *testing.T) {
 				transactionMock                  = transactionmocks.NewMockTransaction(t)
 				savedQueriesAdapterGeneratorMock = savedqueriesmocks.NewMockExtensionSavedQueriesAdapterGenerator(t)
 				pzRulesAdapterGeneratorMock      = assetgrouptagsmocks.NewMockExtensionPZRulesAdapterGenerator(t)
-				service                          = services.NewService(databaseMock, savedQueriesAdapterGeneratorMock, pzRulesAdapterGeneratorMock, mocks.NewMockFeatureFlag(t), mocks.NewMockKindRefresher(t))
+				service                          = services.NewService(databaseMock, savedQueriesAdapterGeneratorMock, pzRulesAdapterGeneratorMock, mocks.NewMockKindRefresher(t))
 			)
 
 			databaseMock.EXPECT().BeginTransaction(ctx).Return(transactionMock, nil)
