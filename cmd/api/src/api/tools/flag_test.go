@@ -27,7 +27,6 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/api"
 	"github.com/specterops/bloodhound/cmd/api/src/api/tools"
 	"github.com/specterops/bloodhound/cmd/api/src/database/mocks"
-	"github.com/specterops/bloodhound/cmd/api/src/model"
 	"github.com/specterops/bloodhound/cmd/api/src/model/appcfg"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -80,7 +79,7 @@ func TestToolContainer_ToggleFlag(t *testing.T) {
 				t.Helper()
 
 				featureFlag := appcfg.FeatureFlag{
-					Key:     appcfg.FeatureFindingsPrioritizationV0,
+					Key:     "some_flag",
 					Enabled: false,
 				}
 
@@ -93,122 +92,12 @@ func TestToolContainer_ToggleFlag(t *testing.T) {
 			},
 		},
 		{
-			name: "Error: analysis request failure returns database error response and rollsback ff",
+			name: "Success: disabling a flag persists it and returns disabled response",
 			setupMocks: func(t *testing.T, mock *mock) {
 				t.Helper()
 
 				featureFlag := appcfg.FeatureFlag{
-					Key:     appcfg.FeatureFindingsPrioritizationV0,
-					Enabled: false,
-				}
-
-				mock.database.EXPECT().GetFlag(gomock.Any(), int32(1)).Return(featureFlag, nil)
-				mock.database.EXPECT().SetFlag(gomock.Any(), gomock.AssignableToTypeOf(appcfg.FeatureFlag{})).DoAndReturn(
-					func(_ any, updatedFeatureFlag appcfg.FeatureFlag) error {
-						require.True(t, updatedFeatureFlag.Enabled, "expected persisted feature flag to be enabled")
-						return nil
-					},
-				)
-				mock.database.EXPECT().RequestAnalysis(gomock.Any(), appcfg.PrioritizationFlagRequestSource, model.AnalysisModeNoPostProcessing).Return(errors.New("request analysis failed"))
-				mock.database.EXPECT().SetFlag(gomock.Any(), gomock.AssignableToTypeOf(appcfg.FeatureFlag{})).DoAndReturn(
-					func(_ any, updatedFeatureFlag appcfg.FeatureFlag) error {
-						require.False(t, updatedFeatureFlag.Enabled, "expected persisted feature flag to be rolled back after analysis request failure")
-						return nil
-					},
-				)
-			},
-			assert: func(t *testing.T, response *httptest.ResponseRecorder) {
-				t.Helper()
-				assert.Equal(t, http.StatusInternalServerError, response.Code)
-			},
-		},
-		{
-			name: "Error: rollback failure returns database error response",
-			setupMocks: func(t *testing.T, mock *mock) {
-				t.Helper()
-
-				featureFlag := appcfg.FeatureFlag{
-					Key:     appcfg.FeatureFindingsPrioritizationV0,
-					Enabled: false,
-				}
-
-				mock.database.EXPECT().GetFlag(gomock.Any(), int32(1)).Return(featureFlag, nil)
-				mock.database.EXPECT().SetFlag(gomock.Any(), gomock.AssignableToTypeOf(appcfg.FeatureFlag{})).DoAndReturn(
-					func(_ any, updatedFeatureFlag appcfg.FeatureFlag) error {
-						require.True(t, updatedFeatureFlag.Enabled, "expected persisted feature flag to be enabled")
-						return nil
-					},
-				)
-				mock.database.EXPECT().RequestAnalysis(gomock.Any(), appcfg.PrioritizationFlagRequestSource, model.AnalysisModeNoPostProcessing).Return(errors.New("request analysis failed"))
-				mock.database.EXPECT().SetFlag(gomock.Any(), gomock.AssignableToTypeOf(appcfg.FeatureFlag{})).DoAndReturn(
-					func(_ any, updatedFeatureFlag appcfg.FeatureFlag) error {
-						require.False(t, updatedFeatureFlag.Enabled, "expected rollback to restore the original disabled state")
-						return errors.New("rollback failed")
-					},
-				)
-			},
-			assert: func(t *testing.T, response *httptest.ResponseRecorder) {
-				t.Helper()
-				assert.Equal(t, http.StatusInternalServerError, response.Code)
-			},
-		},
-		{
-			name: "Success: enabling findings prioritization requests analysis and returns enabled response",
-			setupMocks: func(t *testing.T, mock *mock) {
-				t.Helper()
-
-				featureFlag := appcfg.FeatureFlag{
-					Key:     appcfg.FeatureFindingsPrioritizationV0,
-					Enabled: false,
-				}
-
-				mock.database.EXPECT().GetFlag(gomock.Any(), int32(1)).Return(featureFlag, nil)
-				mock.database.EXPECT().SetFlag(gomock.Any(), gomock.AssignableToTypeOf(appcfg.FeatureFlag{})).DoAndReturn(
-					func(_ any, updatedFeatureFlag appcfg.FeatureFlag) error {
-						require.True(t, updatedFeatureFlag.Enabled, "expected persisted feature flag to be enabled")
-						return nil
-					},
-				)
-				mock.database.EXPECT().RequestAnalysis(gomock.Any(), appcfg.PrioritizationFlagRequestSource, model.AnalysisModeNoPostProcessing).Return(nil)
-			},
-			assert: func(t *testing.T, response *httptest.ResponseRecorder) {
-				t.Helper()
-				assertToggleFlagResponseEnabled(t, response, http.StatusOK, true)
-			},
-		},
-		{
-			name: "Success: enabling non-user-updatable findings prioritization still requests analysis and returns enabled response",
-			setupMocks: func(t *testing.T, mock *mock) {
-				t.Helper()
-
-				featureFlag := appcfg.FeatureFlag{
-					Key:           appcfg.FeatureFindingsPrioritizationV0,
-					Enabled:       false,
-					UserUpdatable: false,
-				}
-
-				mock.database.EXPECT().GetFlag(gomock.Any(), int32(1)).Return(featureFlag, nil)
-				mock.database.EXPECT().SetFlag(gomock.Any(), gomock.AssignableToTypeOf(appcfg.FeatureFlag{})).DoAndReturn(
-					func(_ any, updatedFeatureFlag appcfg.FeatureFlag) error {
-						require.True(t, updatedFeatureFlag.Enabled, "expected persisted feature flag to be enabled")
-						require.False(t, updatedFeatureFlag.UserUpdatable, "expected tools path to preserve non-user-updatable flags")
-						return nil
-					},
-				)
-				mock.database.EXPECT().RequestAnalysis(gomock.Any(), appcfg.PrioritizationFlagRequestSource, model.AnalysisModeNoPostProcessing).Return(nil)
-			},
-			assert: func(t *testing.T, response *httptest.ResponseRecorder) {
-				t.Helper()
-				assertToggleFlagResponseEnabled(t, response, http.StatusOK, true)
-			},
-		},
-		{
-			name: "Success: disabling findings prioritization requests analysis and returns disabled response",
-			setupMocks: func(t *testing.T, mock *mock) {
-				t.Helper()
-
-				featureFlag := appcfg.FeatureFlag{
-					Key:     appcfg.FeatureFindingsPrioritizationV0,
+					Key:     "some_flag",
 					Enabled: true,
 				}
 
@@ -219,7 +108,6 @@ func TestToolContainer_ToggleFlag(t *testing.T) {
 						return nil
 					},
 				)
-				mock.database.EXPECT().RequestAnalysis(gomock.Any(), appcfg.PrioritizationFlagRequestSource, model.AnalysisModeNoPostProcessing).Return(nil)
 			},
 			assert: func(t *testing.T, response *httptest.ResponseRecorder) {
 				t.Helper()
@@ -227,12 +115,12 @@ func TestToolContainer_ToggleFlag(t *testing.T) {
 			},
 		},
 		{
-			name: "Success: enabling non-prioritization flag does not request analysis and returns enabled response",
+			name: "Success: enabling a flag persists it and returns enabled response",
 			setupMocks: func(t *testing.T, mock *mock) {
 				t.Helper()
 
 				featureFlag := appcfg.FeatureFlag{
-					Key:     "some_other_flag",
+					Key:     "some_flag",
 					Enabled: false,
 				}
 
