@@ -29,6 +29,9 @@ import (
 	"github.com/specterops/bloodhound/server/assetgrouptags/internal/services"
 )
 
+// ErrDuplicateAssetGroupTagSelectorName lets other slices recognise a rule name that is already taken.
+var ErrDuplicateAssetGroupTagSelectorName = services.ErrDuplicateAssetGroupTagSelectorName
+
 // AssetGroupTag is the domain representation of an asset group tag exposed to other
 // feature slices. It aliases the internal services type so callers need not import the
 // internal package.

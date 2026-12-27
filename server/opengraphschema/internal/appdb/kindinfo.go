@@ -156,9 +156,9 @@ func (s *Store) CreateKindInfo(ctx context.Context, kindID int32, nodeKindID, re
 	sqlQuery, args := selectBuilder.Build()
 
 	if rows, err := s.db.Query(ctx, sqlQuery, args...); err != nil {
-		return services.KindInfo{}, fmt.Errorf("creating kind info: %w", checkKindInfoError(err))
+		return services.KindInfo{}, checkKindInfoError(fmt.Errorf("creating kind info: %w", err))
 	} else if row, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[kindInfoRow]); err != nil {
-		return services.KindInfo{}, fmt.Errorf("reading created kind info: %w", checkKindInfoError(err))
+		return services.KindInfo{}, checkKindInfoError(fmt.Errorf("reading created kind info: %w", err))
 	} else {
 		return toKindInfo(row), nil
 	}
@@ -203,11 +203,11 @@ func (s *Store) UpdateKindInfo(ctx context.Context, kindInfo services.KindInfo) 
 	sqlQuery, args := selectBuilder.Build()
 
 	if rows, err := s.db.Query(ctx, sqlQuery, args...); err != nil {
-		return services.KindInfo{}, fmt.Errorf("updating kind info: %w", checkKindInfoError(err))
+		return services.KindInfo{}, checkKindInfoError(fmt.Errorf("updating kind info: %w", err))
 	} else if row, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[kindInfoRow]); errors.Is(err, pgx.ErrNoRows) {
 		return services.KindInfo{}, services.ErrKindInfoNotFound
 	} else if err != nil {
-		return services.KindInfo{}, fmt.Errorf("reading updated kind info: %w", checkKindInfoError(err))
+		return services.KindInfo{}, checkKindInfoError(fmt.Errorf("reading updated kind info: %w", err))
 	} else {
 		return toKindInfo(row), nil
 	}
@@ -229,17 +229,19 @@ func (s *Store) DeleteKindInfo(ctx context.Context, kindInfoID int32) error {
 	return nil
 }
 
+// checkKindInfoError translates a constraint failure into its sentinel, followed by the database's own message
+// because that is what says which rule was broken. Any other error is returned as it was given.
 func checkKindInfoError(err error) error {
 	var pgErr *pgconn.PgError
 
 	if errors.As(err, &pgErr) {
 		switch pgErr.ConstraintName {
 		case graphSchemaKindInfoConstraintKindIDFKey:
-			return fmt.Errorf("%w: %w", services.ErrKindInfoKindNotFound, err)
+			return fmt.Errorf("%w: %w", services.ErrKindInfoKindNotFound, pgErr)
 		case graphSchemaKindInfoConstraintUniquePosition:
-			return fmt.Errorf("%w: %w", services.ErrKindInfoDuplicatePosition, err)
+			return fmt.Errorf("%w: %w", services.ErrKindInfoDuplicatePosition, pgErr)
 		case graphSchemaKindInfoConstraintUniqueInfoKey:
-			return fmt.Errorf("%w: %w", services.ErrKindInfoDuplicateInfoKey, err)
+			return fmt.Errorf("%w: %w", services.ErrKindInfoDuplicateInfoKey, pgErr)
 		}
 	}
 

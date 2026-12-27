@@ -216,6 +216,7 @@ func TestStore_CreateExtension(t *testing.T) {
 		setupMock    func(pgxmock.PgxPoolIface)
 		want         services.Extension
 		wantErr      error
+		wantMessage  string
 		errorContext string
 	}{
 		{
@@ -225,8 +226,9 @@ func TestStore_CreateExtension(t *testing.T) {
 					WithArgs(input.Name, input.DisplayName, input.Version, false, input.Namespace, pgxmock.AnyArg(), pgxmock.AnyArg()).
 					WillReturnError(&pgconn.PgError{ConstraintName: "schema_extensions_namespace_unique"})
 			},
-			want:    services.Extension{},
-			wantErr: services.ErrDuplicateExtensionNamespace,
+			want:        services.Extension{},
+			wantErr:     services.ErrDuplicateExtensionNamespace,
+			wantMessage: "duplicate graph schema extension namespace: TST",
 		},
 		{
 			name: "error_-_rejects_duplicate_name",
@@ -235,8 +237,9 @@ func TestStore_CreateExtension(t *testing.T) {
 					WithArgs(input.Name, input.DisplayName, input.Version, false, input.Namespace, pgxmock.AnyArg(), pgxmock.AnyArg()).
 					WillReturnError(&pgconn.PgError{ConstraintName: "schema_extensions_name_key"})
 			},
-			want:    services.Extension{},
-			wantErr: services.ErrDuplicateExtensionName,
+			want:        services.Extension{},
+			wantErr:     services.ErrDuplicateExtensionName,
+			wantMessage: "duplicate graph schema extension name: TestExtension",
 		},
 		{
 			name: "error_-_isolates_query_error",
@@ -274,6 +277,9 @@ func TestStore_CreateExtension(t *testing.T) {
 			} else {
 				require.ErrorIs(t, err, test.wantErr)
 			}
+			if test.wantMessage != "" {
+				assert.EqualError(t, err, test.wantMessage)
+			}
 			require.NoError(t, pool.ExpectationsWereMet())
 		})
 	}
@@ -298,6 +304,7 @@ func TestStore_UpdateExtension(t *testing.T) {
 		name         string
 		setupMock    func(pgxmock.PgxPoolIface)
 		wantErr      error
+		wantMessage  string
 		errorContext string
 	}{
 		{
@@ -316,7 +323,8 @@ func TestStore_UpdateExtension(t *testing.T) {
 					WithArgs(input.Name, input.DisplayName, input.Version, input.Namespace, pgxmock.AnyArg(), input.ID).
 					WillReturnError(&pgconn.PgError{ConstraintName: "schema_extensions_namespace_unique"})
 			},
-			wantErr: services.ErrDuplicateExtensionNamespace,
+			wantErr:     services.ErrDuplicateExtensionNamespace,
+			wantMessage: "duplicate graph schema extension namespace: UPD",
 		},
 		{
 			name: "error_-_rejects_duplicate_name",
@@ -325,7 +333,8 @@ func TestStore_UpdateExtension(t *testing.T) {
 					WithArgs(input.Name, input.DisplayName, input.Version, input.Namespace, pgxmock.AnyArg(), input.ID).
 					WillReturnError(&pgconn.PgError{ConstraintName: "schema_extensions_name_key"})
 			},
-			wantErr: services.ErrDuplicateExtensionName,
+			wantErr:     services.ErrDuplicateExtensionName,
+			wantMessage: "duplicate graph schema extension name: UpdatedExtension",
 		},
 		{
 			name: "error_-_isolates_query_error",
@@ -360,6 +369,9 @@ func TestStore_UpdateExtension(t *testing.T) {
 				require.ErrorContains(t, err, test.errorContext)
 			} else {
 				require.ErrorIs(t, err, test.wantErr)
+			}
+			if test.wantMessage != "" {
+				assert.EqualError(t, err, test.wantMessage)
 			}
 			require.NoError(t, pool.ExpectationsWereMet())
 		})

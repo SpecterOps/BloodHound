@@ -25,6 +25,7 @@ import (
 	"github.com/specterops/bloodhound/packages/go/params"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/services"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/pashagolub/pgxmock/v6"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -222,10 +223,11 @@ func TestStore_CreateEnvironment(t *testing.T) {
 	}
 	databaseError := errors.New("database unavailable")
 	tests := []struct {
-		name      string
-		setupMock func(pgxmock.PgxPoolIface)
-		want      services.Environment
-		wantErr   error
+		name        string
+		setupMock   func(pgxmock.PgxPoolIface)
+		want        services.Environment
+		wantErr     error
+		wantMessage string
 	}{
 		{
 			name: "success_-_maps_all_fields",
@@ -254,6 +256,16 @@ func TestStore_CreateEnvironment(t *testing.T) {
 			},
 			wantErr: databaseError,
 		},
+		{
+			name: "error_-_duplicate",
+			setupMock: func(pool pgxmock.PgxPoolIface) {
+				pool.ExpectQuery(expectedCreateEnvironmentSQL).
+					WithArgs(environmentKindName, sourceKindName, extensionID).
+					WillReturnError(&pgconn.PgError{Code: "23505", ConstraintName: "schema_environments_environment_kind_id_key"})
+			},
+			wantErr:     services.ErrDuplicateSchemaEnvironment,
+			wantMessage: "duplicate schema environment: TestEnvironment",
+		},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -266,6 +278,9 @@ func TestStore_CreateEnvironment(t *testing.T) {
 				assert.NoError(t, err)
 			} else {
 				assert.ErrorIs(t, err, test.wantErr)
+			}
+			if test.wantMessage != "" {
+				assert.EqualError(t, err, test.wantMessage)
 			}
 			require.NoError(t, pool.ExpectationsWereMet())
 		})
@@ -454,10 +469,11 @@ func TestStore_CreatePrincipalKind(t *testing.T) {
 		return pool.NewRows(columns).AddRow(environmentID, principalKindID, principalKindName, createdAt)
 	}
 	tests := []struct {
-		name      string
-		setupMock func(pgxmock.PgxPoolIface)
-		want      services.EnvironmentPrincipalKind
-		wantErr   error
+		name        string
+		setupMock   func(pgxmock.PgxPoolIface)
+		want        services.EnvironmentPrincipalKind
+		wantErr     error
+		wantMessage string
 	}{
 		{
 			name: "success_-_maps_all_fields",
@@ -495,6 +511,16 @@ func TestStore_CreatePrincipalKind(t *testing.T) {
 			},
 			wantErr: databaseError,
 		},
+		{
+			name: "error_-_duplicate",
+			setupMock: func(pool pgxmock.PgxPoolIface) {
+				pool.ExpectQuery(expectedCreatePrincipalKindSQL).
+					WithArgs(principalKindName, environmentID).
+					WillReturnError(&pgconn.PgError{Code: "23505", ConstraintName: "schema_environments_principal_kinds_pkey"})
+			},
+			wantErr:     services.ErrDuplicatePrincipalKind,
+			wantMessage: "duplicate principal kind: TestPrincipal",
+		},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -507,6 +533,9 @@ func TestStore_CreatePrincipalKind(t *testing.T) {
 				assert.NoError(t, err)
 			} else {
 				assert.ErrorIs(t, err, test.wantErr)
+			}
+			if test.wantMessage != "" {
+				assert.EqualError(t, err, test.wantMessage)
 			}
 			require.NoError(t, pool.ExpectationsWereMet())
 		})

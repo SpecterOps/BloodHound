@@ -55,7 +55,7 @@ func (s *transactionService) findingReconcileConfig(extensionID int32) reconcile
 func (s *transactionService) createFindingWithRemediation(ctx context.Context, extensionID int32, input RelationshipFindingInput) (Finding, error) {
 	if finding, err := s.db.CreateFinding(ctx, FindingTypeRelationship, extensionID, input.RelationshipKindName,
 		input.EnvironmentKindName, input.Name, input.DisplayName, input.PZDisplayName); err != nil {
-		return Finding{}, fmt.Errorf("creating finding %q: %w", input.Name, err)
+		return Finding{}, fmt.Errorf("error creating finding: %w", err)
 	} else if _, err := s.db.CreateRemediation(ctx, finding.ID,
 		input.RemediationInput.ShortDescription, input.RemediationInput.LongDescription,
 		input.RemediationInput.ShortRemediation, input.RemediationInput.LongRemediation); err != nil {
@@ -76,7 +76,7 @@ func (s *transactionService) updateFindingWithRemediation(ctx context.Context, e
 	}
 
 	if updated, err := s.db.UpdateFinding(ctx, existing.ID, findingInput); err != nil {
-		return Finding{}, fmt.Errorf("updating finding %q: %w", input.Name, err)
+		return Finding{}, fmt.Errorf("error updating finding: %w", err)
 	} else if _, err := s.db.UpdateRemediation(ctx, updated.ID,
 		input.RemediationInput.ShortDescription, input.RemediationInput.LongDescription,
 		input.RemediationInput.ShortRemediation, input.RemediationInput.LongRemediation); err != nil {

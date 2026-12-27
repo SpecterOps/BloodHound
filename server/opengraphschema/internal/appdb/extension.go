@@ -194,9 +194,9 @@ func (s *Store) CreateExtension(ctx context.Context, extension services.Extensio
 	sqlQuery, args := insertBuilder.Build()
 
 	if rows, err := s.db.Query(ctx, sqlQuery, args...); err != nil {
-		return services.Extension{}, fmt.Errorf("creating extension: %w", checkExtensionError(err))
+		return services.Extension{}, checkExtensionError(fmt.Errorf("creating extension: %w", err), extension)
 	} else if row, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[extensionRow]); err != nil {
-		return services.Extension{}, fmt.Errorf("reading created extension: %w", checkExtensionError(err))
+		return services.Extension{}, checkExtensionError(fmt.Errorf("reading created extension: %w", err), extension)
 	} else {
 		return toExtension(row), nil
 	}
@@ -207,15 +207,17 @@ var (
 	graphSchemaExtensionConstraintUniqueName      = "schema_extensions_name_key"
 )
 
-func checkExtensionError(err error) error {
+// checkExtensionError names the taken namespace or name when a write conflicts with another extension, so the
+// uploader knows which value to change. Any other error is returned as it was given.
+func checkExtensionError(err error, extension services.Extension) error {
 	var pgErr *pgconn.PgError
 
 	if errors.As(err, &pgErr) {
 		switch pgErr.ConstraintName {
 		case graphSchemaExtensionConstraintUniqueNamespace:
-			return fmt.Errorf("%w: %w", services.ErrDuplicateExtensionNamespace, err)
+			return fmt.Errorf("%w: %s", services.ErrDuplicateExtensionNamespace, extension.Namespace)
 		case graphSchemaExtensionConstraintUniqueName:
-			return fmt.Errorf("%w: %w", services.ErrDuplicateExtensionName, err)
+			return fmt.Errorf("%w: %s", services.ErrDuplicateExtensionName, extension.Name)
 		}
 	}
 
@@ -242,11 +244,11 @@ func (s *Store) UpdateExtension(ctx context.Context, extension services.Extensio
 	sqlQuery, args := updateBuilder.Build()
 
 	if rows, err := s.db.Query(ctx, sqlQuery, args...); err != nil {
-		return services.Extension{}, fmt.Errorf("updating extension: %w", checkExtensionError(err))
+		return services.Extension{}, checkExtensionError(fmt.Errorf("updating extension: %w", err), extension)
 	} else if row, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[extensionRow]); errors.Is(err, pgx.ErrNoRows) {
 		return services.Extension{}, services.ErrExtensionNotFound
 	} else if err != nil {
-		return services.Extension{}, fmt.Errorf("reading updated extension: %w", checkExtensionError(err))
+		return services.Extension{}, checkExtensionError(fmt.Errorf("reading updated extension: %w", err), extension)
 	} else {
 		return toExtension(row), nil
 	}

@@ -161,9 +161,9 @@ func (s *Store) CreateEnvironment(ctx context.Context, extensionID int32, enviro
 	selectBuilder.JoinWithOption(sqlbuilder.LeftJoin, selectBuilder.As(tableSchemaNodeKinds, "sn"), "ie.environment_kind_id = sn.kind_id")
 	sqlQuery, args := selectBuilder.Build()
 	if rows, err := s.db.Query(ctx, sqlQuery, args...); err != nil {
-		return services.Environment{}, checkEnvironmentWriteError(fmt.Errorf("creating environment: %w", err))
+		return services.Environment{}, checkEnvironmentWriteError(fmt.Errorf("creating environment: %w", err), environmentKindName)
 	} else if row, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[environmentRow]); err != nil {
-		return services.Environment{}, checkEnvironmentWriteError(fmt.Errorf("reading created environment: %w", err))
+		return services.Environment{}, checkEnvironmentWriteError(fmt.Errorf("reading created environment: %w", err), environmentKindName)
 	} else {
 		return toEnvironment(row), nil
 	}
@@ -199,11 +199,11 @@ func (s *Store) UpdateEnvironment(ctx context.Context, environmentID int32, sour
 	selectBuilder.JoinWithOption(sqlbuilder.LeftJoin, selectBuilder.As(tableSchemaNodeKinds, "sn"), "ue.environment_kind_id = sn.kind_id")
 	sqlQuery, args := selectBuilder.Build()
 	if rows, err := s.db.Query(ctx, sqlQuery, args...); err != nil {
-		return services.Environment{}, checkEnvironmentWriteError(fmt.Errorf("updating environment: %w", err))
+		return services.Environment{}, checkEnvironmentWriteError(fmt.Errorf("updating environment: %w", err), "")
 	} else if row, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[environmentRow]); errors.Is(err, pgx.ErrNoRows) {
 		return services.Environment{}, services.ErrEnvironmentNotFound
 	} else if err != nil {
-		return services.Environment{}, checkEnvironmentWriteError(fmt.Errorf("reading updated environment: %w", err))
+		return services.Environment{}, checkEnvironmentWriteError(fmt.Errorf("reading updated environment: %w", err), "")
 	} else {
 		return toEnvironment(row), nil
 	}
@@ -266,11 +266,11 @@ func (s *Store) CreatePrincipalKind(ctx context.Context, environmentID int32, pr
 	selectBuilder.Join(selectBuilder.As("principal_kind", "pk"), "ipk.principal_kind = pk.id")
 	sqlQuery, args := selectBuilder.Build()
 	if rows, err := s.db.Query(ctx, sqlQuery, args...); err != nil {
-		return services.EnvironmentPrincipalKind{}, checkPrincipalKindWriteError(fmt.Errorf("creating environment principal kind: %w", err))
+		return services.EnvironmentPrincipalKind{}, checkPrincipalKindWriteError(fmt.Errorf("creating environment principal kind: %w", err), principalKindName)
 	} else if row, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[environmentPrincipalKindRow]); errors.Is(err, pgx.ErrNoRows) {
 		return services.EnvironmentPrincipalKind{}, fmt.Errorf("%w: %s", services.ErrPrincipalKindNotFound, principalKindName)
 	} else if err != nil {
-		return services.EnvironmentPrincipalKind{}, checkPrincipalKindWriteError(fmt.Errorf("reading created environment principal kind: %w", err))
+		return services.EnvironmentPrincipalKind{}, checkPrincipalKindWriteError(fmt.Errorf("reading created environment principal kind: %w", err), principalKindName)
 	} else {
 		return toEnvironmentPrincipalKind(row), nil
 	}
@@ -311,11 +311,12 @@ func (s *Store) DeletePrincipalKind(ctx context.Context, environmentID, principa
 	return nil
 }
 
-// checkPrincipalKindWriteError maps principal-kind constraints while preserving the database error.
-func checkPrincipalKindWriteError(err error) error {
+// checkPrincipalKindWriteError maps principal-kind constraints. A duplicate names the principal kind and drops the
+// database error because the message reaches the uploader; the other constraints keep it.
+func checkPrincipalKindWriteError(err error, principalKindName string) error {
 	switch {
 	case pgerrors.IsUniqueViolation(err, "schema_environments_principal_kinds_pkey"):
-		return fmt.Errorf("%w: %w", services.ErrDuplicatePrincipalKind, err)
+		return fmt.Errorf("%w: %s", services.ErrDuplicatePrincipalKind, principalKindName)
 	case pgerrors.IsForeignKeyViolation(err, "schema_environments_principal_kinds_environment_id_fkey"):
 		return fmt.Errorf("%w: %w", services.ErrEnvironmentNotFound, err)
 	case pgerrors.IsForeignKeyViolation(err, "schema_environments_principal_kinds_principal_kind_fkey"):
@@ -325,11 +326,12 @@ func checkPrincipalKindWriteError(err error) error {
 	}
 }
 
-// checkEnvironmentWriteError translates environment constraints while preserving driver errors.
-func checkEnvironmentWriteError(err error) error {
+// checkEnvironmentWriteError translates environment constraints. A duplicate names the environment kind and drops
+// the driver error because the message reaches the uploader; the other constraints keep it.
+func checkEnvironmentWriteError(err error, environmentKindName string) error {
 	switch {
 	case pgerrors.IsUniqueViolation(err, environmentConstraintUniqueKindID):
-		return fmt.Errorf("%w: %w", services.ErrDuplicateSchemaEnvironment, err)
+		return fmt.Errorf("%w: %s", services.ErrDuplicateSchemaEnvironment, environmentKindName)
 	case pgerrors.IsForeignKeyViolation(err, environmentConstraintExtensionIDFKey):
 		return fmt.Errorf("%w: %w", services.ErrExtensionNotFound, err)
 	case pgerrors.IsForeignKeyViolation(err, environmentConstraintKindIDFKey):

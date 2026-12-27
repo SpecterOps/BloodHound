@@ -46,13 +46,12 @@ func TestStore_CreateGraphSchemaRelationshipKind(t *testing.T) {
 		name      string
 		setupMock func(pgxmock.PgxPoolIface)
 		want      services.RelationshipKind
-		wantErr   error
-		wantDBErr error
+		wantErr   string
 	}
 
 	var (
 		duplicateError = &pgconn.PgError{Code: "23505", ConstraintName: "schema_edge_kinds_kind_id_key"}
-		extensionError = &pgconn.PgError{Code: "23503", ConstraintName: "schema_edge_kinds_schema_extension_id_fkey"}
+		extensionError = &pgconn.PgError{Severity: "ERROR", Message: "extension missing", Code: "23503", ConstraintName: "schema_edge_kinds_schema_extension_id_fkey"}
 		databaseError  = errors.New("database unavailable")
 	)
 
@@ -81,7 +80,7 @@ func TestStore_CreateGraphSchemaRelationshipKind(t *testing.T) {
 					WithArgs(input.Name, extensionID, input.Description, input.IsTraversable).
 					WillReturnError(duplicateError)
 			},
-			wantErr: services.ErrDuplicateSchemaRelationshipKindName,
+			wantErr: "duplicate schema relationship kind name: MemberOf",
 		},
 		{
 			name: "error_-_translates_missing_extension_query_error",
@@ -90,8 +89,7 @@ func TestStore_CreateGraphSchemaRelationshipKind(t *testing.T) {
 					WithArgs(input.Name, extensionID, input.Description, input.IsTraversable).
 					WillReturnError(extensionError)
 			},
-			wantErr:   services.ErrExtensionNotFound,
-			wantDBErr: extensionError,
+			wantErr: "extension not found: creating relationship kind: ERROR: extension missing (SQLSTATE 23503)",
 		},
 		{
 			name: "error_-_preserves_unknown_query_error",
@@ -100,7 +98,7 @@ func TestStore_CreateGraphSchemaRelationshipKind(t *testing.T) {
 					WithArgs(input.Name, extensionID, input.Description, input.IsTraversable).
 					WillReturnError(databaseError)
 			},
-			wantErr: databaseError,
+			wantErr: "creating relationship kind: database unavailable",
 		},
 		{
 			name: "error_-_translates_missing_extension_collection_error",
@@ -112,8 +110,7 @@ func TestStore_CreateGraphSchemaRelationshipKind(t *testing.T) {
 						"created_at", "updated_at", "schema_extension_id",
 					}).CloseError(extensionError)).RowsWillBeClosed()
 			},
-			wantErr:   services.ErrExtensionNotFound,
-			wantDBErr: extensionError,
+			wantErr: "extension not found: creating relationship kind: ERROR: extension missing (SQLSTATE 23503)",
 		},
 	}
 
@@ -124,13 +121,10 @@ func TestStore_CreateGraphSchemaRelationshipKind(t *testing.T) {
 			test.setupMock(pool)
 
 			created, err := store.CreateGraphSchemaRelationshipKind(ctx, extensionID, input)
-			if test.wantErr == nil {
+			if test.wantErr == "" {
 				assert.NoError(t, err)
 			} else {
-				assert.ErrorIs(t, err, test.wantErr)
-			}
-			if test.wantDBErr != nil {
-				assert.ErrorIs(t, err, test.wantDBErr)
+				assert.EqualError(t, err, test.wantErr)
 			}
 			assert.Equal(t, test.want, created)
 			assert.NoError(t, pool.ExpectationsWereMet())

@@ -34,6 +34,7 @@ func Register(routerInst *router.Router, handlerSet *handlers.Handlers, featureF
 	)
 
 	routerInst.GET("/api/v2/extensions", handlerSet.ListExtensions).CheckFeatureFlag(featureFlags, featureflags.FeatureOpenGraphExtensionManagement).RequirePermissions(permissions.OpenGraphRead)
+	routerInst.PUT("/api/v2/extensions", handlerSet.UpsertExtension).CheckFeatureFlag(featureFlags, featureflags.FeatureOpenGraphExtensionManagement).RequirePermissions(permissions.OpenGraphWrite)
 
 	nodeKindRoute.RequirePermissions(permissions.GraphDBRead)
 	relationshipKindRoute.RequirePermissions(permissions.GraphDBRead)

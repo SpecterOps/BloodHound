@@ -17,15 +17,21 @@
 package handlers_test
 
 import (
+	"archive/zip"
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/gofrs/uuid"
+	"github.com/specterops/bloodhound/cmd/api/src/api"
 	"github.com/specterops/bloodhound/cmd/api/src/api/middleware"
 	"github.com/specterops/bloodhound/cmd/api/src/auth"
 	"github.com/specterops/bloodhound/cmd/api/src/bhctx"
@@ -38,6 +44,156 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 )
+
+// TestHandlers_UpsertExtension covers how an upload is accepted or rejected before it reaches the service, and how
+// the service's outcome is reported back.
+func TestHandlers_UpsertExtension(t *testing.T) {
+	t.Parallel()
+
+	type expected struct {
+		status       int
+		errorMessage string
+	}
+
+	type testData struct {
+		name        string
+		body        io.Reader
+		contentType string
+		setupMock   func(context.Context, *mocks.MockOpenGraphSchema)
+		expected    expected
+	}
+
+	var (
+		schemaJSON = `{"schema":{"name":"ext","display_name":"Extension","version":"v1.0.0","namespace":"EXT"}}`
+		input      = services.GraphExtensionInput{
+			ExtensionInput:         services.ExtensionInput{Name: "ext", DisplayName: "Extension", Version: "v1.0.0", Namespace: "EXT"},
+			NodeKindsInput:         services.NodesInput{},
+			RelationshipKindsInput: []services.RelationshipKindInput{},
+			EnvironmentsInput:      services.EnvironmentsInput{},
+			SavedQueriesInput:      services.SavedQueriesInput{},
+		}
+		returns = func(result services.GraphExtensionUpsertResult, err error) func(context.Context, *mocks.MockOpenGraphSchema) {
+			return func(ctx context.Context, serviceMock *mocks.MockOpenGraphSchema) {
+				serviceMock.EXPECT().UpsertExtension(ctx, input).Return(result, err).Once()
+			}
+		}
+		notCalled = func(context.Context, *mocks.MockOpenGraphSchema) {}
+		zipBody   bytes.Buffer
+		zipWriter = zip.NewWriter(&zipBody)
+	)
+
+	schemaFile, err := zipWriter.Create("schema.json")
+	require.NoError(t, err)
+	_, err = schemaFile.Write([]byte(schemaJSON))
+	require.NoError(t, err)
+	require.NoError(t, zipWriter.Close())
+
+	tests := []testData{
+		{
+			name:        "success_-_creates_extension",
+			body:        strings.NewReader(schemaJSON),
+			contentType: "application/json",
+			setupMock:   returns(services.GraphExtensionUpsertResult{}, nil),
+			expected:    expected{status: http.StatusCreated},
+		},
+		{
+			name:        "success_-_updates_extension",
+			body:        strings.NewReader(schemaJSON),
+			contentType: "application/json",
+			setupMock:   returns(services.GraphExtensionUpsertResult{ExtensionExisted: true}, nil),
+			expected:    expected{status: http.StatusOK},
+		},
+		{
+			name:        "success_-_accepts_zip",
+			body:        &zipBody,
+			contentType: "application/zip",
+			setupMock:   returns(services.GraphExtensionUpsertResult{}, nil),
+			expected:    expected{status: http.StatusCreated},
+		},
+		{
+			name:        "error_-_empty_body",
+			contentType: "application/json",
+			setupMock:   notCalled,
+			expected:    expected{status: http.StatusBadRequest, errorMessage: "open graph extension payload cannot be empty"},
+		},
+		{
+			name:        "error_-_body_too_large",
+			body:        strings.NewReader(`{"schema":{"name":"` + strings.Repeat("a", api.DefaultAPIPayloadReadLimitBytes) + `"}}`),
+			contentType: "application/json",
+			setupMock:   notCalled,
+			expected:    expected{status: http.StatusBadRequest, errorMessage: "unable to decode graph extension payload: http: request body too large"},
+		},
+		{
+			name:        "error_-_content_type",
+			body:        strings.NewReader(schemaJSON),
+			contentType: "text/plain",
+			setupMock:   notCalled,
+			expected:    expected{status: http.StatusUnsupportedMediaType, errorMessage: "invalid content-type: [text/plain]; Content type must be application/json or application/zip"},
+		},
+		{
+			name:        "error_-_malformed_payload",
+			body:        strings.NewReader(`{`),
+			contentType: "application/json",
+			setupMock:   notCalled,
+			expected:    expected{status: http.StatusBadRequest, errorMessage: "unable to decode graph extension payload: unexpected EOF"},
+		},
+		{
+			name:        "error_-_validation",
+			body:        strings.NewReader(schemaJSON),
+			contentType: "application/json",
+			setupMock:   returns(services.GraphExtensionUpsertResult{}, fmt.Errorf("%w: rejected", services.ErrGraphExtensionValidation)),
+			expected:    expected{status: http.StatusBadRequest, errorMessage: "graph schema validation error: rejected"},
+		},
+		{
+			name:        "error_-_builtin_extension",
+			body:        strings.NewReader(schemaJSON),
+			contentType: "application/json",
+			setupMock:   returns(services.GraphExtensionUpsertResult{}, fmt.Errorf("graph schema upsert error: %w", services.ErrGraphExtensionBuiltIn)),
+			expected:    expected{status: http.StatusBadRequest, errorMessage: "graph schema upsert error: cannot modify a built-in graph extension"},
+		},
+		{
+			name:        "error_-_unexpected",
+			body:        strings.NewReader(schemaJSON),
+			contentType: "application/json",
+			setupMock:   returns(services.GraphExtensionUpsertResult{}, errors.New("private database detail")),
+			expected:    expected{status: http.StatusInternalServerError, errorMessage: "an internal error has occurred that is preventing the service from servicing this request"},
+		},
+	}
+
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			var (
+				serviceMock = mocks.NewMockOpenGraphSchema(t)
+				handlerSet  = handlers.NewHandlersContainer(serviceMock)
+				recorder    = httptest.NewRecorder()
+				request     = httptest.NewRequest(http.MethodPut, "/api/v2/extensions", testCase.body)
+			)
+
+			// httptest substitutes an empty reader for a missing body, so it is removed to reach the handler's guard.
+			if testCase.body == nil {
+				request.Body = nil
+			}
+			request.Header.Set("Content-Type", testCase.contentType)
+			testCase.setupMock(request.Context(), serviceMock)
+
+			handlerSet.UpsertExtension(recorder, request)
+
+			assert.Equal(t, testCase.expected.status, recorder.Code)
+			if testCase.expected.errorMessage == "" {
+				assert.Empty(t, recorder.Body.String())
+			} else {
+				var response responses.ErrorWrapper
+
+				assert.Equal(t, "application/json", recorder.Header().Get("Content-Type"))
+				require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &response))
+				require.Len(t, response.Errors, 1)
+				assert.Equal(t, testCase.expected.errorMessage, response.Errors[0].Message)
+			}
+		})
+	}
+}
 
 func TestHandlers_ListExtensions(t *testing.T) {
 	t.Parallel()
