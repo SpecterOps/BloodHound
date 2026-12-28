@@ -1,4 +1,4 @@
-// Copyright 2025 Specter Ops, Inc.
+// Copyright 2026 Specter Ops, Inc.
 //
 // Licensed under the Apache License, Version 2.0
 // you may not use this file except in compliance with the License.
@@ -14,13 +14,9 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package tiering
+package graphschema
 
 import (
-	"strings"
-
-	"github.com/specterops/bloodhound/packages/go/graphschema/ad"
-	"github.com/specterops/bloodhound/packages/go/graphschema/common"
 	"github.com/specterops/dawgs/graph"
 )
 
@@ -35,21 +31,9 @@ var (
 )
 
 func IsTierZero(node *graph.Node) bool {
-	if node.Kinds.ContainsOneOf(KindTagTierZero) {
-		return true
-	} else {
-		// We can safely ignore the error here
-		startSystemTags, _ := node.Properties.Get(common.SystemTags.String()).String()
-		return strings.Contains(startSystemTags, ad.AdminTierZero)
-	}
+	return node.Kinds.ContainsOneOf(KindTagTierZero)
 }
 
 func IsOwned(node *graph.Node) bool {
-	if node.Kinds.ContainsOneOf(KindTagOwned) {
-		return true
-	} else {
-		// We can safely ignore the error here
-		startSystemTags, _ := node.Properties.Get(common.SystemTags.String()).String()
-		return strings.Contains(startSystemTags, ad.Owned)
-	}
+	return node.Kinds.ContainsOneOf(KindTagOwned)
 }

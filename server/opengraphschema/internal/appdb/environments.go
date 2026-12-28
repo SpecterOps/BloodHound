@@ -128,21 +128,35 @@ func (s *Store) ListEnvironments(ctx context.Context, filters params.Filters, so
 	return environments, total, nil
 }
 
-// CreateEnvironment persists an environment and returns its resolved display names.
-func (s *Store) CreateEnvironment(ctx context.Context, extensionID, environmentKindID, sourceKindID int32) (services.Environment, error) {
-	insertBuilder := sqlbuilder.PostgreSQL.NewInsertBuilder()
+// CreateEnvironment persists an environment for the named environment and source kinds, registering either
+// kind if needed, and returns its resolved display names.
+func (s *Store) CreateEnvironment(ctx context.Context, extensionID int32, environmentKindName, sourceKindName string) (services.Environment, error) {
+	var (
+		environmentKindBuilder = sqlbuilder.PostgreSQL.NewSelectBuilder()
+		sourceKindBuilder      = sqlbuilder.PostgreSQL.NewSelectBuilder()
+		insertBuilder          = sqlbuilder.PostgreSQL.NewInsertBuilder()
+		insertSelectBuilder    = insertBuilder.Select("ek.id", "sk.id")
+		selectBuilder          = sqlbuilder.PostgreSQL.NewSelectBuilder()
+	)
+
+	environmentKindBuilder.Select("id", "name")
+	environmentKindBuilder.From("upsert_kind(" + environmentKindBuilder.Var(environmentKindName) + ")")
+	sourceKindBuilder.Select("id", "name")
+	sourceKindBuilder.From("upsert_kind(" + sourceKindBuilder.Var(sourceKindName) + ")")
 	insertBuilder.InsertInto(tableSchemaEnvironments)
-	insertBuilder.Cols("schema_extension_id", "environment_kind_id", "source_kind_id")
-	insertBuilder.Values(extensionID, environmentKindID, sourceKindID)
+	insertBuilder.Cols("environment_kind_id", "source_kind_id", "schema_extension_id")
+	insertSelectBuilder.SelectMore(insertSelectBuilder.Var(extensionID))
+	insertSelectBuilder.From(insertSelectBuilder.As("environment_kind", "ek"), insertSelectBuilder.As("source_kind", "sk"))
 	insertBuilder.Returning("id", "schema_extension_id", "environment_kind_id", "source_kind_id", "created_at", "updated_at", "deleted_at")
-	selectBuilder := sqlbuilder.PostgreSQL.NewSelectBuilder()
 	selectBuilder.With(sqlbuilder.PostgreSQL.NewCTEBuilder().With(
+		sqlbuilder.PostgreSQL.NewCTEQueryBuilder().Table("environment_kind", "id", "name").As(environmentKindBuilder),
+		sqlbuilder.PostgreSQL.NewCTEQueryBuilder().Table("source_kind", "id", "name").As(sourceKindBuilder),
 		sqlbuilder.PostgreSQL.NewCTEQueryBuilder().Table("inserted_environment").As(insertBuilder)))
 	selectBuilder.Select("ie.id", "ie.schema_extension_id", "ext.display_name AS schema_extension_display_name",
-		"ie.environment_kind_id", "k.name AS environment_kind_name", "COALESCE(sn.display_name, '') AS environment_kind_display_name",
+		"ie.environment_kind_id", "ek.name AS environment_kind_name", "COALESCE(sn.display_name, '') AS environment_kind_display_name",
 		"ie.source_kind_id", "ie.created_at", "ie.updated_at", "ie.deleted_at")
 	selectBuilder.From(selectBuilder.As("inserted_environment", "ie"))
-	selectBuilder.Join(selectBuilder.As(tableKind, "k"), "ie.environment_kind_id = k.id")
+	selectBuilder.Join(selectBuilder.As("environment_kind", "ek"), "ie.environment_kind_id = ek.id")
 	selectBuilder.Join(selectBuilder.As(tableSchemaExtensions, "ext"), "ie.schema_extension_id = ext.id")
 	selectBuilder.JoinWithOption(sqlbuilder.LeftJoin, selectBuilder.As(tableSchemaNodeKinds, "sn"), "ie.environment_kind_id = sn.kind_id")
 	sqlQuery, args := selectBuilder.Build()
@@ -155,18 +169,26 @@ func (s *Store) CreateEnvironment(ctx context.Context, extensionID, environmentK
 	}
 }
 
-// UpdateEnvironment changes an environment's source kind and returns its resolved fields.
-func (s *Store) UpdateEnvironment(ctx context.Context, environment services.Environment) (services.Environment, error) {
-	updateBuilder := sqlbuilder.PostgreSQL.NewUpdateBuilder()
+// UpdateEnvironment sets an environment's source kind by name, registering the kind if needed, and returns
+// its resolved fields.
+func (s *Store) UpdateEnvironment(ctx context.Context, environmentID int32, sourceKindName string) (services.Environment, error) {
+	var (
+		sourceKindBuilder = sqlbuilder.PostgreSQL.NewSelectBuilder()
+		updateBuilder     = sqlbuilder.PostgreSQL.NewUpdateBuilder()
+		selectBuilder     = sqlbuilder.PostgreSQL.NewSelectBuilder()
+	)
+
+	sourceKindBuilder.Select("id", "name")
+	sourceKindBuilder.From("upsert_kind(" + sourceKindBuilder.Var(sourceKindName) + ")")
 	updateBuilder.Update(tableSchemaEnvironments)
 	updateBuilder.Set(
-		updateBuilder.Assign("source_kind_id", environment.SourceKindID),
+		updateBuilder.Assign("source_kind_id", sqlbuilder.Raw("(SELECT id FROM source_kind)")),
 		updateBuilder.Assign("updated_at", sqlbuilder.Raw("NOW()")),
 	)
-	updateBuilder.Where(updateBuilder.Equal("id", environment.ID))
+	updateBuilder.Where(updateBuilder.Equal("id", environmentID))
 	updateBuilder.Returning("id", "schema_extension_id", "environment_kind_id", "source_kind_id", "created_at", "updated_at", "deleted_at")
-	selectBuilder := sqlbuilder.PostgreSQL.NewSelectBuilder()
 	selectBuilder.With(sqlbuilder.PostgreSQL.NewCTEBuilder().With(
+		sqlbuilder.PostgreSQL.NewCTEQueryBuilder().Table("source_kind", "id", "name").As(sourceKindBuilder),
 		sqlbuilder.PostgreSQL.NewCTEQueryBuilder().Table("updated_environment").As(updateBuilder)))
 	selectBuilder.Select("ue.id", "ue.schema_extension_id", "ext.display_name AS schema_extension_display_name",
 		"ue.environment_kind_id", "k.name AS environment_kind_name", "COALESCE(sn.display_name, '') AS environment_kind_display_name",
@@ -202,43 +224,65 @@ func (s *Store) DeleteEnvironment(ctx context.Context, environmentID int32) erro
 }
 
 type environmentPrincipalKindRow struct {
-	EnvironmentID   int32     `db:"environment_id"`
-	PrincipalKindID int32     `db:"principal_kind"`
-	CreatedAt       time.Time `db:"created_at"`
+	EnvironmentID     int32     `db:"environment_id"`
+	PrincipalKindID   int32     `db:"principal_kind"`
+	PrincipalKindName string    `db:"principal_kind_name"`
+	CreatedAt         time.Time `db:"created_at"`
 }
 
 // toEnvironmentPrincipalKind maps a principal-kind database row to the service model.
 func toEnvironmentPrincipalKind(row environmentPrincipalKindRow) services.EnvironmentPrincipalKind {
 	return services.EnvironmentPrincipalKind{
-		EnvironmentID:   row.EnvironmentID,
-		PrincipalKindID: row.PrincipalKindID,
-		CreatedAt:       row.CreatedAt,
+		EnvironmentID:     row.EnvironmentID,
+		PrincipalKindID:   row.PrincipalKindID,
+		PrincipalKindName: row.PrincipalKindName,
+		CreatedAt:         row.CreatedAt,
 	}
 }
 
-// CreatePrincipalKind sets a kind as a principal so analysis can identify principal nodes in the environment.
-func (s *Store) CreatePrincipalKind(ctx context.Context, environmentID, principalKindID int32) (services.EnvironmentPrincipalKind, error) {
-	insertBuilder := sqlbuilder.PostgreSQL.NewInsertBuilder()
+// CreatePrincipalKind sets an existing kind, by name, as a principal so analysis can identify principal nodes in the
+// environment. It returns ErrPrincipalKindNotFound when no kind has that name.
+func (s *Store) CreatePrincipalKind(ctx context.Context, environmentID int32, principalKindName string) (services.EnvironmentPrincipalKind, error) {
+	var (
+		principalKindBuilder = sqlbuilder.PostgreSQL.NewSelectBuilder()
+		insertBuilder        = sqlbuilder.PostgreSQL.NewInsertBuilder()
+		insertSelectBuilder  = insertBuilder.Select("pk.id")
+		selectBuilder        = sqlbuilder.PostgreSQL.NewSelectBuilder()
+	)
+
+	principalKindBuilder.Select("id", "name")
+	principalKindBuilder.From(tableKind)
+	principalKindBuilder.Where(principalKindBuilder.Equal("name", principalKindName))
 	insertBuilder.InsertInto(tableSchemaEnvironmentPrincipalKinds)
-	insertBuilder.Cols("environment_id", "principal_kind")
-	insertBuilder.Values(environmentID, principalKindID)
+	insertBuilder.Cols("principal_kind", "environment_id")
+	insertSelectBuilder.SelectMore(insertSelectBuilder.Var(environmentID))
+	insertSelectBuilder.From(insertSelectBuilder.As("principal_kind", "pk"))
 	insertBuilder.Returning("environment_id", "principal_kind", "created_at")
-	sqlQuery, args := insertBuilder.Build()
+	selectBuilder.With(sqlbuilder.PostgreSQL.NewCTEBuilder().With(
+		sqlbuilder.PostgreSQL.NewCTEQueryBuilder().Table("principal_kind", "id", "name").As(principalKindBuilder),
+		sqlbuilder.PostgreSQL.NewCTEQueryBuilder().Table("inserted_principal_kind").As(insertBuilder)))
+	selectBuilder.Select("ipk.environment_id", "ipk.principal_kind", "pk.name AS principal_kind_name", "ipk.created_at")
+	selectBuilder.From(selectBuilder.As("inserted_principal_kind", "ipk"))
+	selectBuilder.Join(selectBuilder.As("principal_kind", "pk"), "ipk.principal_kind = pk.id")
+	sqlQuery, args := selectBuilder.Build()
 	if rows, err := s.db.Query(ctx, sqlQuery, args...); err != nil {
 		return services.EnvironmentPrincipalKind{}, checkPrincipalKindWriteError(fmt.Errorf("creating environment principal kind: %w", err))
-	} else if row, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[environmentPrincipalKindRow]); err != nil {
+	} else if row, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[environmentPrincipalKindRow]); errors.Is(err, pgx.ErrNoRows) {
+		return services.EnvironmentPrincipalKind{}, fmt.Errorf("%w: %s", services.ErrPrincipalKindNotFound, principalKindName)
+	} else if err != nil {
 		return services.EnvironmentPrincipalKind{}, checkPrincipalKindWriteError(fmt.Errorf("reading created environment principal kind: %w", err))
 	} else {
 		return toEnvironmentPrincipalKind(row), nil
 	}
 }
 
-// GetPrincipalKindsByEnvironmentID returns the environment principal kinds for the given ID.
+// GetPrincipalKindsByEnvironmentID returns the environment principal kinds, with their kind names, for the given ID.
 func (s *Store) GetPrincipalKindsByEnvironmentID(ctx context.Context, environmentID int32) ([]services.EnvironmentPrincipalKind, error) {
 	selectBuilder := sqlbuilder.PostgreSQL.NewSelectBuilder()
-	selectBuilder.Select("environment_id", "principal_kind", "created_at")
-	selectBuilder.From(tableSchemaEnvironmentPrincipalKinds)
-	selectBuilder.Where(selectBuilder.Equal("environment_id", environmentID))
+	selectBuilder.Select("epk.environment_id", "epk.principal_kind", "k.name AS principal_kind_name", "epk.created_at")
+	selectBuilder.From(selectBuilder.As(tableSchemaEnvironmentPrincipalKinds, "epk"))
+	selectBuilder.Join(selectBuilder.As(tableKind, "k"), "epk.principal_kind = k.id")
+	selectBuilder.Where(selectBuilder.Equal("epk.environment_id", environmentID))
 	sqlQuery, args := selectBuilder.Build()
 	if rows, err := s.db.Query(ctx, sqlQuery, args...); err != nil {
 		return nil, fmt.Errorf("listing environment principal kinds: %w", err)

@@ -22,6 +22,9 @@ import (
 	"context"
 
 	"github.com/specterops/bloodhound/packages/go/params"
+	"github.com/specterops/bloodhound/packages/go/pgtransaction"
+	"github.com/specterops/bloodhound/server/assetgrouptags"
+	"github.com/specterops/bloodhound/server/savedqueries"
 )
 
 // Database describes the persistence capabilities the opengraphschema Service requires.
@@ -32,6 +35,40 @@ type Database interface {
 	GetKindInfos(ctx context.Context, kindName string) ([]KindInfo, error)
 	GetExtension(ctx context.Context, id int32) (Extension, error)
 	GetRelationshipKind(ctx context.Context, id int32) (RelationshipKind, error)
+	CreateExtension(ctx context.Context, extension Extension) (Extension, error)
+	UpdateExtension(ctx context.Context, extension Extension) (Extension, error)
+	GetGraphSchemaNodeKindsByExtensionId(ctx context.Context, extensionID int32) ([]NodeKind, error)
+	CreateGraphSchemaNodeKind(ctx context.Context, extensionID int32, nodeKind NodeInput) (NodeKind, error)
+	UpdateGraphSchemaNodeKind(ctx context.Context, nodeKind NodeKind) (NodeKind, error)
+	DeleteGraphSchemaNodeKind(ctx context.Context, nodeKindID int32) error
+	CreateKindInfo(ctx context.Context, kindID int32, nodeKindID, relationshipKindID *int32, kindInfo KindInfoInput) (KindInfo, error)
+	UpdateKindInfo(ctx context.Context, kindInfo KindInfo) (KindInfo, error)
+	DeleteKindInfo(ctx context.Context, kindInfoID int32) error
+	CreateCustomNodeKinds(ctx context.Context, customNodeKinds []CustomNodeKind) ([]CustomNodeKind, error)
+	GetCustomNodeKinds(ctx context.Context) ([]CustomNodeKind, error)
+	UpdateCustomNodeKind(ctx context.Context, customNodeKind CustomNodeKind) (CustomNodeKind, error)
+	DeleteCustomNodeKind(ctx context.Context, kindName string) error
+	GetGraphSchemaRelationshipKindsByExtensionId(ctx context.Context, extensionID int32) ([]RelationshipKind, error)
+	CreateGraphSchemaRelationshipKind(ctx context.Context, extensionID int32, relationshipKind RelationshipKindInput) (RelationshipKind, error)
+	UpdateGraphSchemaRelationshipKind(ctx context.Context, relationshipKind RelationshipKind) (RelationshipKind, error)
+	DeleteGraphSchemaRelationshipKind(ctx context.Context, relationshipKindID int32) error
+	CreateEnvironment(ctx context.Context, extensionID int32, environmentKindName, sourceKindName string) (Environment, error)
+	UpdateEnvironment(ctx context.Context, environmentID int32, sourceKindName string) (Environment, error)
+	DeleteEnvironment(ctx context.Context, environmentID int32) error
+	CreatePrincipalKind(ctx context.Context, environmentID int32, principalKindName string) (EnvironmentPrincipalKind, error)
+	GetPrincipalKindsByEnvironmentID(ctx context.Context, environmentID int32) ([]EnvironmentPrincipalKind, error)
+	DeletePrincipalKind(ctx context.Context, environmentID, principalKindID int32) error
+	GetFindingsByExtensionId(ctx context.Context, extensionID int32) ([]Finding, error)
+	CreateFinding(ctx context.Context, findingType FindingType, extensionID int32, relationshipKindName, environmentKindName, name, displayName, pzDisplayName string) (Finding, error)
+	UpdateFinding(ctx context.Context, findingID int32, findingInput FindingInput) (Finding, error)
+	DeleteFinding(ctx context.Context, findingID int32) error
+	CreateRemediation(ctx context.Context, findingID int32, shortDescription, longDescription, shortRemediation, longRemediation string) (Remediation, error)
+	UpdateRemediation(ctx context.Context, findingID int32, shortDescription, longDescription, shortRemediation, longRemediation string) (Remediation, error)
+
+	// BeginTransaction opens a transaction the service commits or rolls back.
+	BeginTransaction(ctx context.Context) (pgtransaction.Transaction, error)
+	// NewTransactionStore builds a Database whose operations run inside transaction.
+	NewTransactionStore(transaction pgtransaction.Transaction) Database
 }
 
 type FeatureFlag interface {
@@ -40,11 +77,19 @@ type FeatureFlag interface {
 
 // Service implements the OpenGraph schema use cases on top of a Database implementation.
 type Service struct {
-	db                Database
-	markdownValidator *markdownValidator
+	db                           Database
+	savedQueriesAdapterGenerator savedqueries.ExtensionSavedQueriesAdapterGenerator
+	pzRulesAdapterGenerator      assetgrouptags.ExtensionPZRulesAdapterGenerator
+	markdownValidator            *markdownValidator
 }
 
-// NewService constructs a Service backed by the supplied Database implementation.
-func NewService(databaseInterface Database) *Service {
-	return &Service{db: databaseInterface, markdownValidator: newMarkdownValidator()}
+// NewService constructs a Service backed by the supplied Database implementation. The adapter generators
+// let the extension upsert run the saved queries and PZ rules slices on its own transaction.
+func NewService(databaseInterface Database, savedQueriesAdapterGenerator savedqueries.ExtensionSavedQueriesAdapterGenerator, pzRulesAdapterGenerator assetgrouptags.ExtensionPZRulesAdapterGenerator) *Service {
+	return &Service{
+		db:                           databaseInterface,
+		savedQueriesAdapterGenerator: savedQueriesAdapterGenerator,
+		pzRulesAdapterGenerator:      pzRulesAdapterGenerator,
+		markdownValidator:            newMarkdownValidator(),
+	}
 }

@@ -30,7 +30,7 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/model"
 	"github.com/specterops/bloodhound/cmd/api/src/utils/test"
 	graphmocks "github.com/specterops/bloodhound/cmd/api/src/vendormocks/dawgs/graph"
-	"github.com/specterops/bloodhound/packages/go/analysis/tiering"
+	"github.com/specterops/bloodhound/packages/go/graphschema"
 	"github.com/specterops/bloodhound/packages/go/graphschema/ad"
 	"github.com/specterops/bloodhound/packages/go/graphschema/azure"
 	"github.com/specterops/bloodhound/packages/go/graphschema/common"
@@ -62,7 +62,7 @@ func TestResources_ListKinds(t *testing.T) {
 		mockKindsResp  = graph.Kinds{
 			ad.User,
 			ad.DCSync,
-			tiering.KindTagTierZero,
+			graphschema.KindTagTierZero,
 			common.MigrationData,
 			azure.Entity,
 			azure.HasRole,

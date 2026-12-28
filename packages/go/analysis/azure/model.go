@@ -17,7 +17,6 @@
 package azure
 
 import (
-	"github.com/specterops/bloodhound/packages/go/analysis/tiering"
 	"github.com/specterops/bloodhound/packages/go/graphschema"
 	"github.com/specterops/dawgs/graph"
 )
@@ -82,8 +81,8 @@ func FromGraphNode(primaryNodeKinds graphschema.PrimaryDisplayKinds, node *graph
 	return Node{
 		Kind:          graphschema.GetNodeKindDisplayLabel(primaryNodeKinds, node),
 		Kinds:         node.Kinds.Strings(),
-		IsTierZero:    tiering.IsTierZero(node),
-		IsOwnedObject: tiering.IsOwned(node),
+		IsTierZero:    graphschema.IsTierZero(node),
+		IsOwnedObject: graphschema.IsOwned(node),
 		Properties:    node.Properties.Map,
 	}
 }

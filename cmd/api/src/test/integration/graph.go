@@ -24,6 +24,7 @@ import (
 
 	"github.com/specterops/bloodhound/cmd/api/src/test"
 	"github.com/specterops/bloodhound/cmd/api/src/test/must"
+	"github.com/specterops/bloodhound/packages/go/graphschema"
 	"github.com/specterops/bloodhound/packages/go/graphschema/ad"
 	"github.com/specterops/bloodhound/packages/go/graphschema/azure"
 	"github.com/specterops/bloodhound/packages/go/graphschema/common"
@@ -381,11 +382,12 @@ func (s *GraphTestContext) NewActiveDirectoryUser(name, domainSID string, isTier
 		ad.DomainSID:    domainSID,
 	}
 
-	if isTierZero != nil && isTierZero[0] {
-		propertyMap[common.SystemTags] = ad.AdminTierZero
+	kinds := graph.Kinds{ad.Entity, ad.User}
+	if len(isTierZero) > 0 && isTierZero[0] {
+		kinds = append(kinds, graphschema.KindTagTierZero)
 	}
 
-	return s.NewNode(graph.AsProperties(propertyMap), ad.Entity, ad.User)
+	return s.NewNode(graph.AsProperties(propertyMap), kinds...)
 }
 
 func (s *GraphTestContext) NewCustomActiveDirectoryUser(properties *graph.Properties) *graph.Node {
