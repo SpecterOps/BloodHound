@@ -434,6 +434,17 @@ export type SupportBundleSummaryStatus = {
     current: ManagementOperation | null;
 };
 
+// A client's update that is running or queued (and not expired), and the update that ended last.
+export type ClientUpdateSummary = {
+    current: ManagementOperation | null;
+    last_finished: ManagementOperation | null;
+};
+
+// The newest SharpHound Enterprise version clients can be updated to; null when BloodHound has no update package.
+export type GetAvailableClientUpdateVersionResponse = BasicResponse<{
+    version: string | null;
+}>;
+
 export type SupportBundleDownloadURLResponse = BasicResponse<{
     download_url: string;
     expires_at: string;

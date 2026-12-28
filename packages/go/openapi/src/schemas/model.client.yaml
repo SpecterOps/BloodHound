@@ -83,3 +83,7 @@ allOf:
         description: |
           Whether the client is opted in to automatic updates. BloodHound queues new releases for it only while
           the `clients.self_update` setting is `automatic`. Set with `PUT /api/v2/clients/{client_id}`.
+      update_summary:
+        readOnly: true
+        allOf:
+          - $ref: './model.client-update-summary.yaml'

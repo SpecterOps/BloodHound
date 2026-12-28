@@ -20784,6 +20784,61 @@
         }
       }
     },
+    "/api/v2/clients/updates/available": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/header.prefer"
+        }
+      ],
+      "get": {
+        "operationId": "GetAvailableClientUpdateVersion",
+        "summary": "Get the newest SharpHound Enterprise version clients can be updated to",
+        "description": "Endpoint for users to read the newest SharpHound Enterprise version that BloodHound has an update\npackage for. Whether a given client may be updated to it is checked when the update is queued.\nRefused (403) while the `collector_self_update` feature flag is off.\n",
+        "tags": [
+          "Clients",
+          "Enterprise"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "description": "The newest version, as major.minor.patch, or null when BloodHound has no update package.\n",
+                          "allOf": [
+                            {
+                              "$ref": "#/components/schemas/null.string.response"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      }
+    },
     "/api/v2/tasks/available": {
       "parameters": [
         {
@@ -27009,6 +27064,183 @@
           "openhound"
         ]
       },
+      "enum.client-management-operation-type": {
+        "type": "string",
+        "enum": [
+          "support_bundle",
+          "update"
+        ]
+      },
+      "enum.client-management-operation-status": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "running",
+          "succeeded",
+          "failed",
+          "canceled"
+        ]
+      },
+      "null.time.response": {
+        "type": "string",
+        "nullable": true,
+        "format": "date-time",
+        "description": "An RFC-3339 formatted string"
+      },
+      "null.string.response": {
+        "type": "string",
+        "nullable": true
+      },
+      "enum.client-management-operation-update-result": {
+        "type": "string",
+        "description": "How an update ended on the host. `succeeded`: the target version is installed and running. `rejected`: the\nupdate was not applied and the previous version still runs. `rolled_back`: the target version was activated,\nfailed, and the previous version runs again. `failed`: switching back failed too, and the host needs attention.\n",
+        "enum": [
+          "succeeded",
+          "rejected",
+          "rolled_back",
+          "failed"
+        ]
+      },
+      "model.client-management-operation": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/model.components.uuid"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "client_id": {
+                "type": "string",
+                "format": "uuid",
+                "readOnly": true
+              },
+              "artifact_id": {
+                "type": "string",
+                "format": "uuid",
+                "nullable": true
+              },
+              "type": {
+                "readOnly": true,
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/enum.client-management-operation-type"
+                  }
+                ]
+              },
+              "status": {
+                "readOnly": true,
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/enum.client-management-operation-status"
+                  }
+                ]
+              },
+              "requested_by_user_id": {
+                "type": "string",
+                "format": "uuid",
+                "nullable": true
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time",
+                "readOnly": true
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time",
+                "readOnly": true
+              },
+              "started_at": {
+                "readOnly": true,
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/null.time.response"
+                  }
+                ]
+              },
+              "completed_at": {
+                "readOnly": true,
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/null.time.response"
+                  }
+                ]
+              },
+              "execution_time": {
+                "type": "string",
+                "format": "date-time",
+                "readOnly": true
+              },
+              "target_version": {
+                "description": "The SharpHound Enterprise version an update installs, as major.minor.patch. Null for other operation types.",
+                "readOnly": true,
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/null.string.response"
+                  }
+                ]
+              },
+              "expires_at": {
+                "description": "When an update may no longer start. The client rejects an update it claims at or after this time. Null for other operation types.",
+                "readOnly": true,
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/null.time.response"
+                  }
+                ]
+              },
+              "reason": {
+                "description": "The short snake_case code the client sent to say why the operation did not succeed. Null when there is none.",
+                "readOnly": true,
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/null.string.response"
+                  }
+                ]
+              },
+              "update": {
+                "description": "How an update ended, as the client reported it. Null until an update operation ends, and for other operation types.",
+                "type": "object",
+                "nullable": true,
+                "readOnly": true,
+                "properties": {
+                  "result": {
+                    "$ref": "#/components/schemas/enum.client-management-operation-update-result"
+                  },
+                  "installed_version": {
+                    "type": "string",
+                    "description": "The major.minor.patch version of the client that reported the result."
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "model.client-update-summary": {
+        "type": "object",
+        "description": "The client's update operations, for following an update. Each slot is null when there is no such update.\n",
+        "properties": {
+          "current": {
+            "nullable": true,
+            "description": "The update that is running, or queued and not yet expired. A queued update whose `expires_at` has\npassed never starts, so it is not shown here.\n",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/model.client-management-operation"
+              }
+            ]
+          },
+          "last_finished": {
+            "nullable": true,
+            "description": "The update that ended last. Every outcome but success has status `failed`: read how it ended from\n`update.result` and `reason`.\n",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/model.client-management-operation"
+              }
+            ]
+          }
+        }
+      },
       "model.client": {
         "allOf": [
           {
@@ -27119,6 +27351,14 @@
                 "type": "boolean",
                 "readOnly": true,
                 "description": "Whether the client is opted in to automatic updates. BloodHound queues new releases for it only while\nthe `clients.self_update` setting is `automatic`. Set with `PUT /api/v2/clients/{client_id}`.\n"
+              },
+              "update_summary": {
+                "readOnly": true,
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/model.client-update-summary"
+                  }
+                ]
               }
             }
           }
@@ -27995,16 +28235,6 @@
             }
           }
         }
-      },
-      "null.time.response": {
-        "type": "string",
-        "nullable": true,
-        "format": "date-time",
-        "description": "An RFC-3339 formatted string"
-      },
-      "null.string.response": {
-        "type": "string",
-        "nullable": true
       },
       "model.asset-group-tags-selector-response": {
         "allOf": [
@@ -30814,13 +31044,6 @@
           }
         }
       },
-      "enum.client-management-operation-type": {
-        "type": "string",
-        "enum": [
-          "support_bundle",
-          "update"
-        ]
-      },
       "model.client-management-operation-queue-request": {
         "type": "object",
         "required": [
@@ -30850,142 +31073,6 @@
             "description": "Optional for `update` operations, refused for other types. The update is not started at or after this time.\nIt must be after both now and `execution_time`. Defaults to 30 days after the later of the two.\n"
           }
         }
-      },
-      "enum.client-management-operation-status": {
-        "type": "string",
-        "enum": [
-          "queued",
-          "running",
-          "succeeded",
-          "failed",
-          "canceled"
-        ]
-      },
-      "enum.client-management-operation-update-result": {
-        "type": "string",
-        "description": "How an update ended on the host. `succeeded`: the target version is installed and running. `rejected`: the\nupdate was not applied and the previous version still runs. `rolled_back`: the target version was activated,\nfailed, and the previous version runs again. `failed`: switching back failed too, and the host needs attention.\n",
-        "enum": [
-          "succeeded",
-          "rejected",
-          "rolled_back",
-          "failed"
-        ]
-      },
-      "model.client-management-operation": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/model.components.uuid"
-          },
-          {
-            "type": "object",
-            "properties": {
-              "client_id": {
-                "type": "string",
-                "format": "uuid",
-                "readOnly": true
-              },
-              "artifact_id": {
-                "type": "string",
-                "format": "uuid",
-                "nullable": true
-              },
-              "type": {
-                "readOnly": true,
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/enum.client-management-operation-type"
-                  }
-                ]
-              },
-              "status": {
-                "readOnly": true,
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/enum.client-management-operation-status"
-                  }
-                ]
-              },
-              "requested_by_user_id": {
-                "type": "string",
-                "format": "uuid",
-                "nullable": true
-              },
-              "created_at": {
-                "type": "string",
-                "format": "date-time",
-                "readOnly": true
-              },
-              "updated_at": {
-                "type": "string",
-                "format": "date-time",
-                "readOnly": true
-              },
-              "started_at": {
-                "readOnly": true,
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/null.time.response"
-                  }
-                ]
-              },
-              "completed_at": {
-                "readOnly": true,
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/null.time.response"
-                  }
-                ]
-              },
-              "execution_time": {
-                "type": "string",
-                "format": "date-time",
-                "readOnly": true
-              },
-              "target_version": {
-                "description": "The SharpHound Enterprise version an update installs, as major.minor.patch. Null for other operation types.",
-                "readOnly": true,
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/null.string.response"
-                  }
-                ]
-              },
-              "expires_at": {
-                "description": "When an update may no longer start. The client rejects an update it claims at or after this time. Null for other operation types.",
-                "readOnly": true,
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/null.time.response"
-                  }
-                ]
-              },
-              "reason": {
-                "description": "The short snake_case code the client sent to say why the operation did not succeed. Null when there is none.",
-                "readOnly": true,
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/null.string.response"
-                  }
-                ]
-              },
-              "update": {
-                "description": "How an update ended, as the client reported it. Null until an update operation ends, and for other operation types.",
-                "type": "object",
-                "nullable": true,
-                "readOnly": true,
-                "properties": {
-                  "result": {
-                    "$ref": "#/components/schemas/enum.client-management-operation-update-result"
-                  },
-                  "installed_version": {
-                    "type": "string",
-                    "description": "The major.minor.patch version of the client that reported the result."
-                  }
-                }
-              }
-            }
-          }
-        ]
       },
       "model.client-management-operation-start-request": {
         "type": "object",

@@ -97,6 +97,7 @@ import {
     GetAlertEventTypesResponse,
     GetAlertResponse,
     GetAlertsResponse,
+    GetAvailableClientUpdateVersionResponse,
     GetClientResponse,
     GetCollectorJobHistoryResponse,
     GetCollectorJobProfilesResponse,
@@ -916,6 +917,10 @@ class BHEAPIClient {
             { operation_type: ManagementOperationType.UPDATE, ...request },
             options
         );
+
+    // Returns the newest SharpHound Enterprise version clients can be updated to, or null when there is none.
+    getAvailableClientUpdateVersion = (options?: RequestOptions) =>
+        this.baseClient.get<GetAvailableClientUpdateVersionResponse>('/api/v2/clients/updates/available', options);
 
     downloadSupportBundleArtifact = (clientId: string, artifactId: string, options?: RequestOptions) =>
         this.baseClient.get(`/api/v2/clients/${clientId}/artifacts/${artifactId}`, {

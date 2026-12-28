@@ -15,7 +15,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { EnvironmentRequest } from './requests';
-import type { SupportBundleSummaryStatus } from './responses';
+import type { ClientUpdateSummary, SupportBundleSummaryStatus } from './responses';
 
 export type SortBy<Field extends string> = `${'' | '-'}${Field}`;
 
@@ -569,6 +569,7 @@ export type Client = {
     issuer_address_override: string;
     support_bundle_summary: SupportBundleSummaryStatus;
     automatic_updates: boolean;
+    update_summary: ClientUpdateSummary;
 };
 
 export type FileIngestJob = TimestampFields & {
