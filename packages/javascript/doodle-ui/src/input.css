@@ -26,6 +26,6 @@
 
     body,
     .docs-story {
-        @apply transition-colors dark:bg-neutral-dark-1;
+        @apply transition-colors dark:bg-surface;
     }
 }

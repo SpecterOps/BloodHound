@@ -36,9 +36,7 @@ const SubNavListItem: FC<{
         <li
             className={cn(
                 'flex items-center min-h-7 rounded focus-within:focus-ring-inset focus-within:[--focus-ring:var(--common-white)]',
-                isActiveRoute
-                    ? 'text-common-white bg-primary dark:text-primary-variant dark:bg-neutral-4'
-                    : navHoverClasses
+                isActiveRoute ? 'text-common-white bg-primary dark:text-interactive dark:bg-neutral-4' : navHoverClasses
             )}>
             {/* Full width ensures that even clicking white space activates the link */}
             {/* Anchor uses block display instead of inline so full width works */}
@@ -110,7 +108,7 @@ const SubNav: React.FC<{
             className={cn(
                 'bottom-2 w-[264px] p-2 rounded cursor-default z-subNav',
                 'flex flex-col gap-8 absolute',
-                'text-common-white bg-primary-variant dark:text-main dark:bg-neutral-300',
+                'text-common-white bg-primary-variant dark:text-main dark:bg-[var(--nav-dark-fill)]',
                 'transform-gpu translate-z-[0px]', // This line addresses a Safari hardware rendering bug
                 'transition-all duration-300 ease-out',
                 {

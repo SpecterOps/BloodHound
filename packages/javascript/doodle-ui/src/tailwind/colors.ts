@@ -398,12 +398,12 @@ export const dark = {
     'brand-orange': '#FF7043',
     'bhce-main': '#F35857',
     primary: {
-        main: '#A1A0FF',
-        variant: '#8D8BF8',
+        main: '#F4F4F5',
+        variant: '#E4E4E7',
     },
     secondary: {
-        main: '#66A3FF',
-        variant: '#4E95FF',
+        main: '#FFFFFF',
+        variant: '#7B86FF',
     },
     tertiary: {
         main: '#57E7AD',
@@ -411,15 +411,26 @@ export const dark = {
     },
     disabled: '#A6A6A6',
     text: {
+        main: '#F4F4F5',
         disabled: '#A6A6A6',
-        faint: '#919191',
+        faint: '#8D8D96',
     },
+    // Dark neutral scale, from the page background (1) up to the most raised surface (5).
+    neutral: {
+        1: '#09090B',
+        2: '#111113',
+        3: '#18181B',
+        4: '#1C1E33',
+        5: '#3A3A41',
+    },
+    surface: '#0E0E10',
+    divider: '#222224',
     input: {
-        border: '#515151',
-        placeholder: '#868686',
+        border: '#838384',
+        placeholder: '#8D8D96',
     },
     edge: {
-        color: '#6C6C6C',
+        color: '#64646D',
     },
     status: {
         error: {
@@ -481,7 +492,7 @@ export const dark = {
 export const text = {
     main: common.dark,
     light: '#505050',
-    dark: '#CDCDCD',
+    dark: '#A1A1A9',
     contrast: common.white,
     placeholder: '#6D6D6D',
     primary: light.primary.main,
@@ -500,10 +511,11 @@ export const elevation = {
     },
     dark: {
         0: common.black,
-        1: palette.neutral.dark[50],
-        2: palette.neutral.dark[400],
-        3: palette.neutral.dark[500],
-        4: palette.neutral.dark[600],
-        5: palette.neutral.dark[700],
+        1: dark.surface,
+        2: dark.neutral[2],
+        // Design decision: dark levels 3–5 intentionally share one surface value.
+        3: dark.neutral[5],
+        4: dark.neutral[5],
+        5: dark.neutral[5],
     },
 };
