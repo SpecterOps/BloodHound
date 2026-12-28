@@ -25783,6 +25783,149 @@
           }
         }
       }
+    },
+    "/api/v2/marketplace/lifecycle-counts": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/header.prefer"
+        }
+      ],
+      "get": {
+        "operationId": "listMarketplaceLifecycleCounts",
+        "summary": "List Marketplace lifecycle counts.",
+        "description": "Returns the number of Marketplace items in each lifecycle group, in display order. Every group is\nreturned, with a count of 0 when no item matches, including before the first catalog sync.\n\n- `all`: every item\n- `enterprise`, `community`, `beta`, `coming-soon`: items whose lifecycle contains that value\n- `installed`: items whose installation status is `installed` or `update-available`\n\nAn item can count toward more than one group. The `platform`, `capability`, `support` and `query`\nparameters work as they do on `GET /api/v2/marketplace/items`, so each count matches what that endpoint\nreturns for the same parameters plus the group's `lifecycle` (or, for `installed`, `installation-status`)\nfilter. BHE only.\n",
+        "tags": [
+          "Marketplace",
+          "Enterprise"
+        ],
+        "parameters": [
+          {
+            "name": "platform",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.string-strict"
+            }
+          },
+          {
+            "name": "capability",
+            "in": "query",
+            "description": "Filter by capability.\nValid values: collect-data, extend-graph-coverage, enrich-entities, integrations, visualize-data.\n",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.string-strict"
+            }
+          },
+          {
+            "name": "support",
+            "in": "query",
+            "description": "Filter by support.\nValid values: specterops, community, unvalidated.\n",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.string-strict"
+            }
+          },
+          {
+            "name": "query",
+            "description": "Fuzzy search query. Runs a fuzzy search on display name, author, description, and platform.",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "counts"
+                      ],
+                      "properties": {
+                        "counts": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "lifecycle",
+                              "count"
+                            ],
+                            "properties": {
+                              "lifecycle": {
+                                "type": "string",
+                                "enum": [
+                                  "all",
+                                  "enterprise",
+                                  "community",
+                                  "beta",
+                                  "coming-soon",
+                                  "installed"
+                                ]
+                              },
+                              "count": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "counts": [
+                      {
+                        "lifecycle": "all",
+                        "count": 30
+                      },
+                      {
+                        "lifecycle": "enterprise",
+                        "count": 12
+                      },
+                      {
+                        "lifecycle": "community",
+                        "count": 7
+                      },
+                      {
+                        "lifecycle": "beta",
+                        "count": 8
+                      },
+                      {
+                        "lifecycle": "coming-soon",
+                        "count": 10
+                      },
+                      {
+                        "lifecycle": "installed",
+                        "count": 12
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/bad-request"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      }
     }
   },
   "components": {
