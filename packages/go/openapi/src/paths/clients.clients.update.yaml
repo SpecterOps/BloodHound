@@ -45,6 +45,17 @@ put:
               type: string
             usersid:
               type: string
+            self_update:
+              type: string
+              enum:
+                - enabled
+                - disabled
+                - managed_externally
+                - unavailable
+              description: |
+                Whether the client's host allows remote updates, sent by SharpHound Enterprise clients that can be
+                updated remotely. Every check-in replaces the stored value: when it is missing or not one of these,
+                BloodHound stores null and the client cannot be updated, and the check-in still succeeds.
   responses:
     200:
       description: OK

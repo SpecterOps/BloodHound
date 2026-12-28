@@ -83,6 +83,23 @@ allOf:
         description: |
           Whether the client is opted in to automatic updates. BloodHound queues new releases for it only while
           the `clients.self_update` setting is `automatic`. Set with `PUT /api/v2/clients/{client_id}`.
+      host_self_update:
+        type: string
+        nullable: true
+        readOnly: true
+        enum:
+          - enabled
+          - disabled
+          - managed_externally
+          - unavailable
+          - null
+        description: |
+          The self-update setting a SharpHound Enterprise client last reported for its host when it checked in:
+          `enabled` (the host allows remote updates and can run them), `disabled` (the host owner has not allowed
+          them), `managed_externally` (an endpoint management tool updates the host) or `unavailable` (the host
+          allows them, but its updater is missing or unreachable). Null when the client has not reported a known
+          setting, as clients older than the first updatable version never do. Updates are queued only for
+          `enabled`.
       update_summary:
         readOnly: true
         allOf:

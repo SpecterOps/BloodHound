@@ -15,7 +15,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { EnvironmentRequest } from './requests';
-import type { ClientUpdateSummary, SupportBundleSummaryStatus } from './responses';
+import type { ClientUpdateSummary, HostSelfUpdate, SupportBundleSummaryStatus } from './responses';
 
 export type SortBy<Field extends string> = `${'' | '-'}${Field}`;
 
@@ -570,6 +570,8 @@ export type Client = {
     support_bundle_summary: SupportBundleSummaryStatus;
     automatic_updates: boolean;
     update_summary: ClientUpdateSummary;
+    // the self-update setting the client last reported for its host; null when it has not reported one
+    host_self_update: HostSelfUpdate | null;
 };
 
 export type FileIngestJob = TimestampFields & {

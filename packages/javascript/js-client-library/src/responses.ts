@@ -405,6 +405,19 @@ export enum ManagementOperationUpdateResult {
     FAILED = 'failed',
 }
 
+// Whether a SharpHound Enterprise client's host allows remote updates, as the client reports it. Updates are queued
+// only for ENABLED.
+export enum HostSelfUpdate {
+    // the host allows remote updates and can run them
+    ENABLED = 'enabled',
+    // the host owner has not allowed remote updates
+    DISABLED = 'disabled',
+    // an endpoint management tool updates the host
+    MANAGED_EXTERNALLY = 'managed_externally',
+    // the host allows remote updates, but its updater is missing or unreachable
+    UNAVAILABLE = 'unavailable',
+}
+
 export type ManagementOperation = {
     id: string;
     client_id: string;
