@@ -34,6 +34,8 @@ This is how Go tests are written, laid out and run in this repo. Tests are docum
 | HTTP contract test     | A test of what an endpoint promises its clients: request validation, status codes, error mapping and response shape.                                                                                                                                                              |
 | Regression test        | A test that fails without a bug fix and passes with it.                                                                                                                                                                                                                           |
 | Subject                | The function or method under test.                                                                                                                                                                                                                                                |
+| Setup                  | Everything a test does before it calls the subject: building fixtures, dependencies and mocks, and checking that they are ready.                                                                                                                                                  |
+| Outcome                | What the subject does when called: its return values, its error and its effects, such as stored data or calls to mocks.                                                                                                                                                           |
 | Table-driven test      | A test that lists its cases in one slice and runs each one with `t.Run` in one loop.                                                                                                                                                                                              |
 | Runner                 | The loop body of a table-driven test. It builds dependencies, applies the case's setup, calls the subject and asserts the result.                                                                                                                                                 |
 | `setupMock`            | A field of a table case: a function that sets that case's mock expectations.                                                                                                                                                                                                      |
@@ -52,7 +54,7 @@ This is how Go tests are written, laid out and run in this repo. Tests are docum
 
 1. Test what the code promises its callers. Take it from the callers, the documented contract (doc comments, ADRs, design docs, the OpenAPI YAML) and the implementation. Cover missing behavior and edge cases before adding tests only to raise coverage.
 2. For a bug fix, prefer a regression test.
-3. Test each behavior in the layer that owns it (rules 33 to 39 for vertical-slice features). An e2e test does not replace a test in the owning layer.
+3. Test each behavior in the layer that owns it (rules 36 to 42 for vertical-slice features). An e2e test does not replace a test in the owning layer.
 4. Test unexported code directly only when tests of exported behavior cannot adequately assert its meaningful branches or invariants. Do not export an identifier or add a production seam only for a test.
 5. Add or change tests only for the behavior the task covers. When a task deletes tests on purpose, keep them deleted.
 6. Write each case so that its name, inputs and assertions show the behavior it locks down. Use a comment only to say why a case, input or constraint matters, never to repeat what the code says.
@@ -81,46 +83,52 @@ This is how Go tests are written, laid out and run in this repo. Tests are docum
 20. Set a case's mock expectations in its `setupMock` function. The runner only builds dependencies, calls `setupMock`, calls the subject and asserts the result.
 21. Reuse fixtures across cases, but keep what varies between cases visible in each case.
 
+### Assertions
+
+22. Write every assertion with testify: `github.com/stretchr/testify/require` or `github.com/stretchr/testify/assert`. Do not use another assertion package, or check a value with `if` and report it with `t.Error`, `t.Errorf`, `t.Fatal` or `t.Fatalf`.
+23. Use `require` for setup. When setup fails, the test stops at once, because nothing after it can run correctly.
+24. Use `assert` for the outcome, and only for the outcome. Every outcome check then runs and reports, so one run shows every way the result is wrong.
+
 ### Mocks
 
-22. Reuse the package's existing mocks. Generate a missing mock with the tool the package already uses, and run `just generate`.
-23. Never edit a generated mock by hand.
-24. Create each mock through its test-bound constructor, so its expectations are checked when the test ends.
-25. Prefer typed expectations. Set an explicit call count, such as `.Once()` or `.Times(n)`, when the number of calls matters.
+25. Reuse the package's existing mocks. Generate a missing mock with the tool the package already uses, and run `just generate`.
+26. Never edit a generated mock by hand.
+27. Create each mock through its test-bound constructor, so its expectations are checked when the test ends.
+28. Prefer typed expectations. Set an explicit call count, such as `.Once()` or `.Times(n)`, when the number of calls matters.
 
 ### Parallel tests
 
-26. Call `t.Parallel()` in unit tests and their subtests when their fixtures, mocks and dependencies are isolated.
-27. Do not call `t.Parallel()` in a test, or its subtests, that changes package-level variables or the process environment.
-28. Do not call `t.Parallel()` in integration tests, e2e tests, or their subtests.
+29. Call `t.Parallel()` in unit tests and their subtests when their fixtures, mocks and dependencies are isolated.
+30. Do not call `t.Parallel()` in a test, or its subtests, that changes package-level variables or the process environment.
+31. Do not call `t.Parallel()` in integration tests, e2e tests, or their subtests.
 
 ### Integration tests
 
-29. Run integration tests only against the test database. Before you run them, confirm that the config file at `INTEGRATION_CONFIG_PATH` points at the databases `docker-compose.testing.yml` starts, not at a development database.
-30. Each integration test uses isolated fixtures, and does not depend on data another test leaves behind.
-31. Seed integration fixtures through the code's own write path, such as the appdb or service function that creates the data, when one exists. Use direct SQL only when none does.
+32. Run integration tests only against the test database. Before you run them, confirm that the config file at `INTEGRATION_CONFIG_PATH` points at the databases `docker-compose.testing.yml` starts, not at a development database.
+33. Each integration test uses isolated fixtures, and does not depend on data another test leaves behind.
+34. Seed integration fixtures through the code's own write path, such as the appdb or service function that creates the data, when one exists. Use direct SQL only when none does.
 
 ### HTTP contract tests
 
-32. Test an endpoint's HTTP contract through the router, in process, with `net/http/httptest`. Test logic that does not depend on routing with direct calls.
+35. Test an endpoint's HTTP contract through the router, in process, with `net/http/httptest`. Test logic that does not depend on routing with direct calls.
 
 ### Vertical-slice features
 
-33. Before a legacy handler is removed, the endpoint that replaces it in a vertical-slice feature has unit tests in each layer and an e2e test.
-34. appdb: unit tests use pgxmock created with `pgxmock.QueryMatcherOption(pgxmock.QueryMatcherEqual)`, which matches the exact SQL after collapsing whitespace. Assert the SQL, the bound arguments, row mapping and how driver errors are translated. Use `pgxmock.AnyArg()` only for values that are nondeterministic on purpose, such as generated UUIDs, credentials and timestamps. Assert every deterministic value exactly.
-35. appdb: use integration tests against a real, migrated PostgreSQL for what a mock cannot prove: constraints, atomicity, rollback, concurrency and generated values.
-36. services: mock the service's ports. Assert validation, orchestration and state transitions. When the service owns retries, backoff or terminal outcomes, test them here.
-37. handlers: use generated service mocks and `httptest`. Assert request validation, status codes and error mapping, response shape, and that auth and query context reach the service. When the endpoint handles sensitive fields, assert they are left out of the response.
-38. routes: test the registration risks that matter: permissions, middleware attachment, gates, and collisions between a static path and a path with a parameter, such as `/jobs/latest` and `/jobs/{id}`. Stub middleware factories in route unit tests. Test middleware behavior in its own tests, and with an integration test when how the real pieces combine matters.
-39. e2e tests at the feature's root (`server/<feature>/`) verify a public workflow across layers, including what it stores when that is observable.
+36. Before a legacy handler is removed, the endpoint that replaces it in a vertical-slice feature has unit tests in each layer and an e2e test.
+37. appdb: unit tests use pgxmock created with `pgxmock.QueryMatcherOption(pgxmock.QueryMatcherEqual)`, which matches the exact SQL after collapsing whitespace. Assert the SQL, the bound arguments, row mapping and how driver errors are translated. Use `pgxmock.AnyArg()` only for values that are nondeterministic on purpose, such as generated UUIDs, credentials and timestamps. Assert every deterministic value exactly.
+38. appdb: use integration tests against a real, migrated PostgreSQL for what a mock cannot prove: constraints, atomicity, rollback, concurrency and generated values.
+39. services: mock the service's ports. Assert validation, orchestration and state transitions. When the service owns retries, backoff or terminal outcomes, test them here.
+40. handlers: use generated service mocks and `httptest`. Assert request validation, status codes and error mapping, response shape, and that auth and query context reach the service. When the endpoint handles sensitive fields, assert they are left out of the response.
+41. routes: test the registration risks that matter: permissions, middleware attachment, gates, and collisions between a static path and a path with a parameter, such as `/jobs/latest` and `/jobs/{id}`. Stub middleware factories in route unit tests. Test middleware behavior in its own tests, and with an integration test when how the real pieces combine matters.
+42. e2e tests at the feature's root (`server/<feature>/`) verify a public workflow across layers, including what it stores when that is observable.
 
 ### Background work
 
-40. Wait for background work through the code's own completion or stop mechanism, with a bounded timeout that fails the test. Do not wait with `time.Sleep`, and do not add coordination the test does not need to observe the behavior.
+43. Wait for background work through the code's own completion or stop mechanism, with a bounded timeout that fails the test. Do not wait with `time.Sleep`, and do not add coordination the test does not need to observe the behavior.
 
 ### Reporting
 
-41. In the done report, give each command you ran and its result. Report blockers in the environment or dependencies apart from test failures. Never say a test passed unless you ran it and it passed.
+44. In the done report, give each command you ran and its result. Report blockers in the environment or dependencies apart from test failures. Never say a test passed unless you ran it and it passed.
 
 ## Not allowed
 
@@ -129,12 +137,14 @@ This is how Go tests are written, laid out and run in this repo. Tests are docum
 -   Adding the deprecated `serial_integration` build tag to any file (rule 8).
 -   A camelCase import alias (rule 13).
 -   Modes in a table, or a runner that branches on the case name (rule 19).
--   Editing a generated mock by hand (rule 23).
--   `t.Parallel()` in an integration or e2e test, or in a test that changes package-level variables or the process environment (rules 27 and 28).
--   Running integration tests against any database other than the test database (rule 29).
+-   An assertion written without testify's `require` or `assert` (rule 22).
+-   `require` for the outcome, or `assert` for setup (rules 23 and 24).
+-   Editing a generated mock by hand (rule 26).
+-   `t.Parallel()` in an integration or e2e test, or in a test that changes package-level variables or the process environment (rules 30 and 31).
+-   Running integration tests against any database other than the test database (rule 32).
 -   An e2e test in place of tests in the owning layer (rule 3).
--   `time.Sleep` to wait for background work (rule 40).
--   Saying a test passed when it did not run (rule 41).
+-   `time.Sleep` to wait for background work (rule 43).
+-   Saying a test passed when it did not run (rule 44).
 -   Rewriting existing tests the task does not touch.
 
 ## Commands
@@ -157,10 +167,10 @@ Run `just` and `docker compose` commands from the repo root. Run `go test` from 
 Doing the work:
 
 1. Read the code under test, its callers, its documented contract and the nearby tests. Find the behavior to lock down (rule 1). For a bug fix, write the regression test first and see it fail (rule 2).
-2. Choose the layer, file and package for each test (rules 3 and 7 to 12, and rules 33 to 39 in a vertical-slice feature).
-3. Write or extend the tests (rules 13 to 28 and 30 to 32, and rule 40 for background work).
-4. For integration tests, start the test database and confirm the config points at it (rule 29).
-5. Report each command and its result (rule 41).
+2. Choose the layer, file and package for each test (rules 3 and 7 to 12, and rules 36 to 42 in a vertical-slice feature).
+3. Write or extend the tests (rules 13 to 31 and 33 to 35, and rule 43 for background work).
+4. For integration tests, start the test database and confirm the config points at it (rule 32).
+5. Report each command and its result (rule 44).
 6. When information is missing, or a rule's intent is unclear, ask. Never guess.
 
 Reviewing a pull request:
