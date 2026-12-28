@@ -75,9 +75,9 @@ This is how Go tests are written, laid out and run in this repo. Tests are docum
 
 ### Table-driven tests
 
-17. Use one table and one runner for related cases that make the same call and the same assertions. Extend an existing table when the new case fits it.
+17. Group cases by the operation they exercise and the assertions they share, not by test name or fixture. If cases make the same call and check the same result fields or effects, use one table. Different inputs, expected values, fixtures, or mock expectations are row data, not reasons to create another runner.
 18. Put each case's inputs, expected values and expected error in the table, so that the runner asserts every case the same way. For the occasional case that needs an extra check, give the case its own assertion function.
-19. When most cases need their own setup and assertions, split them into separate tests by behavior or by test boundary. Do not add modes to the table, or branch on the case name in the runner.
+19. Keep separate tests when the sequence of operations, checkpoints, or test boundary differs. One extra assertion does not require splitting a case out. If combining cases would make the runner branch on a mode or delegate nearly all assertions to callbacks, split them.
 20. Set a case's mock expectations in its `setupMock` function. The runner only builds dependencies, calls `setupMock`, calls the subject and asserts the result.
 21. Reuse fixtures across cases, but keep what varies between cases visible in each case.
 
