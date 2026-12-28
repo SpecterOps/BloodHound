@@ -1,36 +1,32 @@
 ---
 name: go-code
-description: Use when writing or reviewing Go code in this repo, tests included. Covers Go style, doc comments and test file layout.
+description: Use when writing or reviewing Go code in this repo, tests included. Covers Go style and doc comments.
 ---
 
 # Go code
 
-This is the Go style for this repo, plus how Go tests are laid out.
+This is the Go style for this repo.
 
 ## Where it applies
 
 -   Go code that a task writes or changes, tests included, whether you are writing it or reviewing it.
+-   How Go tests are written, laid out and run is in the `go-testing` charter, which also applies to Go tests.
 -   Not generated code, such as unit test mocks. Generated Go files usually start with a `Code generated ... DO NOT EDIT.` comment.
 -   Existing code the task does not touch is not rewritten to match this charter.
 
 ## Terms
 
-| Term                    | Meaning                                                                                                                                                                                                                                                                                                                             |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Receiver                | The variable a method is called on: `s` in `func (s *Server) Start() error`.                                                                                                                                                                                                                                                        |
-| Parameter               | A variable named in a function's or method's parameter list. It holds an input the caller supplied.                                                                                                                                                                                                                                 |
-| Initializer-backed `if` | An `if` with a statement before its condition, such as `if value, err := load(); err != nil {`. The values it declares exist only in that `if` and its `else if` and `else` branches.                                                                                                                                               |
-| Paragraph               | A run of statements with no blank line between them that does one logical step. The standard also calls this a logical phase.                                                                                                                                                                                                       |
-| Grouped declaration     | One `var ( ... )` or `const ( ... )` block that declares several members.                                                                                                                                                                                                                                                           |
-| Package-level           | Declared outside any function. Also called global.                                                                                                                                                                                                                                                                                  |
-| Doc comment             | A `//` comment placed directly above a declaration, with no blank line between, that Go tools show as that declaration's documentation.                                                                                                                                                                                             |
-| Keyed literal           | A struct literal that names each field it sets, such as `File{Path: name}`.                                                                                                                                                                                                                                                         |
-| Generated code          | Code written by a tool rather than by a person or agent, such as unit test mocks.                                                                                                                                                                                                                                                   |
-| Unit test               | A test kept in `<name>_test.go`, such as `auth_test.go` for `auth.go`, apart from integration tests (rule 43).                                                                                                                                                                                                                      |
-| Integration test        | A test in a `<name>_integration_test.go` file, such as `auth_integration_test.go`, that has an `*integration` build tag: `integration`, `serial_integration` or `slow_integration` (rules 43 and 44). In a vertical-slice feature, layer-level tests, such as persistence against a real database, are integration tests (rule 45). |
-| e2e test                | In a vertical-slice feature: a full-stack, production-routed test that exercises an endpoint end to end through the real router and middleware.                                                                                                                                                                                     |
-| Vertical-slice feature  | A feature whose code, from its endpoint down to its persistence, lives in one folder: `server/<feature>/`.                                                                                                                                                                                                                          |
-| Build tag               | A `//go:build <tag>` line at the top of a file. Go compiles the file only when that tag is set, such as with `go test -tags integration`.                                                                                                                                                                                           |
+| Term                    | Meaning                                                                                                                                                                               |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Receiver                | The variable a method is called on: `s` in `func (s *Server) Start() error`.                                                                                                          |
+| Parameter               | A variable named in a function's or method's parameter list. It holds an input the caller supplied.                                                                                   |
+| Initializer-backed `if` | An `if` with a statement before its condition, such as `if value, err := load(); err != nil {`. The values it declares exist only in that `if` and its `else if` and `else` branches. |
+| Paragraph               | A run of statements with no blank line between them that does one logical step. The standard also calls this a logical phase.                                                         |
+| Grouped declaration     | One `var ( ... )` or `const ( ... )` block that declares several members.                                                                                                             |
+| Package-level           | Declared outside any function. Also called global.                                                                                                                                    |
+| Doc comment             | A `//` comment placed directly above a declaration, with no blank line between, that Go tools show as that declaration's documentation.                                               |
+| Keyed literal           | A struct literal that names each field it sets, such as `File{Path: name}`.                                                                                                           |
+| Generated code          | Code written by a tool rather than by a person or agent, such as unit test mocks.                                                                                                     |
 
 ## Rules
 
@@ -198,14 +194,6 @@ Rules 18 to 22 are guidance, not hard formatting rules: prefer readability over 
 39. Write `any`, not `interface{}`.
 40. Prefer rich variable names, such as `databaseInterface` instead of `di` or `dbi`. Receivers follow rule 2 instead.
 
-### Tests
-
-41. A test file that tests internal (unexported) logic may be in the same package as the code it tests.
-42. A test file that tests only exported code uses the package name of the code it tests with `_test` appended. Example: `auth.go` has `package api`, so an `auth_test.go` that tests only exported logic in `auth.go` has `package api_test`.
-43. Keep integration tests apart from unit tests. For `auth.go`, unit tests go in `auth_test.go` and integration tests go in `auth_integration_test.go`.
-44. An integration test file has an `*integration` build tag at the top of the file, under the license header: `//go:build integration`, `//go:build serial_integration` or `//go:build slow_integration`.
-45. Exception for vertical-slice features under `server/<feature>/`: e2e tests use the `_e2e_test.go` suffix, such as `<feature>_e2e_test.go` or `sso_e2e_test.go`, while layer-level integration tests, such as persistence against a real database, keep the `*_integration_test.go` suffix. Both use the `//go:build integration` build tag.
-
 ## Not allowed
 
 -   Reassigning a parameter to hold a cleaned, defaulted or validated value (rule 3).
@@ -213,7 +201,6 @@ Rules 18 to 22 are guidance, not hard formatting rules: prefer readability over 
 -   A struct type definition on one line (rule 28).
 -   A doc comment that only restates the identifier, or no doc comment on an unexported declaration (rules 23 to 26, 35).
 -   Named return values, or `interface{}` (rules 38 and 39).
--   An integration test in a plain `*_test.go` file without an `*integration` build tag, or mixed into the unit test file (rules 43 to 45).
 -   Rewriting existing code the task does not touch to match this charter.
 -   Reworking generated code, such as a unit test mock, to match these rules.
 
