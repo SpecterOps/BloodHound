@@ -94,7 +94,7 @@ const EntityRulesInformation: React.FC = () => {
                         return (
                             <div
                                 className={cn('flex items-center gap-2 p-2 overflow-hidden', {
-                                    'bg-neutral-4': index % 2 === 0,
+                                    'bg-elevation-4': index % 2 === 0,
                                 })}
                                 key={index}>
                                 <Popover open={!!menuOpen[index]}>
@@ -112,7 +112,7 @@ const EntityRulesInformation: React.FC = () => {
                                         <div
                                             role='button'
                                             tabIndex={0}
-                                            className='cursor-pointer p-2 hover:bg-neutral-4'
+                                            className='cursor-pointer p-2 hover:bg-elevation-4'
                                             onClick={() => {
                                                 handleViewClick(rule.id);
                                             }}
@@ -122,7 +122,7 @@ const EntityRulesInformation: React.FC = () => {
                                             View
                                         </div>
                                         <div
-                                            className='cursor-pointer p-2 hover:bg-neutral-4'
+                                            className='cursor-pointer p-2 hover:bg-elevation-4'
                                             role='button'
                                             tabIndex={0}
                                             onClick={() => {

@@ -73,8 +73,7 @@ const SSOProviderConfigForm: FC<{
                                 <Typography
                                     className={clsx(
                                         'ml-4',
-                                        !watch('config.auto_provision.enabled') &&
-                                            'dark:text-white dark:text-opacity-75 text-black text-opacity-75'
+                                        !watch('config.auto_provision.enabled') && 'text-main opacity-75'
                                     )}>
                                     Automatically create new users on login
                                 </Typography>
@@ -104,8 +103,7 @@ const SSOProviderConfigForm: FC<{
                                     <Typography
                                         className={clsx(
                                             'ml-4',
-                                            !watch('config.auto_provision.role_provision') &&
-                                                'dark:text-white dark:text-opacity-75 text-black text-opacity-75'
+                                            !watch('config.auto_provision.role_provision') && 'text-main opacity-75'
                                         )}>
                                         Allow SSO Provider to modify roles
                                     </Typography>

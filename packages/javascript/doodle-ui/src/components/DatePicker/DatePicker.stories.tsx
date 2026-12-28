@@ -116,7 +116,7 @@ export const SingleMasked = () => {
                 <Input
                     id={props.name}
                     variant={'outlined'}
-                    className='rounded bg-neutral-light-1 dark:bg-neutral-dark-1'
+                    className='rounded bg-surface'
                 />
             </InputMask>
         );

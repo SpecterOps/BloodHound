@@ -112,7 +112,7 @@ const ExploreSearchCombobox: React.FC<{
     return (
         <div style={{ position: 'relative' }}>
             <TextField
-                className='rounded bg-neutral-1'
+                className='rounded bg-surface'
                 ref={inputContainerRef}
                 placeholder={labelText}
                 variant={variant}
@@ -160,7 +160,7 @@ const ExploreSearchCombobox: React.FC<{
                         {disabledText ? (
                             <ListItem
                                 dense
-                                className='text-disabled dark:text-[color:var(--input-placeholder-text)]'
+                                className='text-disabled'
                                 {...getItemProps({
                                     disabled: true,
                                     'aria-disabled': true,

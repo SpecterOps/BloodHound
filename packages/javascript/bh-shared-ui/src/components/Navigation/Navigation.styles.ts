@@ -14,5 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+export const cypherEditorSurfaceClasses = 'bg-common-white dark:bg-[var(--cypher-editor-dark-fill)]';
+
 export const navHoverClasses =
     'hover:text-common-white hover:bg-secondary dark:hover:text-[var(--nav-dark-hover-text)] dark:hover:bg-neutral-200';

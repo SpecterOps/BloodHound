@@ -52,7 +52,7 @@ export const ZoneIcon: FC<ZoneIconProps> = ({
         'aria-label': ariaLabel,
         role: 'img',
         className: cn(
-            !privilegeZoneAnalysisEnabled && 'mb-0.5 -ml-1 text-status-warning-main',
+            !privilegeZoneAnalysisEnabled && 'mb-0.5 -ml-1 text-warning-icon',
             privilegeZoneAnalysisEnabled && 'text-disabled',
             iconClasses
         ),
@@ -90,7 +90,7 @@ export const ZoneIcon: FC<ZoneIconProps> = ({
                             </div>
                         </TooltipTrigger>
                         <TooltipPortal>
-                            <TooltipContent className='max-w-80 dark:bg-neutral-dark-5 border-0'>
+                            <TooltipContent className='max-w-80 border-0'>
                                 {tooltipMessage ||
                                     (zone.glyph ? `glyph of ${zone.glyph} for ${zone.name}` : `${zone.name}`)}
                             </TooltipContent>
@@ -110,7 +110,7 @@ export const ZoneIcon: FC<ZoneIconProps> = ({
                     </div>
                 </TooltipTrigger>
                 <TooltipPortal>
-                    <TooltipContent className='max-w-80 dark:bg-neutral-dark-5 border-0'>
+                    <TooltipContent className='max-w-80 border-0'>
                         {!privilegeZoneAnalysisEnabled ? 'Upgrade available' : 'Analysis disabled'}
                     </TooltipContent>
                 </TooltipPortal>
