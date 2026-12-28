@@ -1,0 +1,1 @@
+{"id":"6538aa8d3b4e25ca6b761bb2bb565783.d41d8cd98f00b204e9800998ecf8427e","fullName":"src/utils/keyboard.test.ts#isTypingTarget without isContentEditable support returns false, not undefined, for a plain div","name":"returns false, not undefined, for a plain div","status":"passed","testResultsByEnv":{"default":"06c67596bdb7d77d82997adb9e8ac0e8"}}
