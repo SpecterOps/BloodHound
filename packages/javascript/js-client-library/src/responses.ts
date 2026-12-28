@@ -574,6 +574,8 @@ export type EnterpriseViewGraphNode = {
     platform_id: number;
     extension_name: string;
     name: string;
+    /** Tier Zero exposure percentage (0–100), or null when not measured. */
+    exposure: number | null;
 };
 
 export type EnterpriseViewGraphEdge = {
