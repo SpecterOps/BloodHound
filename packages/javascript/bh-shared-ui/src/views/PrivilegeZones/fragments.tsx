@@ -19,6 +19,7 @@ import { PrivilegeZonesContext } from './PrivilegeZonesContext';
 import { Button, ButtonVariants, linkClasses } from 'doodle-ui';
 import { AppLink } from '../../components';
 import { usePZPathParams } from '../../hooks';
+import { cn } from '../../utils';
 
 const docsBasePath = 'bloodhound.specterops.io/analyze-data';
 const pzPath = 'privilege-zones';
@@ -140,7 +141,7 @@ export const PageDescription: FC = () => {
                 href={`https://${docsBasePath}/${pzPath}/overview`}
                 target='_blank'
                 rel='noopener noreferrer'
-                className={linkClasses}>
+                className={cn(linkClasses, 'underline')}>
                 setup and best practices
             </a>
             . <span>{SupportLink && <SupportLink />}</span>
