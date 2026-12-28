@@ -15,6 +15,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { AnalyzeNowConfiguration, CitrixRDPConfiguration, PageWithTitle } from 'bh-shared-ui';
+import { Link } from 'doodle-ui';
 
 const BloodHoundConfiguration = () => {
     return (
@@ -23,11 +24,9 @@ const BloodHoundConfiguration = () => {
             pageDescription={
                 <p className='text-sm'>
                     Modify the configuration of your BloodHound tenant. See our{' '}
-                    <a
-                        className='text-link underline'
-                        href='https://bloodhound.specterops.io/analyze-data/bloodhound-gui/configuration'>
+                    <Link href='https://bloodhound.specterops.io/analyze-data/bloodhound-gui/configuration'>
                         documentation
-                    </a>{' '}
+                    </Link>{' '}
                     for more details on each option.
                 </p>
             }>

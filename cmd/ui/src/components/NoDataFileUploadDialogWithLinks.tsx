@@ -15,14 +15,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { FileUploadDialog, QuickUploadExclusionIds } from 'bh-shared-ui';
+import { Link, linkClasses } from 'doodle-ui';
 import { useEffect, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 
 type NoDataFileUploadDialogWithLinksProps = {
     open: boolean;
 };
-
-const linkStyles = 'text-link underline';
 
 export const NoDataFileUploadDialogWithLinks: React.FC<NoDataFileUploadDialogWithLinksProps> = ({ open }) => {
     const [showDialog, setShowDialog] = useState(open);
@@ -43,31 +42,23 @@ export const NoDataFileUploadDialogWithLinks: React.FC<NoDataFileUploadDialogWit
                     </p>
                     <p className='pb-3'>
                         If you&apos;re just exploring, you can use the{' '}
-                        <a
-                            className={linkStyles}
-                            href='https://bloodhound.specterops.io/get-started/quickstart/ce-ingest-sample-data'
-                            target='_blank'
-                            rel='noreferrer noopener'>
+                        <Link href='https://bloodhound.specterops.io/get-started/quickstart/ce-ingest-sample-data'>
                             sample dataset
-                        </a>{' '}
+                        </Link>{' '}
                         to get a quick sense of how the platform works.
                     </p>
                     <p className='pb-3'>
                         To get started with collecting data,{' '}
-                        <RouterLink className={linkStyles} to='/download-collectors'>
+                        <RouterLink className={linkClasses} to='/download-collectors'>
                             download a collector
                         </RouterLink>
                         .
                     </p>
                     <p className='pb-3'>
                         If you&apos;re having any difficulty, we have a{' '}
-                        <a
-                            className={linkStyles}
-                            href='https://bloodhound.specterops.io/collect-data/ce-collection/overview'
-                            target='_blank'
-                            rel='noreferrer noopener'>
+                        <Link href='https://bloodhound.specterops.io/collect-data/ce-collection/overview'>
                             Getting Started Guide
-                        </a>
+                        </Link>
                     </p>
                 </div>
             }

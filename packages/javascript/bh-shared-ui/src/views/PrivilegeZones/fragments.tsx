@@ -16,7 +16,7 @@
 import { FC, useContext } from 'react';
 import { PrivilegeZonesContext } from './PrivilegeZonesContext';
 
-import { Button, ButtonVariants } from 'doodle-ui';
+import { Button, ButtonVariants, Link } from 'doodle-ui';
 import { AppLink } from '../../components';
 import { usePZPathParams } from '../../hooks';
 
@@ -24,39 +24,15 @@ const docsBasePath = 'bloodhound.specterops.io/analyze-data';
 const pzPath = 'privilege-zones';
 
 export const RulesLink: FC = () => {
-    return (
-        <a
-            href={`https://${docsBasePath}/${pzPath}/selectors`}
-            target='_blank'
-            rel='noopener noreferrer'
-            className='text-link underline'>
-            Learn more about Rules
-        </a>
-    );
+    return <Link href={`https://${docsBasePath}/${pzPath}/selectors`}>Learn more about Rules</Link>;
 };
 
 export const ZonesLink: FC = () => {
-    return (
-        <a
-            href={`https://${docsBasePath}/${pzPath}/zones`}
-            target='_blank'
-            rel='noopener noreferrer'
-            className='text-link underline'>
-            Learn more about Zones
-        </a>
-    );
+    return <Link href={`https://${docsBasePath}/${pzPath}/zones`}>Learn more about Zones</Link>;
 };
 
 export const LabelsLink: FC = () => {
-    return (
-        <a
-            href={`https://${docsBasePath}/${pzPath}/labels`}
-            target='_blank'
-            rel='noopener noreferrer'
-            className='text-link underline'>
-            Learn more about Labels
-        </a>
-    );
+    return <Link href={`https://${docsBasePath}/${pzPath}/labels`}>Learn more about Labels</Link>;
 };
 
 export const EditTagButtonLink: FC = () => {
@@ -135,15 +111,8 @@ export const PageDescription: FC = () => {
         <p className='mt-6'>
             Use Privilege Zones to segment and organize Objects based on sensitivity and access level.
             <br />
-            Learn about{' '}
-            <a
-                href={`https://${docsBasePath}/${pzPath}/overview`}
-                target='_blank'
-                rel='noopener noreferrer'
-                className='text-link underline'>
-                setup and best practices
-            </a>
-            . <span>{SupportLink && <SupportLink />}</span>
+            Learn about <Link href={`https://${docsBasePath}/${pzPath}/overview`}>setup and best practices</Link>.{' '}
+            <span>{SupportLink && <SupportLink />}</span>
         </p>
     );
 };

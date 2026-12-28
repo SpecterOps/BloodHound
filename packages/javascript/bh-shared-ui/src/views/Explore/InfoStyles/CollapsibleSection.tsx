@@ -63,9 +63,12 @@ const useCollapsibleSectionStyles = makeStyles((theme: Theme) => ({
             whiteSpace: 'normal',
             overflowWrap: 'anywhere',
             wordBreak: 'break-word',
+            cursor: 'pointer',
+        },
+        // Doodle links (`<Link>` and `linkClasses`) carry `text-link` and set their own color and underline.
+        '& a:not(.text-link)': {
             textDecoration: 'underline',
             color: theme.palette.color.links,
-            cursor: 'pointer',
         },
         '& pre': {
             fontFamily: '"source-code-pro", "Menlo", "Monaco", "Consolas", "Courier New", "monospace"',
