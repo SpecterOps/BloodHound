@@ -63,9 +63,9 @@ const Details: FC = () => {
                 <InfoHeader />
             </div>
             <div className='flex gap-6 mt-4 h-full'>
-                <div className='flex flex-col bg-neutral-1 pt-4 rounded-lg border border-solid border-neutral-light-4 dark:border-neutral-900 basis-2/3'>
+                <div className='flex flex-col bg-surface pt-4 rounded-lg border border-panel basis-2/3'>
                     <h2 className='font-bold text-xl pl-4 mb-2'>{tagTypeDisplay} Details</h2>
-                    <div className='flex flex-col items-start gap-4 w-full pb-6 border-b border-neutral-3 px-4 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between'>
+                    <div className='flex flex-col items-start gap-4 w-full pb-6 border-b border-elevation-3 px-4 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between'>
                         <div
                             className={cn('flex flex-wrap gap-4 items-end', {
                                 '[&_button]:h-10': isZonePage,
@@ -78,7 +78,7 @@ const Details: FC = () => {
                         {ViewRelatedFindingsLink && <ViewRelatedFindingsLink />}
                     </div>
                     <div className='flex overflow-x-hidden max-lg:flex-col h-dvh'>
-                        <div className='w-1/2 grow border-r border-neutral-3 max-lg:border-none max-lg:w-full overflow-y-auto'>
+                        <div className='w-1/2 grow border-r border-elevation-3 max-lg:border-none max-lg:w-full overflow-y-auto'>
                             <RulesAccordion key={tagId} />
                         </div>
                         <div className='w-1/2 max-lg:w-full overflow-y-auto'>

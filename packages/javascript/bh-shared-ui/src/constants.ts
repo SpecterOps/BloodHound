@@ -328,7 +328,7 @@ export const darkPalette = createPalette({
     },
     color: {
         primary: commonColors.white,
-        links: darkThemeColors.primary.variant,
+        links: darkThemeColors.secondary.main,
     },
     neutral: {
         primary: commonColors.dark,

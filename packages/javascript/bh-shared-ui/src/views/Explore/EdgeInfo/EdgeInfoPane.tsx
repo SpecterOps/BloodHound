@@ -36,10 +36,10 @@ const EdgeInfoPane: React.FC<EdgeInfoPaneProps> = ({ className, selectedEdge }) 
             data-testid='explore_edge-information-pane'>
             <RoleBasedFilterBadge />
             <>
-                <div className='bg-neutral-2 pointer-events-auto rounded-lg shadow-outer-1'>
+                <div className='bg-surface-subtle pointer-events-auto rounded-lg shadow-outer-1'>
                     <Header name={selectedEdge.kind.name} />
                 </div>
-                <div className='bg-neutral-2 mt-2 overflow-x-hidden overflow-y-auto py-1 px-4 pointer-events-auto rounded-lg shadow-outer-1'>
+                <div className='bg-surface-subtle mt-2 overflow-x-hidden overflow-y-auto py-1 px-4 pointer-events-auto rounded-lg shadow-outer-1'>
                     <EdgeInfoContent selectedEdge={selectedEdge} />
                 </div>
             </>

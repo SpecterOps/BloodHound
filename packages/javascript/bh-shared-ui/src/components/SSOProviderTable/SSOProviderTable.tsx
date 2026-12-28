@@ -85,7 +85,7 @@ const SSOProviderTable: FC<{
         <TableContainer component={Paper} elevation={0} className={cn(LEGACY_MUI_TABLE_CLASS, 'max-h-[777px]')}>
             <Table stickyHeader aria-label='sso provider table'>
                 <TableHead>
-                    <TableRow className='font-bold *:bg-neutral-2'>
+                    <TableRow className='font-bold *:bg-surface-subtle'>
                         <TableCell aria-label='Actions' />
                         <TableCell className='align-bottom'>Provider Name</TableCell>
                         <TableCell>

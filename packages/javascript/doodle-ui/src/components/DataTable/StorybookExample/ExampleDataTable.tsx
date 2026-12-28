@@ -86,7 +86,7 @@ const ExampleDataTable: React.FC = () => {
                 <h2 className='mr-auto text-3xl'>Attack Paths</h2>
                 <input
                     placeholder='Search Non Tier Zero Principal'
-                    className='border-b-2 border-black pl-3 w-1/4'
+                    className='border-b-2 border-common-black pl-3 w-1/4'
                     id='test-search'
                     value={filter ?? ''}
                     onChange={(e) => {

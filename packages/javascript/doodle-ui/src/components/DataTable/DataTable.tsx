@@ -88,6 +88,7 @@ interface DataTableProps<TData, TValue> extends React.HTMLAttributes<HTMLDivElem
      * Scroll internally unless virtualizationOptions.getScrollElement supplies a scroll owner.
      */
     shouldFillHeight?: boolean;
+    stickyHeader?: boolean;
     growLastColumn?: boolean;
     virtualizationOptions?: Partial<Parameters<typeof useVirtualizer>[0]>;
     tableOptions?: Omit<TableOptions<TData>, 'columns' | 'data' | 'getCoreRowModel'>;
@@ -146,6 +147,7 @@ const DataTable = <TData, TValue>(props: DataTableProps<TData, TValue>) => {
         TableCellProps,
         noResultsFallback,
         shouldFillHeight = false,
+        stickyHeader = false,
         virtualizationOptions: virtualizationOptionsProp = {},
         enableResizing = false,
         enableDragAndDrop = false,
@@ -510,6 +512,7 @@ const DataTable = <TData, TValue>(props: DataTableProps<TData, TValue>) => {
                         <TableHeader
                             {...restHeaderProps}
                             className={cn(
+                                stickyHeader && dataTableStyles.stickyHeader,
                                 headerClassName,
                                 dataTableHeaderClasses,
                                 shouldFillEmptyState && dataTableStyles.emptyHeader

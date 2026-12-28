@@ -45,7 +45,7 @@ const TruncatedCell = ({ className = '', value }: { className?: string; value: s
                 align: 'start',
                 'aria-hidden': true,
                 // If we ever move to Tailwind v4, hiding the tooltip would probably be better off as a container query.
-                className: 'min-[900px]:hidden dark:bg-neutral-5 dark:text-white border-neutral-300',
+                className: 'min-[900px]:hidden dark:bg-elevation-5 border-neutral-300',
             }}>
             <div className={`line-clamp-2 break-words leading-5 ${className}`}>{value}</div>
         </Tooltip>
@@ -106,7 +106,7 @@ export const ActiveExtensionsCard = () => {
                     <span>Namespace</span>
                     <Tooltip
                         contentProps={{
-                            className: 'max-w-96 dark:bg-neutral-5 dark:text-white border-neutral-300',
+                            className: 'max-w-96 dark:bg-elevation-5 border-neutral-300',
                             id: 'namespace-info-tooltip',
                         }}
                         tooltip={
@@ -174,7 +174,7 @@ export const ActiveExtensionsCard = () => {
     }
 
     return (
-        <Card className='flex flex-col gap-4 overflow-hidden border border-solid border-neutral-light-4 bg-neutral-1 shadow-none dark:border-neutral-900'>
+        <Card className='flex flex-col gap-4 overflow-hidden shadow-none'>
             <header className='flex justify-between items-center pt-6 px-6 gap-3'>
                 <CardTitle className='text-base'>Active Extensions</CardTitle>
                 <SearchInput
