@@ -37,7 +37,7 @@ export const lightTheme: Theme = {
     primary: lightThemeColors.primary.main,
     primaryVariant: lightThemeColors.primary.variant,
     secondary: lightThemeColors.secondary.main,
-    link: lightThemeColors.secondary.variant,
+    link: lightThemeColors.secondary.main,
     error: lightThemeColors.status.error.main,
     contrast: commonColors.black,
     neutral: {
@@ -55,7 +55,7 @@ export const darkTheme: Theme = {
     primary: darkThemeColors.primary.main,
     primaryVariant: darkThemeColors.primary.variant,
     secondary: darkThemeColors.secondary.main,
-    link: darkThemeColors.primary.variant,
+    link: darkThemeColors.secondary.main,
     error: darkThemeColors.status.error.main,
     contrast: commonColors.white,
     neutral: {

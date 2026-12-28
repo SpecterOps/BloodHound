@@ -98,7 +98,7 @@ export const lightTokens: Record<string, string> = {
     '--text-faint': text.faint,
 
     // LINKS
-    '--link-main': 'var(--secondary-variant)',
+    '--link-main': 'var(--secondary)',
     '--link-hover': 'var(--secondary-variant)',
 
     // FOCUS
@@ -341,12 +341,9 @@ export const darkTokens: Record<string, string> = {
     '--text-inverse': common.dark,
     '--text-faint': dark.text.faint,
 
-    // '--text-primary': dark.primary.main,
-    // '--text-secondary': dark.secondary.main,
-
     // LINKS
-    '--link-main': 'var(--primary-variant)',
-    '--link-hover': 'var(--secondary-variant)',
+    '--link-main': 'var(--secondary)',
+    '--link-hover': 'var(--primary)',
 
     // FOCUS
     '--focus-ring': 'var(--secondary)',

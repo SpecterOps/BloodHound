@@ -17,7 +17,6 @@
 export * from './AccessibleIcon';
 export * from './Accordion';
 export * from './Alert';
-export * from './AppIcon';
 export * from './Badge';
 export * from './Breadcrumbs';
 export * from './Button';

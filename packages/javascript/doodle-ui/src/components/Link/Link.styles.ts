@@ -17,14 +17,21 @@
 import { cva } from 'class-variance-authority';
 import { cn } from '../utils';
 
+const linkBaseClasses = 'inline-flex items-center rounded-sm focus:outline-none focus-visible:focus-ring';
+
+// Links show no underline at rest. Hover, keyboard focus and press add it, in the matching state color.
 export const styledLinkClasses = cn(
-    'text-link underline underline-offset-1 decoration-secondary',
-    'hover:text-link-hover hover:decoration-link',
-    'focus-visible:underline focus-visible:decoration-2 focus-visible:underline-offset-2',
-    'dark:no-underline dark:hover:underline'
+    'text-link no-underline underline-offset-1',
+    'hover:underline hover:text-link-hover hover:decoration-link-hover',
+    'active:underline active:text-primary active:decoration-primary',
+    'dark:active:text-secondary-variant dark:active:decoration-secondary-variant',
+    'focus-visible:underline focus-visible:decoration-2 focus-visible:underline-offset-2'
 );
 
-export const linkVariants = cva('inline-flex items-center rounded-sm focus:outline-none focus-visible:focus-ring', {
+/** Link styles for an anchor that can't use `<Link>`, such as a mailto link or one that opens in the same tab. */
+export const linkClasses = cn(linkBaseClasses, styledLinkClasses);
+
+export const linkVariants = cva(linkBaseClasses, {
     variants: {
         variant: {
             styled: styledLinkClasses,

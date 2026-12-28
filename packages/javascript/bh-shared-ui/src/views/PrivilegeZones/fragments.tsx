@@ -16,7 +16,7 @@
 import { FC, useContext } from 'react';
 import { PrivilegeZonesContext } from './PrivilegeZonesContext';
 
-import { Button, ButtonVariants } from 'doodle-ui';
+import { Button, ButtonVariants, linkClasses } from 'doodle-ui';
 import { AppLink } from '../../components';
 import { usePZPathParams } from '../../hooks';
 
@@ -29,7 +29,7 @@ export const RulesLink: FC = () => {
             href={`https://${docsBasePath}/${pzPath}/selectors`}
             target='_blank'
             rel='noopener noreferrer'
-            className='text-link underline'>
+            className={linkClasses}>
             Learn more about Rules
         </a>
     );
@@ -41,7 +41,7 @@ export const ZonesLink: FC = () => {
             href={`https://${docsBasePath}/${pzPath}/zones`}
             target='_blank'
             rel='noopener noreferrer'
-            className='text-link underline'>
+            className={linkClasses}>
             Learn more about Zones
         </a>
     );
@@ -53,7 +53,7 @@ export const LabelsLink: FC = () => {
             href={`https://${docsBasePath}/${pzPath}/labels`}
             target='_blank'
             rel='noopener noreferrer'
-            className='text-link underline'>
+            className={linkClasses}>
             Learn more about Labels
         </a>
     );
@@ -140,7 +140,7 @@ export const PageDescription: FC = () => {
                 href={`https://${docsBasePath}/${pzPath}/overview`}
                 target='_blank'
                 rel='noopener noreferrer'
-                className='text-link underline'>
+                className={linkClasses}>
                 setup and best practices
             </a>
             . <span>{SupportLink && <SupportLink />}</span>
