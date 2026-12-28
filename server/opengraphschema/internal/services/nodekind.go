@@ -113,3 +113,14 @@ type DisplayNodeIcon struct {
 	Name  string          `json:"name"`
 	Color string          `json:"color"`
 }
+
+// CustomNodeKindStubConfig is the default display config used when a node kind is encountered during ingest
+// but has no display configuration yet. custom_node_kinds was originally scoped to OpenGraph extension kinds
+// but now serves as the runtime display registry for any non-built-in, non-framework kind.
+var CustomNodeKindStubConfig = CustomNodeKindConfig{
+	Icon: DisplayNodeIcon{
+		Name:  "question",
+		Type:  DisplayNodeTypeFontAwesome,
+		Color: "#FFFFFF",
+	},
+}

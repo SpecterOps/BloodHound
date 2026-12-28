@@ -24,7 +24,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/pashagolub/pgxmock/v6"
 	"github.com/specterops/bloodhound/packages/go/params"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/appdb"
@@ -253,7 +252,7 @@ func TestStore_CreateCustomNodeKinds(t *testing.T) {
 		t.Parallel()
 
 		store, pool := newTestStore(t)
-		pool.ExpectBeginTx(pgx.TxOptions{})
+		pool.ExpectBegin()
 		pool.ExpectQuery(expectedUpsertCustomNodeKindSQL).
 			WithArgs(customNodeKind.KindName).
 			WillReturnRows(pool.NewRows([]string{"id"}).AddRow(int32(99)))
@@ -294,7 +293,7 @@ func TestStore_CreateCustomNodeKinds(t *testing.T) {
 		t.Parallel()
 
 		store, pool := newTestStore(t)
-		pool.ExpectBeginTx(pgx.TxOptions{})
+		pool.ExpectBegin()
 		pool.ExpectQuery(expectedUpsertCustomNodeKindSQL).
 			WithArgs(customNodeKind.KindName).
 			WillReturnRows(pool.NewRows([]string{"id"}).AddRow(int32(99)))
@@ -316,7 +315,7 @@ func TestStore_CreateCustomNodeKinds(t *testing.T) {
 		failingCustomNodeKind := customNodeKind
 		failingCustomNodeKind.KindName = "FailingCustomKind"
 
-		pool.ExpectBeginTx(pgx.TxOptions{})
+		pool.ExpectBegin()
 		pool.ExpectQuery(expectedUpsertCustomNodeKindSQL).
 			WithArgs(customNodeKind.KindName).
 			WillReturnRows(pool.NewRows([]string{"id"}).AddRow(int32(99)))
@@ -510,7 +509,7 @@ func TestStore_UpdateCustomNodeKind(t *testing.T) {
 		t.Parallel()
 
 		store, pool := newTestStore(t)
-		pool.ExpectBeginTx(pgx.TxOptions{})
+		pool.ExpectBegin()
 		pool.ExpectQuery(expectedUpdateCustomNodeKindSQL).
 			WithArgs(&schemaNodeKindID, string(configJSON), customNodeKind.KindName).
 			WillReturnRows(pool.NewRows(columns).AddRow(
@@ -534,7 +533,7 @@ func TestStore_UpdateCustomNodeKind(t *testing.T) {
 		t.Parallel()
 
 		store, pool := newTestStore(t)
-		pool.ExpectBeginTx(pgx.TxOptions{})
+		pool.ExpectBegin()
 		pool.ExpectQuery(expectedUpdateCustomNodeKindSQL).
 			WithArgs(&schemaNodeKindID, string(configJSON), customNodeKind.KindName).
 			WillReturnRows(pool.NewRows(columns))
@@ -551,7 +550,7 @@ func TestStore_UpdateCustomNodeKind(t *testing.T) {
 
 		store, pool := newTestStore(t)
 		databaseError := errors.New("db error")
-		pool.ExpectBeginTx(pgx.TxOptions{})
+		pool.ExpectBegin()
 		pool.ExpectQuery(expectedUpdateCustomNodeKindSQL).
 			WithArgs(&schemaNodeKindID, string(configJSON), customNodeKind.KindName).
 			WillReturnError(databaseError)
@@ -568,7 +567,7 @@ func TestStore_UpdateCustomNodeKind(t *testing.T) {
 
 		store, pool := newTestStore(t)
 		databaseError := errors.New("db error")
-		pool.ExpectBeginTx(pgx.TxOptions{})
+		pool.ExpectBegin()
 		pool.ExpectQuery(expectedUpdateCustomNodeKindSQL).
 			WithArgs(&schemaNodeKindID, string(configJSON), customNodeKind.KindName).
 			WillReturnRows(pool.NewRows(columns).AddRow(
@@ -590,7 +589,7 @@ func TestStore_UpdateCustomNodeKind(t *testing.T) {
 		t.Parallel()
 
 		store, pool := newTestStore(t)
-		pool.ExpectBeginTx(pgx.TxOptions{})
+		pool.ExpectBegin()
 		pool.ExpectQuery(expectedUpdateCustomNodeKindSQL).
 			WithArgs(&schemaNodeKindID, string(configJSON), customNodeKind.KindName).
 			WillReturnRows(pool.NewRows(columns).AddRow(

@@ -73,8 +73,8 @@ export const transformFlatGraphResponse = (graph: FlatGraphResponse): GraphData 
                 kind: node.data.nodetype || '',
                 kinds: node.data.kinds || [],
                 objectId: node.data.objectid || '',
-                isTierZero: !!(node.data.system_tags && node.data.system_tags.indexOf('admin_tier_0') !== -1),
-                isOwnedObject: !!(node.data.system_tags && node.data.system_tags.indexOf('owned') !== -1),
+                isTierZero: !!node.data.isTierZero,
+                isOwnedObject: !!node.data.isOwnedObject,
                 lastSeen: lastSeen,
             };
         } else if (isLink(item)) {

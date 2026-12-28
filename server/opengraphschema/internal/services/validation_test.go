@@ -76,7 +76,7 @@ func TestService_ValidateExtension(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 			var (
-				service = services.NewService(nil)
+				service = services.NewService(nil, nil, nil)
 				input   = services.GraphExtensionInput{
 					ExtensionInput:         services.ExtensionInput{Name: "Test", Namespace: "TEST", Version: "v1.0.0"},
 					NodeKindsInput:         services.NodesInput{{Name: "TEST_Node"}},
@@ -117,7 +117,7 @@ func TestService_ValidateZipBundle(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 			var (
-				service = services.NewService(nil)
+				service = services.NewService(nil, nil, nil)
 				input   = services.GraphExtensionInput{RelationshipFindingsInput: testCase.findings, PZRulesInput: testCase.rules}
 				err     = service.ValidateZipBundle(input)
 			)

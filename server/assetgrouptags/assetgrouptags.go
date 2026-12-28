@@ -23,6 +23,8 @@ import (
 	"context"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/specterops/bloodhound/packages/go/pgtransaction"
+	"github.com/specterops/bloodhound/packages/go/reconcile"
 	"github.com/specterops/bloodhound/server/assetgrouptags/internal/appdb"
 	"github.com/specterops/bloodhound/server/assetgrouptags/internal/services"
 )
@@ -45,4 +47,46 @@ type AssetGroupTagsRequestAdapter interface {
 // reaching into the persistence layer.
 func NewAssetGroupTagsRequestAdapter(pool *pgxpool.Pool) AssetGroupTagsRequestAdapter {
 	return services.NewService(appdb.NewStore(pool))
+}
+
+// AssetGroupTagSelector, SelectorSeed, SelectorType, PZRuleInput and PZRulesInput expose the
+// slice-owned models without requiring callers to import an internal package.
+type (
+	AssetGroupTagSelector = services.AssetGroupTagSelector
+	SelectorSeed          = services.SelectorSeed
+	SelectorType          = services.SelectorType
+	PZRuleInput           = services.PZRuleInput
+	PZRulesInput          = services.PZRulesInput
+)
+
+// ExtensionPZRulesAdapterGenerator lets other slices build a PZ rules adapter on their own transaction.
+type ExtensionPZRulesAdapterGenerator interface {
+	NewTransactionAdapter(transaction pgtransaction.Transaction) ExtensionPZRulesAdapter
+}
+
+type extensionPZRulesAdapterGenerator struct{}
+
+// NewExtensionPZRulesAdapterGenerator returns the generator other slices use to build
+// transaction-bound PZ rules adapters.
+func NewExtensionPZRulesAdapterGenerator() extensionPZRulesAdapterGenerator {
+	return extensionPZRulesAdapterGenerator{}
+}
+
+// ExtensionPZRulesAdapter reconciles an extension's PZ rules inside the transaction it was generated with.
+type ExtensionPZRulesAdapter interface {
+	ReconcileExtensionPZRules(ctx context.Context, extensionID int32, pzRulesInput PZRulesInput) (reconcile.Result[AssetGroupTagSelector], error)
+}
+
+type extensionPZRulesAdapter struct {
+	service *services.Service
+}
+
+// NewTransactionAdapter builds an adapter whose store runs on transaction.
+func (s extensionPZRulesAdapterGenerator) NewTransactionAdapter(transaction pgtransaction.Transaction) ExtensionPZRulesAdapter {
+	return extensionPZRulesAdapter{service: services.NewService(appdb.NewStore(transaction))}
+}
+
+// ReconcileExtensionPZRules reconciles an extension's PZ rules on the adapter's transaction.
+func (s extensionPZRulesAdapter) ReconcileExtensionPZRules(ctx context.Context, extensionID int32, pzRulesInput PZRulesInput) (reconcile.Result[AssetGroupTagSelector], error) {
+	return s.service.ReconcileExtensionPZRules(ctx, extensionID, pzRulesInput)
 }
