@@ -16,7 +16,7 @@
 
 import { faRefresh, faTimes } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { IconButton } from '@mui/material';
+import { IconButton } from 'doodle-ui';
 import { cn } from '../../utils';
 import { FileForIngest, FileStatus } from '../FileUploadDialog/types';
 
@@ -54,19 +54,13 @@ const FileStatusListItem: React.FC<{
 
             <div>
                 {file.status === FileStatus.READY && (
-                    <IconButton
-                        onClick={onRemove}
-                        aria-label='Remove item'
-                        className='hover:bg-slate-400 rounded-sm w-4 h-3 m-2 justify-self-end'>
-                        <FontAwesomeIcon size='xs' icon={faTimes} />
+                    <IconButton onClick={onRemove} aria-label='Remove item' size={12} className='m-2'>
+                        <FontAwesomeIcon icon={faTimes} />
                     </IconButton>
                 )}
                 {file.status === FileStatus.FAILURE && (
-                    <IconButton
-                        onClick={() => onRefresh(file)}
-                        aria-label='Retry upload'
-                        className='hover:bg-slate-400 rounded-sm w-4 h-3 m-2 justify-self-end'>
-                        <FontAwesomeIcon size='xs' icon={faRefresh} />
+                    <IconButton onClick={() => onRefresh(file)} aria-label='Retry upload' size={12} className='m-2'>
+                        <FontAwesomeIcon icon={faRefresh} />
                     </IconButton>
                 )}
             </div>
