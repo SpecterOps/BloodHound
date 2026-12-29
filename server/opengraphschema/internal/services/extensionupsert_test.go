@@ -340,7 +340,7 @@ func TestService_UpsertExtension(t *testing.T) {
 				mock.transaction.EXPECT().Commit(ctx).Return(nil)
 				mock.kindRefresher.EXPECT().RefreshKinds(ctx).Return(unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr, message: "refreshing graph kinds: database unavailable"},
+			expected: expected{err: services.ErrGraphDBRefreshKinds, message: "refreshing graph kinds: database unavailable"},
 		},
 	}
 
