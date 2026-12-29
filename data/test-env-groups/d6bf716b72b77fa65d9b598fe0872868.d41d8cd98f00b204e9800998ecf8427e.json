@@ -1,0 +1,1 @@
+{"id":"d6bf716b72b77fa65d9b598fe0872868.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/cmd/api/src/services/oidc/oidc_test.go:TestDialDestinationRejectsProhibitedAddresses","name":"TestDialDestinationRejectsProhibitedAddresses","status":"passed","testResultsByEnv":{"default":"4c00c39e407a782b910c2ad10db436d3"}}
