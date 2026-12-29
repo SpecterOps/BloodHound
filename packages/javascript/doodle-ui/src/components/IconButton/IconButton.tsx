@@ -32,7 +32,7 @@ export interface IconButtonProps extends Omit<BaseUIButton.Props, 'children' | '
     tooltipPosition?: TooltipPosition;
     /** Classes for positioning the tooltip trigger in its parent layout. */
     triggerClassName?: string;
-    variant?: 'default' | 'primary' | 'secondary';
+    variant?: 'default' | 'inverse' | 'primary' | 'secondary';
 }
 
 type IconButtonStyle = React.CSSProperties & {

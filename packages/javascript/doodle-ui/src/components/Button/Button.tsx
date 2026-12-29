@@ -41,7 +41,7 @@ export const Button = React.forwardRef<React.ComponentRef<typeof BaseUIButton>, 
 Button.displayName = 'Button';
 
 type TextButtonBaseProps = Omit<BaseUIButton.Props, 'children' | 'render'> & {
-    fontColor?: 'primary' | 'default' | null;
+    fontColor?: 'primary' | 'inverse' | 'default' | null;
 };
 
 type TextButtonContent =
@@ -64,10 +64,7 @@ export const TextButton = React.forwardRef<React.ComponentRef<typeof BaseUIButto
                 ref={ref}
                 disabled={disabled}
                 type={type}
-                className={cnWithState(
-                    TextButtonVariants({ fontColor: fontColor === 'primary' ? 'primary' : 'default' }),
-                    className
-                )}
+                className={cnWithState(TextButtonVariants({ fontColor: fontColor ?? 'default' }), className)}
             />
         );
     }

@@ -22,7 +22,21 @@ import {
 } from '../../components/EntityInfo/EntityPropertyCopyMenu';
 import { render, screen } from '../../test-utils';
 import { EntityField } from '../../utils';
-import { Field, ObjectInfoFields, exclusionList } from './fragments';
+import { Field, FieldsContainer, ObjectInfoFields, exclusionList } from './fragments';
+
+it('lets a fields container opt out of row striping', () => {
+    const { rerender } = render(<FieldsContainer className='divide-y'>Field</FieldsContainer>);
+    const fields = screen.getByText('Field');
+
+    expect(fields).toHaveClass('[&>:nth-child(even)]:bg-elevation-3', '[&>:nth-child(odd)]:bg-surface-subtle');
+
+    rerender(
+        <FieldsContainer className='divide-y' striped={false}>
+            Field
+        </FieldsContainer>
+    );
+    expect(screen.getByText('Field')).toHaveClass('divide-y', { exact: true });
+});
 
 describe('Field', () => {
     it.each([
