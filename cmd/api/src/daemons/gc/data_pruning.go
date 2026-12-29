@@ -21,21 +21,44 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/specterops/bloodhound/cmd/api/src/daemons/ha"
 	"github.com/specterops/bloodhound/cmd/api/src/database"
 	"github.com/specterops/bloodhound/packages/go/bhlog/attr"
 )
 
-// Daemon holds data relevant to the data daemon
-type Daemon struct {
-	exitC chan struct{}
-	db    database.Database
+// AuditEventMaintainer keeps the audit_events table in shape. The audit slice's EventMaintenanceAdapter satisfies it.
+type AuditEventMaintainer interface {
+	// MaintainPartitions creates upcoming audit_events partitions and removes expired ones as of now.
+	MaintainPartitions(ctx context.Context, now time.Time) error
+
+	// MarkIncompleteEvents marks audit_events rows that stayed started for too long as incomplete, and returns how
+	// many it marked.
+	MarkIncompleteEvents(ctx context.Context, now time.Time) (int64, error)
 }
 
-// NewDataPruningDaemon creates a new data pruning daemon
-func NewDataPruningDaemon(db database.Database) *Daemon {
+// Daemon holds data relevant to the data daemon
+type Daemon struct {
+	// exitC carries the stop signal, and is closed once the daemon has stopped.
+	exitC chan struct{}
+
+	// db runs the legacy sweeps.
+	db database.Database
+
+	// auditEventMaintainer maintains the audit_events table. When nil, audit event maintenance is skipped.
+	auditEventMaintainer AuditEventMaintainer
+
+	// haMutex limits audit event maintenance to the primary instance. When nil, audit event maintenance is skipped.
+	haMutex ha.HAMutex
+}
+
+// NewDataPruningDaemon creates a new data pruning daemon. auditEventMaintainer and haMutex may be nil, in which case
+// the daemon skips audit event maintenance.
+func NewDataPruningDaemon(db database.Database, auditEventMaintainer AuditEventMaintainer, haMutex ha.HAMutex) *Daemon {
 	return &Daemon{
-		exitC: make(chan struct{}),
-		db:    db,
+		exitC:                make(chan struct{}),
+		db:                   db,
+		auditEventMaintainer: auditEventMaintainer,
+		haMutex:              haMutex,
 	}
 }
 
@@ -55,6 +78,7 @@ func (s *Daemon) Start(ctx context.Context) {
 	s.db.SweepSessions(ctx)
 	s.db.SweepAssetGroupCollections(ctx)
 	runSAMLConsumedIdentifiersSweep(ctx, s.db)
+	s.maintainAuditEvents(ctx)
 
 	// thereafter, prune conditionally once a day
 	for {
@@ -63,10 +87,40 @@ func (s *Daemon) Start(ctx context.Context) {
 			s.db.SweepSessions(ctx)
 			s.db.SweepAssetGroupCollections(ctx)
 			runSAMLConsumedIdentifiersSweep(ctx, s.db)
+			s.maintainAuditEvents(ctx)
 
 		case <-s.exitC:
 			return
 		}
+	}
+}
+
+// maintainAuditEvents creates and drops audit_events partitions and marks stale started rows as incomplete. It runs
+// only on the primary instance, so that two instances never create or drop the same partition at once. Failures are
+// logged and do not stop the other sweeps.
+func (s *Daemon) maintainAuditEvents(ctx context.Context) {
+	if s.auditEventMaintainer == nil || s.haMutex == nil {
+		return
+	}
+
+	lockResult, err := s.haMutex.TryLock()
+	if err != nil {
+		slog.ErrorContext(ctx, "Failed to check HA primary for audit event maintenance", attr.Error(err))
+		return
+	} else if !lockResult.IsPrimary {
+		return
+	}
+
+	var now = time.Now().UTC()
+
+	if err := s.auditEventMaintainer.MaintainPartitions(lockResult.Context, now); err != nil {
+		slog.ErrorContext(ctx, "Failed to maintain audit event partitions", attr.Error(err))
+	}
+
+	if markedCount, err := s.auditEventMaintainer.MarkIncompleteEvents(lockResult.Context, now); err != nil {
+		slog.ErrorContext(ctx, "Failed to mark incomplete audit events", attr.Error(err))
+	} else if markedCount > 0 {
+		slog.InfoContext(ctx, "Marked incomplete audit events", slog.Int64("count", markedCount))
 	}
 }
 
