@@ -667,15 +667,15 @@ func TestFetchEnforcedGPOsPaths(t *testing.T) {
 		harness.GPOEnforcement.Setup(testContext)
 		return nil
 	}, func(harness integration.HarnessDetails, db graph.Database) {
-		// OU A blocks inheritance, but is contained by the domain GPLinked by both GPOs. We should see both GPOs in this path.
+		// OU A blocks inheritance, so only the enforced GPO linked to the domain applies to it.
 		path, err := adAnalysis.FetchEnforcedGPOsPaths(context.Background(), db, harness.GPOEnforcement.OrganizationalUnitA)
 		test.RequireNilErr(t, err)
 		nodes := path.AllNodes().IDs()
-		require.Equal(t, 4, len(nodes))
+		require.Equal(t, 3, len(nodes))
 		require.Contains(t, nodes, harness.GPOEnforcement.OrganizationalUnitA.ID)
 		require.Contains(t, nodes, harness.GPOEnforcement.Domain.ID)
 		require.Contains(t, nodes, harness.GPOEnforcement.GPOEnforced.ID)
-		require.Contains(t, nodes, harness.GPOEnforcement.GPOUnenforced.ID)
+		require.NotContains(t, nodes, harness.GPOEnforcement.GPOUnenforced.ID)
 
 		// OU C is contained by OU A which blocks inheritance - so we should only see the enforced GPO in this path.
 		path, err = adAnalysis.FetchEnforcedGPOsPaths(context.Background(), db, harness.GPOEnforcement.OrganizationalUnitC)
@@ -687,16 +687,15 @@ func TestFetchEnforcedGPOsPaths(t *testing.T) {
 		require.Contains(t, nodes, harness.GPOEnforcement.Domain.ID)
 		require.Contains(t, nodes, harness.GPOEnforcement.GPOEnforced.ID)
 
-		// OU D is contained by OU B which does not block inheritance - so we should see both GPOs in this path.
+		// OU B does not block inheritance, but OU D does - so we should only see the enforced GPO in this path.
 		path, err = adAnalysis.FetchEnforcedGPOsPaths(context.Background(), db, harness.GPOEnforcement.OrganizationalUnitD)
 		test.RequireNilErr(t, err)
 		nodes = path.AllNodes().IDs()
-		require.Equal(t, 5, len(nodes))
+		require.Equal(t, 4, len(nodes))
 		require.Contains(t, nodes, harness.GPOEnforcement.OrganizationalUnitD.ID)
 		require.Contains(t, nodes, harness.GPOEnforcement.OrganizationalUnitB.ID)
 		require.Contains(t, nodes, harness.GPOEnforcement.Domain.ID)
 		require.Contains(t, nodes, harness.GPOEnforcement.GPOEnforced.ID)
-		require.Contains(t, nodes, harness.GPOEnforcement.GPOUnenforced.ID)
 
 		// User C is contained by OU C which is contained by OU A - OU A blocks inheritance it should only be affected by the enforced GPO.
 		path, err = adAnalysis.FetchEnforcedGPOsPaths(context.Background(), db, harness.GPOEnforcement.UserC)
@@ -709,13 +708,23 @@ func TestFetchEnforcedGPOsPaths(t *testing.T) {
 		require.Contains(t, nodes, harness.GPOEnforcement.Domain.ID)
 		require.Contains(t, nodes, harness.GPOEnforcement.GPOEnforced.ID)
 
-		// User D is contained by OU D which is contained by OU B - none of them block inheritance so it should be affected by both GPOs.
+		// User D is contained by OU D which blocks inheritance - it should only be affected by the enforced GPO.
 		path, err = adAnalysis.FetchEnforcedGPOsPaths(context.Background(), db, harness.GPOEnforcement.UserD)
 		test.RequireNilErr(t, err)
 		nodes = path.AllNodes().IDs()
-		require.Equal(t, 6, len(nodes))
+		require.Equal(t, 5, len(nodes))
 		require.Contains(t, nodes, harness.GPOEnforcement.UserD.ID)
 		require.Contains(t, nodes, harness.GPOEnforcement.OrganizationalUnitD.ID)
+		require.Contains(t, nodes, harness.GPOEnforcement.OrganizationalUnitB.ID)
+		require.Contains(t, nodes, harness.GPOEnforcement.Domain.ID)
+		require.Contains(t, nodes, harness.GPOEnforcement.GPOEnforced.ID)
+
+		// User B is contained by OU B which does not block inheritance - so it should be affected by both GPOs.
+		path, err = adAnalysis.FetchEnforcedGPOsPaths(context.Background(), db, harness.GPOEnforcement.UserB)
+		test.RequireNilErr(t, err)
+		nodes = path.AllNodes().IDs()
+		require.Equal(t, 5, len(nodes))
+		require.Contains(t, nodes, harness.GPOEnforcement.UserB.ID)
 		require.Contains(t, nodes, harness.GPOEnforcement.OrganizationalUnitB.ID)
 		require.Contains(t, nodes, harness.GPOEnforcement.Domain.ID)
 		require.Contains(t, nodes, harness.GPOEnforcement.GPOEnforced.ID)
@@ -744,12 +753,10 @@ func TestFetchGPOAffectedContainerPaths(t *testing.T) {
 		containers, err = adAnalysis.FetchGPOAffectedContainerPaths(tx, harness.GPOEnforcement.GPOUnenforced)
 		test.RequireNilErr(t, err)
 		nodes = containers.AllNodes().IDs()
-		require.Equal(t, 5, len(nodes))
+		require.Equal(t, 3, len(nodes))
 		require.Contains(t, nodes, harness.GPOEnforcement.GPOUnenforced.ID)
 		require.Contains(t, nodes, harness.GPOEnforcement.Domain.ID)
-		require.Contains(t, nodes, harness.GPOEnforcement.OrganizationalUnitA.ID)
 		require.Contains(t, nodes, harness.GPOEnforcement.OrganizationalUnitB.ID)
-		require.Contains(t, nodes, harness.GPOEnforcement.OrganizationalUnitD.ID)
 	})
 }
 
@@ -840,9 +847,9 @@ func TestCreateGPOAffectedIntermediariesListDelegateAffectedContainers(t *testin
 		containers, err = adAnalysis.CreateGPOAffectedIntermediariesListDelegate(adAnalysis.SelectGPOContainerCandidateFilter)(tx, harness.GPOEnforcement.GPOUnenforced, 0, 0)
 
 		test.RequireNilErr(t, err)
-		require.Equal(t, 4, containers.Len())
-		require.False(t, containers.Contains(harness.GPOEnforcement.OrganizationalUnitC))
-		require.Equal(t, 3, containers.ContainingNodeKinds(ad.OU).Len())
+		require.Equal(t, 2, containers.Len())
+		require.True(t, containers.Contains(harness.GPOEnforcement.OrganizationalUnitB))
+		require.Equal(t, 1, containers.ContainingNodeKinds(ad.OU).Len())
 		require.Equal(t, 1, containers.ContainingNodeKinds(ad.Domain).Len())
 	})
 }
@@ -868,13 +875,13 @@ func TestCreateGPOAffectedIntermediariesPathDelegateAffectedUsers(t *testing.T) 
 		users, err = adAnalysis.CreateGPOAffectedIntermediariesPathDelegate(ad.User)(tx, harness.GPOEnforcement.GPOUnenforced)
 		test.RequireNilErr(t, err)
 		nodes = users.AllNodes().IDs()
-		require.Equal(t, 8, len(nodes))
+		require.Equal(t, 4, len(nodes))
 		require.Contains(t, nodes, harness.GPOEnforcement.GPOUnenforced.ID)
 		require.NotContains(t, nodes, harness.GPOEnforcement.UserC.ID)
 		require.NotContains(t, nodes, harness.GPOEnforcement.OrganizationalUnitC.ID)
-		require.Contains(t, nodes, harness.GPOEnforcement.UserD.ID)
+		require.NotContains(t, nodes, harness.GPOEnforcement.UserD.ID)
 		require.Contains(t, nodes, harness.GPOEnforcement.UserB.ID)
-		require.Contains(t, nodes, harness.GPOEnforcement.UserA.ID)
+		require.NotContains(t, nodes, harness.GPOEnforcement.UserA.ID)
 	})
 }
 
@@ -892,8 +899,8 @@ func TestCreateGPOAffectedResultsListDelegateAffectedUsers(t *testing.T) {
 		users, err = adAnalysis.CreateGPOAffectedIntermediariesListDelegate(adAnalysis.SelectUsersCandidateFilter)(tx, harness.GPOEnforcement.GPOUnenforced, 0, 0)
 
 		test.RequireNilErr(t, err)
-		require.Equal(t, 3, users.Len())
-		require.Equal(t, 3, users.ContainingNodeKinds(ad.User).Len())
+		require.Equal(t, 1, users.Len())
+		require.True(t, users.Contains(harness.GPOEnforcement.UserB))
 	})
 }
 
@@ -911,7 +918,7 @@ func TestCreateGPOAffectedIntermediariesListDelegateTierZero(t *testing.T) {
 		users, err = adAnalysis.CreateGPOAffectedIntermediariesListDelegate(adAnalysis.SelectGPOTierZeroCandidateFilter)(tx, harness.GPOEnforcement.GPOUnenforced, 0, 0)
 
 		test.RequireNilErr(t, err)
-		require.Equal(t, 1, users.Len())
+		require.Equal(t, 0, users.Len())
 	})
 }
 
@@ -1673,7 +1680,7 @@ func TestFetchAllEnforcedGPOs(t *testing.T) {
 		harness.GPOEnforcement.Setup(testContext)
 		return nil
 	}, func(harness integration.HarnessDetails, db graph.Database) {
-		gpos, err := adAnalysis.FetchAllEnforcedGPOs(context.Background(), db, graph.NewNodeSet(harness.GPOEnforcement.OrganizationalUnitD))
+		gpos, err := adAnalysis.FetchAllEnforcedGPOs(context.Background(), db, graph.NewNodeSet(harness.GPOEnforcement.OrganizationalUnitB))
 
 		test.RequireNilErr(t, err)
 		require.Equal(t, 2, gpos.Len())
