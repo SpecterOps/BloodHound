@@ -16,8 +16,7 @@
 import { cva } from 'class-variance-authority';
 import { cn } from '../utils';
 
-export const buttonBaseDisabledClasses =
-    'disabled:text-[color:var(--button-disabled-text)] disabled:pointer-events-none';
+export const buttonBaseDisabledClasses = 'disabled:text-disabled disabled:pointer-events-none';
 
 export const buttonBaseClasses = [
     'inline-flex items-center justify-center whitespace-nowrap transition-colors',
@@ -43,14 +42,14 @@ const containedButtonStateClasses = cn(
 const containedPrimaryClasses = cn(
     'border border-transparent bg-primary text-inverse',
     containedButtonStateClasses,
-    'disabled:bg-[color:var(--button-disabled-fill)]'
+    'disabled:bg-control-disabled'
 );
 
 const containedSecondaryClasses = cn(
-    'border border-[color:var(--button-secondary-border)] bg-elevation-1 text-main',
+    'border border-[var(--button-secondary-border)] bg-elevation-1 text-main',
     containedButtonStateClasses,
     'hover:border-secondary active:border-primary-variant',
-    'disabled:bg-[color:var(--button-disabled-fill)]'
+    'disabled:bg-control-disabled'
 );
 
 export const ButtonVariants = cva(buttonBaseClasses, {
@@ -64,16 +63,16 @@ export const ButtonVariants = cva(buttonBaseClasses, {
              * @deprecated Use TextButton instead.
              */
             transparent: cn(
-                'rounded-3xl border border-[color:var(--button-transparent-border)] bg-transparent text-main',
-                'hover:border-secondary hover:bg-secondary hover:text-[color:var(--button-highlight-text)] hover:no-underline',
-                'focus-visible:border-primary focus-visible:bg-secondary focus-visible:text-[color:var(--button-highlight-text)]'
+                'rounded-3xl border border-elevation-5 bg-transparent text-main',
+                'hover:border-secondary hover:bg-secondary hover:text-inverse hover:no-underline',
+                'focus-visible:border-primary focus-visible:bg-secondary focus-visible:text-inverse'
             ),
             // TODO - legacy, remove in BED-7635
             /**
              * @deprecated Use IconButton instead.
              */
             icon: cn(
-                'rounded-full bg-[color:var(--button-icon-fill)] text-common-dark shadow-outer-1 has-[svg]:p-2',
+                'rounded-full bg-[var(--button-icon-fill)] text-common-dark shadow-outer-1 has-[svg]:p-2',
                 'hover:border-2 hover:border-primary',
                 'active:border-none'
             ),
@@ -128,16 +127,24 @@ export const ButtonVariants = cva(buttonBaseClasses, {
 export const TextButtonBaseClasses = cn(
     buttonBaseClasses,
     'rounded-3xl px-2 py-1 has-[svg]:px-1',
-    'active:text-[color:var(--button-text-active)]',
+    'active:text-[var(--button-text-active)]',
     'hover:text-secondary',
     'focus-visible:ring-0 focus-visible:ring-transparent focus-visible:text-secondary'
 );
+
+/**
+ * Inverse text for controls on a primary-colored surface, such as an action bar.
+ * Dark-mode disabled controls keep the inverse color and use reduced opacity.
+ */
+export const inverseTextClasses =
+    'text-inverse hover:text-inverse active:text-inverse focus-visible:text-inverse dark:disabled:text-inverse dark:disabled:opacity-50';
 
 export const TextButtonVariants = cva(TextButtonBaseClasses, {
     variants: {
         fontColor: {
             default: 'text-main',
             primary: 'text-primary',
+            inverse: inverseTextClasses,
         },
     },
     defaultVariants: {

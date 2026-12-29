@@ -83,21 +83,16 @@ const Row = <T,>({ data, index, style }: ListChildComponentProps<NodeList<T>>) =
         <li data-testid='entity-row'>
             <div
                 style={{ ...style }}
-                className={cn(
-                    'bg-neutral-light-2 dark:bg-neutral-dark-2 flex items-center pl-2 border-b border-y-neutral-light-5',
-                    {
-                        'bg-neutral-light-3 dark:bg-neutral-dark-3': index % 2 !== 0,
-                        'cursor-default pointer-events-none': typeof normalizedItem.onClick !== 'function',
-                    }
-                )}
+                className={cn('bg-surface-subtle flex items-center pl-2 border-b border-y-neutral-light-5', {
+                    'bg-elevation-3': index % 2 !== 0,
+                    'cursor-default pointer-events-none': typeof normalizedItem.onClick !== 'function',
+                })}
                 role='button'
                 onClick={() => normalizedItem.onClick?.(index)}
                 onKeyDown={adaptClickHandlerToKeyDown(() => normalizedItem.onClick?.(index))}
                 tabIndex={0}>
                 <NodeIcon nodeType={normalizedItem.kind} />
-                <Tooltip
-                    tooltip={normalizedItem.name}
-                    contentProps={{ className: 'max-w-80 dark:bg-neutral-dark-5 border-0' }}>
+                <Tooltip tooltip={normalizedItem.name} contentProps={{ className: 'max-w-80 border-0' }}>
                     <div className='truncate ml-2'>{normalizedItem.name}</div>
                 </Tooltip>
             </div>
