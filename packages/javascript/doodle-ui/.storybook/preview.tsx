@@ -31,6 +31,18 @@ const preview: Preview = {
         docs: {
             codePanel: true,
         },
+        options: {
+            // Only reorders the Styleguide/Colors pages; every other entry keeps its default order.
+            storySort: (a: { title: string }, b: { title: string }) => {
+                const colorsOrder = ['Palette and presets', 'Preset and plugin guide', 'Legacy tokens'];
+                const prefix = 'Styleguide/Colors/';
+                if (!a.title.startsWith(prefix) || !b.title.startsWith(prefix)) return 0;
+                return (
+                    colorsOrder.indexOf(a.title.slice(prefix.length)) -
+                    colorsOrder.indexOf(b.title.slice(prefix.length))
+                );
+            },
+        },
     },
     decorators: [
         withThemeByClassName<ReactRenderer>({

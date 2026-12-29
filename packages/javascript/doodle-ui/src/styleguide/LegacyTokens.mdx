@@ -1,0 +1,118 @@
+import { Canvas, Meta, Unstyled } from '@storybook/addon-docs/blocks';
+import { DocTable } from './components/DocTable';
+import { LegacyConsolidations } from './components/LegacyTokens';
+import { legacyRows } from './legacyTokens';
+import * as LegacyStories from './components/LegacyTokens/LegacyTokens.stories';
+
+<Meta of={LegacyStories} name='Docs' />
+
+export const count = (result) => legacyRows.filter((row) => row.result === result).length;
+
+# Legacy tokens
+
+BED-11018 consolidated Doodle's colors. Over the years many names had grown up for the same few colors: `bg-neutral-2`, `--accordion-fill`, `--popover-fill`, `--table-fill`, `--toggle-group-fill` and more were all `#F4F4F4` in light mode and `#222222` in dark mode. Each name had to be kept in sync by hand, and nobody could tell which one to pick.
+
+This page lists every name that change removed or recolored, what to write instead, and whether anything changes on screen. Each swatch shows **light mode on the left and dark mode on the right**. The "after" colors are read from the current tokens, so this page stays accurate if a token changes later.
+
+<div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', margin: '1.5rem 0' }}>
+    {[
+        [legacyRows.length, 'names documented'],
+        [count('same'), 'replaced with the same color'],
+        [count('changed'), 'changed color'],
+        [count('removed'), 'removed with no replacement'],
+        [count('new'), 'now styled, after generating no CSS'],
+    ].map(([value, label]) => (
+        <div
+            key={label}
+            style={{
+                minWidth: '9rem',
+                padding: '0.75rem 1rem',
+                border: '1px solid currentColor',
+                borderRadius: '0.5rem',
+                opacity: 0.9,
+            }}>
+            <div style={{ fontSize: '1.75rem', fontWeight: 700, lineHeight: 1.1 }}>{value}</div>
+            <div style={{ fontSize: '0.8125rem' }}>{label}</div>
+        </div>
+    ))}
+</div>
+
+[What changed](#what-changed) · [Quick replacements](#quick-replacements) · [What looks different](#what-looks-different) · [Find leftovers](#find-leftovers) · [Open questions](#open-questions)
+
+Looking for one name? Search the **[full table of all {legacyRows.length} legacy names](?path=/story/styleguide-colors-legacy-tokens--all-legacy-names)**, or filter it by [utility classes](?path=/story/styleguide-colors-legacy-tokens--utility-classes), [theme variables](?path=/story/styleguide-colors-legacy-tokens--theme-variables) or [component variables](?path=/story/styleguide-colors-legacy-tokens--component-variables).
+
+## What changed
+
+-   **Duplicates collapsed into shared roles.** Most removed variables had the same value as a shared token in both themes, so components now use that token directly. The biggest merges are below.
+-   **`neutral-1` to `neutral-5` became `elevation-1` to `elevation-5`**, or `surface` and `surface-subtle` for the first two.
+-   **Names say what they are.** `text-contrast` (the default text color) is `text-main`, `text-light` is `text-muted`, `bg-status-error-fill` is `bg-error-fill`, and `border-border-control` is `border-control`.
+-   **Repeated class lists became shared ones**, such as `outlinedControlClasses` for form controls and the plugin's `panel` class for cards.
+
+<Unstyled>
+    <LegacyConsolidations limit={3} />
+</Unstyled>
+
+## Quick replacements
+
+The names you are most likely to meet in application code. For anything else, search the [full table](?path=/story/styleguide-colors-legacy-tokens--all-legacy-names).
+
+<DocTable
+    head={['Legacy', 'Use instead']}
+    rows={[
+        ['`bg-neutral-1`', '`bg-surface`, or `panel` for a bordered card'],
+        ['`bg-neutral-2`', '`bg-surface-subtle`'],
+        ['`bg-neutral-3`, `bg-neutral-4`, `bg-neutral-5`', '`bg-elevation-3`, `bg-elevation-4`, `bg-elevation-5`'],
+        ['`hover:bg-neutral-4`', '`hover:bg-surface-hover`'],
+        ['`border-neutral-N`, `divide-neutral-N`', '`border-elevation-N`, `divide-elevation-N`'],
+        ['`text-neutral-1`', '`text-inverse`'],
+        ['`text-light`', '`text-muted`'],
+        ['`text-contrast`', '`text-main`'],
+        ['`text-white`, `text-black`', '`text-common-white`, `text-common-black`'],
+        ['`border-border-control`', '`border-control`'],
+        ['`text-icon-disabled`', '`text-disabled`'],
+        ['`bg-status-{status}-fill`', '`bg-{status}-fill`'],
+        ['`text-status-{status}-text`', '`text-{status}`, but `text-error-strong` for error'],
+        ['`text-status-{status}-main` on an icon', '`text-{status}-icon`'],
+        ['`text-status-error-main` on text', '`text-error`'],
+        ['`border-status-{status}-main`', '`border-error`, `border-success` or `border-warning`'],
+        ['`var(--neutral-N)` in CSS or Sass', '`var(--elevation-N)`'],
+        [
+            '`var(--neutral-light-N)`, `var(--neutral-dark-N)` in CSS or Sass',
+            "`theme('colors.neutral-light-N')` or a palette shade",
+        ],
+        [
+            '`var(--text-light)`, `var(--text-contrast)`, `var(--input-placeholder-text)`',
+            '`var(--text-muted)`, `var(--text-inverse)`, `var(--form-placeholder-text)`',
+        ],
+    ]}
+/>
+
+## What looks different
+
+Of the {legacyRows.length} names, {count('same')} were swapped for exactly the same color, so nothing changed on screen. These are the rows where something did:
+
+-   **Color changed**: still-used variables that now resolve to a different color, such as `--link-main`. Check them in both themes.
+-   **Removed**: variables that were defined but never read. Delete any use you find.
+-   **Now styled**: classes like `text-muted-foreground` that never generated CSS. Their replacement does, as intended.
+
+<Canvas of={LegacyStories.OnlyChanges} sourceState='none' />
+
+## Find leftovers
+
+A branch that started before BED-11018, or a package that has not been updated, may still use the old names. A legacy utility class fails quietly: Tailwind simply generates no CSS for it, so the element falls back to an inherited or transparent color. A legacy `var()` resolves to nothing in the same way.
+
+Run this with [ripgrep](https://github.com/BurntSushi/ripgrep) from the BloodHound repository root to find them. It matches 161 lines that the BED-11018 commit removed, and nothing in the code today. It skips the styleguide folder, because this page and its data mention the legacy names on purpose.
+
+```sh
+rg -n -e '\b(bg|text|border|divide|ring)-neutral-[1-5]\b|\btext-(light|contrast)\b|\b(bg|text|border)-status-|border-border-control|icon-disabled|var\(--(neutral-[1-5]|neutral-(light|dark)-[1-5]|contrast|text-light|text-contrast|input-placeholder-text|elevation-0)\)' \
+    cmd/ui/src packages/javascript/*/src --glob '!**/styleguide/**'
+```
+
+The search covers the theme-level names. To check a removed component variable, such as `--popover-fill`, search for it by name or look it up in the [full table](?path=/story/styleguide-colors-legacy-tokens--all-legacy-names).
+
+## Open questions
+
+Two follow-ups are recorded in the code and not yet decided:
+
+-   **Badge colors by hue or by meaning.** Badge has both a red, orange and green set and an error, warning and success set. The outlines already match, except orange in dark mode, but the fills differ. See the comment in `Badge.styles.ts`.
+-   **Two more shared colors.** `--select-separator-fill` and `--dropdown-trigger-border` are the same in both themes and could become `bg-neutral-light-3` and `border-neutral-light-5`. See the comment in `plugin.ts`.

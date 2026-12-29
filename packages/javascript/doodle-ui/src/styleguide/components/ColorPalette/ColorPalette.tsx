@@ -15,95 +15,216 @@
 // SPDX-License-Identifier: Apache-2.0
 import { common, riskColors } from '../../../tailwind/colors';
 import preset from '../../../tailwind/preset';
+import { resolveThemeValue } from '../../tokenRows';
+import { ColorSwatch, SwatchValues } from '../ColorSwatch';
 import {
     colorPaletteClasses,
     colorSectionClasses,
+    colorSectionDescriptionClasses,
     colorSectionHeadingClasses,
     colorSwatchClasses,
     colorSwatchListClasses,
-    colorSwatchPreviewClasses,
     colorSwatchTokenClasses,
-    colorSwatchValueClasses,
 } from './ColorPalette.styles';
 
-const { backgroundColor, colors, textColor } = preset.theme.extend;
-const utilityColors = Object.entries(colors).filter((entry): entry is [string, string] => typeof entry[1] === 'string');
+const { backgroundColor, borderColor, colors, textColor } = preset.theme.extend;
+const colorEntries = Object.entries(colors).filter((entry): entry is [string, string] => typeof entry[1] === 'string');
 
-type SwatchGroup = { colors: [string, string][]; usage: string };
+/** Reads a preset value, such as `var(--primary)`, as the color it shows in one theme. */
+const themeValue = (value: string, theme: 'light' | 'dark') => {
+    const token = value.match(/^var\((--[\w-]+)\)$/)?.[1];
+    return token ? resolveThemeValue(token, theme) : value;
+};
 
-const sections: (SwatchGroup & { title: string })[] = [
+type Swatch = {
+    /** The class or JavaScript name a developer types, such as `bg-primary`. */
+    name: string;
+    value: string;
+    /** Draw as text on the theme's surface, or on another color for inverse text. */
+    text?: 'surface' | 'primary';
+};
+
+type Section = { title: string; description: string; swatches: Swatch[] };
+
+const pick = (prefix: string, names: string[]): Swatch[] =>
+    names.map((name) => ({ name: `${prefix}${name}`, value: colors[name as keyof typeof colors] as string }));
+
+const sections: Section[] = [
     {
         title: 'Brand',
-        colors: [
-            ['primary', colors.primary],
-            ['primary-variant', colors['primary-variant']],
-            ['secondary', colors.secondary],
-            ['secondary-variant', colors['secondary-variant']],
-            ['tertiary', colors.tertiary],
-            ['tertiary-variant', colors['tertiary-variant']],
-            ['bhe-main', colors['bhe-main']],
-            ['bhce-main', colors['bhce-main']],
-            ['brand-orange', colors['brand-orange']],
-        ],
-        usage: 'bg-',
+        description: 'Every name in this group also works with text- and border-.',
+        swatches: pick('bg-', [
+            'primary',
+            'primary-variant',
+            'secondary',
+            'secondary-variant',
+            'tertiary',
+            'tertiary-variant',
+            'bhe-main',
+            'bhce-main',
+            'brand-orange',
+        ]),
     },
-    { title: 'Text', colors: Object.entries(textColor), usage: 'text-' },
     {
-        title: 'Surfaces and controls',
-        colors: [
-            ['surface', colors.surface],
-            ['surface-subtle', colors['surface-subtle']],
-            ['surface-hover', colors['surface-hover']],
-            ['interactive', colors.interactive],
-            ['common-white', colors['common-white']],
-            ['common-dark', colors['common-dark']],
-            ['common-black', colors['common-black']],
+        title: 'Text',
+        description:
+            'Shown on the base surface for each theme. text-inverse is shown on primary, where it is meant to be used.',
+        swatches: [
+            ...Object.entries(textColor).map(([name, value]) => ({
+                name: `text-${name}`,
+                value,
+                text: name === 'inverse' ? ('primary' as const) : ('surface' as const),
+            })),
+            { name: 'text-link', value: colors.link, text: 'surface' as const },
+            { name: 'text-link-hover', value: colors['link-hover'], text: 'surface' as const },
         ],
-        usage: 'bg-',
     },
-    { title: 'Neutral scale', colors: utilityColors.filter(([name]) => /^neutral-\d{2,3}$/.test(name)), usage: 'bg-' },
-    { title: 'Elevations', colors: utilityColors.filter(([name]) => name.startsWith('elevation-')), usage: 'bg-' },
     {
-        title: 'Status backgrounds',
-        colors: Object.entries(backgroundColor).filter(([, value]) => value.startsWith('var(--status-')),
-        usage: 'bg-',
+        title: 'Surfaces and elevation',
+        description:
+            'bg-surface matches bg-elevation-1, bg-surface-subtle matches bg-elevation-2 and bg-surface-hover matches bg-elevation-4. Pick the name that says what the color is for.',
+        swatches: pick('bg-', [
+            'surface',
+            'surface-subtle',
+            'surface-hover',
+            'elevation-1',
+            'elevation-2',
+            'elevation-3',
+            'elevation-4',
+            'elevation-5',
+        ]),
     },
-    { title: 'Charts', colors: utilityColors.filter(([name]) => name.startsWith('chart-')), usage: 'bg-' },
-    { title: 'Common colors', colors: Object.entries(common), usage: 'commonColors.' },
-    { title: 'Risk colors', colors: Object.entries(riskColors), usage: 'riskColors.' },
+    {
+        title: 'Controls and borders',
+        description: 'Some of these exist for one property only, so the class name is written out in full.',
+        swatches: [
+            { name: 'bg-interactive', value: colors.interactive },
+            { name: 'border-control', value: borderColor.control },
+            { name: 'border-panel', value: borderColor.panel },
+            { name: 'border-input-disabled', value: borderColor['input-disabled'] },
+            { name: 'bg-control-disabled', value: backgroundColor['control-disabled'] },
+            { name: 'bg-border-control', value: backgroundColor['border-control'] },
+        ],
+    },
+    {
+        title: 'Status',
+        description:
+            'Fills go behind text-success, text-warning, text-info or text-error-strong. Borders use the brighter -main shade, which meets 3:1 for graphics.',
+        swatches: [
+            ...Object.entries(backgroundColor)
+                .filter(([, value]) => value.startsWith('var(--status-'))
+                .map(([name, value]) => ({ name: `bg-${name}`, value })),
+            ...Object.entries(borderColor)
+                .filter(([, value]) => value.startsWith('var(--status-'))
+                .map(([name, value]) => ({ name: `border-${name}`, value })),
+        ],
+    },
+    {
+        title: 'Neutral scale',
+        description: 'Follows the theme: neutral-50 is the lightest step in light mode and the darkest in dark mode.',
+        swatches: colorEntries
+            .filter(([name]) => /^neutral-\d{2,3}$/.test(name))
+            .map(([name, value]) => ({ name: `bg-${name}`, value })),
+    },
+    {
+        title: 'Fixed neutral shades',
+        description:
+            'These stay the same in both themes. Use them only when a color must not change with the theme, and pair them with dark: yourself, as Calendar does with hover:bg-neutral-light-3 dark:hover:bg-neutral-dark-5.',
+        swatches: colorEntries
+            .filter(([name]) => /^neutral-(light|dark)-\d$/.test(name))
+            .map(([name, value]) => ({ name: `bg-${name}`, value })),
+    },
+    {
+        title: 'Fixed common colors',
+        description:
+            'Utility classes for the common colors. Use these instead of the Tailwind defaults text-white and text-black.',
+        swatches: pick('bg-', ['common-white', 'common-dark', 'common-black']),
+    },
+    {
+        title: 'Charts',
+        description: 'Series colors for charts. They are the same in both themes.',
+        swatches: colorEntries
+            .filter(([name]) => name.startsWith('chart-'))
+            .map(([name, value]) => ({ name: `bg-${name}`, value })),
+    },
+    {
+        title: 'Risk badges',
+        description: 'The same in both themes. Each severity has a fill and a border.',
+        swatches: [
+            ...Object.entries(backgroundColor)
+                .filter(([name]) => name.startsWith('risk-badge-'))
+                .map(([name, value]) => ({ name: `bg-${name}`, value })),
+            ...Object.entries(borderColor)
+                .filter(([name]) => name.startsWith('risk-badge-'))
+                .map(([name, value]) => ({ name: `border-${name}`, value })),
+        ],
+    },
+    {
+        title: 'Component utilities',
+        description:
+            'Registered in the preset for one component family. Prefer a shared name above unless you are working on that component.',
+        swatches: colorEntries
+            .filter(([name]) => name.startsWith('dropdown-') || name === 'icon')
+            .map(([name, value]) => ({ name: `bg-${name}`, value })),
+    },
+    {
+        title: 'JavaScript exports',
+        description:
+            'For code that needs a hex string rather than a class, such as a canvas or chart library. Import commonColors and riskColors from doodle-ui.',
+        swatches: [
+            ...Object.entries(common).map(([name, value]) => ({
+                name: name.includes('-') ? `commonColors['${name}']` : `commonColors.${name}`,
+                value,
+            })),
+            ...Object.entries(riskColors).map(([name, value]) => ({ name: `riskColors.${name}`, value })),
+        ],
+    },
 ];
 
-const ColorSwatches = ({ colors: swatches, usage }: SwatchGroup) => (
-    <ul className={colorSwatchListClasses}>
-        {swatches.map(([name, value]) => (
-            <li key={name} className={colorSwatchClasses}>
-                <div
-                    aria-hidden='true'
-                    className={colorSwatchPreviewClasses}
-                    style={
-                        usage === 'text-'
-                            ? { color: value, backgroundColor: name === 'inverse' ? colors.primary : undefined }
-                            : { backgroundColor: value }
-                    }>
-                    {usage === 'text-' ? 'Aa' : null}
-                </div>
-                <code className={colorSwatchTokenClasses}>
-                    {usage === 'commonColors.' && name.includes('-') ? `commonColors['${name}']` : usage + name}
-                </code>
-                <code className={colorSwatchValueClasses}>{value}</code>
-            </li>
-        ))}
-    </ul>
-);
+const textBackground = (text: Swatch['text']) =>
+    text && {
+        light: themeValue(text === 'primary' ? colors.primary : colors.surface, 'light'),
+        dark: themeValue(text === 'primary' ? colors.primary : colors.surface, 'dark'),
+    };
 
-const ColorPalette = () => (
+const SwatchCard = ({ name, value, text }: Swatch) => {
+    const light = themeValue(value, 'light');
+    const dark = themeValue(value, 'dark');
+    return (
+        <li className={colorSwatchClasses}>
+            <ColorSwatch light={light} dark={dark} textOn={textBackground(text)} size='lg' title={value} />
+            <code className={colorSwatchTokenClasses}>{name}</code>
+            <SwatchValues light={light} dark={dark} />
+        </li>
+    );
+};
+
+export type ColorPaletteProps = {
+    /** Show only the sections with these titles, in their usual order. Shows every section when omitted. */
+    sections?: string[];
+};
+
+/**
+ * Every color utility the Doodle preset generates, grouped by role. A swatch split in two shows light mode on the
+ * left and dark mode on the right.
+ */
+const ColorPalette = ({ sections: only }: ColorPaletteProps) => (
     <div className={colorPaletteClasses}>
-        {sections.map(({ title, colors, usage }) => (
-            <section key={title} className={colorSectionClasses}>
-                <h2 className={colorSectionHeadingClasses}>{title}</h2>
-                <ColorSwatches colors={colors} usage={usage} />
-            </section>
-        ))}
+        {sections
+            .filter(({ title }) => !only || only.includes(title))
+            .map(({ title, description, swatches }) => (
+                <section key={title} className={colorSectionClasses} aria-labelledby={`palette-${title}`}>
+                    <h3 id={`palette-${title}`} className={colorSectionHeadingClasses}>
+                        {title}
+                    </h3>
+                    <p className={colorSectionDescriptionClasses}>{description}</p>
+                    <ul className={colorSwatchListClasses}>
+                        {swatches.map((swatch) => (
+                            <SwatchCard key={swatch.name} {...swatch} />
+                        ))}
+                    </ul>
+                </section>
+            ))}
     </div>
 );
 

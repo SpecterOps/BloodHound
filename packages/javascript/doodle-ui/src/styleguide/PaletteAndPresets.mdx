@@ -1,0 +1,78 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import { DocTable } from './components/DocTable';
+import * as PaletteStories from './components/ColorPalette/ColorPalette.stories';
+
+<Meta of={PaletteStories} name='Docs' />
+
+# Palette and presets
+
+Doodle colors come in two layers. The **palette** is the raw hex values in `colors.ts`. The **preset** turns them into Tailwind utilities named for what they do, such as `bg-surface`, `text-muted` and `border-control`. A preset utility keeps its name in both themes and switches its value in dark mode, so reach for the preset first and the palette only when nothing in the preset fits.
+
+Every swatch shows both themes at once: **light mode on the left, dark mode on the right**. A solid swatch is the same in both themes.
+
+## Go deeper
+
+This page is the summary. The full references each have their own page in the sidebar:
+
+-   **[All preset utilities](?path=/story/styleguide-colors-palette-and-presets--preset-utilities)**: a swatch for every color utility the preset generates, including borders, fixed shades, charts, risk badges and the JavaScript exports.
+-   **[Token reference](?path=/story/styleguide-colors-palette-and-presets--token-reference-table)**: every CSS variable, its value in each theme, and the components that read it. Searchable by component, class or hex.
+-   **[Preset and plugin guide](?path=/docs/styleguide-colors-preset-and-plugin-guide--docs)**: how the layers fit together, and when to add a token.
+-   **[Legacy tokens](?path=/docs/styleguide-colors-legacy-tokens--docs)**: every name BED-11018 removed, and what replaced it.
+
+## Pick a color by role
+
+Start from what you are coloring, not from the color you want. Two tokens can match in light mode and differ in dark mode, so pick by role and dark mode comes for free.
+
+<DocTable
+    head={['You are coloring', 'Use', 'Instead of']}
+    rows={[
+        ['Body text', '`text-main`', '`text-black`, `text-contrast`'],
+        ['Secondary text, captions, table headers', '`text-muted`', '`text-light`, `text-muted-foreground`'],
+        ['The least important text, such as hints', '`text-faint`', 'a gray from the palette'],
+        ['Disabled text and icons', '`text-disabled`', '`text-icon-disabled`'],
+        ['Text on a primary or other strong fill', '`text-inverse`', '`text-white`, `text-neutral-1`'],
+        ['Input placeholder text', '`placeholder:text-form-placeholder`', '`--input-placeholder-text`'],
+        ['A page or card background', '`bg-surface`', '`bg-neutral-1`, `bg-white`'],
+        ['A recessed area, such as a table header', '`bg-surface-subtle`', '`bg-neutral-2`'],
+        ['A hovered row or menu item', '`hover:bg-surface-hover`', '`hover:bg-neutral-4`'],
+        [
+            'A stack of layers, such as nested panels',
+            '`bg-elevation-1` to `bg-elevation-5`',
+            '`bg-neutral-1` to `bg-neutral-5`',
+        ],
+        [
+            'A bordered card or panel',
+            '`panel` (adds `bg-surface border border-panel`)',
+            '`bg-neutral-1 border border-neutral-3`',
+        ],
+        ['A form control border', '`border-control`', '`border-border-control`'],
+        ['A disabled control', '`bg-control-disabled`, `border-input-disabled`', '`--button-disabled-fill`'],
+        ['Keyboard focus', '`focus-visible:focus-ring`, or `ring-interactive`', 'an outline in a palette color'],
+        ['A primary or secondary action', '`bg-primary`, `bg-secondary`', 'the hex, such as `bg-[#2C2677]`'],
+        [
+            'A status message',
+            '`bg-error-fill text-error-strong` and so on',
+            '`bg-status-error-fill text-status-error-text`',
+        ],
+        ['A status icon', '`text-error-icon`, `text-warning-icon` and so on', '`text-status-error-main`'],
+        ['A chart series', '`bg-chart-indigo`, `fill-chart-teal` and so on', 'palette shades picked by eye'],
+        [
+            'A color that must stay fixed in both themes',
+            '`bg-common-white`, `bg-neutral-light-3` and so on',
+            '`bg-white`, `bg-black`',
+        ],
+    ]}
+/>
+
+## Rules of thumb
+
+-   **Surfaces.** `bg-surface` is the base, `bg-surface-subtle` is recessed and `bg-surface-hover` is for hover. They equal elevation levels 1, 2 and 4. Use `bg-elevation-1` to `-5` when the color is a layer in a stack.
+-   **Status.** Pair a fill with its text: `bg-success-fill text-success`, or `bg-error-fill text-error-strong`. Use `text-error` for error text on a regular surface, `text-{status}-icon` on icons, and `border-error`, `border-success` or `border-warning` for borders. Borders and icons get the brighter shade (3:1), text the darker one (4.5:1), so `border-success` and `text-success` are different hexes on purpose.
+-   **Neutrals.** `bg-neutral-50` to `-900` follow the theme but are not a drop-in for `bg-surface`. `bg-neutral-light-N` and `bg-neutral-dark-N` never change, so pair them with `dark:` yourself.
+-   **Raw palette.** Only for a color that is fixed on purpose, such as a chart a designer specified by hue. A shade used in two places is a token waiting to be named.
+
+## The essentials
+
+The groups most code needs. See [all preset utilities](?path=/story/styleguide-colors-palette-and-presets--preset-utilities) for the rest.
+
+<Canvas of={PaletteStories.Essentials} sourceState='none' />

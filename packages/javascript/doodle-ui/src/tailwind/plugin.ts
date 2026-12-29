@@ -178,7 +178,6 @@ export const lightTokens: Record<string, string> = {
     // Components/Checkbox
     '--checkbox-checked-active-border': 'var(--primary)',
     '--checkbox-disabled-checked-hover-fill': 'var(--checkbox-fill)',
-    '--checkbox-unchecked-fill': 'var(--surface)',
     '--checkbox-fill': common.dark,
     '--checkbox-checked-fill': 'var(--checkbox-fill)',
 
@@ -419,7 +418,6 @@ export const darkTokens: Record<string, string> = {
     // Components/Checkbox
     '--checkbox-checked-active-border': 'var(--primary-variant)',
     '--checkbox-disabled-checked-hover-fill': 'var(--secondary)',
-    '--checkbox-unchecked-fill': 'var(--surface)',
     '--checkbox-fill': common.white,
     '--checkbox-checked-fill': 'var(--primary)',
 
@@ -443,7 +441,6 @@ export const darkTokens: Record<string, string> = {
     '--radio-label-focus-fill': palette.neutral.dark[600],
 
     // Components/Input/Selectors
-    // '--selector-disable-fill': common.white,
     '--select-open-fill': 'var(--surface)',
     '--select-open-text': 'var(--text-main)',
     '--select-open-placeholder-text': 'var(--form-placeholder-text)',
