@@ -22,7 +22,7 @@ import { Tooltip } from 'doodle-ui';
 const HiddenEntityIconRootStyles = 'inline-block relative';
 
 const HiddenEntityIconContainerStyles =
-    'flex border border-neutral-dark-1 rounded-full p-1 w-[22px] h-[22px] items-center justify-center text-sm text-neutral-dark-1 bg-neutral-light-1 ';
+    'flex border border-common-dark rounded-full p-1 w-[22px] h-[22px] items-center justify-center text-sm text-common-dark bg-common-white ';
 
 const HiddenEntityIcon: React.FC = () => {
     return (

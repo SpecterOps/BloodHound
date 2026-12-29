@@ -22,7 +22,7 @@ describe('Alert', () => {
         render(<Alert variant='loading'>Saving</Alert>);
 
         const alert = screen.getByRole('alert');
-        expect(alert).toHaveClass('bg-status-indeterminate-fill');
+        expect(alert).toHaveClass('bg-indeterminate-fill');
         expect(alert.querySelector('.LoadingSpinner svg.animate-loading-spinner')).not.toBeNull();
     });
 });

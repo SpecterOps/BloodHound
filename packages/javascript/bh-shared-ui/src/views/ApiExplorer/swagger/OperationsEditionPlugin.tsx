@@ -166,7 +166,8 @@ export class OperationSummaryWithEdition extends PureComponent<{
                                 focusable='false'
                                 height='32px'
                                 key={name}
-                                style={{ marginRight, color: isAvailable ? color : 'grey' }}
+                                className={isAvailable ? undefined : 'text-disabled'}
+                                style={{ marginRight, color: isAvailable ? color : undefined }}
                                 width='50px'
                             />
                         ))}

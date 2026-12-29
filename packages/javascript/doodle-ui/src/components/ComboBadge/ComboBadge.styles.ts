@@ -28,7 +28,7 @@ export const ComboBadgeVariants = cva('relative leading-[1] z-10 h-8 text-nowrap
 });
 
 export const AdornmentVariants = cva(
-    'bg-primary text-neutral-light-1 rounded px-4 py-2 z-10 transition-[transform] duration-300',
+    'bg-primary text-common-white rounded px-4 py-2 z-10 transition-[transform] duration-300',
     {
         variants: {
             type: {
@@ -57,6 +57,6 @@ export const AdornmentVariants = cva(
 );
 
 export const comboBadgeLabelClasses =
-    'text-primary dark:text-neutral-light-1 bg-neutral-light-5 dark:bg-neutral-dark-5 rounded inline-block px-4 py-2 relative z-20';
+    'rounded inline-block px-4 py-2 relative z-20 bg-elevation-5 text-primary dark:text-common-white';
 
 export const comboBadgePeerClasses = 'peer';

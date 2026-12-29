@@ -82,10 +82,10 @@ const FileDrop: React.FC<{
                 aria-label={uploadLabel ?? defaultUploadLabel}
                 disabled={disabled}
                 className={cn(
-                    'cursor-pointer h-80 rounded font-bold text-center border-2 border-contrast px-32 py-4 flex flex-col items-center justify-center bg-neutral-2 focus-visible:focus-ring',
+                    'cursor-pointer h-80 rounded font-bold text-center border-2 border-current text-main px-32 py-4 flex flex-col items-center justify-center bg-surface-subtle focus-visible:focus-ring',
                     {
                         'cursor-default opacity-50': disabled,
-                        'bg-neutral-3': isHoverActive || isDragActive || disabled,
+                        'bg-elevation-3': isHoverActive || isDragActive || disabled,
                     },
                     className
                 )}

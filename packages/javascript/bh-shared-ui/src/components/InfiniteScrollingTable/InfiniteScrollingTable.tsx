@@ -59,7 +59,7 @@ const Row = memo(function Row({
     if (item === undefined) {
         return (
             <ListItem
-                className='hover:bg-neutral-2'
+                className='hover:bg-surface-subtle'
                 style={{ ...style, whiteSpace: 'nowrap', padding: '0 8px' }}
                 data-testid='entity-row'>
                 <Skeleton variant='text' width='100%' />
@@ -77,7 +77,7 @@ const Row = memo(function Row({
 
     return (
         <ListItem
-            className='hover:bg-neutral-2'
+            className='hover:bg-surface-subtle'
             onClick={handleClick}
             style={{
                 ...style,
