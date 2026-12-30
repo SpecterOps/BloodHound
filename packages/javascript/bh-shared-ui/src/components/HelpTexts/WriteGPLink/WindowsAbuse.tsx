@@ -14,8 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Link } from '@mui/material';
-import { Typography } from 'doodle-ui';
+import { Link, Typography } from 'doodle-ui';
 import { FC } from 'react';
 import { EdgeInfoProps } from '../index';
 
@@ -35,13 +34,7 @@ const WindowsAbuse: FC<EdgeInfoProps> = ({ targetType }) => {
                         From a compromised domain-joined Windows machine, you can exploit this gPLink manipulation path
                         with Powermad, PowerView, and native Windows functionality. For requirements and implementation
                         details, see{' '}
-                        <Link
-                            target='_blank'
-                            rel='noopener noreferrer'
-                            href='https://labs.withsecure.com/publications/ou-having-a-laugh'>
-                            this article
-                        </Link>
-                        .
+                        <Link href='https://labs.withsecure.com/publications/ou-having-a-laugh'>this article</Link>.
                     </Typography>
 
                     <Typography variant='body2'>
@@ -70,13 +63,7 @@ const WindowsAbuse: FC<EdgeInfoProps> = ({ targetType }) => {
                         From a compromised domain-joined Windows machine, you can exploit this gPLink manipulation path
                         with Powermad, PowerView, and native Windows functionality. For requirements and implementation
                         details, see{' '}
-                        <Link
-                            target='_blank'
-                            rel='noopener noreferrer'
-                            href='https://labs.withsecure.com/publications/ou-having-a-laugh'>
-                            this article
-                        </Link>
-                        .
+                        <Link href='https://labs.withsecure.com/publications/ou-having-a-laugh'>this article</Link>.
                     </Typography>
 
                     <Typography variant='body2'>
@@ -105,10 +92,7 @@ const WindowsAbuse: FC<EdgeInfoProps> = ({ targetType }) => {
                         From a compromised domain-joined Windows machine, you can exploit this gPLink manipulation path
                         with Powermad, PowerView, and native Windows functionality. For site-specific requirements and
                         implementation details, see{' '}
-                        <Link
-                            target='_blank'
-                            rel='noopener noreferrer'
-                            href='https://www.synacktiv.com/publications/site-unseen-enumerating-and-attacking-active-directory-sites'>
+                        <Link href='https://www.synacktiv.com/publications/site-unseen-enumerating-and-attacking-active-directory-sites'>
                             the Site Unseen article
                         </Link>
                         .
