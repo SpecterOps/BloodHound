@@ -14,8 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Link } from '@mui/material';
-import { Typography } from 'doodle-ui';
+import { Link, Typography } from 'doodle-ui';
 import { FC } from 'react';
 
 const Opsec: FC = () => {
@@ -31,10 +30,7 @@ const Opsec: FC = () => {
             <Typography variant='body2'>
                 NTLM relayed authentications can be detected by login events where the IP address does not match the
                 computer's actual IP address. This detection technique is described in the blog post:{' '}
-                <Link
-                    target='_blank'
-                    rel='noopener noreferrer'
-                    href='https://posts.bluraven.io/detecting-ntlm-relay-attacks-d92e99e68fb9'>
+                <Link href='https://posts.bluraven.io/detecting-ntlm-relay-attacks-d92e99e68fb9'>
                     Detecting NTLM Relay Attacks
                 </Link>
                 .
@@ -47,10 +43,7 @@ const Opsec: FC = () => {
                 than the target computer's IP address. Similarly, for Schannel authentication, Event ID 4624 will reveal
                 the incorrect IP address. These detection techniques are described in detail under DETECT2 in the
                 whitepaper:{' '}
-                <Link
-                    target='_blank'
-                    rel='noopener noreferrer'
-                    href='https://specterops.io/wp-content/uploads/sites/3/2022/06/Certified_Pre-Owned.pdf'>
+                <Link href='https://specterops.io/wp-content/uploads/sites/3/2022/06/Certified_Pre-Owned.pdf'>
                     Certified Pre-Owned
                 </Link>
                 .

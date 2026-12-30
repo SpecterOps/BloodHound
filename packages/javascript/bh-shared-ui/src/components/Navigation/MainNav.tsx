@@ -37,7 +37,7 @@ const MainNavLogo: FC<{ project: MainNavLogoDataObject['project']; isExpanded: b
 }) => {
     return (
         <div
-            className='flex h-[72px] flex-none items-center border-b border-primary px-1 dark:border-neutral-4'
+            className='flex h-[72px] flex-none items-center border-b border-primary px-1 dark:border-elevation-4'
             data-testid='global_nav-home'>
             <AppLink
                 aria-label='BloodHound home'
@@ -82,7 +82,7 @@ const MainNavListItem: FC<{
         'rounded flex items-center cursor-pointer focus-within:focus-ring-inset focus-within:[--focus-ring:var(--common-white)]',
         {
             'border border-secondary dark:border-primary': isOutline,
-            'text-common-white bg-primary dark:text-primary-variant dark:bg-neutral-4':
+            'text-common-white bg-primary dark:text-primary-variant dark:bg-elevation-4':
                 isActiveRoute || isActiveSubNavRoute,
         },
         !isActiveRoute && !isActiveSubNavRoute && `group ${navHoverClasses}`
@@ -214,7 +214,7 @@ const MainNavFooter: FC<{
     return (
         <div
             className={cn(
-                'w-[264px] shrink-0 overflow-hidden border-primary pl-4 pr-2 text-left dark:border-neutral-4',
+                'w-[264px] shrink-0 overflow-hidden border-primary pl-4 pr-2 text-left dark:border-elevation-4',
                 'transition-all duration-300 ease-in',
                 {
                     'h-[58px] py-2 border-t opacity-100 visible': isExpanded,
@@ -284,11 +284,11 @@ const MainNav: FC<{ mainNavData: MainNavData }> = ({ mainNavData }) => {
                 aria-label='Toggle Navigation'
                 className={cn(
                     'h-6 w-6 rounded-full p-1',
-                    'text-common-white bg-primary dark:text-main dark:bg-neutral-5',
-                    'hover:text-common-white hover:bg-secondary dark:hover:text-main dark:hover:bg-neutral-3',
-                    'active:text-common-white active:bg-primary-variant dark:active:text-main dark:active:bg-neutral-2',
+                    'text-common-white bg-primary dark:bg-elevation-5',
+                    'hover:text-common-white hover:bg-secondary dark:hover:text-main dark:hover:bg-elevation-3',
+                    'active:text-common-white active:bg-primary-variant dark:active:text-main dark:active:bg-surface-subtle',
                     'focus-visible:text-common-white focus-visible:bg-secondary focus-visible:focus-ring-inset focus-visible:[--focus-ring:var(--common-white)]',
-                    'dark:focus-visible:text-white dark:focus-visible:bg-neutral-3'
+                    'dark:focus-visible:text-common-white dark:focus-visible:bg-elevation-3'
                 )}
                 onClick={handleToggleNav}
                 size={16}
@@ -308,7 +308,7 @@ const MainNav: FC<{ mainNavData: MainNavData }> = ({ mainNavData }) => {
                 className={cn(
                     'flex flex-col flex-none font-medium z-nav print:hidden overflow-hidden',
                     'transition-all duration-300 ease-in',
-                    'text-common-white bg-primary-variant dark:text-main dark:bg-neutral-300',
+                    'text-common-white bg-primary-variant dark:bg-neutral-300',
                     { 'basis-nav-width': !isExpanded, 'basis-nav-width-expanded': isExpanded }
                 )}>
                 {/* Bloodhound logo */}

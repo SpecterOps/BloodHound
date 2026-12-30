@@ -47,7 +47,6 @@ var (
 
 var (
 	ErrDuplicateAGName               = errors.New("duplicate asset group name")
-	ErrDuplicateAGTag                = errors.New("duplicate asset group tag")
 	ErrDuplicateAGTagSelectorName    = errors.New("duplicate asset group tag selector name")
 	ErrDuplicateAGTagSelectorRuleKey = errors.New("duplicate asset group tag selector rule key")
 	ErrDuplicateSSOProviderName      = errors.New("duplicate sso provider name")
@@ -81,9 +80,6 @@ type Database interface {
 	CountAllIngestTasks(ctx context.Context) (int64, error)
 	DeleteIngestTask(ctx context.Context, ingestTask model.IngestTask) error
 	GetIngestTasksForJob(ctx context.Context, jobID int64) (model.IngestTasks, error)
-
-	// Asset Groups
-	AgiData
 
 	Wipe(ctx context.Context) error
 	Migrate(ctx context.Context) error

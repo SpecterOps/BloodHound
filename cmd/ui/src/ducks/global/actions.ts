@@ -122,33 +122,6 @@ export const setDomain = (domain: Environment | null): types.GlobalOptionsAction
     };
 };
 
-export const fetchAssetGroups = (): types.GlobalOptionsActionTypes => {
-    return {
-        type: types.GLOBAL_FETCH_ASSET_GROUPS,
-    };
-};
-
-export const setAssetGroups = (assetGroups: any[]): types.GlobalOptionsActionTypes => {
-    return {
-        type: types.GLOBAL_SET_ASSET_GROUPS,
-        assetGroups,
-    };
-};
-
-export const setAssetGroupIndex = (assetGroupIndex: number | null): types.GlobalOptionsActionTypes => {
-    return {
-        type: types.GLOBAL_SET_ASSET_GROUP_INDEX,
-        assetGroupIndex,
-    };
-};
-
-export const setAssetGroupEdit = (assetGroupId: number | null): types.GlobalOptionsActionTypes => {
-    return {
-        type: types.GLOBAL_SET_ASSET_GROUP_EDIT,
-        assetGroupId,
-    };
-};
-
 export const setIsExploreGraphHighlight = (isExploreGraphHighlight: boolean): types.GlobalViewActionTypes => {
     return {
         type: types.GLOBAL_SET_IS_EXPLORE_GRAPH_HIGHLIGHT,

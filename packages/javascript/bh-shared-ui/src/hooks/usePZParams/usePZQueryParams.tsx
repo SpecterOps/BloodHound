@@ -17,7 +17,6 @@ import { useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { setParamsFactory } from '../../utils';
 import { useHighestPrivilegeTagId } from '../useAssetGroupTags/useAssetGroupTags';
-import { useFeatureFlag } from '../useFeatureFlags';
 
 export type PZQueryParams = {
     assetGroupTagId: number | undefined;
@@ -33,7 +32,6 @@ const parseAssetGroupTagId = (assetGroupTagId: string | null, topTagId: number |
 
 export const usePZQueryParams = () => {
     const [searchParams, setSearchParams] = useSearchParams();
-    const pzFlagQuery = useFeatureFlag('tier_management_engine');
 
     const { tagId, isLoading, isError } = useHighestPrivilegeTagId();
 
@@ -45,7 +43,7 @@ export const usePZQueryParams = () => {
 
     const params = new URLSearchParams();
 
-    if (isLoading || isError || pzFlagQuery.isLoading || pzFlagQuery.isError || !pzFlagQuery.data?.enabled) {
+    if (isLoading || isError) {
         return {
             assetGroupTagId: undefined,
             params,

@@ -106,23 +106,6 @@ const mockCommonRoutes = async (page: Page) => {
             },
         });
     });
-
-    await page.route('**/api/v2/features', async (route) => {
-        return route.fulfill({
-            json: {
-                data: [
-                    {
-                        id: 1,
-                        key: 'tier_management_engine',
-                        name: 'Tier Management Engine',
-                        description: '',
-                        enabled: false,
-                        user_updatable: false,
-                    },
-                ],
-            },
-        });
-    });
 };
 
 const selectMockedGPO = async (page: Page) => {

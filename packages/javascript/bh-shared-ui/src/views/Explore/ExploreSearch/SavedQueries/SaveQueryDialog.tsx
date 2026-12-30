@@ -36,6 +36,7 @@ import {
     VisuallyHidden,
 } from 'doodle-ui';
 import { UpdateUserQueryRequest } from 'js-client-library';
+import { cypherEditorSurfaceClasses } from '../../../../components/Navigation/Navigation.styles';
 import { useCypherSchema } from '../../../../hooks/useGraphKinds';
 import { cn } from '../../../../utils';
 import { useSavedQueriesContext } from '../../providers';
@@ -181,7 +182,8 @@ const SaveQueryDialog: React.FC<{
                                         <CypherEditor
                                             ref={cypherEditorRef}
                                             className={cn(
-                                                '[&_.cm-content]:saturate-200 flex grow flex-col border border-black/[.23] rounded bg-common-white dark:bg-[var(--cypher-editor-dark-fill)] min-h-40 max-h-40 overflow-auto [@media(min-height:720px)]:max-h-72 [&_.cm-tooltip]:max-w-lg'
+                                                cypherEditorSurfaceClasses,
+                                                '[&_.cm-content]:saturate-200 flex grow flex-col border border-black/[.23] rounded min-h-40 max-h-40 overflow-auto [@media(min-height:720px)]:max-h-72 [&_.cm-tooltip]:max-w-lg'
                                             )}
                                             value={localCypherQuery}
                                             onValueChanged={(val: string) => {

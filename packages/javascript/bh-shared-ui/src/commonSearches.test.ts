@@ -14,7 +14,8 @@
 // //
 // // SPDX-License-Identifier: Apache-2.0
 
-import { CommonSearches } from './commonSearchesAGI';
+import { CommonSearches } from './commonSearchesAGT';
+import { TAG_OWNED_AGT, TAG_TIER_ZERO_AGT } from './constants';
 import {
     ActiveDirectoryNodeKind,
     ActiveDirectoryRelationshipKind,
@@ -47,7 +48,8 @@ describe('common search list', () => {
                                 const isAZEdge = Object.values(AzureRelationshipKind).includes(
                                     kind as AzureRelationshipKind
                                 );
-                                const inSchema = isADNode || isADEdge || isAZNode || isAZEdge;
+                                const isTag = kind === TAG_TIER_ZERO_AGT || kind === TAG_OWNED_AGT;
+                                const inSchema = isADNode || isADEdge || isAZNode || isAZEdge || isTag;
 
                                 expect(inSchema).toBeTruthy();
                             });

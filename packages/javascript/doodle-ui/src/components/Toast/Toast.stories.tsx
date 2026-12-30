@@ -15,11 +15,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import type { ReactNode } from 'react';
 import { Button } from '../Button';
 import { Toaster } from './Toast';
-import { toast, type ToastOptions } from './toastManager';
+import { toast, type ToastUpdateOptions } from './toastManager';
 
-type ToastStoryArgs = ToastOptions & { label: string };
+// The meta args always set a description, so every story's toast has content.
+type ToastStoryArgs = ToastUpdateOptions & { id?: string; description: NonNullable<ReactNode>; label: string };
 
 const ToastTrigger = ({ label, ...options }: ToastStoryArgs) => (
     <Button type='button' onClick={() => toast.add(options)}>
@@ -65,6 +67,21 @@ const meta = {
                     '',
                     "Toast timers pause when the window loses focus, so a toast never closes while nobody is looking at it. Each story on this page runs in its own iframe: after you click a button in one story, the toasts in the other stories stay open until you click back into them. Only the story you used last keeps counting down. A real app has a single window, so it isn't affected.",
                     '',
+                    '**Duration**',
+                    '',
+                    "`duration` takes `'default'` (about 5 seconds), `'long'` (about 15 seconds) or `'persistent'` (stays open until dismissed). Toasts with an action default to `'long'`; every other toast defaults to `'default'`. Timers pause while the pointer is over the toasts, while they have focus and while the window is unfocused. `toast.promise` keeps its loading toast open until the promise settles, then applies `duration` to the success or error toast.",
+                    '',
+                    '**Accessibility**',
+                    '',
+                    '- **Roles.** Toasts use the `dialog` role, and error toasts use `alertdialog`. Neither is `alert`, so tests and consumers should not look for a toast by role `alert`. Query `dialog`, or `alertdialog` for errors.',
+                    "- **Announcements.** Error toasts are announced immediately, interrupting the screen reader. Other types are announced politely, after what is being read. Base UI announces an error toast through a visually hidden live copy and hides the `alertdialog` itself from assistive tech until the toasts have focus, so it is not read twice. In tests, query it with `getByRole('alertdialog', { hidden: true })`.",
+                    '- **Reaching toasts.** Press F6 to move focus to the toasts. Their timers pause while they have focus, and Escape dismisses the focused toast.',
+                    "- **Actions.** A toast's action must also be available somewhere else in the UI, because the toast can close before a user reaches it. If it cannot be, use `'persistent'`. When the action's `children` is not a string, `aria-label` is required.",
+                    "- **When to use `'persistent'`.** Use it for messages the user must act on or must not miss, such as a failure that needs a retry. Do not use it for routine confirmations.",
+                    '- **Self-contained messages.** Write a message that makes sense when read on its own, out of context, because a screen reader announces it away from what triggered it.',
+                    '- **Type is not only color.** Do not rely on the color or icon alone to say whether something succeeded or failed: say it in the title or description.',
+                    '- **Reduced motion.** When the user prefers reduced motion, toasts fade in and stack and close without sliding.',
+                    '',
                     '**Migrating from notistack**',
                     '',
                     '| notistack / Redux | Doodle |',
@@ -73,8 +90,9 @@ const meta = {
                     '| `key` | `id` |',
                     '| `variant` | `type` |',
                     '| `title` | `title` |',
-                    '| `autoHideDuration` | `timeout` |',
-                    '| `persist: true`, `autoHideDuration: null` | `timeout: 0` |',
+                    '| `autoHideDuration: 5000` | Omit `duration` |',
+                    "| `autoHideDuration: 15000` | `duration: 'long'` |",
+                    "| `persist: true`, `autoHideDuration: null` | `duration: 'persistent'` |",
                     '| `closeSnackbar(key)`, `dismissNotification(key)` | `toast.close(id)` |',
                     '| `onExited` | `onRemove` |',
                     '| `anchorOrigin` | Removed. Toasts always show at the top-right. |',
@@ -98,10 +116,12 @@ const meta = {
         },
         title: { control: 'text', description: 'Optional heading.' },
         description: { control: 'text', description: 'The message.' },
-        timeout: {
-            control: 'number',
-            description: 'Milliseconds before the toast closes on its own. `0` keeps it open until dismissed.',
-            table: { defaultValue: { summary: '5000' } },
+        duration: {
+            control: 'select',
+            options: [undefined, 'default', 'long', 'persistent'],
+            description:
+                "How long the toast stays open: `'default'` about 5 seconds, `'long'` about 15 seconds, `'persistent'` until dismissed.",
+            table: { defaultValue: { summary: "'long' with an action, otherwise 'default'" } },
         },
         onClose: { control: false, description: 'Called when the toast starts closing.' },
         onRemove: { control: false, description: 'Called once the toast has been removed, after its exit animation.' },
@@ -175,11 +195,35 @@ export const Persistent: Story = {
         type: 'warning',
         title: 'Persistent',
         description: 'This toast stays open until you dismiss it.',
-        timeout: 0,
+        duration: 'persistent',
     },
     parameters: {
-        docs: { description: { story: 'A `timeout` of `0` keeps the toast open until it is dismissed.' } },
+        docs: { description: { story: "`duration: 'persistent'` keeps the toast open until it is dismissed." } },
     },
+};
+
+export const Durations: Story = {
+    parameters: {
+        docs: {
+            description: {
+                story: "`'default'` closes after about 5 seconds, `'long'` after about 15 seconds, and `'persistent'` stays open until dismissed.",
+            },
+        },
+    },
+    render: () => (
+        <div className='flex flex-wrap gap-2'>
+            {(['default', 'long', 'persistent'] as const).map((duration) => (
+                <Button
+                    key={duration}
+                    type='button'
+                    onClick={() =>
+                        toast.add({ title: duration, description: `A toast with the ${duration} duration.`, duration })
+                    }>
+                    {duration}
+                </Button>
+            ))}
+        </div>
+    ),
 };
 
 export const Stacked: Story = {
@@ -214,7 +258,7 @@ export const DuplicateId: Story = {
     parameters: {
         docs: {
             description: {
-                story: 'Adding a toast with the id of one already showing updates it and restarts its timeout instead of adding a second toast.',
+                story: 'Adding a toast with the id of one already showing updates it and restarts its timer instead of adding a second toast.',
             },
         },
     },
@@ -222,7 +266,11 @@ export const DuplicateId: Story = {
 
 export const WithAction: Story = {
     parameters: {
-        docs: { description: { story: 'Use `actionProps` to render a button, such as "Undo".' } },
+        docs: {
+            description: {
+                story: "Use `actionProps` to render a button, such as \"Undo\". A toast with an action defaults to `'long'`, so users have time to reach it. Make the action available elsewhere in the UI too, or use `'persistent'`.",
+            },
+        },
     },
     render: () => (
         <Button
@@ -310,7 +358,9 @@ export const CloseAll: Story = {
     },
     render: () => (
         <div className='flex items-center gap-2'>
-            <Button type='button' onClick={() => toast.add({ description: 'Persistent toast', timeout: 0 })}>
+            <Button
+                type='button'
+                onClick={() => toast.add({ description: 'Persistent toast', duration: 'persistent' })}>
                 Add persistent toast
             </Button>
             <Button type='button' variant='secondary' onClick={() => toast.close()}>

@@ -72,22 +72,12 @@ const globalViewReducer = (state = initialGlobalState, action: types.GlobalViewA
 
 const initialOptionsState: types.GlobalOptionsState = {
     domain: null,
-    assetGroups: [],
-    assetGroupIndex: null,
-    assetGroupEdit: null,
 };
 
 const globalOptionsReducer = (state = initialOptionsState, action: types.GlobalOptionsActionTypes) => {
     return produce(state, (draft) => {
         if (action.type === types.GLOBAL_SET_DOMAIN) {
             draft.domain = action.domain;
-        } else if (action.type === types.GLOBAL_SET_ASSET_GROUPS) {
-            draft.assetGroups = action.assetGroups;
-            draft.assetGroupIndex = null;
-        } else if (action.type === types.GLOBAL_SET_ASSET_GROUP_INDEX) {
-            draft.assetGroupIndex = action.assetGroupIndex;
-        } else if (action.type === types.GLOBAL_SET_ASSET_GROUP_EDIT) {
-            draft.assetGroupEdit = action.assetGroupId;
         }
     });
 };

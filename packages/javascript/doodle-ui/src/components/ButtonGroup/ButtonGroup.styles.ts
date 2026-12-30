@@ -43,7 +43,7 @@ export const ButtonGroupVariants = cva(
 );
 
 export const buttonGroupTextClasses =
-    'flex items-center gap-2 rounded border border-border-control bg-surface-subtle px-3 py-2 text-sm text-main [&_svg]:pointer-events-none [&_svg]:shrink-0';
+    'flex items-center gap-2 rounded border border-control bg-surface-subtle px-3 py-2 text-sm text-main [&_svg]:pointer-events-none [&_svg]:shrink-0';
 
 export const buttonGroupSeparatorClasses = [
     'relative shrink-0 self-stretch bg-border-control',

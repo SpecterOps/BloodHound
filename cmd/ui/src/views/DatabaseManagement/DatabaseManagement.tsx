@@ -31,13 +31,9 @@ import { Button, Typography } from 'doodle-ui';
 import { ClearDatabaseRequest } from 'js-client-library';
 import { FC, useReducer } from 'react';
 import { useMutation } from 'react-query';
-import { useSelector } from 'react-redux';
-import { selectAllAssetGroupIds, selectTierZeroAssetGroupId } from 'src/ducks/assetgroups/reducer';
 
 const initialState: State = {
-    deleteAllAssetGroupSelectors: false,
     deleteCollectedGraphData: false,
-    deleteCustomHighValueSelectors: false,
     deleteDataQualityHistory: false,
     deleteFileIngestHistory: false,
     deleteSourceKinds: [],
@@ -52,9 +48,7 @@ const initialState: State = {
 
 type State = {
     // checkbox state
-    deleteAllAssetGroupSelectors: boolean;
     deleteCollectedGraphData: boolean;
-    deleteCustomHighValueSelectors: boolean;
     deleteDataQualityHistory: boolean;
     deleteFileIngestHistory: boolean;
     deleteSourceKinds: number[];
@@ -100,9 +94,7 @@ const reducer = (state: State, action: Action): State => {
             return {
                 ...state,
                 // reset checkboxes
-                deleteAllAssetGroupSelectors: false,
                 deleteCollectedGraphData: false,
-                deleteCustomHighValueSelectors: false,
                 deleteDataQualityHistory: false,
                 deleteFileIngestHistory: false,
                 deleteSourceKinds: [],
@@ -131,13 +123,9 @@ const reducer = (state: State, action: Action): State => {
         }
         case 'open_dialog': {
             const noSelection =
-                [
-                    state.deleteAllAssetGroupSelectors,
-                    state.deleteCollectedGraphData,
-                    state.deleteCustomHighValueSelectors,
-                    state.deleteDataQualityHistory,
-                    state.deleteFileIngestHistory,
-                ].filter(Boolean).length === 0 &&
+                [state.deleteCollectedGraphData, state.deleteDataQualityHistory, state.deleteFileIngestHistory].filter(
+                    Boolean
+                ).length === 0 &&
                 state.deleteSourceKinds.length === 0 &&
                 state.deleteRelationships.length === 0;
 
@@ -169,13 +157,8 @@ const reducer = (state: State, action: Action): State => {
 const useDatabaseManagement = () => {
     const [state, dispatch] = useReducer(reducer, initialState);
 
-    const allAssetGroupIds = useSelector(selectAllAssetGroupIds);
-    const highValueAssetGroupId = useSelector(selectTierZeroAssetGroupId);
-
     const {
-        deleteAllAssetGroupSelectors,
         deleteCollectedGraphData,
-        deleteCustomHighValueSelectors,
         deleteDataQualityHistory,
         deleteFileIngestHistory,
         deleteSourceKinds,
@@ -204,24 +187,8 @@ const useDatabaseManagement = () => {
     });
 
     const handleMutation = () => {
-        const assetGroupIds = [];
-
-        if (deleteAllAssetGroupSelectors) {
-            assetGroupIds.push(...allAssetGroupIds);
-        } else if (deleteCustomHighValueSelectors) {
-            assetGroupIds.push(highValueAssetGroupId);
-        }
-
-        // dedupe high value asset group id if both checkboxes are selected
-        const dedupe = (arr: number[]): number[] => {
-            return arr.filter((value, index) => arr.indexOf(value) === index);
-        };
-
-        const deleteAssetGroupSelectors = dedupe(assetGroupIds);
-
         mutation.mutate({
             deleteThisData: {
-                deleteAssetGroupSelectors,
                 deleteCollectedGraphData,
                 deleteDataQualityHistory,
                 deleteFileIngestHistory,
@@ -260,14 +227,7 @@ const DatabaseManagement: FC = () => {
 
     useMountEffect(effect);
 
-    const {
-        deleteAllAssetGroupSelectors,
-        deleteCustomHighValueSelectors,
-        deleteDataQualityHistory,
-        deleteFileIngestHistory,
-        deleteSourceKinds,
-        deleteRelationships,
-    } = state;
+    const { deleteDataQualityHistory, deleteFileIngestHistory, deleteSourceKinds, deleteRelationships } = state;
 
     const handleCheckbox = (event: React.ChangeEvent<HTMLInputElement>) => {
         dispatch({
@@ -324,28 +284,6 @@ const DatabaseManagement: FC = () => {
                                         checkedRelationships={deleteRelationships}
                                         disabled={!hasPermission}
                                         onChange={setGraphData}
-                                    />
-                                }
-                            />
-                            <FormControlLabel
-                                label='Custom High Value selectors'
-                                control={
-                                    <Checkbox
-                                        checked={deleteCustomHighValueSelectors}
-                                        onChange={handleCheckbox}
-                                        name='deleteCustomHighValueSelectors'
-                                        disabled={!hasPermission}
-                                    />
-                                }
-                            />
-                            <FormControlLabel
-                                label='All asset group selectors'
-                                control={
-                                    <Checkbox
-                                        checked={deleteAllAssetGroupSelectors}
-                                        onChange={handleCheckbox}
-                                        name='deleteAllAssetGroupSelectors'
-                                        disabled={!hasPermission}
                                     />
                                 }
                             />

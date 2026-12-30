@@ -35,40 +35,43 @@ export default {
             },
         },
         extend: {
-            // BED-11018 consolidates text-light into text-muted and keeps text-main for default text.
-            // It uses text-inverse on inverse surfaces and text-high-contrast for black in light mode and white in dark mode.
             textColor: {
                 main: 'var(--text-main)',
-                light: 'var(--text-light)',
-                muted: 'var(--text-light)',
+                muted: 'var(--text-muted)',
                 disabled: 'var(--disabled)',
-                contrast: 'var(--contrast)',
-                inverse: 'var(--text-contrast)',
+                // Status utilities are named by role; each property gets the shade that meets contrast for it.
+                // `border-{status}` uses the -main shade (graphics need 3:1). `text-{status}` uses the -text shade
+                // (text needs 4.5:1), except `text-error`, which is -main because that shade already meets 4.5:1.
+                error: 'var(--status-error-main)',
+                'error-strong': 'var(--status-error-text)',
+                'error-icon': 'var(--status-error-main)',
+                success: 'var(--status-success-text)',
+                'success-icon': 'var(--status-success-main)',
+                warning: 'var(--status-warning-text)',
+                'warning-icon': 'var(--status-warning-main)',
+                info: 'var(--status-info-text)',
+                'info-icon': 'var(--status-info-main)',
+                inverse: 'var(--text-inverse)',
                 faint: 'var(--text-faint)',
+                'form-placeholder': 'var(--form-placeholder-text)',
             },
             colors: {
                 // Raw Doodle palette shades, such as bg-palette-indigo-800 or theme('colors.palette.grey.800').
                 // Prefer a semantic token when one fits.
                 palette: { ...palette, common },
 
-                // Legacy
-                'neutral-1': 'var(--neutral-1)',
-                'neutral-2': 'var(--neutral-2)',
-                'neutral-3': 'var(--neutral-3)',
-                'neutral-4': 'var(--neutral-4)',
-                'neutral-5': 'var(--neutral-5)',
+                // These shades stay fixed in both themes. The neutral-50 through neutral-900 utilities follow the theme.
+                'neutral-light-1': common.white,
+                'neutral-light-2': palette.neutral.light[100],
+                'neutral-light-3': palette.neutral.light[200],
+                'neutral-light-4': palette.neutral.light[300],
+                'neutral-light-5': palette.neutral.light[400],
 
-                'neutral-light-1': 'var(--neutral-light-1)',
-                'neutral-light-2': 'var(--neutral-light-2)',
-                'neutral-light-3': 'var(--neutral-light-3)',
-                'neutral-light-4': 'var(--neutral-light-4)',
-                'neutral-light-5': 'var(--neutral-light-5)',
-
-                'neutral-dark-1': 'var(--neutral-dark-1)',
-                'neutral-dark-2': 'var(--neutral-dark-2)',
-                'neutral-dark-3': 'var(--neutral-dark-3)',
-                'neutral-dark-4': 'var(--neutral-dark-4)',
-                'neutral-dark-5': 'var(--neutral-dark-5)',
+                'neutral-dark-1': common.dark,
+                'neutral-dark-2': palette.neutral.dark[400],
+                'neutral-dark-3': palette.neutral.dark[500],
+                'neutral-dark-4': palette.neutral.dark[600],
+                'neutral-dark-5': palette.neutral.dark[700],
 
                 // New color tokens:
                 primary: 'var(--primary)',
@@ -80,15 +83,9 @@ export default {
                 tertiary: 'var(--tertiary)',
                 'tertiary-variant': 'var(--tertiary-variant)',
 
-                // 'text-primary': 'var(--text-primary)',
-                // 'text-secondary': 'var(--text-secondary)',
-
                 disabled: 'var(--disabled)',
-                contrast: 'var(--contrast)',
 
                 // Shared control and surface tokens
-                // BED-11018 uses border-control in place of border-border-control.
-                'border-control': 'var(--border-control)',
                 interactive: 'var(--interactive)',
                 surface: 'var(--surface)',
                 'surface-subtle': 'var(--surface-subtle)',
@@ -96,10 +93,9 @@ export default {
 
                 link: 'var(--link-main)',
                 'link-hover': 'var(--link-hover)',
-                error: 'var(--status-error-main)',
 
-                // BED-11018 standardizes fixed white, black, and dark text on the text-common-* classes.
                 'common-dark': 'var(--common-dark)',
+                'common-black': 'var(--common-black)',
                 'common-white': 'var(--common-white)',
 
                 'neutral-50': 'var(--neutral-50)',
@@ -113,26 +109,11 @@ export default {
                 'neutral-800': 'var(--neutral-800)',
                 'neutral-900': 'var(--neutral-900)',
 
-                // elevation: 'var(--elevation-0)',
                 'elevation-1': 'var(--elevation-1)',
                 'elevation-2': 'var(--elevation-2)',
                 'elevation-3': 'var(--elevation-3)',
                 'elevation-4': 'var(--elevation-4)',
                 'elevation-5': 'var(--elevation-5)',
-
-                'status-error-main': 'var(--status-error-main)',
-                'status-error-text': 'var(--status-error-text)',
-                'status-error-fill': 'var(--status-error-fill)',
-                'status-warning-main': 'var(--status-warning-main)',
-                'status-warning-text': 'var(--status-warning-text)',
-                'status-warning-fill': 'var(--status-warning-fill)',
-                'status-success-main': 'var(--status-success-main)',
-                'status-success-text': 'var(--status-success-text)',
-                'status-success-fill': 'var(--status-success-fill)',
-                'status-info-main': 'var(--status-info-main)',
-                'status-info-text': 'var(--status-info-text)',
-                'status-info-fill': 'var(--status-info-fill)',
-                'status-indeterminate-fill': 'var(--status-indeterminate-fill)',
 
                 'chart-indigo': 'var(--chart-indigo)',
                 'chart-green': 'var(--chart-green)',
@@ -145,21 +126,14 @@ export default {
 
                 'bhe-main': 'var(--bhe-main)',
                 'brand-orange': 'var(--brand-orange)',
-                // 'sp-main': 'var(--sp-main)',
                 'bhce-main': 'var(--bhce-main)',
 
-                // 'brand-primary-dark-purple': 'var(--brand-primary-dark-purple)',
-                // 'brand-primary-deep-purple': 'var(--brand-primary-deep-purple)',
-                // 'brand-primary-medium-blue': 'var(--brand-primary-medium-blue)',
                 // 'brand-primary-highlight-neon-blue': 'var(--brand-primary-highlight-neon-blue)',
                 // 'brand-primary-highlight-orange': 'var(--brand-primary-highlight-orange)',
                 // 'brand-secondary-medium-purple': 'var(--brand-secondary-medium-purple)',
                 // 'brand-secondary-light-purple': 'var(--brand-secondary-light-purple)',
                 // 'brand-secondary-light-blue-gray': 'var(--brand-secondary-light-blue-gray)',
                 // 'brand-secondary-highlight-light-blue': 'var(--brand-secondary-highlight-light-blue)',
-                // 'brand-secondary-highlight-green': 'var(--brand-secondary-highlight-green)',
-
-                // 'input-border-hover': 'var(--input-border-hover)',
 
                 'dropdown-trigger-border': 'var(--dropdown-trigger-border)',
                 'dropdown-popover-border': 'var(--dropdown-popover-border)',
@@ -178,22 +152,32 @@ export default {
                 // 'nav-item-hover': 'var(--nav-item-hover)',
                 // 'nav-item-active': 'var(--nav-item-active)',
 
-                // 'platform-badge-bg': 'var(--platform-badge-bg)',
-
                 // 'edge-color': 'var(--edge-color)',
                 // 'edge-label-bg': 'var(--edge-label-bg)',
                 // 'edge-label-text': 'var(--edge-label-text)',
 
                 icon: 'var(--icon)',
-                // 'icon-contrast': 'var(--icon-contrast)',
-                'icon-disabled': 'var(--icon-disabled)',
                 // divider: 'var(--divider)',
-
-                // 'risk-mitigated': 'var(--risk-mitigated)',
-                // 'risk-accepted': 'var(--risk-accepted)',
             },
-            backgroundColor: riskBadgeUtilityColors('fill'),
-            borderColor: riskBadgeUtilityColors('border'),
+            backgroundColor: {
+                'control-disabled': 'var(--button-disabled-fill)',
+                'border-control': 'var(--border-control)',
+                'error-fill': 'var(--status-error-fill)',
+                'success-fill': 'var(--status-success-fill)',
+                'warning-fill': 'var(--status-warning-fill)',
+                'info-fill': 'var(--status-info-fill)',
+                'indeterminate-fill': 'var(--status-indeterminate-fill)',
+                ...riskBadgeUtilityColors('fill'),
+            },
+            borderColor: {
+                control: 'var(--border-control)',
+                panel: 'var(--card-border)',
+                'input-disabled': 'var(--input-border-disabled)',
+                error: 'var(--status-error-main)',
+                success: 'var(--status-success-main)',
+                warning: 'var(--status-warning-main)',
+                ...riskBadgeUtilityColors('border'),
+            },
             keyframes: {
                 'progress-indeterminate': {
                     from: { transform: 'translateX(-100%)' },

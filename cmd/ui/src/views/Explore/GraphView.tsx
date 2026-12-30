@@ -16,11 +16,10 @@
 
 import {
     BaseExploreLayoutOptions,
-    ContextMenuPrivilegeZonesEnabled,
+    ContextMenu,
     DEFAULT_PINNED_COLUMN_KEYS,
     EdgeTraversability,
     ExploreTable,
-    FeatureFlag,
     GraphControls,
     GraphItemInformationPanel,
     GraphViewErrorAlert,
@@ -40,7 +39,6 @@ import {
     useExploreParams,
     useExploreSelectedItem,
     useExploreTableAutoDisplay,
-    useFeatureFlag,
     useGraphHasData,
     useKeybindings,
     useTagGlyphs,
@@ -65,7 +63,6 @@ import {
 import { useSigmaExploreGraph } from 'src/hooks/useSigmaExploreGraph';
 import { useAppDispatch, useAppSelector } from 'src/store';
 import { initGraph } from 'src/views/Explore/utils';
-import ContextMenu from './ContextMenu/ContextMenu';
 import ExploreSearch from './ExploreSearch/ExploreSearch';
 import { transformIconDictionary } from './svgIcons';
 
@@ -113,7 +110,6 @@ const GraphView: FC = () => {
 
     const customIconsQuery = useCustomNodeKinds({ select: transformIconDictionary });
 
-    const { data: pzFeatureFlag } = useFeatureFlag('tier_management_engine');
     const tagGlyphs = useTagGlyphs(glyphUtils, darkMode);
 
     const autoDisplayTableEnabled = !isExploreLayoutSelected && !isExploreTableSelected;
@@ -133,9 +129,8 @@ const GraphView: FC = () => {
             customIcons: customIconsQuery?.data ?? {},
             hideNodes: displayTable,
             tagGlyphs,
-            pzFeatureFlagEnabled: pzFeatureFlag?.enabled,
         };
-    }, [theme, darkMode, customIconsQuery.data, displayTable, tagGlyphs, pzFeatureFlag?.enabled]);
+    }, [theme, darkMode, customIconsQuery.data, displayTable, tagGlyphs]);
 
     // Initialize graph data for rendering with sigmajs
     useEffect(() => {
@@ -343,22 +338,10 @@ const GraphView: FC = () => {
                 />
             </div>
             <GraphItemInformationPanel />
-            <FeatureFlag
-                flagKey='tier_management_engine'
-                enabled={
-                    <ContextMenuPrivilegeZonesEnabled
-                        contextMenu={isNodeResponse(selectedItemQuery.data) ? contextMenu : null}
-                        onClose={handleCloseContextMenu}
-                    />
-                }
-                disabled={
-                    <ContextMenu
-                        contextMenu={isNodeResponse(selectedItemQuery.data) ? contextMenu : null}
-                        handleClose={handleCloseContextMenu}
-                    />
-                }
+            <ContextMenu
+                contextMenu={isNodeResponse(selectedItemQuery.data) ? contextMenu : null}
+                onClose={handleCloseContextMenu}
             />
-
             {graphQuery.isLoading && (
                 <ProgressBar value={null} aria-label='Loading Explore graph' className='absolute inset-x-0 top-0' />
             )}

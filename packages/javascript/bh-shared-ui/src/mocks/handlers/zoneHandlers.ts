@@ -26,14 +26,6 @@ const zoneHandlers = [
                 data: [
                     {
                         id: 17,
-                        key: 'tier_management_engine',
-                        name: 'Tier Management Engine',
-                        description: 'Updates the managed assets selector engine and the asset management page.',
-                        enabled: true,
-                        user_updatable: true,
-                    },
-                    {
-                        id: 17,
                         key: 'dark_mode',
                         name: 'Dark Mode',
                         description: 'Best mode 😎',

@@ -28,6 +28,7 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/database/types/null"
 	"github.com/specterops/bloodhound/packages/go/dbutil"
 	"github.com/specterops/bloodhound/packages/go/params"
+	"github.com/specterops/bloodhound/packages/go/pgerrors"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/services"
 	"github.com/specterops/dawgs/graph"
 )
@@ -75,9 +76,15 @@ type findingListRow struct {
 	Subtypes             []string  `db:"subtypes"`
 }
 
-// CreateFinding inserts a schema finding and returns its persisted values.
-func (s *Store) CreateFinding(ctx context.Context, findingType services.FindingType, extensionID, kindID, environmentID int32, name, displayName, pzDisplayName string) (services.Finding, error) {
-	insertBuilder := sqlbuilder.PostgreSQL.NewInsertBuilder()
+// CreateFinding inserts a schema finding for an existing relationship kind and the named environment kind,
+// registering the environment kind if needed (cross-extension findings), and returns its persisted values.
+// It returns ErrRelationshipKindNotFound when no kind has the relationship kind name.
+func (s *Store) CreateFinding(ctx context.Context, findingType services.FindingType, extensionID int32, relationshipKindName, environmentKindName, name, displayName, pzDisplayName string) (services.Finding, error) {
+	var (
+		insertBuilder       = sqlbuilder.PostgreSQL.NewInsertBuilder()
+		insertSelectBuilder = insertBuilder.Select()
+	)
+
 	insertBuilder.InsertInto(tableSchemaFindings)
 	insertBuilder.Cols(
 		"type",
@@ -89,23 +96,27 @@ func (s *Store) CreateFinding(ctx context.Context, findingType services.FindingT
 		"pz_display_name",
 		"created_at",
 	)
-	insertBuilder.Values(
-		findingType,
-		extensionID,
-		kindID,
-		environmentID,
-		name,
-		displayName,
-		sqlbuilder.Build("NULLIF($0, '')", pzDisplayName),
-		sqlbuilder.Raw("NOW()"),
+	insertSelectBuilder.SelectMore(
+		insertSelectBuilder.Var(findingType),
+		insertSelectBuilder.Var(extensionID),
+		"rk.id",
+		insertSelectBuilder.Var(sqlbuilder.Build("(SELECT id FROM upsert_kind($0))", environmentKindName)),
+		insertSelectBuilder.Var(name),
+		insertSelectBuilder.Var(displayName),
+		insertSelectBuilder.Var(sqlbuilder.Build("NULLIF($0, '')", pzDisplayName)),
+		"NOW()",
 	)
+	insertSelectBuilder.From(insertSelectBuilder.As(tableKind, "rk"))
+	insertSelectBuilder.Where(insertSelectBuilder.Equal("rk.name", relationshipKindName))
 	insertBuilder.Returning(findingReturnFields...)
 
 	sqlQuery, args := insertBuilder.Build()
 
 	if rows, err := s.db.Query(ctx, sqlQuery, args...); err != nil {
 		return services.Finding{}, checkFindingError(fmt.Errorf("creating schema finding: %w", err), name)
-	} else if row, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[findingRow]); err != nil {
+	} else if row, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[findingRow]); errors.Is(err, pgx.ErrNoRows) {
+		return services.Finding{}, fmt.Errorf("%w: %s", services.ErrRelationshipKindNotFound, relationshipKindName)
+	} else if err != nil {
 		return services.Finding{}, checkFindingError(fmt.Errorf("creating schema finding: %w", err), name)
 	} else {
 		return toFinding(row), nil
@@ -296,7 +307,8 @@ func (s *Store) DeleteFinding(ctx context.Context, findingID int32) error {
 	return nil
 }
 
-// UpdateFinding updates the mutable fields of a finding and returns its persisted values.
+// UpdateFinding updates the mutable fields of a finding and returns its persisted values. The relationship kind
+// must exist (ErrRelationshipKindNotFound); the environment kind is registered if needed.
 func (s *Store) UpdateFinding(ctx context.Context, findingID int32, findingInput services.FindingInput) (services.Finding, error) {
 	updateBuilder := sqlbuilder.PostgreSQL.NewUpdateBuilder()
 	updateBuilder.Update(tableSchemaFindings)
@@ -304,17 +316,22 @@ func (s *Store) UpdateFinding(ctx context.Context, findingID int32, findingInput
 		updateBuilder.Assign("type", findingInput.Type),
 		updateBuilder.Assign("display_name", findingInput.DisplayName),
 		updateBuilder.Assign("pz_display_name", findingInput.PZDisplayName.Ptr()),
-		updateBuilder.Assign("kind_id", findingInput.KindId),
-		updateBuilder.Assign("environment_id", findingInput.EnvironmentId),
+		updateBuilder.Assign("kind_id", sqlbuilder.Build("(SELECT id FROM kind WHERE name = $0)", findingInput.RelationshipKindName)),
+		updateBuilder.Assign("environment_id", sqlbuilder.Build("(SELECT id FROM upsert_kind($0))", findingInput.EnvironmentKindName)),
 	)
 	updateBuilder.Where(updateBuilder.Equal("id", findingID))
 	updateBuilder.Returning(findingReturnFields...)
 
 	sqlQuery, args := updateBuilder.Build()
-	if rows, err := s.db.Query(ctx, sqlQuery, args...); err != nil {
+	// A missing relationship kind leaves kind_id NULL, which its NOT NULL constraint rejects.
+	if rows, err := s.db.Query(ctx, sqlQuery, args...); pgerrors.IsNotNullViolation(err) {
+		return services.Finding{}, fmt.Errorf("%w: %s", services.ErrRelationshipKindNotFound, findingInput.RelationshipKindName)
+	} else if err != nil {
 		return services.Finding{}, fmt.Errorf("updating schema finding %d: %w", findingID, err)
 	} else if row, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[findingRow]); errors.Is(err, pgx.ErrNoRows) {
 		return services.Finding{}, services.ErrFindingNotFound
+	} else if pgerrors.IsNotNullViolation(err) {
+		return services.Finding{}, fmt.Errorf("%w: %s", services.ErrRelationshipKindNotFound, findingInput.RelationshipKindName)
 	} else if err != nil {
 		return services.Finding{}, fmt.Errorf("reading updated schema finding %d: %w", findingID, err)
 	} else {

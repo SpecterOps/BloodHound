@@ -16,11 +16,9 @@
 
 import {
     AppIcon,
-    isFeatureFlagEnabled,
     type MainNavData,
     Permission,
     ROUTE_PRIVILEGE_ZONES,
-    useFeatureFlags,
     useFileUploadDialogContext,
     useKeybindings,
     usePermissions,
@@ -53,15 +51,8 @@ export const useMainNavLogoData = (): MainNavData['logo'] => {
 };
 
 export const useMainNavPrimaryListData = (): MainNavData['primaryList'] => {
-    const authState = useAppSelector((state) => state.auth);
     const { checkPermission } = usePermissions();
-    const fullyAuthenticated = useAppSelector(fullyAuthenticatedSelector);
     const hasPermissionToUpload = checkPermission(Permission.GRAPH_DB_INGEST_MANAGE);
-    const enableFeatureFlagRequests = !!authState.isInitialized && fullyAuthenticated;
-    const { data: featureFlags, isSuccess: areFeatureFlagsLoaded } = useFeatureFlags({
-        enabled: enableFeatureFlagRequests,
-    });
-    const isTierFlagEnabled = isFeatureFlagEnabled('tier_management_engine', featureFlags);
     const { setShowFileIngestDialog } = useFileUploadDialogContext();
 
     const primaryList: MainNavData['primaryList'] = [
@@ -71,26 +62,12 @@ export const useMainNavPrimaryListData = (): MainNavData['primaryList'] => {
             route: routes.ROUTE_EXPLORE,
             testId: 'global_nav-explore',
         },
-        ...(areFeatureFlagsLoaded && isTierFlagEnabled
-            ? [
-                  {
-                      label: 'Privilege Zones',
-                      icon: <AppIcon.Diamond size={24} />,
-                      route: ROUTE_PRIVILEGE_ZONES,
-                      testId: 'global_nav-privilege-zones',
-                  },
-              ]
-            : []),
-        ...(areFeatureFlagsLoaded && !isTierFlagEnabled
-            ? [
-                  {
-                      label: 'Group Management',
-                      icon: <AppIcon.Diamond size={24} />,
-                      route: routes.ROUTE_GROUP_MANAGEMENT,
-                      testId: 'global_nav-group-management',
-                  },
-              ]
-            : []),
+        {
+            label: 'Privilege Zones',
+            icon: <AppIcon.Diamond size={24} />,
+            route: ROUTE_PRIVILEGE_ZONES,
+            testId: 'global_nav-privilege-zones',
+        },
         ...(hasPermissionToUpload
             ? [
                   {

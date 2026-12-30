@@ -15,6 +15,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import userEvent from '@testing-library/user-event';
+import { privilegeZonesKeys } from 'bh-shared-ui';
 import {
     createAuthStateWithPermissions,
     cypherTestResponse,
@@ -27,6 +28,7 @@ import { MultiDirectedGraph } from 'graphology';
 import { GraphEdge } from 'js-client-library';
 import { rest } from 'msw';
 import { setupServer } from 'msw/node';
+import { QueryClient } from 'react-query';
 import { render, screen, waitFor, within } from 'src/test-utils';
 import GraphView from './GraphView';
 
@@ -207,10 +209,7 @@ describe('GraphView', () => {
             rest.get('/api/v2/features', (_req, res, ctx) =>
                 res(
                     ctx.json({
-                        data: [
-                            { key: 'opengraph_extension_management', enabled: true },
-                            { key: 'tier_management_engine', enabled: false },
-                        ],
+                        data: [{ key: 'opengraph_extension_management', enabled: true }],
                     })
                 )
             ),
@@ -234,7 +233,11 @@ describe('GraphView', () => {
                 );
             })
         );
-        render(<GraphView />, { route: '/explore?searchType=cypher&cypherSearch=encodedquery' });
+        // Tag glyphs are a graph option, so a tags response that lands after the graph is built rebuilds it.
+        // Seed the tags so the graph is built once and only the metadata can change it.
+        const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        queryClient.setQueryData(privilegeZonesKeys.tags(), []);
+        render(<GraphView />, { route: '/explore?searchType=cypher&cypherSearch=encodedquery', queryClient });
         await waitFor(() => expect(captureGraph.mock.lastCall?.[0]?.size).toBe(4));
         const graph = captureGraph.mock.lastCall?.[0] as MultiDirectedGraph;
         // Dashed styles are set when the graph is built; custom kinds are unknown until metadata arrives.

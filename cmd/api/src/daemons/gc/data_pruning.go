@@ -76,7 +76,6 @@ func (s *Daemon) Start(ctx context.Context) {
 
 	// prune sessions and collections once when the daemon starts up
 	s.db.SweepSessions(ctx)
-	s.db.SweepAssetGroupCollections(ctx)
 	runSAMLConsumedIdentifiersSweep(ctx, s.db)
 	s.maintainAuditEvents(ctx)
 
@@ -85,7 +84,6 @@ func (s *Daemon) Start(ctx context.Context) {
 		select {
 		case <-ticker.C:
 			s.db.SweepSessions(ctx)
-			s.db.SweepAssetGroupCollections(ctx)
 			runSAMLConsumedIdentifiersSweep(ctx, s.db)
 			s.maintainAuditEvents(ctx)
 

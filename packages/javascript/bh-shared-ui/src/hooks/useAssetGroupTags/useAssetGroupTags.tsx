@@ -38,7 +38,6 @@ import { TagLabelPrefix } from '../../constants';
 import { SortOrderAscending, type SortOrder } from '../../types';
 import { apiClient, type GenericQueryOptions } from '../../utils';
 import { createPaginatedFetcher, type PageParam } from '../../utils/paginatedFetcher';
-import { useFeatureFlag } from '../useFeatureFlags';
 import { isNodeResponse } from '../useGraphItem/useGraphItem';
 
 export const privilegeZonesKeys = {
@@ -141,14 +140,9 @@ type useTagQueryOptions = GenericQueryOptions<AssetGroupTag[]>;
 export type TagSelect = useTagQueryOptions['select'];
 
 export const useTagsQuery = (queryOptions?: useTagQueryOptions) => {
-    const { data, isLoading, isError } = useFeatureFlag('tier_management_engine');
-
-    const enabled = !isLoading && !isError && data?.enabled;
-
     return useQuery({
         queryKey: privilegeZonesKeys.tags() as unknown as string[],
         queryFn: ({ signal }) => getAssetGroupTags({ signal }),
-        enabled,
         ...queryOptions,
     });
 };

@@ -28,7 +28,6 @@ import (
 	schema "github.com/specterops/bloodhound/packages/go/graphschema"
 	"github.com/specterops/bloodhound/packages/go/lab/generic"
 
-	"github.com/specterops/bloodhound/cmd/api/src/api/bloodhoundgraph"
 	"github.com/specterops/bloodhound/cmd/api/src/queries"
 	"github.com/specterops/bloodhound/cmd/api/src/test/integration"
 	adAnalysis "github.com/specterops/bloodhound/packages/go/analysis/ad"
@@ -965,60 +964,6 @@ func TestGetEntityResults_Cache(t *testing.T) {
 		require.Equal(t, 4, count)
 		require.Len(t, results, 2)
 		require.Equal(t, 1, queryCache.Len())
-	})
-}
-
-func TestGetAssetGroupComboNode(t *testing.T) {
-	dbInst := integration.SetupDB(t)
-	testContext := integration.NewGraphTestContext(t, schema.DefaultGraphSchema())
-	testContext.SetupActiveDirectory()
-
-	primaryNodeKinds, err := dbInst.GetPrimaryDisplayKinds(context.Background())
-	require.NoError(t, err)
-
-	testContext.DatabaseTest(func(harness integration.HarnessDetails, db graph.Database) {
-		graphQuery := queries.NewGraphQuery(db, cache.Cache{}, config.Configuration{})
-		comboNode, err := graphQuery.GetAssetGroupComboNode(context.Background(), primaryNodeKinds, "", ad.AdminTierZero)
-		require.Nil(t, err)
-
-		groupBObjectID := harness.AssetGroupComboNodeHarness.GroupB.ID.String()
-		groupAObjectID := harness.AssetGroupComboNodeHarness.GroupA.ID.String()
-
-		groupACategory := comboNode[groupAObjectID].(bloodhoundgraph.BloodHoundGraphNode).Data["category"]
-		groupBCategory := comboNode[groupBObjectID].(bloodhoundgraph.BloodHoundGraphNode).Data["category"]
-
-		// ensure that nodes from within T0 as well as from other domains all have the category tagged
-		require.Equal(t, "Asset Groups", groupACategory)
-		require.Equal(t, "Asset Groups", groupBCategory)
-	})
-}
-
-func TestGetAssetGroupNodes(t *testing.T) {
-	testContext := integration.NewGraphTestContext(t, schema.DefaultGraphSchema())
-	testContext.DatabaseTestWithSetup(func(harness *integration.HarnessDetails) error {
-		harness.AssetGroupNodesHarness.Setup(testContext)
-		return nil
-	}, func(harness integration.HarnessDetails, db graph.Database) {
-		graphQuery := queries.NewGraphQuery(db, cache.Cache{}, config.Configuration{})
-
-		tierZeroNodes, err := graphQuery.GetAssetGroupNodes(context.Background(), harness.AssetGroupNodesHarness.TierZeroTag, true)
-		require.Nil(t, err)
-
-		customGroup1Nodes, err := graphQuery.GetAssetGroupNodes(context.Background(), harness.AssetGroupNodesHarness.CustomTag1, false)
-		require.Nil(t, err)
-
-		customGroup2Nodes, err := graphQuery.GetAssetGroupNodes(context.Background(), harness.AssetGroupNodesHarness.CustomTag2, false)
-		require.Nil(t, err)
-
-		require.True(t, tierZeroNodes.Contains(harness.AssetGroupNodesHarness.GroupB))
-		require.True(t, tierZeroNodes.Contains(harness.AssetGroupNodesHarness.GroupC))
-		require.Equal(t, 2, len(tierZeroNodes))
-
-		require.True(t, customGroup1Nodes.Contains(harness.AssetGroupNodesHarness.GroupD))
-		require.Equal(t, 1, len(customGroup1Nodes))
-
-		require.True(t, customGroup2Nodes.Contains(harness.AssetGroupNodesHarness.GroupE))
-		require.Equal(t, 1, len(customGroup2Nodes))
 	})
 }
 

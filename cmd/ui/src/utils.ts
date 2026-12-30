@@ -145,10 +145,6 @@ export type NodeParams = {
     hidden?: boolean;
 } & ThemedLabels;
 
-export interface Index<T> {
-    [id: string]: T;
-}
-
 export type Items = Record<string, any>;
 
 export enum EdgeDirection {

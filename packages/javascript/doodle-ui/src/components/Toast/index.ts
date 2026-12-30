@@ -19,9 +19,12 @@ export type { ToasterProps } from './Toast';
 export { toast } from './toastManager';
 export type {
     ToastActionProps,
+    ToastDuration,
     ToastManager,
     ToastOptions,
+    ToastPromiseLoadingOptions,
     ToastPromiseOptions,
+    ToastPromiseResultOptions,
     ToastType,
     ToastUpdateOptions,
 } from './toastManager';

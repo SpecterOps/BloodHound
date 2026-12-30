@@ -19,7 +19,6 @@ import { lazy } from 'react';
 
 export const ROUTE_HOME = '/';
 export const ROUTE_EXPLORE = '/explore';
-export const ROUTE_GROUP_MANAGEMENT = '/group-management';
 export const ROUTE_PZ_SPLAT = ROUTE_PRIVILEGE_ZONES + '/*';
 export const ROUTE_LOGIN = '/login';
 export const ROUTE_CHANGE_PASSWORD = '/changepassword';
@@ -41,7 +40,6 @@ export const ROUTE_ADMINISTRATION_BLOODHOUND_CONFIGURATION = ROUTE_ADMINISTRATIO
 export const ROUTE_ADMINISTRATION_OPENGRAPH_MANAGEMENT = ROUTE_ADMINISTRATION + 'opengraph-management';
 export const ROUTE_API_EXPLORER = '/api-explorer';
 
-export const ENVIRONMENT_SUPPORTED_ROUTES = [ROUTE_GROUP_MANAGEMENT, ROUTE_ADMINISTRATION_DATA_QUALITY];
 export const DEFAULT_ADMINISTRATION_ROUTE = ROUTE_ADMINISTRATION_FILE_INGEST;
 
 export const LINK_DOCS_AND_SUPPORT = 'https://bloodhound.specterops.io';

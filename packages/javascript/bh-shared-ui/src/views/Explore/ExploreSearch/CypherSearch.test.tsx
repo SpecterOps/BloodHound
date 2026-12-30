@@ -95,13 +95,6 @@ describe('CypherSearch', () => {
                 })
             );
         }),
-        rest.get('/api/v2/features', async (req, res, ctx) => {
-            return res(
-                ctx.json({
-                    data: [{ id: 1, key: 'tier_management_engine', enabled: true }],
-                })
-            );
-        }),
         rest.get('/api/v2/config', async (req, res, ctx) => {
             return res(
                 ctx.json({

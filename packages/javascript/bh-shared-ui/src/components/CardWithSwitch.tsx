@@ -35,7 +35,7 @@ const CardWithSwitch: FC<CardWithSwitchProps> = ({
     disableSwitch = false,
 }) => {
     return (
-        <div className='p-4 rounded-lg bg-neutral-1 border border-solid border-neutral-light-4 dark:border-neutral-900'>
+        <div className='p-4 rounded-lg panel'>
             <div className='flex justify-between mb-4'>
                 <h4 className='font-bold text-lg'>{title}</h4>
                 <Switch

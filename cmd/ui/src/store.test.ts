@@ -18,27 +18,6 @@ describe('redux store', () => {
         vi.resetModules();
     });
 
-    test('should clear state when logout action is dispatched', async () => {
-        const { rootReducer } = await import('src/store');
-        const defaultState = rootReducer(undefined, {});
-        // modify the default state
-        const previousState: typeof defaultState = {
-            ...defaultState,
-            assetgroups: {
-                ...defaultState.assetgroups,
-                assetGroups: ['just', 'some', 'random', 'non-default', 'data'],
-            },
-        };
-
-        // derive new state
-        const newState = rootReducer(previousState, {
-            type: 'auth/logout/fulfilled',
-        });
-
-        // ensure the new state matches the default state after a logout action is dispatched
-        expect(newState).toEqual(defaultState);
-    });
-
     test('dark mode should persist between logging in and out', async () => {
         const { rootReducer } = await import('src/store');
         const defaultState = rootReducer({ global: { view: { darkMode: true } } }, {});

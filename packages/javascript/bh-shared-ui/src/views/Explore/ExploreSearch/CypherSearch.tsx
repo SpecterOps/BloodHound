@@ -23,10 +23,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { UncommonSearches } from '../../../commonSearchesAGT';
 import { AppIcon } from '../../../components';
 import ProcessingIndicator from '../../../components/Animations';
+import { cypherEditorSurfaceClasses } from '../../../components/Navigation/Navigation.styles';
 import {
     useCreateSavedQuery,
     useExploreGraph,
-    useFeatureFlag,
     useKeybindings,
     usePermissions,
     useQueryPermissions,
@@ -64,9 +64,6 @@ const CypherSearchInner = ({
         useSavedQueriesContext();
 
     const { cypherQuery, setCypherQuery, performSearch } = cypherSearchState;
-
-    const { data: featureFlagData, isLoading, isError } = useFeatureFlag('tier_management_engine');
-    const privilegeZonesEnabled = !isLoading && !isError && featureFlagData?.enabled;
 
     const [showCommonQueries, setShowCommonQueries] = useState(false);
     const [messageState, setMessageState] = useState<MessageState>({
@@ -291,7 +288,7 @@ const CypherSearchInner = ({
         <>
             <div className='flex flex-col h-full' data-testid='cypher-search-section'>
                 {/* PRE BUILT SEARCHES SECTION */}
-                <div className='grow min-h-0 bg-neutral-2 py-0 border-b border-neutral-light-4 dark:border-neutral-900'>
+                <div className='grow min-h-0 bg-surface-subtle py-0 border-b border-panel'>
                     <CommonSearches
                         onSetCypherQuery={setCypherQuery}
                         onPerformCypherSearch={handleSavedSearch}
@@ -300,7 +297,7 @@ const CypherSearchInner = ({
                     />
                 </div>
                 {/* CYPHER EDITOR SECTION */}
-                <div className='bg-neutral-2 p-4 rounded-b-lg'>
+                <div className='bg-surface-subtle p-4 rounded-b-lg'>
                     <div className='flex items-center justify-between mb-2'>
                         <CypherSearchMessage messageState={messageState} setMessageState={setMessageState} />
                         <div className='flex items-center whitespace-nowrap gap-2 pr-2'>
@@ -323,7 +320,8 @@ const CypherSearchInner = ({
                             <CypherEditor
                                 ref={cypherEditorRef}
                                 className={cn(
-                                    '[&_.cm-content]:saturate-200 flex grow flex-col cursor-text border border-black/[.23] rounded bg-common-white dark:bg-[var(--cypher-editor-dark-fill)] min-h-24 max-h-24 overflow-auto [@media(min-height:720px)]:max-h-72 [&_.cm-tooltip]:max-w-lg',
+                                    cypherEditorSurfaceClasses,
+                                    '[&_.cm-content]:saturate-200 flex grow flex-col cursor-text border border-black/[.23] rounded min-h-24 max-h-24 overflow-auto [@media(min-height:720px)]:max-h-72 [&_.cm-tooltip]:max-w-lg',
                                     showCommonQueries && '[@media(min-height:720px)]:max-h-[20lvh]'
                                 )}
                                 value={cypherQuery}
@@ -372,7 +370,7 @@ const CypherSearchInner = ({
                         </div>
 
                         <div className='flex gap-2 justify-end'>
-                            {checkPermission(Permission.GRAPH_DB_WRITE) && privilegeZonesEnabled && (
+                            {checkPermission(Permission.GRAPH_DB_WRITE) && (
                                 <TagToZoneLabel cypherQuery={cypherSearchState.cypherQuery}></TagToZoneLabel>
                             )}
                             <ButtonGroup aria-label='Save query actions'>

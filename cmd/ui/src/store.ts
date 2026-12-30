@@ -19,14 +19,10 @@ import { enableMapSet } from 'immer';
 import Cookies from 'js-cookie';
 import throttle from 'lodash/throttle';
 import { TypedUseSelectorHook, useDispatch, useSelector } from 'react-redux';
-import createSagaMiddleware from 'redux-saga';
 import * as reducers from 'src/ducks';
-import rootSaga from 'src/rootSaga';
 import { GlobalViewState } from './ducks/global/types';
 
 enableMapSet();
-
-const sagaMiddleware = createSagaMiddleware();
 
 const appReducer = combineReducers({
     ...reducers,
@@ -35,14 +31,6 @@ const appReducer = combineReducers({
 export type RootState = ReturnType<typeof appReducer>;
 
 export const rootReducer = (state: any, action: any): RootState => {
-    // If the user logs out, clear the redux store to prevent data leakage
-    // Adapted from https://stackoverflow.com/questions/35622588/how-to-reset-the-state-of-a-redux-store
-    if (action.type === 'auth/logout/fulfilled' || action.type === 'auth/logout/rejected') {
-        const { auth, global } = state;
-        state = { auth, global };
-        return appReducer(state, action);
-    }
-    // Otherwise, return the current state
     return appReducer(state, action);
 };
 
@@ -100,9 +88,7 @@ const initStore = (preloadedState: PreloadedState<RootState>) => {
     return configureStore({
         reducer: rootReducer,
         preloadedState: preloadedState,
-        middleware: (getDefaultMiddleware) => {
-            return [...getDefaultMiddleware({ serializableCheck: false }), sagaMiddleware];
-        },
+        middleware: (getDefaultMiddleware) => getDefaultMiddleware({ serializableCheck: false }),
     });
 };
 
@@ -138,5 +124,3 @@ export const useAppSelector: TypedUseSelectorHook<AppState> = useSelector;
 
 export type AppDispatch = typeof store.dispatch;
 export const useAppDispatch = () => useDispatch<AppDispatch>();
-
-sagaMiddleware.run(rootSaga);

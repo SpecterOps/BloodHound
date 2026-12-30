@@ -14,19 +14,10 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box, Link } from '@mui/material';
 import { FC } from 'react';
 
 const References: FC = () => {
-    return (
-        <Box className='overflow-x-auto'>
-            <Link target='_blank' rel='noopener noreferrer' href=''></Link>
-            <br />
-            <Link target='_blank' rel='noopener noreferrer' href=''></Link>
-            <br />
-            <Link target='_blank' rel='noopener noreferrer' href=''></Link>
-        </Box>
-    );
+    return <div className='overflow-x-auto' />;
 };
 
 export default References;

@@ -53,6 +53,141 @@ func (_m *MockDatabase) EXPECT() *MockDatabase_Expecter {
 	return &MockDatabase_Expecter{mock: &_m.Mock}
 }
 
+// CreateSelectorWithSeedsAndHistory provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) CreateSelectorWithSeedsAndHistory(ctx context.Context, actor services.Actor, selector services.AssetGroupTagSelector) (services.AssetGroupTagSelector, error) {
+	ret := _mock.Called(ctx, actor, selector)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CreateSelectorWithSeedsAndHistory")
+	}
+
+	var r0 services.AssetGroupTagSelector
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, services.Actor, services.AssetGroupTagSelector) (services.AssetGroupTagSelector, error)); ok {
+		return returnFunc(ctx, actor, selector)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, services.Actor, services.AssetGroupTagSelector) services.AssetGroupTagSelector); ok {
+		r0 = returnFunc(ctx, actor, selector)
+	} else {
+		r0 = ret.Get(0).(services.AssetGroupTagSelector)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, services.Actor, services.AssetGroupTagSelector) error); ok {
+		r1 = returnFunc(ctx, actor, selector)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockDatabase_CreateSelectorWithSeedsAndHistory_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CreateSelectorWithSeedsAndHistory'
+type MockDatabase_CreateSelectorWithSeedsAndHistory_Call struct {
+	*mock.Call
+}
+
+// CreateSelectorWithSeedsAndHistory is a helper method to define mock.On call
+//   - ctx context.Context
+//   - actor services.Actor
+//   - selector services.AssetGroupTagSelector
+func (_e *MockDatabase_Expecter) CreateSelectorWithSeedsAndHistory(ctx interface{}, actor interface{}, selector interface{}) *MockDatabase_CreateSelectorWithSeedsAndHistory_Call {
+	return &MockDatabase_CreateSelectorWithSeedsAndHistory_Call{Call: _e.mock.On("CreateSelectorWithSeedsAndHistory", ctx, actor, selector)}
+}
+
+func (_c *MockDatabase_CreateSelectorWithSeedsAndHistory_Call) Run(run func(ctx context.Context, actor services.Actor, selector services.AssetGroupTagSelector)) *MockDatabase_CreateSelectorWithSeedsAndHistory_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 services.Actor
+		if args[1] != nil {
+			arg1 = args[1].(services.Actor)
+		}
+		var arg2 services.AssetGroupTagSelector
+		if args[2] != nil {
+			arg2 = args[2].(services.AssetGroupTagSelector)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_CreateSelectorWithSeedsAndHistory_Call) Return(assetGroupTagSelector services.AssetGroupTagSelector, err error) *MockDatabase_CreateSelectorWithSeedsAndHistory_Call {
+	_c.Call.Return(assetGroupTagSelector, err)
+	return _c
+}
+
+func (_c *MockDatabase_CreateSelectorWithSeedsAndHistory_Call) RunAndReturn(run func(ctx context.Context, actor services.Actor, selector services.AssetGroupTagSelector) (services.AssetGroupTagSelector, error)) *MockDatabase_CreateSelectorWithSeedsAndHistory_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// DeleteSelectorWithSeedsAndHistory provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) DeleteSelectorWithSeedsAndHistory(ctx context.Context, actor services.Actor, selectorID int) error {
+	ret := _mock.Called(ctx, actor, selectorID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DeleteSelectorWithSeedsAndHistory")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, services.Actor, int) error); ok {
+		r0 = returnFunc(ctx, actor, selectorID)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockDatabase_DeleteSelectorWithSeedsAndHistory_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeleteSelectorWithSeedsAndHistory'
+type MockDatabase_DeleteSelectorWithSeedsAndHistory_Call struct {
+	*mock.Call
+}
+
+// DeleteSelectorWithSeedsAndHistory is a helper method to define mock.On call
+//   - ctx context.Context
+//   - actor services.Actor
+//   - selectorID int
+func (_e *MockDatabase_Expecter) DeleteSelectorWithSeedsAndHistory(ctx interface{}, actor interface{}, selectorID interface{}) *MockDatabase_DeleteSelectorWithSeedsAndHistory_Call {
+	return &MockDatabase_DeleteSelectorWithSeedsAndHistory_Call{Call: _e.mock.On("DeleteSelectorWithSeedsAndHistory", ctx, actor, selectorID)}
+}
+
+func (_c *MockDatabase_DeleteSelectorWithSeedsAndHistory_Call) Run(run func(ctx context.Context, actor services.Actor, selectorID int)) *MockDatabase_DeleteSelectorWithSeedsAndHistory_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 services.Actor
+		if args[1] != nil {
+			arg1 = args[1].(services.Actor)
+		}
+		var arg2 int
+		if args[2] != nil {
+			arg2 = args[2].(int)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_DeleteSelectorWithSeedsAndHistory_Call) Return(err error) *MockDatabase_DeleteSelectorWithSeedsAndHistory_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockDatabase_DeleteSelectorWithSeedsAndHistory_Call) RunAndReturn(run func(ctx context.Context, actor services.Actor, selectorID int) error) *MockDatabase_DeleteSelectorWithSeedsAndHistory_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetAssetGroupTagByID provides a mock function for the type MockDatabase
 func (_mock *MockDatabase) GetAssetGroupTagByID(ctx context.Context, id int) (services.AssetGroupTag, error) {
 	ret := _mock.Called(ctx, id)
@@ -119,6 +254,74 @@ func (_c *MockDatabase_GetAssetGroupTagByID_Call) RunAndReturn(run func(ctx cont
 	return _c
 }
 
+// GetSelectorsByExtensionId provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) GetSelectorsByExtensionId(ctx context.Context, extensionId int32) ([]services.AssetGroupTagSelector, error) {
+	ret := _mock.Called(ctx, extensionId)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetSelectorsByExtensionId")
+	}
+
+	var r0 []services.AssetGroupTagSelector
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32) ([]services.AssetGroupTagSelector, error)); ok {
+		return returnFunc(ctx, extensionId)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32) []services.AssetGroupTagSelector); ok {
+		r0 = returnFunc(ctx, extensionId)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]services.AssetGroupTagSelector)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int32) error); ok {
+		r1 = returnFunc(ctx, extensionId)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockDatabase_GetSelectorsByExtensionId_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetSelectorsByExtensionId'
+type MockDatabase_GetSelectorsByExtensionId_Call struct {
+	*mock.Call
+}
+
+// GetSelectorsByExtensionId is a helper method to define mock.On call
+//   - ctx context.Context
+//   - extensionId int32
+func (_e *MockDatabase_Expecter) GetSelectorsByExtensionId(ctx interface{}, extensionId interface{}) *MockDatabase_GetSelectorsByExtensionId_Call {
+	return &MockDatabase_GetSelectorsByExtensionId_Call{Call: _e.mock.On("GetSelectorsByExtensionId", ctx, extensionId)}
+}
+
+func (_c *MockDatabase_GetSelectorsByExtensionId_Call) Run(run func(ctx context.Context, extensionId int32)) *MockDatabase_GetSelectorsByExtensionId_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 int32
+		if args[1] != nil {
+			arg1 = args[1].(int32)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_GetSelectorsByExtensionId_Call) Return(assetGroupTagSelectors []services.AssetGroupTagSelector, err error) *MockDatabase_GetSelectorsByExtensionId_Call {
+	_c.Call.Return(assetGroupTagSelectors, err)
+	return _c
+}
+
+func (_c *MockDatabase_GetSelectorsByExtensionId_Call) RunAndReturn(run func(ctx context.Context, extensionId int32) ([]services.AssetGroupTagSelector, error)) *MockDatabase_GetSelectorsByExtensionId_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetTierZeroTag provides a mock function for the type MockDatabase
 func (_mock *MockDatabase) GetTierZeroTag(ctx context.Context) (services.AssetGroupTag, error) {
 	ret := _mock.Called(ctx)
@@ -175,6 +378,78 @@ func (_c *MockDatabase_GetTierZeroTag_Call) Return(assetGroupTag services.AssetG
 }
 
 func (_c *MockDatabase_GetTierZeroTag_Call) RunAndReturn(run func(ctx context.Context) (services.AssetGroupTag, error)) *MockDatabase_GetTierZeroTag_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UpdateOpengraphSelectorWithSeedsAndHistory provides a mock function for the type MockDatabase
+func (_mock *MockDatabase) UpdateOpengraphSelectorWithSeedsAndHistory(ctx context.Context, extensionID int32, input services.AssetGroupTagSelector) (services.AssetGroupTagSelector, error) {
+	ret := _mock.Called(ctx, extensionID, input)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateOpengraphSelectorWithSeedsAndHistory")
+	}
+
+	var r0 services.AssetGroupTagSelector
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32, services.AssetGroupTagSelector) (services.AssetGroupTagSelector, error)); ok {
+		return returnFunc(ctx, extensionID, input)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int32, services.AssetGroupTagSelector) services.AssetGroupTagSelector); ok {
+		r0 = returnFunc(ctx, extensionID, input)
+	} else {
+		r0 = ret.Get(0).(services.AssetGroupTagSelector)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int32, services.AssetGroupTagSelector) error); ok {
+		r1 = returnFunc(ctx, extensionID, input)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockDatabase_UpdateOpengraphSelectorWithSeedsAndHistory_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateOpengraphSelectorWithSeedsAndHistory'
+type MockDatabase_UpdateOpengraphSelectorWithSeedsAndHistory_Call struct {
+	*mock.Call
+}
+
+// UpdateOpengraphSelectorWithSeedsAndHistory is a helper method to define mock.On call
+//   - ctx context.Context
+//   - extensionID int32
+//   - input services.AssetGroupTagSelector
+func (_e *MockDatabase_Expecter) UpdateOpengraphSelectorWithSeedsAndHistory(ctx interface{}, extensionID interface{}, input interface{}) *MockDatabase_UpdateOpengraphSelectorWithSeedsAndHistory_Call {
+	return &MockDatabase_UpdateOpengraphSelectorWithSeedsAndHistory_Call{Call: _e.mock.On("UpdateOpengraphSelectorWithSeedsAndHistory", ctx, extensionID, input)}
+}
+
+func (_c *MockDatabase_UpdateOpengraphSelectorWithSeedsAndHistory_Call) Run(run func(ctx context.Context, extensionID int32, input services.AssetGroupTagSelector)) *MockDatabase_UpdateOpengraphSelectorWithSeedsAndHistory_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 int32
+		if args[1] != nil {
+			arg1 = args[1].(int32)
+		}
+		var arg2 services.AssetGroupTagSelector
+		if args[2] != nil {
+			arg2 = args[2].(services.AssetGroupTagSelector)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDatabase_UpdateOpengraphSelectorWithSeedsAndHistory_Call) Return(assetGroupTagSelector services.AssetGroupTagSelector, err error) *MockDatabase_UpdateOpengraphSelectorWithSeedsAndHistory_Call {
+	_c.Call.Return(assetGroupTagSelector, err)
+	return _c
+}
+
+func (_c *MockDatabase_UpdateOpengraphSelectorWithSeedsAndHistory_Call) RunAndReturn(run func(ctx context.Context, extensionID int32, input services.AssetGroupTagSelector) (services.AssetGroupTagSelector, error)) *MockDatabase_UpdateOpengraphSelectorWithSeedsAndHistory_Call {
 	_c.Call.Return(run)
 	return _c
 }

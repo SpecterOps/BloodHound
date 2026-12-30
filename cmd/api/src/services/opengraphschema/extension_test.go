@@ -24,7 +24,6 @@ import (
 	"testing"
 
 	"github.com/specterops/bloodhound/cmd/api/src/model"
-	"github.com/specterops/bloodhound/cmd/api/src/model/appcfg"
 	"github.com/specterops/bloodhound/cmd/api/src/services/opengraphschema"
 	schemamocks "github.com/specterops/bloodhound/cmd/api/src/services/opengraphschema/mocks"
 	"github.com/specterops/dawgs/graph"
@@ -227,7 +226,6 @@ func TestOpenGraphSchemaService_UpsertGraphSchemaExtension(t *testing.T) {
 		graphExtension model.GraphExtensionInput
 	}
 	var (
-		featureFlagError          = errors.New("feature flag error")
 		graphExtensionWithPZRules = baseSimpleGraphExtensionInput()
 	)
 
@@ -258,41 +256,6 @@ func TestOpenGraphSchemaService_UpsertGraphSchemaExtension(t *testing.T) {
 				graphExtension: model.GraphExtensionInput{},
 			},
 			wantErr:     model.ErrGraphExtensionValidation,
-			wantUpdated: false,
-		},
-		{
-			name: "fail - tier management feature flag error",
-			fields: fields{
-				setupOpenGraphSchemaRepositoryMock: func(t *testing.T, mock *schemamocks.MockOpenGraphSchemaRepository) {},
-				setupGraphDBKindsRepositoryMock:    func(t *testing.T, mock *schemamocks.MockGraphDBKindRepository) {},
-				setupFeatureFlagReaderMock: func(t *testing.T, mock *schemamocks.MockfeatureFlagReader) {
-					mock.EXPECT().IsEnabled(gomock.Any(), appcfg.FeatureTierManagement).Return(false, featureFlagError)
-				},
-			},
-			args: args{
-				ctx:            context.Background(),
-				graphExtension: graphExtensionWithPZRules,
-			},
-			wantErr:     model.ErrFeatureFlag,
-			wantUpdated: false,
-		},
-		{
-			name: "success - skips PZ rules when tier management disabled",
-			fields: fields{
-				setupOpenGraphSchemaRepositoryMock: func(t *testing.T, mock *schemamocks.MockOpenGraphSchemaRepository) {
-					mock.EXPECT().UpsertOpenGraphExtension(gomock.Any(), baseSimpleGraphExtensionInput()).Return(model.GraphExtensionUpsertResult{}, nil)
-				},
-				setupGraphDBKindsRepositoryMock: func(t *testing.T, mock *schemamocks.MockGraphDBKindRepository) {
-					mock.EXPECT().RefreshKinds(gomock.Any()).Return(nil)
-				},
-				setupFeatureFlagReaderMock: func(t *testing.T, mock *schemamocks.MockfeatureFlagReader) {
-					mock.EXPECT().IsEnabled(gomock.Any(), appcfg.FeatureTierManagement).Return(false, nil)
-				},
-			},
-			args: args{
-				ctx:            context.Background(),
-				graphExtension: graphExtensionWithPZRules,
-			},
 			wantUpdated: false,
 		},
 		{

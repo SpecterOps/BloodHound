@@ -34,10 +34,10 @@ import {
 
 const iconMap = {
     default: <AppIcon.Info />,
-    error: <AppIcon.Error />,
-    info: <AppIcon.Info />,
-    success: <AppIcon.CircleCheck />,
-    warning: <AppIcon.Warning />,
+    error: <AppIcon.Error className='text-error-icon' />,
+    info: <AppIcon.Info className='text-info-icon' />,
+    success: <AppIcon.CircleCheck className='text-success-icon' />,
+    warning: <AppIcon.Warning className='text-warning-icon' />,
     loading: <LoadingSpinner className='size-4 text-inverse' aria-hidden='true' />,
 };
 

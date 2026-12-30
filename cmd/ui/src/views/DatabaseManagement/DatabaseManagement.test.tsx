@@ -106,12 +106,10 @@ describe('DatabaseManagement', () => {
         //    [ ] Azure data
         //    [ ] ACustomBase data
         //    [ ] Sourceless data
-        // [ ] Custom High Value selectors
-        // [ ] All asset group selectors
         // [ ] File ingest log history
         // [ ] Data quality
         const checkboxes = screen.getAllByRole('checkbox');
-        expect(checkboxes.length).toEqual(10);
+        expect(checkboxes.length).toEqual(8);
         expect(deleteButton).toBeInTheDocument();
     });
 
@@ -156,7 +154,7 @@ describe('DatabaseManagement', () => {
         const errorMsg = await screen.findByText(/please make a selection/i);
         expect(errorMsg).toBeInTheDocument();
 
-        const checkbox = screen.getByRole('checkbox', { name: /All asset group selectors/i });
+        const checkbox = screen.getByRole('checkbox', { name: /File ingest log history/i });
         await user.click(checkbox);
 
         expect(errorMsg).not.toBeInTheDocument();
@@ -167,7 +165,7 @@ describe('DatabaseManagement', () => {
 
         const user = userEvent.setup();
 
-        const checkbox = screen.getByRole('checkbox', { name: /All asset group selectors/i });
+        const checkbox = screen.getByRole('checkbox', { name: /File ingest log history/i });
         await waitFor(() => expect(checkbox).not.toBeDisabled());
         await user.click(checkbox);
 
@@ -190,7 +188,7 @@ describe('DatabaseManagement', () => {
 
         const user = userEvent.setup();
 
-        const checkbox = screen.getByRole('checkbox', { name: /All asset group selectors/i });
+        const checkbox = screen.getByRole('checkbox', { name: /File ingest log history/i });
         await waitFor(() => expect(checkbox).not.toBeDisabled());
         await user.click(checkbox);
 
@@ -208,10 +206,9 @@ describe('DatabaseManagement', () => {
         );
         expect(successMessage).toBeInTheDocument();
         expect(clearDatabaseRequestBody).toEqual({
-            deleteAssetGroupSelectors: [],
             deleteCollectedGraphData: false,
             deleteDataQualityHistory: false,
-            deleteFileIngestHistory: false,
+            deleteFileIngestHistory: true,
             deleteRelationships: [],
             deleteSourceKinds: [],
         });
@@ -245,7 +242,6 @@ describe('DatabaseManagement', () => {
         expect(successMessage).toBeInTheDocument();
         // deleteCollectedGraphData is mutually exclusive with deleteSourceKinds and deleteRelationships
         expect(clearDatabaseRequestBody).toEqual({
-            deleteAssetGroupSelectors: [],
             deleteCollectedGraphData: true,
             deleteDataQualityHistory: false,
             deleteFileIngestHistory: false,
@@ -277,7 +273,6 @@ describe('DatabaseManagement', () => {
         );
         expect(successMessage).toBeInTheDocument();
         expect(clearDatabaseRequestBody).toEqual({
-            deleteAssetGroupSelectors: [],
             deleteCollectedGraphData: false,
             deleteDataQualityHistory: false,
             deleteFileIngestHistory: false,
@@ -307,7 +302,6 @@ describe('DatabaseManagement', () => {
         await user.click(confirmButton);
 
         expect(clearDatabaseRequestBody).toEqual({
-            deleteAssetGroupSelectors: [],
             deleteCollectedGraphData: false,
             deleteDataQualityHistory: false,
             deleteFileIngestHistory: false,

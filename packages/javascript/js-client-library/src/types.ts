@@ -25,15 +25,6 @@ export interface Serial {
     updated_at: string;
 }
 
-export interface AssetGroupMemberParams {
-    environment_kind?: string;
-    environment_id?: string;
-    primary_kind?: string;
-    custom_member?: string;
-    skip?: number;
-    limit?: number;
-}
-
 export const BloodHoundString = 'BloodHound' as const;
 
 type BloodHound = typeof BloodHoundString;

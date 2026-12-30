@@ -19,7 +19,6 @@ package model
 import (
 	"time"
 
-	"github.com/specterops/bloodhound/packages/go/analysis/tiering"
 	"github.com/specterops/bloodhound/packages/go/graphschema"
 	"github.com/specterops/bloodhound/packages/go/graphschema/common"
 	"github.com/specterops/dawgs/graph"
@@ -99,8 +98,8 @@ func FromDAWGSNode(primaryDisplayKinds graphschema.PrimaryDisplayKinds, node *gr
 		Kind:          kind,
 		Kinds:         node.Kinds.Strings(),
 		ObjectId:      objectId,
-		IsTierZero:    tiering.IsTierZero(node),
-		IsOwnedObject: tiering.IsOwned(node),
+		IsTierZero:    graphschema.IsTierZero(node),
+		IsOwnedObject: graphschema.IsOwned(node),
 		LastSeen:      lastSeen,
 		Properties:    properties,
 	}

@@ -25,8 +25,8 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/auth"
 	"github.com/specterops/bloodhound/cmd/api/src/bhctx"
 	adAnalysis "github.com/specterops/bloodhound/packages/go/analysis/ad"
-	"github.com/specterops/bloodhound/packages/go/analysis/tiering"
 	"github.com/specterops/bloodhound/packages/go/bhlog/attr"
+	"github.com/specterops/bloodhound/packages/go/graphschema"
 	"github.com/specterops/bloodhound/packages/go/graphschema/ad"
 	"github.com/specterops/bloodhound/packages/go/graphschema/common"
 	"github.com/specterops/dawgs/graph"
@@ -94,8 +94,12 @@ func (s *Resources) handleAdEntityInfoQuery(response http.ResponseWriter, reques
 		results := s.GraphQuery.GetEntityCountResults(request.Context(), node, countQueries)
 		api.WriteBasicResponse(request.Context(), results, http.StatusOK, response)
 	} else {
-		if tiering.IsTierZero(node) {
+		if graphschema.IsTierZero(node) {
 			node.Properties.Set("isTierZero", true)
+		}
+
+		if graphschema.IsOwned(node) {
+			node.Properties.Set("isOwnedObject", true)
 		}
 
 		results := map[string]any{"props": node.Properties.Map, "kinds": node.Kinds.Strings()}

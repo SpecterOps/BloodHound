@@ -28,7 +28,6 @@ import (
 	"net/url"
 	"slices"
 	"sort"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -36,9 +35,7 @@ import (
 	"github.com/gorilla/mux"
 	"github.com/specterops/bloodhound/cmd/api/src/api/bloodhoundgraph"
 	"github.com/specterops/bloodhound/cmd/api/src/config"
-	"github.com/specterops/bloodhound/cmd/api/src/database"
 	"github.com/specterops/bloodhound/cmd/api/src/model"
-	"github.com/specterops/bloodhound/cmd/api/src/services/agi"
 	"github.com/specterops/bloodhound/cmd/api/src/utils"
 	"github.com/specterops/bloodhound/packages/go/analysis"
 	adAnalysis "github.com/specterops/bloodhound/packages/go/analysis/ad"
@@ -140,8 +137,6 @@ func BuildEntityQueryParams(request *http.Request, queryName string, pathDelegat
 }
 
 type Graph interface {
-	GetAssetGroupComboNode(ctx context.Context, primaryNodeKinds graphschema.PrimaryDisplayKinds, owningObjectID string, assetGroupTag string) (map[string]any, error)
-	GetAssetGroupNodes(ctx context.Context, assetGroupTag string, isSystemGroup bool) (graph.NodeSet, error)
 	GetAllShortestPaths(ctx context.Context, startNodeID string, endNodeID string, filter graph.Criteria) (graph.PathSet, error)
 	GetAllShortestPathsWithOpenGraph(ctx context.Context, startNodeID string, endNodeID string, filter graph.Criteria) (graph.PathSet, error)
 	SearchNodesByNameOrObjectId(ctx context.Context, nodeKinds graph.Kinds, nameOrObjectIdQuery string, skip int, limit int, useRawObjectID bool, etacAllowedList []string) ([]*graph.Node, error)
@@ -162,7 +157,6 @@ type Graph interface {
 	BatchNodeUpdate(ctx context.Context, nodeUpdate graph.NodeUpdate) error
 	RawCypherQuery(ctx context.Context, primaryDisplayKinds graphschema.PrimaryDisplayKinds, pQuery PreparedQuery, includeProperties bool) (model.UnifiedGraph, error)
 	PrepareCypherQuery(rawCypher string, queryComplexityLimit int64) (PreparedQuery, error)
-	UpdateSelectorTags(ctx context.Context, db database.AgiData, selectors model.UpdatedAssetGroupSelectors) error
 	FetchNodeByGraphId(ctx context.Context, id graph.ID) (*graph.Node, error)
 }
 
@@ -186,74 +180,6 @@ func NewGraphQuery(graphDB graph.Database, cache cache.Cache, cfg config.Configu
 		cypherEmitter:                format.NewCypherEmitter(false),
 		strippedCypherEmitter:        format.NewCypherEmitter(true),
 	}
-}
-
-func (s *GraphQuery) GetAssetGroupComboNode(ctx context.Context, primaryNodeKinds graphschema.PrimaryDisplayKinds, owningObjectID string, assetGroupTag string) (map[string]any, error) {
-	graphData := map[string]any{}
-
-	return graphData, s.Graph.ReadTransaction(ctx, func(tx graph.Transaction) error {
-		if assetGroupNodes, err := ops.FetchNodeSet(tx.Nodes().Filterf(func() graph.Criteria {
-			filters := []graph.Criteria{
-				query.KindIn(query.Node(), azure.Entity, ad.Entity),
-				query.StringContains(query.NodeProperty(common.SystemTags.String()), assetGroupTag),
-			}
-
-			if owningObjectID != "" {
-				filters = append(filters, query.Or(
-					query.Equals(query.NodeProperty(ad.DomainSID.String()), owningObjectID),
-					query.Equals(query.NodeProperty(azure.TenantID.String()), owningObjectID),
-				))
-			}
-
-			return query.And(filters...)
-		})); err != nil {
-			return err
-		} else {
-			if groups := assetGroupNodes.ContainingNodeKinds(ad.Group); groups.Len() > 0 {
-				if groupMembershipPaths, err := analysis.ExpandGroupMembershipPaths(tx, groups); err != nil {
-					return err
-				} else {
-					graphData = bloodhoundgraph.PathSetToBloodHoundGraph(primaryNodeKinds, groupMembershipPaths)
-
-					for key := range graphData {
-						// Skip the edges/relations and only evaluate the nodes.
-						// Relations are prepended with "rel_" before the ID to distinguish them from edges. This was done
-						// because neo4j reuses IDs across different object types, causing conflicts; adding that prefix
-						// solves this issue.
-						if id, err := strconv.Atoi(key); err != nil || strings.Contains(key, "rel") {
-							continue
-						} else {
-							assetGroupNode := bloodhoundgraph.SetAssetGroupPropertiesForNode(primaryNodeKinds, groupMembershipPaths.AllNodes().Get(graph.ID(id)))
-							graphData[key] = bloodhoundgraph.NodeToBloodHoundGraph(primaryNodeKinds, assetGroupNode)
-						}
-					}
-				}
-			}
-
-			for _, node := range assetGroupNodes {
-				node = bloodhoundgraph.SetAssetGroupPropertiesForNode(primaryNodeKinds, node)
-				graphData[node.ID.String()] = bloodhoundgraph.NodeToBloodHoundGraph(primaryNodeKinds, node)
-			}
-		}
-
-		return nil
-	})
-}
-
-func (s *GraphQuery) GetAssetGroupNodes(ctx context.Context, assetGroupTag string, isSystemGroup bool) (graph.NodeSet, error) {
-	var (
-		assetGroupNodes graph.NodeSet
-		err             error
-	)
-
-	err = s.Graph.ReadTransaction(ctx, func(tx graph.Transaction) error {
-		if assetGroupNodes, err = agi.FetchAssetGroupNodes(tx, assetGroupTag, isSystemGroup); err != nil {
-			return err
-		}
-		return nil
-	})
-
-	return assetGroupNodes, err
 }
 
 func (s *GraphQuery) getAllShortestPathsInternal(ctx context.Context, startNodeID string, endNodeID string, filter graph.Criteria, nodeFetcher func(tx graph.Transaction, objectID string) (*graph.Node, error)) (graph.PathSet, error) {
@@ -1251,93 +1177,4 @@ func fromGraphNodes(primaryDisplayKinds graphschema.PrimaryDisplayKinds, nodes g
 	}
 
 	return renderedNodes
-}
-
-func (s *GraphQuery) UpdateSelectorTags(ctx context.Context, db database.AgiData, selectors model.UpdatedAssetGroupSelectors) error {
-	for _, selector := range selectors.Added {
-		if err := addTagsToSelector(ctx, s, db, selector); err != nil {
-			return err
-		}
-	}
-
-	for _, selector := range selectors.Removed {
-		if err := removeTagsFromSelector(ctx, s, db, selector); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func addTagsToSelector(ctx context.Context, graphQuery *GraphQuery, db database.AgiData, selector model.AssetGroupSelector) error {
-	if assetGroup, err := db.GetAssetGroup(ctx, selector.AssetGroupID); err != nil {
-		return err
-	} else {
-		return graphQuery.Graph.WriteTransaction(ctx, func(tx graph.Transaction) error {
-			tagPropertyStr := common.SystemTags.String()
-
-			if !assetGroup.SystemGroup {
-				tagPropertyStr = common.UserTags.String()
-			}
-
-			if node, err := analysis.FetchNodeByObjectID(tx, selector.Selector); err != nil {
-				return err
-			} else {
-				if tags, err := node.Properties.Get(tagPropertyStr).String(); err != nil {
-					if graph.IsErrPropertyNotFound(err) {
-						node.Properties.Set(tagPropertyStr, assetGroup.Tag)
-					} else {
-						return err
-					}
-				} else if !strings.Contains(tags, assetGroup.Tag) {
-					if len(tags) == 0 {
-						node.Properties.Set(tagPropertyStr, assetGroup.Tag)
-					} else { // add a space and append if there are existing tags
-						node.Properties.Set(tagPropertyStr, tags+" "+assetGroup.Tag)
-					}
-				}
-
-				if err = tx.UpdateNode(node); err != nil {
-					return err
-				}
-			}
-
-			return nil
-		})
-	}
-}
-
-func removeTagsFromSelector(ctx context.Context, graphQuery *GraphQuery, db database.AgiData, selector model.AssetGroupSelector) error {
-	if assetGroup, err := db.GetAssetGroup(ctx, selector.AssetGroupID); err != nil {
-		return err
-	} else {
-		return graphQuery.Graph.WriteTransaction(ctx, func(tx graph.Transaction) error {
-			tagPropertyStr := common.SystemTags.String()
-
-			if !assetGroup.SystemGroup {
-				tagPropertyStr = common.UserTags.String()
-			}
-
-			if node, err := analysis.FetchNodeByObjectID(tx, selector.Selector); err != nil {
-				return err
-			} else {
-				if tags, err := node.Properties.Get(tagPropertyStr).String(); err != nil {
-					if graph.IsErrPropertyNotFound(err) {
-						node.Properties.Set(tagPropertyStr, assetGroup.Tag)
-					} else {
-						return err
-					}
-				} else if strings.Contains(tags, assetGroup.Tag) {
-					// remove asset group tag and then remove any leftover double whitespace
-					tags = strings.ReplaceAll(strings.ReplaceAll(tags, assetGroup.Tag, ""), "  ", " ")
-					node.Properties.Set(tagPropertyStr, tags)
-				}
-
-				if err = tx.UpdateNode(node); err != nil {
-					return err
-				}
-			}
-
-			return nil
-		})
-	}
 }

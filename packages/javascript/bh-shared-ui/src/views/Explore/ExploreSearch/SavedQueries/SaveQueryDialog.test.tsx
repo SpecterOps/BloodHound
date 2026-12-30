@@ -305,20 +305,6 @@ const handlers = [
                         user_updatable: false,
                     },
                     {
-                        id: 16,
-                        created_at: '2025-08-19T18:29:42.857614Z',
-                        updated_at: '2025-08-20T18:13:47.331002Z',
-                        deleted_at: {
-                            Time: '0001-01-01T00:00:00Z',
-                            Valid: false,
-                        },
-                        key: 'tier_management_engine',
-                        name: 'Tier Management Engine',
-                        description: 'Updates the managed assets selector engine and the asset management page.',
-                        enabled: true,
-                        user_updatable: true,
-                    },
-                    {
                         id: 1,
                         created_at: '2025-08-19T18:29:42.724243Z',
                         updated_at: '2025-08-19T18:29:42.724243Z',

@@ -24,30 +24,19 @@ import {
     useQuickUploadEnabled,
 } from 'bh-shared-ui';
 import { LoadingSpinner } from 'doodle-ui';
-import React, { Suspense, useEffect } from 'react';
+import React, { Suspense } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { Route, Routes } from 'react-router-dom';
 import AuthenticatedRoute from 'src/components/AuthenticatedRoute';
 import KeyboardShortcutsDialog from 'src/components/KeyboardShortcutsDialog';
-import { ListAssetGroups } from 'src/ducks/assetgroups/actionCreators';
 import { fullyAuthenticatedSelector } from 'src/ducks/auth/authSlice';
-import { fetchAssetGroups } from 'src/ducks/global/actions';
 import { ROUTES } from 'src/routes';
-import { useAppDispatch, useAppSelector } from 'src/store';
+import { useAppSelector } from 'src/store';
 
 const Content: React.FC = () => {
-    const dispatch = useAppDispatch();
-    const authState = useAppSelector((state) => state.auth);
     const { showFileIngestDialog, setShowFileIngestDialog } = useFileUploadDialogContext();
     const { showKeyboardShortcutsDialog, setShowKeyboardShortcutsDialog } = useKeyboardShortcutsDialogContext();
     const isFullyAuthenticated = useAppSelector(fullyAuthenticatedSelector);
-
-    useEffect(() => {
-        if (isFullyAuthenticated) {
-            dispatch(fetchAssetGroups());
-            dispatch(ListAssetGroups());
-        }
-    }, [authState, isFullyAuthenticated, dispatch]);
 
     const isQuickUploadEnabled = useQuickUploadEnabled();
     const permitFileUploadModalLaunch = isFullyAuthenticated && isQuickUploadEnabled;

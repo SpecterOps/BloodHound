@@ -191,7 +191,7 @@ const Spacing = () => {
             {twValues.map((space, i) => {
                 return (
                     <div key={i} className='mb-10 border rounded p-4'>
-                        <div className={`w-${space.value} bg-neutral-3 rounded h-9 mr-4 mb-2`}></div>
+                        <div className={`w-${space.value} bg-elevation-3 rounded h-9 mr-4 mb-2`}></div>
                         <span className='font-bold mr-4'>{`w-${space.value}`}</span>
                         <span className='mr-4'>{`${space.rem}rem`}</span>
                         <span>{`${space.px}px`}</span>

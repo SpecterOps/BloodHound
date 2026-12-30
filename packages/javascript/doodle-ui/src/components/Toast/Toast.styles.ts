@@ -37,18 +37,20 @@ export const toastRootVariants = cva(
         'data-[ending-style]:data-[swipe-direction=up]:[transform:translateY(calc(var(--toast-swipe-movement-y)-150%))]',
         'data-[ending-style]:data-[swipe-direction=down]:[transform:translateY(calc(var(--toast-swipe-movement-y)+150%))]',
         'data-[ending-style]:data-[swipe-direction=left]:[transform:translateX(calc(var(--toast-swipe-movement-x)-150%))_translateY(var(--offset-y))]',
-        'data-[ending-style]:data-[swipe-direction=right]:[transform:translateX(calc(var(--toast-swipe-movement-x)+150%))_translateY(var(--offset-y))]'
+        'data-[ending-style]:data-[swipe-direction=right]:[transform:translateX(calc(var(--toast-swipe-movement-x)+150%))_translateY(var(--offset-y))]',
+        // With reduced motion, only opacity transitions: toasts fade in, and stack and close without sliding.
+        'motion-reduce:[transition:opacity_200ms] motion-reduce:data-[ending-style]:opacity-0 motion-reduce:data-[starting-style]:opacity-0'
     ),
     {
         variants: {
             // Matches the Alert fill so toasts tucked behind the frontmost one keep their color.
             variant: {
-                default: 'bg-status-indeterminate-fill',
-                error: 'bg-status-error-fill',
-                info: 'bg-status-info-fill',
-                success: 'bg-status-success-fill',
-                warning: 'bg-status-warning-fill',
-                loading: 'bg-status-indeterminate-fill',
+                default: 'bg-indeterminate-fill',
+                error: 'bg-error-fill',
+                info: 'bg-info-fill',
+                success: 'bg-success-fill',
+                warning: 'bg-warning-fill',
+                loading: 'bg-indeterminate-fill',
             },
         },
         defaultVariants: {
