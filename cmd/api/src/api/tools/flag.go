@@ -17,15 +17,12 @@
 package tools
 
 import (
-	"errors"
 	"net/http"
 	"strconv"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/specterops/bloodhound/cmd/api/src/api"
 	"github.com/specterops/bloodhound/cmd/api/src/database"
-	"github.com/specterops/bloodhound/cmd/api/src/model"
-	"github.com/specterops/bloodhound/cmd/api/src/model/appcfg"
 )
 
 const (
@@ -52,11 +49,11 @@ func (s ToolContainer) GetFlags(response http.ResponseWriter, request *http.Requ
 	}
 }
 
+// ToggleFlag flips the enabled state of the feature flag named by the feature_id path variable.
 func (s ToolContainer) ToggleFlag(response http.ResponseWriter, request *http.Request) {
 	var (
-		analysisRequestSource string
-		ctx                   = request.Context()
-		rawFeatureID          = chi.URLParam(request, URIPathVariableFeatureID)
+		ctx          = request.Context()
+		rawFeatureID = chi.URLParam(request, URIPathVariableFeatureID)
 	)
 
 	featureID, err := strconv.ParseInt(rawFeatureID, 10, 32)
@@ -71,31 +68,11 @@ func (s ToolContainer) ToggleFlag(response http.ResponseWriter, request *http.Re
 		return
 	}
 
-	previouslyEnabled := featureFlag.Enabled
 	featureFlag.Enabled = !featureFlag.Enabled
 
 	if err := s.db.SetFlag(ctx, featureFlag); err != nil {
 		api.HandleDatabaseError(request, response, err)
 		return
-	}
-
-	if featureFlag.Key == appcfg.FeatureFindingsPrioritizationV0 {
-		// Both toggle directions require analysis to create or remove zone nodes.
-		analysisRequestSource = appcfg.PrioritizationFlagRequestSource
-	}
-
-	if analysisRequestSource != "" {
-		if err := s.db.RequestAnalysis(ctx, analysisRequestSource, model.AnalysisModeNoPostProcessing); err != nil {
-			featureFlag.Enabled = previouslyEnabled
-
-			if rollbackErr := s.db.SetFlag(ctx, featureFlag); rollbackErr != nil {
-				api.HandleDatabaseError(request, response, errors.Join(err, rollbackErr))
-				return
-			}
-
-			api.HandleDatabaseError(request, response, err)
-			return
-		}
 	}
 
 	api.WriteBasicResponse(ctx, ToggleFlagResponse{

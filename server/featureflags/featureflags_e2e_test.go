@@ -38,9 +38,7 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/config"
 	"github.com/specterops/bloodhound/cmd/api/src/database"
 	"github.com/specterops/bloodhound/cmd/api/src/model"
-	"github.com/specterops/bloodhound/cmd/api/src/model/appcfg"
 	"github.com/specterops/bloodhound/cmd/api/src/test/integration/utils"
-	"github.com/specterops/bloodhound/server/analysis"
 	"github.com/specterops/bloodhound/server/audit"
 	"github.com/specterops/bloodhound/server/featureflags/internal/appdb"
 	"github.com/specterops/bloodhound/server/featureflags/internal/handlers"
@@ -142,7 +140,7 @@ func getFeatureFlagsPostgresConfig(t *testing.T) pgtestdb.Config {
 // and returns its GET handler.
 func newGetAllFlagsHandler(db *database.BloodhoundDB) http.HandlerFunc {
 	store := appdb.NewStore(db.Pool())
-	svc := services.NewService(store, analysis.NewAnalysisRequestSubmitter(db.Pool()), audit.NewAuditLogAdapter(db.Pool(), auth.NewIdentityResolver()))
+	svc := services.NewService(store, audit.NewAuditLogAdapter(db.Pool(), auth.NewIdentityResolver()))
 	return handlers.NewHandlersContainer(svc).GetAllFlags
 }
 
@@ -150,7 +148,7 @@ func newGetAllFlagsHandler(db *database.BloodhoundDB) http.HandlerFunc {
 // by a pgx-backed featureflags stack and wrapped with auth-injecting middleware.
 func newToggleFlagHandler(db *database.BloodhoundDB, userID uuid.UUID) http.HandlerFunc {
 	store := appdb.NewStore(db.Pool())
-	svc := services.NewService(store, analysis.NewAnalysisRequestSubmitter(db.Pool()), audit.NewAuditLogAdapter(db.Pool(), auth.NewIdentityResolver()))
+	svc := services.NewService(store, audit.NewAuditLogAdapter(db.Pool(), auth.NewIdentityResolver()))
 	return injectAuthMiddleware(handlers.NewHandlersContainer(svc).ToggleFlag, userID)
 }
 
@@ -175,26 +173,6 @@ func seedFeatureFlag(t *testing.T, ctx context.Context, pool *pgxpool.Pool, key,
 	`, key, name, "seeded flag", enabled, userUpdatable).Scan(&id)
 	require.NoError(t, err)
 	return id
-}
-
-func assertAnalysisRequest(t *testing.T, ctx context.Context, pool *pgxpool.Pool, expectedRequestedBy string, expectedStep int32) {
-	t.Helper()
-
-	var (
-		requestedBy  string
-		requestType  string
-		analysisStep int32
-	)
-
-	err := pool.QueryRow(ctx, `
-		SELECT requested_by, request_type, analysis_step
-		FROM analysis_request_switch
-		LIMIT 1
-	`).Scan(&requestedBy, &requestType, &analysisStep)
-	require.NoError(t, err)
-	assert.Equal(t, expectedRequestedBy, requestedBy)
-	assert.Equal(t, string(model.AnalysisRequestAnalysis), requestType)
-	assert.Equal(t, expectedStep, analysisStep)
 }
 
 func assertNoAnalysisRequest(t *testing.T, ctx context.Context, pool *pgxpool.Pool) {
@@ -324,45 +302,6 @@ func TestE2E_ToggleFlag(t *testing.T) {
 			assertDB: func(t *testing.T) {
 				t.Helper()
 				assertNoAnalysisRequest(t, ctx, db.Pool())
-			},
-		},
-		{
-			name: "Success: requests no-post-processing analysis when findings prioritization is enabled",
-			seedFlag: func(t *testing.T) int32 {
-				t.Helper()
-				seedFeatureFlag(t, ctx, db.Pool(), appcfg.FeatureVariableAnalysisMode, "Variable Analysis Mode", false, true)
-				return seedFeatureFlag(t, ctx, db.Pool(), services.FeatureFindingsPrioritizationV0, "Findings Prioritization v0", false, true)
-			},
-			expectedStatus: http.StatusOK,
-			assertDB: func(t *testing.T) {
-				t.Helper()
-				assertAnalysisRequest(t, ctx, db.Pool(), services.PrioritizationFlagRequestSource, int32(model.AnalysisStepsNoPostProcessing().Bits()))
-			},
-		},
-		{
-			name: "Success: requests no post-processing analysis when findings prioritization is enabled and variable analysis mode is enabled",
-			seedFlag: func(t *testing.T) int32 {
-				t.Helper()
-				seedFeatureFlag(t, ctx, db.Pool(), appcfg.FeatureVariableAnalysisMode, "Variable Analysis Mode", true, true)
-				return seedFeatureFlag(t, ctx, db.Pool(), services.FeatureFindingsPrioritizationV0, "Findings Prioritization v0", false, true)
-			},
-			expectedStatus: http.StatusOK,
-			assertDB: func(t *testing.T) {
-				t.Helper()
-				assertAnalysisRequest(t, ctx, db.Pool(), services.PrioritizationFlagRequestSource, int32(model.AnalysisStepsNoPostProcessing().Bits()))
-			},
-		},
-		{
-			name: "Success: requests analysis when findings prioritization is toggled to disabled",
-			seedFlag: func(t *testing.T) int32 {
-				t.Helper()
-				seedFeatureFlag(t, ctx, db.Pool(), appcfg.FeatureVariableAnalysisMode, "Variable Analysis Mode", false, true)
-				return seedFeatureFlag(t, ctx, db.Pool(), services.FeatureFindingsPrioritizationV0, "Findings Prioritization v0", true, true)
-			},
-			expectedStatus: http.StatusOK,
-			assertDB: func(t *testing.T) {
-				t.Helper()
-				assertAnalysisRequest(t, ctx, db.Pool(), services.PrioritizationFlagRequestSource, int32(model.AnalysisStepsNoPostProcessing().Bits()))
 			},
 		},
 		{

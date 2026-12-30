@@ -22231,7 +22231,7 @@
         "parameters": [
           {
             "name": "sort_by",
-            "description": "Sortable columns are `severity`, `finding_type`, `finding`, `title`, `platform`, `environment_id`, `environment_name`,\n`asset_group_tag_id`, `zone_name`, `source_principal_id`, `source_principal_kind`, `source_principal_name`, `target_principal_id`, `target_principal_kind`, `target_principal_name`, `status`, `id`, `first_seen`, `last_seen`, `is_regression`.\n",
+            "description": "Sortable columns are `severity`, `finding_type`, `finding`, `title`, `platform`, `environment_id`, `environment_name`,\n`asset_group_tag_id`, `zone_name`, `source_principal_id`, `source_principal_kind`, `source_principal_name`, `target_principal_id`, `target_principal_kind`, `target_principal_name`, `status`, `id`, `first_seen`, `last_seen`, `is_regression`, `prioritization_score`, `prioritization_rank`.\nSorting on `prioritization_score` or `prioritization_rank` places findings without a value last in either direction.\nWithout `sort_by`, results are ordered by `first_seen` descending.\n",
             "in": "query",
             "schema": {
               "$ref": "#/components/schemas/api.params.query.sort-by"
@@ -22430,6 +22430,22 @@
             }
           },
           {
+            "name": "prioritization_score",
+            "description": "Filter by prioritization score. Findings without a score do not match any predicate.",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.integer"
+            }
+          },
+          {
+            "name": "prioritization_rank",
+            "description": "Filter by prioritization rank, for example `lte:10` for the ten highest-priority findings (more when ranks are tied). Findings without a rank do not match any predicate.",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/api.params.predicate.filter.integer"
+            }
+          },
+          {
             "$ref": "#/components/parameters/query.skip"
           },
           {
@@ -22444,12 +22460,12 @@
                 "schema": {
                   "type": "string",
                   "format": "binary",
-                  "description": "SourcePrincipalLabels and TargetPrincipalLabels contain JSON arrays of label names\nin single CSV fields. The field is empty when the principal has no labels or when there is no source principal, as on a list finding.\n"
+                  "description": "PrioritizationScore and PrioritizationRank are empty when the finding has no value; see the JSON field descriptions.\nSourcePrincipalLabels and TargetPrincipalLabels contain JSON arrays of label names\nin single CSV fields. The field is empty when the principal has no labels or when there is no source principal, as on a list finding.\n"
                 },
                 "examples": {
                   "Unified CSV export": {
-                    "summary": "Export with prioritization disabled",
-                    "value": "Severity,Finding,Title,FindingType,IsCrossPlatform,IsRegression,Platform,EnvironmentID,EnvironmentName,AssetGroupTagID,ZoneName,SourcePrincipalID,SourcePrincipalKind,SourcePrincipalName,TargetPrincipalID,TargetPrincipalKind,TargetPrincipalName,Status,FirstSeen,LastSeen,ArchivedAt,SourcePrincipalLabels,TargetPrincipalLabels\ncritical,T0GenericWrite,GenericWrite Privileges on Tier Zero Objects,relationship,true,true,Active Directory,S-1-5-21-1974516972-3116780949-2584384717,CORP1.LAB.HOME-LABS.LOL,1,Tier Zero,RPATTON@CORP1.LAB.HOME-LABS.LOL,User,Robert Patton,ADMIN@CORP1.LAB.HOME-LABS.LOL,User,Domain Admin,active,2026-04-11T00:30:18Z,2026-04-14T16:57:35Z,,\"[\"\"NHI\"\"]\",\"[\"\"Owned\"\"]\"\nhigh,Kerberoasting,Kerberoastable User Accounts,list,false,false,Active Directory,S-1-5-21-1974516972-3116780949-2584384717,CORP1.LAB.HOME-LABS.LOL,1,Tier Zero,,,,PSX_D_BA@CORP1.LAB.HOME-LABS.LOL,User,Backup Admin,accepted,2026-04-11T00:30:18Z,2026-04-14T16:57:35Z,,,\"[\"\"NHI\"\"]\"\n"
+                    "summary": "Unified CSV export",
+                    "value": "Severity,Finding,Title,FindingType,IsCrossPlatform,IsRegression,Platform,EnvironmentID,EnvironmentName,AssetGroupTagID,ZoneName,SourcePrincipalID,SourcePrincipalKind,SourcePrincipalName,TargetPrincipalID,TargetPrincipalKind,TargetPrincipalName,Status,FirstSeen,LastSeen,ArchivedAt,PrioritizationScore,PrioritizationRank,SourcePrincipalLabels,TargetPrincipalLabels\ncritical,T0GenericWrite,GenericWrite Privileges on Tier Zero Objects,relationship,true,true,Active Directory,S-1-5-21-1974516972-3116780949-2584384717,CORP1.LAB.HOME-LABS.LOL,1,Tier Zero,RPATTON@CORP1.LAB.HOME-LABS.LOL,User,Robert Patton,ADMIN@CORP1.LAB.HOME-LABS.LOL,User,Domain Admin,active,2026-04-11T00:30:18Z,2026-04-14T16:57:35Z,,2100,1,\"[\"\"NHI\"\"]\",\"[\"\"Owned\"\"]\"\nhigh,Kerberoasting,Kerberoastable User Accounts,list,false,false,Active Directory,S-1-5-21-1974516972-3116780949-2584384717,CORP1.LAB.HOME-LABS.LOL,1,Tier Zero,,,,PSX_D_BA@CORP1.LAB.HOME-LABS.LOL,User,Backup Admin,accepted,2026-04-11T00:30:18Z,2026-04-14T16:57:35Z,,48,2,,\"[\"\"NHI\"\"]\"\n"
                   }
                 }
               },
@@ -22589,6 +22605,18 @@
                                 "type": "string",
                                 "format": "date-time",
                                 "description": "Timestamp of when the finding was archived. Omitted when finding has not been archived."
+                              },
+                              "prioritization_score": {
+                                "type": "integer",
+                                "format": "int64",
+                                "nullable": true,
+                                "description": "Relative priority of the finding, recalculated by each analysis for every unarchived finding. Higher is more urgent.\nComputed as ceil(exposure count × impact count × starting objects ÷ hop count), where exposure, impact, and hop count are\neach floored at 1, and capped at the maximum int64 value. Archived findings keep their last calculated score.\nNull until the finding has been prioritized by an analysis run.\n"
+                              },
+                              "prioritization_rank": {
+                                "type": "integer",
+                                "format": "int64",
+                                "nullable": true,
+                                "description": "1-based position of the finding among all unarchived findings, ordered by descending prioritization_score.\nTied scores share a rank and the next rank skips accordingly (for example 1, 2, 2, 4). Ranks are computed across\nall environments, so they are not renumbered by request filters or environment access. Null for archived findings\nand for findings not yet prioritized by an analysis run.\n"
                               }
                             }
                           }
@@ -22627,6 +22655,8 @@
                           "id": 101,
                           "first_seen": "2026-04-11T00:30:18.491666Z",
                           "last_seen": "2026-04-14T16:57:35.675609Z",
+                          "prioritization_score": 2100,
+                          "prioritization_rank": 1,
                           "source_principal_labels": [],
                           "target_principal_labels": []
                         },
@@ -22652,6 +22682,8 @@
                           "id": 102,
                           "first_seen": "2026-04-11T00:30:18.491666Z",
                           "last_seen": "2026-04-14T16:57:35.675609Z",
+                          "prioritization_score": 48,
+                          "prioritization_rank": 2,
                           "source_principal_labels": [],
                           "target_principal_labels": []
                         },
@@ -22677,6 +22709,8 @@
                           "id": 103,
                           "first_seen": "2026-03-01T08:00:00.000000Z",
                           "last_seen": "2026-04-20T12:00:00.000000Z",
+                          "prioritization_score": 36,
+                          "prioritization_rank": null,
                           "source_principal_labels": [],
                           "target_principal_labels": [],
                           "archived_at": "2026-04-20T12:00:00.000000Z"
