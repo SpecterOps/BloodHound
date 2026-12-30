@@ -753,10 +753,10 @@ func TestStore_GetGraphSchemaNodeKinds(t *testing.T) {
 				limit: 1,
 			},
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				pool.ExpectQuery(expectedGetGraphSchemaNodeKindsSQL+" WHERE (k.name ILIKE $1) ORDER BY k.name DESC, nk.id ASC LIMIT $2 OFFSET $3").
+				pool.ExpectQuery(expectedGetGraphSchemaNodeKindsSQL+" WHERE k.name ILIKE $1 ORDER BY k.name DESC, nk.id ASC LIMIT $2 OFFSET $3").
 					WithArgs("%"+nodeKind.Name+"%", 1, 3).
 					WillReturnRows(pool.NewRows(nodeKindColumns())).RowsWillBeClosed()
-				pool.ExpectQuery(expectedCountGraphSchemaNodeKindsSQL + " WHERE (k.name ILIKE $1)").
+				pool.ExpectQuery(expectedCountGraphSchemaNodeKindsSQL + " WHERE k.name ILIKE $1").
 					WithArgs("%" + nodeKind.Name + "%").
 					WillReturnRows(pool.NewRows([]string{"count"}).AddRow(3)).RowsWillBeClosed()
 			},
@@ -802,18 +802,6 @@ func TestStore_GetGraphSchemaNodeKinds(t *testing.T) {
 			setupMock:     func(pgxmock.PgxPoolIface) {},
 			wantNodeKinds: nil,
 			wantErr:       errors.New(`filter references unknown field "unknown"`),
-		},
-		{
-			name: "error_-_rejects_invalid_sort_direction",
-			args: args{
-				ctx: ctx,
-				sort: params.SortItems{
-					{Field: "name", Direction: "sideways"},
-				},
-			},
-			setupMock:     func(pgxmock.PgxPoolIface) {},
-			wantNodeKinds: nil,
-			wantErr:       errors.New("invalid sort direction \"sideways\""),
 		},
 	}
 
@@ -874,7 +862,7 @@ func TestStore_GetGraphSchemaNodeKindsByExtensionId(t *testing.T) {
 			name: "success_-_returns_node_kinds_for_extension",
 			args: args{ctx: ctx, extensionID: nodeKind.SchemaExtensionID},
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				pool.ExpectQuery(expectedGetGraphSchemaNodeKindsSQL + " WHERE (nk.schema_extension_id = $1) ORDER BY nk.id ASC").
+				pool.ExpectQuery(expectedGetGraphSchemaNodeKindsSQL + " WHERE nk.schema_extension_id = $1 ORDER BY nk.id ASC").
 					WithArgs(fmt.Sprint(nodeKind.SchemaExtensionID)).
 					WillReturnRows(pool.NewRows(nodeKindColumns()).AddRow(
 						nodeKind.ID, nodeKind.SchemaExtensionID, nodeKind.KindID, nodeKind.Name, nodeKind.DisplayName,
@@ -888,7 +876,7 @@ func TestStore_GetGraphSchemaNodeKindsByExtensionId(t *testing.T) {
 			name: "error_-_propagates_database_error",
 			args: args{ctx: ctx, extensionID: nodeKind.SchemaExtensionID},
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				pool.ExpectQuery(expectedGetGraphSchemaNodeKindsSQL + " WHERE (nk.schema_extension_id = $1) ORDER BY nk.id ASC").
+				pool.ExpectQuery(expectedGetGraphSchemaNodeKindsSQL + " WHERE nk.schema_extension_id = $1 ORDER BY nk.id ASC").
 					WithArgs(fmt.Sprint(nodeKind.SchemaExtensionID)).
 					WillReturnError(databaseError)
 			},

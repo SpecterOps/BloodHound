@@ -25,8 +25,8 @@ import (
 
 	"github.com/huandu/go-sqlbuilder"
 	"github.com/jackc/pgx/v5"
-	"github.com/specterops/bloodhound/packages/go/dbutil"
 	"github.com/specterops/bloodhound/packages/go/params"
+	paramsql "github.com/specterops/bloodhound/packages/go/params/sql"
 	"github.com/specterops/bloodhound/packages/go/pgerrors"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/services"
 )
@@ -101,9 +101,17 @@ func (s *Store) ListEnvironments(ctx context.Context, filters params.Filters, so
 	selectBuilder.Join(selectBuilder.As(tableSchemaExtensions, "ext"), "se.schema_extension_id = ext.id")
 	selectBuilder.JoinWithOption(sqlbuilder.LeftJoin, selectBuilder.As(tableSchemaNodeKinds, "sn"), "se.environment_kind_id = sn.kind_id")
 	countBuilder := selectBuilder.Clone().Select("COUNT(*)")
-	if err := dbutil.EntityListerApplyFilterSortPagination(ctx, selectBuilder, countBuilder,
-		dbutil.FilterSortSetup{ColumnAliases: aliases, DefaultSortField: "se.id"},
-		dbutil.FilterSortPaginationInput{Filters: filters, Sort: sort, Skip: skip, Limit: limit}); err != nil {
+
+	// Order by id when the caller requests no sort, so results are deterministic.
+	if len(sort) == 0 {
+		sort = append(sort, params.SortItem{Field: "id", Direction: params.Ascending})
+	}
+
+	if err := paramsql.BuildParams(
+		paramsql.BuilderInput{Filters: filters, Sort: sort, Skip: skip, Limit: limit},
+		paramsql.BuilderOutput{SelectBuilder: selectBuilder, CountBuilder: countBuilder},
+		paramsql.BuilderOptions{ColumnAliases: aliases},
+	); err != nil {
 		return nil, 0, err
 	}
 

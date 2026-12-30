@@ -26,8 +26,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/specterops/bloodhound/cmd/api/src/database/types/null"
-	"github.com/specterops/bloodhound/packages/go/dbutil"
 	"github.com/specterops/bloodhound/packages/go/params"
+	"github.com/specterops/bloodhound/packages/go/params/sql"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/services"
 )
 
@@ -241,17 +241,21 @@ func getGraphSchemaNodeKinds(ctx context.Context, db pgxQuerier, filters params.
 	countBuilder.From(countBuilder.As(tableSchemaNodeKinds, "nk"))
 	countBuilder.Join(countBuilder.As(tableKind, "k"), "nk.kind_id = k.id")
 
-	err := dbutil.EntityListerApplyFilterSortPagination(ctx, selectBuilder, countBuilder,
-		dbutil.FilterSortSetup{
-			ColumnAliases:    nodeKindColumnAliases,
-			DefaultSortField: "nk.id",
-		},
-		dbutil.FilterSortPaginationInput{
+	// Order by id when the caller requests no sort, so results are deterministic.
+	if len(sort) == 0 {
+		sort = append(sort, params.SortItem{Field: "id", Direction: params.Ascending})
+	}
+
+	err := sql.BuildParams(
+		sql.BuilderInput{
 			Filters: filters,
 			Sort:    sort,
 			Skip:    skip,
 			Limit:   limit,
-		})
+		},
+		sql.BuilderOutput{SelectBuilder: selectBuilder, CountBuilder: countBuilder},
+		sql.BuilderOptions{ColumnAliases: nodeKindColumnAliases},
+	)
 	if err != nil {
 		return nil, 0, err
 	}

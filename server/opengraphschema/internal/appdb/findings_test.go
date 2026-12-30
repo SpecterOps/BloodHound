@@ -198,7 +198,7 @@ func TestStore_FindingLookup_DBFailures(t *testing.T) {
 	}{
 		{
 			name:  "by id",
-			query: expectedGetFindingsSQL + " WHERE (sf.id = $1) ORDER BY sf.name ASC",
+			query: expectedGetFindingsSQL + " WHERE sf.id = $1 ORDER BY sf.name ASC",
 			args:  []any{"17"},
 			invoke: func(store *appdb.Store) error {
 				_, err := store.GetFindingById(ctx, 17)
@@ -207,7 +207,7 @@ func TestStore_FindingLookup_DBFailures(t *testing.T) {
 		},
 		{
 			name:  "by name",
-			query: expectedGetFindingsSQL + " WHERE (sf.name = $1) ORDER BY sf.name ASC",
+			query: expectedGetFindingsSQL + " WHERE sf.name = $1 ORDER BY sf.name ASC",
 			args:  []any{"missing"},
 			invoke: func(store *appdb.Store) error {
 				_, err := store.GetFindingByName(ctx, "missing")
@@ -216,7 +216,7 @@ func TestStore_FindingLookup_DBFailures(t *testing.T) {
 		},
 		{
 			name:  "by extension id",
-			query: expectedGetFindingsSQL + " WHERE (sf.schema_extension_id = $1) ORDER BY sf.name ASC",
+			query: expectedGetFindingsSQL + " WHERE sf.schema_extension_id = $1 ORDER BY sf.name ASC",
 			args:  []any{"7"},
 			invoke: func(store *appdb.Store) error {
 				_, err := store.GetFindingsByExtensionId(ctx, 7)

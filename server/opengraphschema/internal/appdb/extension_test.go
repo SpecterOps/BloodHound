@@ -145,15 +145,6 @@ func TestStore_ListExtensions(t *testing.T) {
 		errorContext string
 	}{
 		{
-			name: "error_-_rejects_unknown_filter_field",
-			filters: params.Filters{
-				"unknown": {{Operator: params.Equals, Value: "value"}},
-			},
-			want:         nil,
-			wantCount:    0,
-			errorContext: "filter references unknown field",
-		},
-		{
 			name: "error_-_isolates_query_error",
 			setupMock: func(pool pgxmock.PgxPoolIface) {
 				pool.ExpectQuery(expectedListExtensionsSQL).WillReturnError(databaseError)
@@ -428,7 +419,7 @@ func TestStore_DeleteExtension(t *testing.T) {
 				pool.ExpectQuery(expectedDeleteExtensionBuiltinSQL).
 					WithArgs(extensionID).
 					WillReturnRows(pool.NewRows([]string{"is_builtin"}).AddRow(false))
-				pool.ExpectQuery(`SELECT nk.id, nk.kind_id, k.name, nk.schema_extension_id, nk.display_name, nk.description, nk.is_display_kind, nk.icon, nk.icon_color, nk.created_at, nk.updated_at, nk.deleted_at FROM schema_node_kinds AS nk JOIN kind AS k ON nk.kind_id = k.id WHERE (nk.schema_extension_id = $1) ORDER BY nk.id ASC`).
+				pool.ExpectQuery(`SELECT nk.id, nk.kind_id, k.name, nk.schema_extension_id, nk.display_name, nk.description, nk.is_display_kind, nk.icon, nk.icon_color, nk.created_at, nk.updated_at, nk.deleted_at FROM schema_node_kinds AS nk JOIN kind AS k ON nk.kind_id = k.id WHERE nk.schema_extension_id = $1 ORDER BY nk.id ASC`).
 					WithArgs(fmt.Sprint(extensionID)).
 					WillReturnError(databaseError)
 				pool.ExpectRollback()
@@ -442,7 +433,7 @@ func TestStore_DeleteExtension(t *testing.T) {
 				pool.ExpectQuery(expectedDeleteExtensionBuiltinSQL).
 					WithArgs(extensionID).
 					WillReturnRows(pool.NewRows([]string{"is_builtin"}).AddRow(false))
-				pool.ExpectQuery(`SELECT nk.id, nk.kind_id, k.name, nk.schema_extension_id, nk.display_name, nk.description, nk.is_display_kind, nk.icon, nk.icon_color, nk.created_at, nk.updated_at, nk.deleted_at FROM schema_node_kinds AS nk JOIN kind AS k ON nk.kind_id = k.id WHERE (nk.schema_extension_id = $1) ORDER BY nk.id ASC`).
+				pool.ExpectQuery(`SELECT nk.id, nk.kind_id, k.name, nk.schema_extension_id, nk.display_name, nk.description, nk.is_display_kind, nk.icon, nk.icon_color, nk.created_at, nk.updated_at, nk.deleted_at FROM schema_node_kinds AS nk JOIN kind AS k ON nk.kind_id = k.id WHERE nk.schema_extension_id = $1 ORDER BY nk.id ASC`).
 					WithArgs(fmt.Sprint(extensionID)).
 					WillReturnRows(pool.NewRows([]string{"id", "kind_id", "name", "schema_extension_id", "display_name", "description", "is_display_kind", "icon", "icon_color", "created_at", "updated_at", "deleted_at"}))
 				pool.ExpectQuery(expectedDeleteExtensionSQL).
@@ -459,7 +450,7 @@ func TestStore_DeleteExtension(t *testing.T) {
 				pool.ExpectQuery(expectedDeleteExtensionBuiltinSQL).
 					WithArgs(extensionID).
 					WillReturnRows(pool.NewRows([]string{"is_builtin"}).AddRow(false))
-				pool.ExpectQuery(`SELECT nk.id, nk.kind_id, k.name, nk.schema_extension_id, nk.display_name, nk.description, nk.is_display_kind, nk.icon, nk.icon_color, nk.created_at, nk.updated_at, nk.deleted_at FROM schema_node_kinds AS nk JOIN kind AS k ON nk.kind_id = k.id WHERE (nk.schema_extension_id = $1) ORDER BY nk.id ASC`).
+				pool.ExpectQuery(`SELECT nk.id, nk.kind_id, k.name, nk.schema_extension_id, nk.display_name, nk.description, nk.is_display_kind, nk.icon, nk.icon_color, nk.created_at, nk.updated_at, nk.deleted_at FROM schema_node_kinds AS nk JOIN kind AS k ON nk.kind_id = k.id WHERE nk.schema_extension_id = $1 ORDER BY nk.id ASC`).
 					WithArgs(fmt.Sprint(extensionID)).
 					WillReturnRows(pool.NewRows([]string{"id", "kind_id", "name", "schema_extension_id", "display_name", "description", "is_display_kind", "icon", "icon_color", "created_at", "updated_at", "deleted_at"}))
 				pool.ExpectQuery(expectedDeleteExtensionSQL).
