@@ -90,11 +90,10 @@ func (s UrlValidator) Validate(value any) utils.Errors {
 	if s.hostnameRequired {
 		if parsedURL, err := url.Parse(inputUrl); err != nil {
 			errs = append(errs, errors.New(ErrorUrlInvalid))
-		} else if s.httpsOnly && parsedURL.Scheme != "https" {
-			errs = append(errs, errors.New(ErrorURLHTTPSRequired))
-		} else if parsedURL.Hostname() == "" {
-			errs = append(errs, errors.New(ErrorURLHostnameRequired))
+		} else if err := validateURLWithHostname(parsedURL, s.httpsOnly); err != nil {
+			errs = append(errs, err)
 		}
+
 		return errs
 	}
 
@@ -108,6 +107,23 @@ func (s UrlValidator) Validate(value any) utils.Errors {
 	}
 
 	return errs
+}
+
+// ValidateHTTPSURL checks that a parsed URL uses HTTPS and includes a hostname
+func ValidateHTTPSURL(parsedURL *url.URL) error {
+	return validateURLWithHostname(parsedURL, true)
+}
+
+func validateURLWithHostname(parsedURL *url.URL, httpsOnly bool) error {
+	if httpsOnly && parsedURL.Scheme != "https" {
+		return errors.New(ErrorURLHTTPSRequired)
+	}
+
+	if parsedURL.Hostname() == "" || parsedURL.Opaque != "" {
+		return errors.New(ErrorURLHostnameRequired)
+	}
+
+	return nil
 }
 
 func ValidUrl(inputUrl string) error {
