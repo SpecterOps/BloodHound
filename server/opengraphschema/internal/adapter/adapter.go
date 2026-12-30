@@ -17,8 +17,6 @@
 // Package adapter lets code outside the open graph schema slice read, list and save extensions.
 package adapter
 
-//go:generate go tool mockery
-
 import (
 	"bytes"
 	"context"
@@ -32,23 +30,14 @@ import (
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/services"
 )
 
-// Service is the part of the slice's service that the adapter hands work to.
-type Service interface {
-	// ListExtensions returns a page of the extensions that match the filters, along with the total count.
-	ListExtensions(ctx context.Context, extensionFilters params.Filters, sort params.SortItems, skip, limit int) ([]services.Extension, int, error)
-
-	// UpsertExtension creates or updates an extension along with all of its schema.
-	UpsertExtension(ctx context.Context, graphExtensionInput services.GraphExtensionInput) (services.GraphExtensionUpsertResult, error)
-}
-
 // ExtensionAdapter gives callers outside the slice one place to turn an extension file into input and save it.
 type ExtensionAdapter struct {
 	// service lists and saves extensions.
-	service Service
+	service *services.Service
 }
 
 // NewExtensionAdapter builds an ExtensionAdapter on top of the given service.
-func NewExtensionAdapter(service Service) *ExtensionAdapter {
+func NewExtensionAdapter(service *services.Service) *ExtensionAdapter {
 	return &ExtensionAdapter{
 		service: service,
 	}
