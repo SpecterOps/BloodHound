@@ -14,8 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Link } from '@mui/material';
-import { Typography } from 'doodle-ui';
+import { Link, Typography } from 'doodle-ui';
 import { FC } from 'react';
 import { EdgeInfoProps } from '../index';
 
@@ -37,12 +36,7 @@ const WindowsAbuse: FC<EdgeInfoProps> = () => {
 
             <Typography variant='body2'>
                 The encrypted attributes can also be retrieved and decrypted using{' '}
-                <Link
-                    target='_blank'
-                    rel='noopener noreferrer'
-                    href='https://github.com/xpn/RandomTSScripts/tree/master/lapsv2decrypt'>
-                    lapsv2decrypt
-                </Link>{' '}
+                <Link href='https://github.com/xpn/RandomTSScripts/tree/master/lapsv2decrypt'>lapsv2decrypt</Link>{' '}
                 (dotnet or BOF).
             </Typography>
         </>

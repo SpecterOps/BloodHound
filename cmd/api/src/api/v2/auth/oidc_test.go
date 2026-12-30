@@ -17,18 +17,25 @@
 package auth_test
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/rsa"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
+	"log/slog"
+	"math/big"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"net/url"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -51,6 +58,7 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/database/types/null"
 	"github.com/specterops/bloodhound/cmd/api/src/model"
 	"github.com/specterops/bloodhound/cmd/api/src/services/dogtags"
+	oidcservice "github.com/specterops/bloodhound/cmd/api/src/services/oidc"
 	"github.com/specterops/bloodhound/cmd/api/src/utils/test"
 	"go.uber.org/mock/gomock"
 )
@@ -64,15 +72,15 @@ func TestManagementResource_CreateOIDCProvider(t *testing.T) {
 
 	t.Run("successfully create a new OIDCProvider", func(t *testing.T) {
 		mockDB.EXPECT().GetRole(gomock.Any(), int32(0)).Return(model.Role{}, nil)
-		mockDB.EXPECT().CreateOIDCProvider(gomock.Any(), "Bloodhound gang", "https://localhost/v2auth", "bloodhound", model.SSOProviderConfig{}).Return(model.OIDCProvider{
+		mockDB.EXPECT().CreateOIDCProvider(gomock.Any(), "Bloodhound gang", "https://idp.example/v2auth", "bloodhound", model.SSOProviderConfig{}).Return(model.OIDCProvider{
 			ClientID: "bloodhound",
-			Issuer:   "https://localhost/v2auth",
+			Issuer:   "https://idp.example/v2auth",
 		}, nil)
 
 		test.Request(t).
 			WithBody(v2auth.UpsertOIDCProviderRequest{
 				Name:     "Bloodhound gang",
-				Issuer:   "https://localhost/v2auth",
+				Issuer:   new("https://idp.example/v2auth"),
 				ClientID: "bloodhound",
 				Config:   &model.SSOProviderConfig{},
 			}).
@@ -91,15 +99,15 @@ func TestManagementResource_CreateOIDCProvider(t *testing.T) {
 		}
 
 		mockDB.EXPECT().GetRole(gomock.Any(), int32(3)).Return(model.Role{Serial: model.Serial{ID: 3}}, nil)
-		mockDB.EXPECT().CreateOIDCProvider(gomock.Any(), "Bloodhound gang2", "https://localhost/v2auth", "bloodhound", config).Return(model.OIDCProvider{
+		mockDB.EXPECT().CreateOIDCProvider(gomock.Any(), "Bloodhound gang2", "https://idp.example/v2auth", "bloodhound", config).Return(model.OIDCProvider{
 			ClientID: "bloodhound",
-			Issuer:   "https://localhost/v2auth",
+			Issuer:   "https://idp.example/v2auth",
 		}, nil)
 
 		test.Request(t).
 			WithBody(v2auth.UpsertOIDCProviderRequest{
 				Name:     "Bloodhound gang2",
-				Issuer:   "https://localhost/v2auth",
+				Issuer:   new("https://idp.example/v2auth"),
 				ClientID: "bloodhound",
 				Config:   &config,
 			}).
@@ -114,7 +122,7 @@ func TestManagementResource_CreateOIDCProvider(t *testing.T) {
 		test.Request(t).
 			WithBody(v2auth.UpsertOIDCProviderRequest{
 				Name:     "Gotham Net 2",
-				Issuer:   "https://gotham-2.net",
+				Issuer:   new("https://gotham-2.net"),
 				ClientID: "gotham-net-2",
 				Config: &model.SSOProviderConfig{
 					AutoProvision: model.SSOProviderAutoProvisionConfig{
@@ -140,7 +148,7 @@ func TestManagementResource_CreateOIDCProvider(t *testing.T) {
 		test.Request(t).
 			WithBody(v2auth.UpsertOIDCProviderRequest{
 				Name:     "test",
-				Issuer:   "1234:not:a:url",
+				Issuer:   new("1234:not:a:url"),
 				ClientID: "bloodhound",
 			}).
 			OnHandlerFunc(resources.CreateOIDCProvider).
@@ -150,7 +158,7 @@ func TestManagementResource_CreateOIDCProvider(t *testing.T) {
 
 	t.Run("error invalid Issuer", func(t *testing.T) {
 		request := v2auth.UpsertOIDCProviderRequest{
-			Issuer: "12345:bloodhound",
+			Issuer: new("12345:bloodhound"),
 		}
 		test.Request(t).
 			WithBody(request).
@@ -163,7 +171,7 @@ func TestManagementResource_CreateOIDCProvider(t *testing.T) {
 		test.Request(t).
 			WithBody(v2auth.UpsertOIDCProviderRequest{
 				Name:     "test",
-				Issuer:   "http://test-issuer.com",
+				Issuer:   new("http://test-issuer.com"),
 				ClientID: "bloodhound",
 				Config:   &model.SSOProviderConfig{},
 			}).
@@ -178,12 +186,12 @@ func TestManagementResource_CreateOIDCProvider(t *testing.T) {
 
 	t.Run("error creating oidc provider db entry", func(t *testing.T) {
 		mockDB.EXPECT().GetRole(gomock.Any(), int32(0)).Return(model.Role{}, nil)
-		mockDB.EXPECT().CreateOIDCProvider(gomock.Any(), "test", "https://localhost/v2auth", "bloodhound", model.SSOProviderConfig{}).Return(model.OIDCProvider{}, fmt.Errorf("error"))
+		mockDB.EXPECT().CreateOIDCProvider(gomock.Any(), "test", "https://idp.example/v2auth", "bloodhound", model.SSOProviderConfig{}).Return(model.OIDCProvider{}, fmt.Errorf("error"))
 
 		test.Request(t).
 			WithBody(v2auth.UpsertOIDCProviderRequest{
 				Name:     "test",
-				Issuer:   "https://localhost/v2auth",
+				Issuer:   new("https://idp.example/v2auth"),
 				ClientID: "bloodhound",
 				Config:   &model.SSOProviderConfig{},
 			}).
@@ -217,9 +225,27 @@ func TestManagementResource_UpdateOIDCProvider(t *testing.T) {
 			WithURLPathVars(urlParams).
 			WithBody(v2auth.UpsertOIDCProviderRequest{
 				Name:     "Gotham Net 2",
-				Issuer:   "https://gotham-2.net",
+				Issuer:   new("https://gotham-2.net"),
 				ClientID: "gotham-net-2",
 			}).
+			OnHandlerFunc(resources.UpdateSSOProvider).
+			Require().
+			ResponseStatusCode(http.StatusOK)
+	})
+
+	t.Run("omitting issuer preserves the stored value", func(t *testing.T) {
+		provider := model.SSOProvider{
+			Type:         model.SessionAuthProviderOIDC,
+			OIDCProvider: &model.OIDCProvider{Issuer: "https://idp.example/tenant"},
+		}
+		mockDB.EXPECT().GetSSOProviderById(gomock.Any(), int32(1)).Return(provider, nil)
+		mockDB.EXPECT().UpdateOIDCProvider(gomock.Any(), gomock.Any()).Do(func(_ context.Context, updated model.SSOProvider) {
+			require.Equal(t, "https://idp.example/tenant", updated.OIDCProvider.Issuer)
+		})
+
+		test.Request(t).
+			WithURLPathVars(urlParams).
+			WithBody(v2auth.UpsertOIDCProviderRequest{Name: "Renamed"}).
 			OnHandlerFunc(resources.UpdateSSOProvider).
 			Require().
 			ResponseStatusCode(http.StatusOK)
@@ -234,7 +260,7 @@ func TestManagementResource_UpdateOIDCProvider(t *testing.T) {
 			WithURLPathVars(urlParams).
 			WithBody(v2auth.UpsertOIDCProviderRequest{
 				Name:     "Gotham Net 2",
-				Issuer:   "https://gotham-2.net",
+				Issuer:   new("https://gotham-2.net"),
 				ClientID: "gotham-net-2",
 				Config: &model.SSOProviderConfig{
 					AutoProvision: model.SSOProviderAutoProvisionConfig{
@@ -257,7 +283,7 @@ func TestManagementResource_UpdateOIDCProvider(t *testing.T) {
 			WithURLPathVars(urlParams).
 			WithBody(v2auth.UpsertOIDCProviderRequest{
 				Name:     "Gotham Net 2",
-				Issuer:   "https://gotham-2.net",
+				Issuer:   new("https://gotham-2.net"),
 				ClientID: "gotham-net-2",
 				Config: &model.SSOProviderConfig{
 					AutoProvision: model.SSOProviderAutoProvisionConfig{
@@ -299,7 +325,7 @@ func TestManagementResource_UpdateOIDCProvider(t *testing.T) {
 			WithURLPathVars(urlParams).
 			WithBody(v2auth.UpsertOIDCProviderRequest{
 				Name:     "test",
-				Issuer:   "1234:not:a:url",
+				Issuer:   new("1234:not:a:url"),
 				ClientID: "bloodhound",
 			}).
 			OnHandlerFunc(resources.UpdateSSOProvider).
@@ -312,7 +338,7 @@ func TestManagementResource_UpdateOIDCProvider(t *testing.T) {
 
 		test.Request(t).
 			WithURLPathVars(urlParams).
-			WithBody(v2auth.UpsertOIDCProviderRequest{Issuer: "http://test-issuer.com"}).
+			WithBody(v2auth.UpsertOIDCProviderRequest{Issuer: new("http://test-issuer.com")}).
 			OnHandlerFunc(resources.UpdateSSOProvider).
 			Require().
 			ResponseStatusCode(http.StatusBadRequest).
@@ -330,13 +356,58 @@ func TestManagementResource_UpdateOIDCProvider(t *testing.T) {
 			WithURLPathVars(urlParams).
 			WithBody(v2auth.UpsertOIDCProviderRequest{
 				Name:     "test",
-				Issuer:   "https://localhost/v2auth",
+				Issuer:   new("https://idp.example/v2auth"),
 				ClientID: "bloodhound",
 			}).
 			OnHandlerFunc(resources.UpdateSSOProvider).
 			Require().
 			ResponseStatusCode(http.StatusInternalServerError)
 	})
+}
+
+func TestManagementResource_OIDCRejectsInvalidIssuerOnSave(t *testing.T) {
+	for _, testCase := range []struct {
+		name   string
+		issuer string
+	}{
+		{name: "empty issuer", issuer: ""},
+		{name: "query", issuer: "https://idp.example/tenant?tenant=example"},
+		{name: "empty query", issuer: "https://idp.example/tenant?"},
+		{name: "fragment", issuer: "https://idp.example/tenant#tenant"},
+		{name: "empty fragment", issuer: "https://idp.example/tenant#"},
+		{name: "user information", issuer: "https://username@idp.example/tenant"},
+		{name: "localhost", issuer: "https://localhost/tenant"},
+		{name: "localhost subdomain", issuer: "https://idp.LOCALHOST./tenant"},
+		{name: "private IP", issuer: "https://10.0.0.1/tenant"},
+		{name: "cloud metadata IP", issuer: "https://169.254.169.254/tenant"},
+		{name: "mapped loopback IP", issuer: "https://[::ffff:127.0.0.1]/tenant"},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			resources, mockDB, _ := apitest.NewAuthManagementResource(gomock.NewController(t))
+
+			test.Request(t).
+				WithBody(v2auth.UpsertOIDCProviderRequest{
+					Name:     "Example",
+					Issuer:   new(testCase.issuer),
+					ClientID: "bloodhound",
+					Config:   &model.SSOProviderConfig{},
+				}).
+				OnHandlerFunc(resources.CreateOIDCProvider).
+				Require().
+				ResponseStatusCode(http.StatusBadRequest)
+
+			mockDB.EXPECT().GetSSOProviderById(gomock.Any(), int32(1)).Return(model.SSOProvider{
+				Type:         model.SessionAuthProviderOIDC,
+				OIDCProvider: &model.OIDCProvider{Issuer: "https://idp.example/tenant"},
+			}, nil)
+			test.Request(t).
+				WithURLPathVars(map[string]string{"sso_provider_id": "1"}).
+				WithBody(v2auth.UpsertOIDCProviderRequest{Issuer: new(testCase.issuer)}).
+				OnHandlerFunc(resources.UpdateSSOProvider).
+				Require().
+				ResponseStatusCode(http.StatusBadRequest)
+		})
+	}
 }
 
 func TestManagementResource_OIDCLoginHandler(t *testing.T) {
@@ -944,29 +1015,36 @@ func TestManagementResource_OIDCCallbackHandler(t *testing.T) {
 	}
 }
 
-type oidcTestTransport func(*http.Request) (*http.Response, error)
-
-func (s oidcTestTransport) RoundTrip(request *http.Request) (*http.Response, error) {
-	return s(request)
-}
-
 func TestManagementResource_OIDCRequiresHTTPS(t *testing.T) {
 	const (
-		issuer         = "https://idp.example"
-		clientID       = "test-client"
-		userEmail      = "user@example.com"
-		discoveryPath  = "/.well-known/openid-configuration"
-		authorizePath  = "/authorize"
-		tokenPath      = "/token"
-		tokenRedirect  = "/token/redirected"
-		keysPath       = "/keys"
-		issuerError    = "Your SSO provider's issuer URL must be a valid HTTPS URL. Ask your administrator to update it"
-		downgradeError = "OIDC redirect must use HTTPS"
+		issuer        = "https://idp.example"
+		clientID      = "test-client"
+		userEmail     = "user@example.com"
+		discoveryPath = "/.well-known/openid-configuration"
+		authorizePath = "/authorize"
+		tokenPath     = "/token"
+		tokenRedirect = "/token/redirected"
+		keysPath      = "/keys"
+		issuerError   = "Your SSO provider's issuer URL must be a valid HTTPS URL. Ask your administrator to update it"
+		// signInError is the fixed message the callback shows so internal failure details are never reflected to the caller
+		signInError = "SSO sign-in failed. Please contact your administrator."
+		// idpPublicAddress is the public IP the issuer's hostname resolves to, so the destination policy allows it
+		idpPublicAddress = "93.184.216.34"
 	)
 
 	var provisionedRole = model.Role{Name: "Viewer", Serial: model.Serial{ID: 1}}
 
 	signingKey, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+
+	// Give the local IdP a certificate for the issuer's hostname so TLS verification runs as it does in production
+	idpCertificateTemplate := &x509.Certificate{
+		SerialNumber: big.NewInt(1),
+		NotBefore:    time.Now().Add(-time.Hour),
+		NotAfter:     time.Now().Add(time.Hour),
+		DNSNames:     []string{"idp.example"},
+	}
+	idpCertificateDER, err := x509.CreateCertificate(rand.Reader, idpCertificateTemplate, idpCertificateTemplate, &signingKey.PublicKey, signingKey)
 	require.NoError(t, err)
 
 	idToken, err := jwt.NewWithClaims(jwt.SigningMethodRS256, jwt.MapClaims{
@@ -1025,6 +1103,7 @@ func TestManagementResource_OIDCRequiresHTTPS(t *testing.T) {
 		responseIDToken  string
 		expectedRequests []string
 		expectedError    string
+		expectedLog      string
 		lookupError      error
 		otherProvider    bool
 		disabled         bool
@@ -1057,14 +1136,16 @@ func TestManagementResource_OIDCRequiresHTTPS(t *testing.T) {
 			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
 			httpEndpoint:     tokenPath,
 			expectedRequests: []string{discoveryPath},
-			expectedError:    "invalid OIDC token endpoint: URL must use HTTPS",
+			expectedError:    signInError,
+			expectedLog:      "invalid OIDC token URL: URL must use HTTPS",
 		},
 		{
 			name:             "callback rejects HTTP signing-key endpoint",
 			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
 			httpEndpoint:     keysPath,
 			expectedRequests: []string{discoveryPath},
-			expectedError:    "invalid OIDC signing-key URL: URL must use HTTPS",
+			expectedError:    signInError,
+			expectedLog:      "invalid OIDC signing-key URL: URL must use HTTPS",
 		},
 		{
 			name:             "discovery rejects HTTP redirect",
@@ -1080,7 +1161,8 @@ func TestManagementResource_OIDCRequiresHTTPS(t *testing.T) {
 			redirectPath:     tokenPath,
 			redirectLocation: "http://idp.example" + tokenRedirect,
 			expectedRequests: []string{discoveryPath, tokenPath},
-			expectedError:    downgradeError,
+			expectedError:    signInError,
+			expectedLog:      `Post "http://idp.example/token/redirected": URL must use HTTPS`,
 		},
 		{
 			name:             "signing-key retrieval rejects HTTP redirect",
@@ -1088,42 +1170,48 @@ func TestManagementResource_OIDCRequiresHTTPS(t *testing.T) {
 			redirectPath:     keysPath,
 			redirectLocation: "http://idp.example/keys/redirected",
 			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
-			expectedError:    downgradeError,
+			expectedError:    signInError,
+			expectedLog:      `Get "http://idp.example/keys/redirected": URL must use HTTPS`,
 		},
 		{
 			name:             "invalid signature prevents session creation",
 			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
 			invalidSignature: true,
 			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
-			expectedError:    "failed to verify signature",
+			expectedError:    signInError,
+			expectedLog:      "failed to verify signature",
 		},
 		{
 			name:             "callback rejects an id token without a subject",
 			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
 			responseIDToken:  missingSubjectIDToken,
 			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
-			expectedError:    "id token is missing a subject",
+			expectedError:    signInError,
+			expectedLog:      "id token is missing a subject",
 		},
 		{
 			name:             "callback rejects an id token with an empty subject",
 			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
 			responseIDToken:  emptySubjectIDToken,
 			expectedRequests: []string{discoveryPath, tokenPath, keysPath},
-			expectedError:    "id token is missing a subject",
+			expectedError:    signInError,
+			expectedLog:      "id token is missing a subject",
 		},
 		{
 			name:             "callback rejects an id token with a subject but without an issuer",
 			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
 			responseIDToken:  missingIssuerIDToken,
 			expectedRequests: []string{discoveryPath, tokenPath},
-			expectedError:    "id token issued by a different provider",
+			expectedError:    signInError,
+			expectedLog:      "id token issued by a different provider",
 		},
 		{
 			name:             "callback rejects an id token with a subject but an empty issuer",
 			handler:          v2auth.ManagementResource.OIDCCallbackHandler,
 			responseIDToken:  emptyIssuerIDToken,
 			expectedRequests: []string{discoveryPath, tokenPath},
-			expectedError:    "id token issued by a different provider",
+			expectedError:    signInError,
+			expectedLog:      "id token issued by a different provider",
 		},
 		{
 			name:             "valid HTTPS callback reaches session creation",
@@ -1208,13 +1296,14 @@ func TestManagementResource_OIDCRequiresHTTPS(t *testing.T) {
 		},
 	}
 
-	// Keep these subtests sequential while they replace the default transport.
 	for _, testCase := range tests {
 		t.Run(testCase.name, func(t *testing.T) {
 			var (
-				requests []string
-				provider = model.SSOProvider{OIDCProvider: &model.OIDCProvider{Issuer: issuer, ClientID: clientID}}
-				ctrl     = gomock.NewController(t)
+				requestsLock sync.Mutex
+				requests     []string
+				logBuffer    bytes.Buffer
+				provider     = model.SSOProvider{OIDCProvider: &model.OIDCProvider{Issuer: issuer, ClientID: clientID}}
+				ctrl         = gomock.NewController(t)
 			)
 
 			if testCase.httpIssuer {
@@ -1228,25 +1317,18 @@ func TestManagementResource_OIDCRequiresHTTPS(t *testing.T) {
 				return issuer + path
 			}
 
-			originalTransport := http.DefaultTransport
-			t.Cleanup(func() { http.DefaultTransport = originalTransport })
-
-			http.DefaultTransport = oidcTestTransport(func(request *http.Request) (*http.Response, error) {
-				if request.URL.Scheme != "https" {
-					requests = append(requests, request.URL.String())
-					return nil, errors.New("unexpected plaintext OIDC request")
-				}
-
-				requests = append(requests, request.URL.Path)
-				if request.URL.Path == testCase.redirectPath {
-					return &http.Response{
-						StatusCode: http.StatusTemporaryRedirect,
-						Header:     http.Header{"Location": []string{testCase.redirectLocation}},
-						Body:       http.NoBody,
-					}, nil
-				}
-
+			idp := httptest.NewUnstartedServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 				var body any
+
+				requestsLock.Lock()
+				requests = append(requests, request.URL.Path)
+				requestsLock.Unlock()
+
+				if request.URL.Path == testCase.redirectPath {
+					response.Header().Set("Location", testCase.redirectLocation)
+					response.WriteHeader(http.StatusTemporaryRedirect)
+					return
+				}
 
 				switch request.URL.Path {
 				case discoveryPath:
@@ -1258,7 +1340,9 @@ func TestManagementResource_OIDCRequiresHTTPS(t *testing.T) {
 					}
 				case tokenPath, tokenRedirect:
 					if request.Method != http.MethodPost {
-						return nil, fmt.Errorf("unexpected token request method: %s", request.Method)
+						t.Errorf("unexpected token request method: %s", request.Method)
+						response.WriteHeader(http.StatusMethodNotAllowed)
+						return
 					}
 
 					responseIDToken := idToken
@@ -1276,20 +1360,37 @@ func TestManagementResource_OIDCRequiresHTTPS(t *testing.T) {
 						"e":   "AQAB",
 					}}}
 				default:
-					return nil, fmt.Errorf("unexpected OIDC request to %s", request.URL)
+					t.Errorf("unexpected OIDC request to %s", request.URL)
+					response.WriteHeader(http.StatusNotFound)
+					return
 				}
 
-				responseBody, err := json.Marshal(body)
-				if err != nil {
-					return nil, err
+				response.Header().Set("Content-Type", "application/json")
+				if err := json.NewEncoder(response).Encode(body); err != nil {
+					t.Errorf("encode IdP response: %v", err)
+				}
+			}))
+			idp.TLS = &tls.Config{Certificates: []tls.Certificate{{Certificate: [][]byte{idpCertificateDER}, PrivateKey: signingKey}}}
+			idp.StartTLS()
+			t.Cleanup(idp.Close)
+
+			// Trust the local IdP's certificate and route the issuer's public address to it, so requests pass through the real OIDC destination policy
+			baseTransport := idp.Client().Transport.(*http.Transport).Clone()
+			baseTransport.DialContext = func(ctx context.Context, network, address string) (net.Conn, error) {
+				if address != net.JoinHostPort(idpPublicAddress, "443") {
+					return nil, fmt.Errorf("unexpected dial to %s", address)
 				}
 
-				return &http.Response{
-					StatusCode: http.StatusOK,
-					Header:     http.Header{"Content-Type": []string{"application/json"}},
-					Body:       io.NopCloser(strings.NewReader(string(responseBody))),
-				}, nil
-			})
+				return (&net.Dialer{}).DialContext(ctx, network, idp.Listener.Addr().String())
+			}
+
+			lookupIP := func(_ context.Context, _, host string) ([]netip.Addr, error) {
+				if host != "idp.example" {
+					return nil, fmt.Errorf("unexpected DNS lookup for %s", host)
+				}
+
+				return []netip.Addr{netip.MustParseAddr(idpPublicAddress)}, nil
+			}
 
 			var (
 				mockDatabase      = mocks.NewMockDatabase(ctrl)
@@ -1357,20 +1458,51 @@ func TestManagementResource_OIDCRequiresHTTPS(t *testing.T) {
 			}
 
 			resource := v2auth.NewManagementResource(config.Configuration{}, mockDatabase, auth.Authorizer{}, mockAuthenticator, nil, dogtags.NewDefaultService(), nil)
+			resource.OIDC = oidcservice.NewClient(baseTransport, lookupIP)
 			request := httptest.NewRequest(http.MethodGet, "https://bloodhound.example/sso?code=test&state=test", nil)
 			request = request.WithContext(context.WithValue(request.Context(), bhctx.ValueKey, &bhctx.Context{Host: request.URL}))
 			request.AddCookie(&http.Cookie{Name: api.AuthStateCookieName, Value: "test"})
 			request.AddCookie(&http.Cookie{Name: api.AuthPKCECookieName, Value: "test"})
 			response := httptest.NewRecorder()
 
+			// Capture logs because the callback keeps failure details out of the redirect
+			if testCase.expectedLog != "" {
+				previousLogger := slog.Default()
+				t.Cleanup(func() { slog.SetDefault(previousLogger) })
+				slog.SetDefault(slog.New(slog.NewJSONHandler(&logBuffer, nil)))
+			}
+
 			testCase.handler(resource, response, request, provider)
 
+			requestsLock.Lock()
 			assert.Equal(t, testCase.expectedRequests, requests)
+			requestsLock.Unlock()
 			if testCase.expectedError != "" {
 				assert.Equal(t, http.StatusFound, response.Code)
 				location, err := url.Parse(response.Header().Get("Location"))
 				require.NoError(t, err)
-				assert.Contains(t, location.Query().Get("error"), testCase.expectedError)
+
+				// A callback failure shows only the fixed message so internal details are never reflected
+				if testCase.expectedLog != "" {
+					assert.Equal(t, testCase.expectedError, location.Query().Get("error"))
+				} else {
+					assert.Contains(t, location.Query().Get("error"), testCase.expectedError)
+				}
+			}
+
+			if testCase.expectedLog != "" {
+				var loggedErrors []string
+
+				for _, line := range strings.Split(strings.TrimSpace(logBuffer.String()), "\n") {
+					var record map[string]any
+
+					require.NoError(t, json.Unmarshal([]byte(line), &record))
+					if loggedError, ok := record["err"].(string); ok {
+						loggedErrors = append(loggedErrors, loggedError)
+					}
+				}
+
+				assert.Contains(t, strings.Join(loggedErrors, "\n"), testCase.expectedLog)
 			}
 		})
 	}

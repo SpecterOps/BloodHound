@@ -14,29 +14,26 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box, Link } from '@mui/material';
+import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 // https://specterops.io/resources/adminsdholder is the placeholder URL that marketing created for my
 // AdminSDHolder whitepaper
 const References: FC = () => {
     return (
-        <Box className='overflow-x-auto'>
-            <Link target='_blank' rel='noopener' href='https://specterops.io/resources/adminsdholder'>
+        <div className='overflow-x-auto'>
+            <Link href='https://specterops.io/resources/adminsdholder'>
                 SpecterOps: AdminSDHolder: Misconceptions and Myths
             </Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener'
-                href='https://secureidentity.se/adminsdholder-pitfalls-and-misunderstandings/'>
+            <Link href='https://secureidentity.se/adminsdholder-pitfalls-and-misunderstandings/'>
                 Secure Identity: AdminSDHolder - pitfalls and misunderstandings
             </Link>
             <br />
-            <Link target='_blank' rel='noopener' href='https://secureidentity.se/adminsdholder-pt2/'>
+            <Link href='https://secureidentity.se/adminsdholder-pt2/'>
                 Secure Identity: Where the adminCount doesn't count and the SD isn't what you thought
             </Link>
-        </Box>
+        </div>
     );
 };
 
