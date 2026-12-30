@@ -590,6 +590,7 @@ func TestStore_DeleteGraphSchemaNodeKind_Integration(t *testing.T) {
 		storedNodeKindID int32
 		wantCount        int
 		wantErr          error
+		customKindID     int32
 	}
 
 	type testCase struct {
@@ -618,6 +619,36 @@ func TestStore_DeleteGraphSchemaNodeKind_Integration(t *testing.T) {
 					assert.ErrorIs(t, err, data.wantErr)
 					require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM schema_node_kinds WHERE id = $1`, data.storedNodeKindID).Scan(&rowCount))
 					assert.Equal(t, data.wantCount, rowCount)
+				},
+			},
+			{
+				name: "success_-_unlinks_custom_node_kind",
+				setup: func(t *testing.T, ctx context.Context, pool *pgxpool.Pool) testSetupData {
+					t.Helper()
+					seeded := seedNodeKind(t, ctx, pool)
+
+					_, err := pool.Exec(ctx, `
+						INSERT INTO custom_node_kinds (config, schema_node_kind_id, kind_id)
+						VALUES ('{}'::jsonb, $1, $2)`, seeded.nodeKindID, seeded.kindID)
+					require.NoError(t, err)
+					t.Cleanup(func() {
+						_, err := pool.Exec(ctx, `DELETE FROM custom_node_kinds WHERE kind_id = $1`, seeded.kindID)
+						require.NoError(t, err)
+					})
+
+					return testSetupData{
+						nodeKindID:       seeded.nodeKindID,
+						storedNodeKindID: seeded.nodeKindID,
+						customKindID:     seeded.kindID,
+					}
+				},
+				assert: func(t *testing.T, ctx context.Context, pool *pgxpool.Pool, data testSetupData, err error) {
+					var schemaNodeKindID *int32
+
+					t.Helper()
+					require.NoError(t, err)
+					require.NoError(t, pool.QueryRow(ctx, `SELECT schema_node_kind_id FROM custom_node_kinds WHERE kind_id = $1`, data.customKindID).Scan(&schemaNodeKindID))
+					assert.Nil(t, schemaNodeKindID)
 				},
 			},
 			{

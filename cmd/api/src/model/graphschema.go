@@ -20,26 +20,18 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
-	"text/template"
 	"time"
 
 	"github.com/specterops/bloodhound/cmd/api/src/database/types/null"
-	"github.com/specterops/bloodhound/cmd/api/src/version"
-	"github.com/specterops/bloodhound/packages/go/safetemplate"
-	"github.com/specterops/dawgs/cypher/frontend"
 	"github.com/specterops/dawgs/graph"
 )
 
 var (
-	ErrGraphExtensionBuiltIn    = errors.New("cannot modify a built-in graph extension")
-	ErrGraphExtensionValidation = errors.New("graph schema validation error")
-	ErrGraphDBRefreshKinds      = errors.New("error refreshing graph db kinds")
-	ErrFeatureFlag              = errors.New("error checking if feature flag is enabled")
+	ErrGraphExtensionBuiltIn = errors.New("cannot modify a built-in graph extension")
+	ErrGraphDBRefreshKinds   = errors.New("error refreshing graph db kinds")
 
 	ErrDuplicateGraphSchemaExtensionName         = errors.New("duplicate graph schema extension name")
 	ErrDuplicateGraphSchemaExtensionNamespace    = errors.New("duplicate graph schema extension namespace")
@@ -53,38 +45,10 @@ var (
 	// entity panel db errors
 	ErrKindInfoKindNotFound = errors.New("kind info references a kind that does not exist")
 
-	// entity panel duplicate errors, enforced at both the model (validation) and db (uniqueness constraint) layers
+	// entity panel duplicate errors, enforced by uniqueness constraints in the database
 	ErrKindInfoDuplicatePosition = errors.New("kind info position already in use for this kind")
 	ErrKindInfoDuplicateInfoKey  = errors.New("kind info key already in use for this kind")
-
-	// entity panel validation errors
-	ErrInvalidKindInfoTitle    = errors.New("invalid kind info title: must not be empty or whitespace-only")
-	ErrInvalidKindInfoKey      = errors.New("invalid kind info key: must match pattern ^[a-z0-9_-]{1,128}$")
-	ErrTooManyKindInfoEntries  = errors.New("too many kind info entries: maximum 100 allowed per kind")
-	ErrInvalidKindInfoPosition = errors.New("invalid kind info position: must be >= 0")
-	ErrInvalidKindInfoContent  = errors.New("invalid kind info content: must be a JSON object of the form {\"markdown\":{\"content\":\"...\"}}")
-	ErrInvalidKindInfoTemplate = errors.New("invalid kind info markdown template")
 )
-
-func ErrIsGraphSchemaDuplicateError(err error) bool {
-	switch {
-	case errors.Is(err, ErrDuplicateGraphSchemaExtensionName),
-		errors.Is(err, ErrDuplicateGraphSchemaExtensionNamespace),
-		errors.Is(err, ErrDuplicateSchemaNodeKindName),
-		errors.Is(err, ErrDuplicateSchemaRelationshipKindName),
-		errors.Is(err, ErrDuplicateSchemaEnvironment),
-		errors.Is(err, ErrDuplicateSchemaFindingName),
-		errors.Is(err, ErrDuplicatePrincipalKind),
-		errors.Is(err, ErrKindInfoDuplicatePosition),
-		errors.Is(err, ErrKindInfoDuplicateInfoKey):
-		return true
-	default:
-		return false
-	}
-}
-
-// kindInfoKeyPattern is the regex pattern for validating info keys
-var kindInfoKeyPattern = regexp.MustCompile(`^[a-z0-9_-]{1,128}$`)
 
 // reservedGraphKindNamespaces lists namespaces that cannot be used in custom
 // graph extensions or ingest payloads. These are owned by internal subsystems
@@ -95,9 +59,6 @@ var reservedGraphKindNamespaces = []string{"tag"}
 // matches a reserved namespace or uses one as its "namespace_" prefix. The
 // matched namespace is returned (in its canonical lowercase form) for use in
 // error messages. Comparisons are case-insensitive.
-//
-// This function is used to validate kind names at ingest time and at
-// extension upload time.
 func MatchReservedGraphKindNamespace(candidate string) (string, bool) {
 	for _, reserved := range reservedGraphKindNamespaces {
 		if strings.EqualFold(candidate, reserved) {
@@ -120,79 +81,6 @@ type ReservedKindError struct {
 
 func (s *ReservedKindError) Error() string {
 	return fmt.Sprintf("kind '%s' uses reserved namespace '%s'", s.KindName, s.Namespace)
-}
-
-// validateKindInfoContent verifies that entity panel content matches the expected
-// JSON structure: {"markdown":{"content":"..."}} and that the markdown content is a
-// parseable Go template using the same utility functions registered by the read
-// path renderer. It does not sanitize or inspect the markdown for unsafe HTML
-// (see BED-8764).
-func validateKindInfoContent(content json.RawMessage) error {
-	if content, err := (KindInfoInput{Content: content}).MarkdownContent(); err != nil {
-		return err
-	} else if _, err := template.New("kind-info-markdown").
-		Funcs(safetemplate.FuncMap()).
-		Parse(content); err != nil {
-		return fmt.Errorf("%w: %v", ErrInvalidKindInfoTemplate, err)
-	}
-	return nil
-}
-
-// MarkdownContent extracts the inner markdown content string from the KindInfoInput's
-// Content JSON ({"markdown":{"content":"..."}}). It returns ErrInvalidKindInfoContent
-// if the content does not match the expected structure.
-func (s KindInfoInput) MarkdownContent() (string, error) {
-	var (
-		contentWrapper struct {
-			Markdown struct {
-				Content *string `json:"content"`
-			} `json:"markdown"`
-		}
-		decoder = json.NewDecoder(strings.NewReader(string(s.Content)))
-	)
-
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&contentWrapper); err != nil {
-		return "", ErrInvalidKindInfoContent
-	} else if contentWrapper.Markdown.Content == nil {
-		return "", ErrInvalidKindInfoContent
-	}
-
-	return *contentWrapper.Markdown.Content, nil
-}
-
-// validateKindInfo validates a map of KindInfo entries
-func validateKindInfo(kindName string, info KindInfoInputs) error {
-	if len(info) > 100 {
-		return fmt.Errorf("%w for kind %s: has %d entries", ErrTooManyKindInfoEntries, kindName, len(info))
-	}
-
-	var (
-		seenInfoKeys  = make(map[string]struct{}, len(info))
-		seenPositions = make(map[int32]struct{}, len(info))
-	)
-
-	for _, infoEntry := range info {
-		if strings.TrimSpace(infoEntry.Title) == "" {
-			return fmt.Errorf("%w for info key '%s' in kind %s", ErrInvalidKindInfoTitle, infoEntry.InfoKey, kindName)
-		} else if !kindInfoKeyPattern.MatchString(infoEntry.InfoKey) {
-			return fmt.Errorf("%w: key '%s' in kind %s", ErrInvalidKindInfoKey, infoEntry.InfoKey, kindName)
-		} else if infoEntry.Position < 0 {
-			return fmt.Errorf("%w: position %d for info key '%s' in kind %s", ErrInvalidKindInfoPosition, infoEntry.Position, infoEntry.InfoKey, kindName)
-		} else if err := validateKindInfoContent(infoEntry.Content); err != nil {
-			return fmt.Errorf("info key '%s' in kind %s: %w", infoEntry.InfoKey, kindName, err)
-		}
-
-		if _, exists := seenInfoKeys[infoEntry.InfoKey]; exists {
-			return fmt.Errorf("%w: key '%s' in kind %s", ErrKindInfoDuplicateInfoKey, infoEntry.InfoKey, kindName)
-		} else if _, exists := seenPositions[infoEntry.Position]; exists {
-			return fmt.Errorf("%w: position %d for info key '%s' in kind %s", ErrKindInfoDuplicatePosition, infoEntry.Position, infoEntry.InfoKey, kindName)
-		}
-
-		seenInfoKeys[infoEntry.InfoKey] = struct{}{}
-		seenPositions[infoEntry.Position] = struct{}{}
-	}
-	return nil
 }
 
 type GraphSchemaExtensions []GraphSchemaExtension
@@ -475,311 +363,24 @@ type GraphSchemaRelationshipKindWithNamedSchema struct {
 
 type GraphSchemaRelationshipKindsWithNamedSchema []GraphSchemaRelationshipKindWithNamedSchema
 
-// GraphExtensionUpsertResult contains the persisted extension and entity outcomes from an extension upsert.
-type GraphExtensionUpsertResult struct {
-	ExtensionExisted           bool                 // indicates whether the extension was created or updated, used when determining appropriate API response
-	Extension                  GraphSchemaExtension // Persisted graph schema extension record used for logging
-	NodeKindsResult            ReconcileResult[GraphSchemaNodeKind]
-	RelationshipKindsResult    ReconcileResult[GraphSchemaRelationshipKind]
-	KindInfosResult            ReconcileResult[GraphSchemaKindInfo]
-	EnvironmentsResult         ReconcileResult[SchemaEnvironment]
-	RelationshipFindingsResult ReconcileResult[SchemaFinding]
-	SavedQueriesResult         ReconcileResult[SavedQuery]
-	PZRulesResult              ReconcileResult[AssetGroupTagSelector]
+// EnvironmentInput is one schema environment to create, with its kinds by name.
+type EnvironmentInput struct {
+	EnvironmentKindName string
+	SourceKindName      string
+	PrincipalKinds      []string
 }
 
-// Graph Extension Upsert Input
-
-type SavedQueriesInput []SavedQueryInput
-
-type SavedQueryInput struct {
-	QueryKey    string
-	Name        string
-	Query       string
-	Description string
-	Category    string
+// RelationshipFindingInput is one relationship finding to store, with its kinds by name.
+type RelationshipFindingInput struct {
+	Name                 string
+	DisplayName          string
+	PZDisplayName        string
+	RelationshipKindName string // edge kind
+	EnvironmentKindName  string
+	RemediationInput     RemediationInput
 }
 
-type GraphExtensionInput struct {
-	ExtensionInput            ExtensionInput
-	RelationshipKindsInput    RelationshipsInput
-	NodeKindsInput            NodesInput
-	EnvironmentsInput         EnvironmentsInput
-	RelationshipFindingsInput RelationshipFindingsInput
-	PZRulesInput              PZRulesInput
-	SavedQueriesInput         SavedQueriesInput
-}
-
-type (
-	PZRulesInput []PZRuleInput
-	PZRuleInput  struct {
-		ExtensionRuleId string
-		Name            string
-		Description     string
-		Seeds           []SelectorSeedInput
-		Enabled         bool
-		AllowDisable    bool
-	}
-)
-
-type SelectorSeedInput struct {
-	Type  SelectorType
-	Value string
-}
-
-// Validate performs comprehensive validation on a GraphExtensionInput
-func (s GraphExtensionInput) Validate() error {
-	var (
-		nodeKinds         = make(map[string]any, 0)
-		relationshipKinds = make(map[string]any, 0)
-		environments      = make(map[string]any, 0)
-		findings          = make(map[string]any, 0)
-	)
-
-	// Schema Validation
-	if strings.TrimSpace(s.ExtensionInput.Name) == "" {
-		return errors.New("graph schema extension name is required")
-	} else if strings.TrimSpace(s.ExtensionInput.Version) == "" {
-		return errors.New("graph schema extension version is required")
-	} else if _, err := version.Parse(s.ExtensionInput.Version); err != nil {
-		return fmt.Errorf("graph schema extension version is not valid semver: %w", err)
-	} else if strings.TrimSpace(s.ExtensionInput.Namespace) == "" {
-		return errors.New("graph schema extension namespace is required")
-	} else if reservedNamespace, isReserved := MatchReservedGraphKindNamespace(s.ExtensionInput.Namespace); isReserved {
-		return fmt.Errorf("graph schema extension namespace '%s' uses reserved namespace '%s'", s.ExtensionInput.Namespace, reservedNamespace)
-	} else if len(s.NodeKindsInput) == 0 {
-		return errors.New("graph schema node kinds are required")
-	}
-
-	// Node kind validation
-	for _, kind := range s.NodeKindsInput {
-		if kindName, found := strings.CutPrefix(kind.Name, fmt.Sprintf("%s_", s.ExtensionInput.Namespace)); !found {
-			return fmt.Errorf("graph schema node kind %s is missing extension namespace prefix", kind.Name)
-		} else if strings.TrimSpace(kindName) == "" {
-			return errors.New("graph schema node kind cannot be empty after the namespace prefix")
-		}
-		if _, ok := nodeKinds[kind.Name]; ok {
-			return fmt.Errorf("duplicate graph kinds: %s", kind.Name)
-		}
-		if kind.IconColor != "" && !IsValidIconColor(kind.IconColor) {
-			return fmt.Errorf("invalid hex color string %s for node kind %s", kind.IconColor, kind.Name)
-		}
-		if err := validateKindInfo(kind.Name, kind.Info); err != nil {
-			return err
-		}
-		nodeKinds[kind.Name] = struct{}{}
-	}
-
-	// Relationship Kinds Validation
-	for _, kind := range s.RelationshipKindsInput {
-		if kindName, found := strings.CutPrefix(kind.Name, fmt.Sprintf("%s_", s.ExtensionInput.Namespace)); !found {
-			return fmt.Errorf("graph schema edge kind %s is missing extension namespace prefix", kind.Name)
-		} else if strings.TrimSpace(kindName) == "" {
-			return errors.New("graph schema edge kind cannot be empty after the namespace prefix")
-		}
-		if _, ok := relationshipKinds[kind.Name]; ok {
-			return fmt.Errorf("duplicate graph kinds: %s", kind.Name)
-		}
-		if _, ok := nodeKinds[kind.Name]; ok {
-			return fmt.Errorf("duplicate graph kinds: %s", kind.Name)
-		}
-		if err := validateKindInfo(kind.Name, kind.Info); err != nil {
-			return err
-		}
-		relationshipKinds[kind.Name] = struct{}{}
-	}
-
-	// Environments Validation
-	for _, environment := range s.EnvironmentsInput {
-		if environmentKindName, found := strings.CutPrefix(environment.EnvironmentKindName, fmt.Sprintf("%s_", s.ExtensionInput.Namespace)); !found {
-			return fmt.Errorf("graph schema environment kind %s is missing extension namespace prefix", environment.EnvironmentKindName)
-		} else if strings.TrimSpace(environmentKindName) == "" {
-			return errors.New("graph schema environment kind cannot be empty after the namespace prefix")
-		}
-		if _, ok := nodeKinds[environment.EnvironmentKindName]; !ok {
-			return fmt.Errorf("graph schema environment %s not declared as a node kind", environment.EnvironmentKindName)
-		}
-		if _, ok := environments[environment.EnvironmentKindName]; ok {
-			return fmt.Errorf("duplicate graph environments: %s", environment.EnvironmentKindName)
-		}
-		if strings.TrimSpace(environment.SourceKindName) == "" {
-			return fmt.Errorf("graph schema environment source kind cannot be empty")
-		}
-		if _, ok := nodeKinds[environment.SourceKindName]; ok {
-			return fmt.Errorf("graph schema environment source kind name %s conflicts with existing node kind", environment.SourceKindName)
-		}
-		if _, ok := relationshipKinds[environment.SourceKindName]; ok {
-			return fmt.Errorf("graph schema environment source kind name %s conflicts with existing relationship kind", environment.SourceKindName)
-		}
-		for _, principalKind := range environment.PrincipalKinds {
-			if principalKindName, found := strings.CutPrefix(principalKind, fmt.Sprintf("%s_", s.ExtensionInput.Namespace)); !found {
-				return fmt.Errorf("graph schema environment principal kind %s is missing extension namespace prefix", principalKind)
-			} else if strings.TrimSpace(principalKindName) == "" {
-				return errors.New("graph schema environment principal kind cannot be empty after the namespace prefix")
-			}
-			if _, ok := nodeKinds[principalKind]; !ok {
-				return fmt.Errorf("graph schema environment principal kind %s not declared node kind", principalKind)
-			}
-		}
-		environments[environment.EnvironmentKindName] = struct{}{}
-	}
-
-	// Findings Validation
-	for _, relationshipFindingInput := range s.RelationshipFindingsInput {
-		if findingName, found := strings.CutPrefix(relationshipFindingInput.Name, fmt.Sprintf("%s_", s.ExtensionInput.Namespace)); !found {
-			return fmt.Errorf("graph schema relationship finding %s is missing extension namespace prefix", relationshipFindingInput.Name)
-		} else if strings.TrimSpace(findingName) == "" {
-			return errors.New("graph schema relationship finding cannot be empty after the namespace prefix")
-		}
-		if _, ok := findings[relationshipFindingInput.Name]; ok {
-			return fmt.Errorf("duplicate graph schema relationship finding: %s", relationshipFindingInput.Name)
-		}
-		if !strings.HasPrefix(relationshipFindingInput.RelationshipKindName, fmt.Sprintf("%s_", s.ExtensionInput.Namespace)) {
-			return fmt.Errorf("graph schema relationship finding relationship kind %s is missing extension namespace prefix", relationshipFindingInput.RelationshipKindName)
-		}
-		if _, ok := relationshipKinds[relationshipFindingInput.RelationshipKindName]; !ok {
-			return fmt.Errorf("graph schema relationship finding relationship kind %s not declared as a relationship kind", relationshipFindingInput.RelationshipKindName)
-		}
-		findings[relationshipFindingInput.Name] = struct{}{}
-	}
-
-	// PZ Rules and Saved Query Validation
-	if err := s.PZRulesInput.Validate(s.ExtensionInput.Namespace); err != nil {
-		return err
-	} else if err := s.SavedQueriesInput.Validate(s.ExtensionInput.Namespace); err != nil {
-		return err
-	}
-
-	return nil
-}
-
-// Validate performs comprehensive validation on a PZRulesInput payload
-func (s PZRulesInput) Validate(extensionNamespace string) error {
-	ruleNames := make(map[string]struct{}, len(s))
-	ruleIds := make(map[string]struct{}, len(s))
-
-	for _, rule := range s {
-		if strings.TrimSpace(rule.ExtensionRuleId) == "" {
-			return fmt.Errorf("privilege zone rule requires a 'key' value")
-		} else if ruleKey, found := strings.CutPrefix(rule.ExtensionRuleId, fmt.Sprintf("%s_", extensionNamespace)); !found {
-			return fmt.Errorf("privilege zone rule key %s is missing extension namespace prefix", rule.ExtensionRuleId)
-		} else if strings.TrimSpace(ruleKey) == "" {
-			return errors.New("privilege zone rule key cannot be empty after namespace")
-		} else if strings.TrimSpace(rule.Name) == "" {
-			return fmt.Errorf("privilege zone rule name is required")
-		} else if _, ok := ruleNames[rule.Name]; ok {
-			return fmt.Errorf("duplicate privilege zone rule name: %s", rule.Name)
-		} else if _, ok := ruleIds[rule.ExtensionRuleId]; ok {
-			return fmt.Errorf("duplicate privilege zone rule key: %s", rule.ExtensionRuleId)
-		} else if len(rule.Seeds) != 1 {
-			return fmt.Errorf("privilege zone rule %s requires exactly one seed", rule.Name)
-		}
-
-		seed := rule.Seeds[0]
-		if strings.TrimSpace(seed.Value) == "" {
-			return fmt.Errorf("privilege zone rule %s has a seed with an empty value", rule.Name)
-		} else if seed.Type != SelectorTypeCypher {
-			return fmt.Errorf("privilege zone rule %s must be of cypher type", rule.Name)
-		} else if _, err := frontend.ParseCypher(frontend.DefaultCypherContext(), seed.Value); err != nil {
-			return fmt.Errorf("privilege zone rule %s contains invalid Cypher seed: %w", rule.Name, err)
-		}
-		ruleNames[rule.Name] = struct{}{}
-		ruleIds[rule.ExtensionRuleId] = struct{}{}
-	}
-	return nil
-}
-
-func (s SavedQueriesInput) Validate(extensionNamespace string) error {
-	var (
-		savedQueryKeys  = make(map[string]any, len(s))
-		savedQueryNames = make(map[string]any, len(s))
-	)
-
-	for _, savedQueryInput := range s {
-		if strings.TrimSpace(savedQueryInput.QueryKey) == "" {
-			return errors.New("graph schema saved query key is required")
-		} else if savedQueryKey, found := strings.CutPrefix(savedQueryInput.QueryKey, fmt.Sprintf("%s_", extensionNamespace)); !found {
-			return fmt.Errorf("graph schema saved query key %s is missing extension namespace prefix", savedQueryInput.QueryKey)
-		} else if strings.TrimSpace(savedQueryKey) == "" {
-			return errors.New("graph schema saved query key cannot be empty after namespace")
-		} else if strings.TrimSpace(savedQueryInput.Name) == "" {
-			return errors.New("graph schema saved query name is required")
-		} else if strings.TrimSpace(savedQueryInput.Query) == "" {
-			return errors.New("graph schema saved query text is required")
-		}
-		if _, found := savedQueryKeys[savedQueryInput.QueryKey]; found {
-			return fmt.Errorf("duplicate graph schema saved query key: %s", savedQueryInput.QueryKey)
-		} else if _, found := savedQueryNames[savedQueryInput.Name]; found {
-			return fmt.Errorf("duplicate graph schema saved query name: %s", savedQueryInput.Name)
-		}
-		if _, err := frontend.ParseCypher(frontend.DefaultCypherContext(), savedQueryInput.Query); err != nil {
-			return fmt.Errorf("graph schema saved query %s contains invalid Cypher: %w", savedQueryInput.Name, err)
-		}
-		savedQueryKeys[savedQueryInput.QueryKey] = struct{}{}
-		savedQueryNames[savedQueryInput.Name] = struct{}{}
-	}
-
-	return nil
-}
-
-type (
-	RelationshipFindingsInput []RelationshipFindingInput
-	RelationshipFindingInput  struct {
-		Name                 string
-		DisplayName          string
-		PZDisplayName        string
-		RelationshipKindName string // edge kind
-		EnvironmentKindName  string
-		RemediationInput     RemediationInput
-	}
-)
-
-type (
-	EnvironmentsInput []EnvironmentInput
-	EnvironmentInput  struct {
-		EnvironmentKindName string
-		SourceKindName      string
-		PrincipalKinds      []string
-	}
-)
-
-type ExtensionInput struct {
-	Name        string
-	DisplayName string
-	Version     string
-	Namespace   string // the required extension prefix for node and edge kind names
-}
-
-func (s ExtensionInput) GetDisplayName() string {
-	if s.DisplayName != "" {
-		return s.DisplayName
-	}
-	return s.Name
-}
-
-type (
-	NodesInput []NodeInput
-	NodeInput  struct {
-		Name          string
-		DisplayName   string         // human-readable name
-		Description   string         // human-readable description of the node kind
-		IsDisplayKind bool           // indicates if this kind should supersede others and be displayed
-		Icon          string         // font-awesome icon for the registered node kind
-		IconColor     string         // icon hex color
-		Info          KindInfoInputs // entity panel definitions for this node kind
-	}
-)
-
-type (
-	RelationshipsInput []RelationshipInput
-	RelationshipInput  struct {
-		Name          string
-		Description   string
-		IsTraversable bool           // indicates whether the edge-kind is a traversable path
-		Info          KindInfoInputs // entity panel definitions for this relationship kind
-	}
-)
-
+// RemediationInput is the remediation text of a relationship finding.
 type RemediationInput struct {
 	ShortDescription string
 	LongDescription  string
@@ -787,10 +388,7 @@ type RemediationInput struct {
 	LongRemediation  string
 }
 
-// represents a slice of entity panel definitions
-type KindInfoInputs []KindInfoInput
-
-// KindInfoInput represents one entity panel definition as provided in a user's upload JSON
+// KindInfoInput is one entity panel definition to store against a kind.
 type KindInfoInput struct {
 	InfoKey  string
 	Title    string
@@ -810,257 +408,4 @@ type GraphSchemaKindInfo struct {
 	Content            json.RawMessage
 	CreatedAt          null.Time
 	UpdatedAt          null.Time
-}
-
-// GraphExtensionPayload is the JSON format for graph extension upserts,
-// shared by both the HTTP upload handler (api/v2) and the filesystem-based embedded
-// extension loader. It deserializes snake_case JSON and converts into the service-layer
-// GraphExtensionInput via ToGraphExtensionInput.
-type GraphExtensionPayload struct {
-	GraphSchemaExtension         GraphSchemaExtensionPayload           `json:"schema"`
-	GraphSchemaRelationshipKinds []GraphSchemaRelationshipKindsPayload `json:"relationship_kinds"`
-	GraphSchemaNodeKinds         []GraphSchemaNodeKindsPayload         `json:"node_kinds"`
-	GraphEnvironments            []EnvironmentPayload                  `json:"environments"`
-	GraphRelationshipFindings    []RelationshipFindingsPayload         `json:"relationship_findings"`
-	SavedQueries                 *SavedQueriesPayload                  `json:"queries,omitempty"`
-	PZRules                      *PZRulesPayload                       `json:"pz_rules,omitempty"`
-}
-
-// SelectorSeedPayload is the JSON shape of a single privilege-zone selector seed within pz_rules.
-type SelectorSeedPayload struct {
-	Type  SelectorType `json:"type"`
-	Value string       `json:"value"`
-}
-
-// PZRulePayload is the JSON shape of a single privilege-zone rule (asset group tag selector) within pz_rules.
-type PZRulePayload struct {
-	Name         string                `json:"name"`
-	Description  string                `json:"description,omitempty"`
-	Seeds        []SelectorSeedPayload `json:"seeds"`
-	RuleKey      string                `json:"key"`
-	Enabled      *bool                 `json:"enabled,omitempty"`
-	AllowDisable *bool                 `json:"allow_disable,omitempty"`
-}
-
-// PZRulesPayload is the list of privilege-zone rules in the pz_rules component.
-type PZRulesPayload []PZRulePayload
-
-type GraphSchemaExtensionPayload struct {
-	Name        string `json:"name"`
-	DisplayName string `json:"display_name"`
-	Version     string `json:"version"`
-	Namespace   string `json:"namespace"`
-}
-
-type GraphSchemaRelationshipKindsPayload struct {
-	Name          string                     `json:"name"`
-	Description   string                     `json:"description"`
-	IsTraversable bool                       `json:"is_traversable"` // indicates whether the edge-kind is a traversable path
-	Info          map[string]KindInfoPayload `json:"info"`
-}
-
-type GraphSchemaNodeKindsPayload struct {
-	Name          string                     `json:"name"`
-	DisplayName   string                     `json:"display_name"`    // can be different from name but usually isn't other than Base/Entity
-	Description   string                     `json:"description"`     // human-readable description of the node kind
-	IsDisplayKind bool                       `json:"is_display_kind"` // indicates if this kind should supersede others and be displayed
-	Icon          string                     `json:"icon"`            // font-awesome icon for the registered node kind
-	IconColor     string                     `json:"color"`           // icon hex color
-	Info          map[string]KindInfoPayload `json:"info"`
-}
-
-type KindInfoPayload struct {
-	Title    string          `json:"title"`
-	Position int             `json:"position"`
-	Markdown json.RawMessage `json:"markdown"` // Raw: {"content": "..."}
-}
-
-type EnvironmentPayload struct {
-	EnvironmentKind string   `json:"environment_kind"`
-	SourceKind      string   `json:"source_kind"`
-	PrincipalKinds  []string `json:"principal_kinds"`
-}
-
-type RelationshipFindingsPayload struct {
-	Name             string             `json:"name"`
-	DisplayName      string             `json:"display_name"`
-	RelationshipKind string             `json:"relationship_kind"`
-	EnvironmentKind  string             `json:"environment_kind"`
-	Remediation      RemediationPayload `json:"remediation"`
-}
-
-type RemediationPayload struct {
-	ShortDescription string `json:"short_description"`
-	LongDescription  string `json:"long_description"`
-	ShortRemediation string `json:"short_remediation"`
-	LongRemediation  string `json:"long_remediation"`
-}
-
-type SavedQueryPayload struct {
-	QueryKey    string `json:"query_key"`
-	Name        string `json:"name"`
-	Query       string `json:"query"`
-	Description string `json:"description"`
-	Category    string `json:"category"`
-}
-
-type SavedQueriesPayload []SavedQueryPayload
-
-// parseInfoPayload converts the typed KindInfoPayload map to a KindInfoInputs slice
-func parseInfoPayload(infoPayload map[string]KindInfoPayload) (KindInfoInputs, error) {
-	var (
-		wrappedContent map[string]json.RawMessage
-		contentBytes   []byte
-		markdown       json.RawMessage
-		err            error
-	)
-
-	if len(infoPayload) == 0 {
-		return make(KindInfoInputs, 0), nil
-	}
-
-	result := make(KindInfoInputs, 0, len(infoPayload))
-
-	for key, payload := range infoPayload {
-		// Guard against int32 overflow before the cast below; a position outside the
-		// int32 range would silently wrap and corrupt the stored value.
-		if payload.Position > math.MaxInt32 || payload.Position < math.MinInt32 {
-			return nil, fmt.Errorf("%w: position %d for info key %q is outside the int32 range", ErrInvalidKindInfoPosition, payload.Position, key)
-		}
-
-		// Handle empty markdown by providing empty content structure
-		if len(payload.Markdown) == 0 {
-			markdown = []byte(`{"content":""}`)
-		} else {
-			markdown = payload.Markdown
-		}
-
-		wrappedContent = map[string]json.RawMessage{
-			"markdown": markdown,
-		}
-
-		if contentBytes, err = json.Marshal(wrappedContent); err != nil {
-			return nil, fmt.Errorf("failed to wrap markdown content for info key %s: %w", key, err)
-		}
-
-		result = append(result, KindInfoInput{
-			InfoKey:  key,
-			Title:    payload.Title,
-			Position: int32(payload.Position),
-			Content:  contentBytes,
-		})
-	}
-
-	return result, nil
-}
-
-// ToGraphExtensionInput converts the GraphExtensionPayload model to the service-layer GraphExtensionInput.
-func (s GraphExtensionPayload) ToGraphExtensionInput() (GraphExtensionInput, error) {
-	var (
-		graphExtension = GraphExtensionInput{
-			ExtensionInput: ExtensionInput{
-				Name:        s.GraphSchemaExtension.Name,
-				DisplayName: s.GraphSchemaExtension.DisplayName,
-				Version:     s.GraphSchemaExtension.Version,
-				Namespace:   s.GraphSchemaExtension.Namespace,
-			},
-			NodeKindsInput:         make(NodesInput, 0),
-			RelationshipKindsInput: make(RelationshipsInput, 0),
-			EnvironmentsInput:      make(EnvironmentsInput, 0),
-			SavedQueriesInput:      make(SavedQueriesInput, 0),
-		}
-		infoInputs    KindInfoInputs
-		selectorSeeds []SelectorSeedInput
-		err           error
-	)
-
-	for _, nodeKindPayload := range s.GraphSchemaNodeKinds {
-		if infoInputs, err = parseInfoPayload(nodeKindPayload.Info); err != nil {
-			return GraphExtensionInput{}, fmt.Errorf("error parsing node kind %s info: %w", nodeKindPayload.Name, err)
-		}
-
-		graphExtension.NodeKindsInput = append(graphExtension.NodeKindsInput,
-			NodeInput{
-				Name:          nodeKindPayload.Name,
-				DisplayName:   nodeKindPayload.DisplayName,
-				Description:   nodeKindPayload.Description,
-				IsDisplayKind: nodeKindPayload.IsDisplayKind,
-				Icon:          nodeKindPayload.Icon,
-				IconColor:     nodeKindPayload.IconColor,
-				Info:          infoInputs,
-			})
-	}
-	for _, edgeKindPayload := range s.GraphSchemaRelationshipKinds {
-		if infoInputs, err = parseInfoPayload(edgeKindPayload.Info); err != nil {
-			return GraphExtensionInput{}, fmt.Errorf("error parsing relationship kind %s info: %w", edgeKindPayload.Name, err)
-		}
-
-		graphExtension.RelationshipKindsInput = append(graphExtension.RelationshipKindsInput,
-			RelationshipInput{
-				Name:          edgeKindPayload.Name,
-				Description:   edgeKindPayload.Description,
-				IsTraversable: edgeKindPayload.IsTraversable,
-				Info:          infoInputs,
-			})
-	}
-	for _, environmentPayload := range s.GraphEnvironments {
-		graphExtension.EnvironmentsInput = append(graphExtension.EnvironmentsInput,
-			EnvironmentInput{
-				EnvironmentKindName: environmentPayload.EnvironmentKind,
-				SourceKindName:      environmentPayload.SourceKind,
-				PrincipalKinds:      environmentPayload.PrincipalKinds,
-			})
-	}
-	for _, findingPayload := range s.GraphRelationshipFindings {
-		graphExtension.RelationshipFindingsInput = append(graphExtension.RelationshipFindingsInput, RelationshipFindingInput{
-			Name:                 findingPayload.Name,
-			DisplayName:          findingPayload.DisplayName,
-			RelationshipKindName: findingPayload.RelationshipKind,
-			EnvironmentKindName:  findingPayload.EnvironmentKind,
-			RemediationInput: RemediationInput{
-				ShortDescription: findingPayload.Remediation.ShortDescription,
-				LongDescription:  findingPayload.Remediation.LongDescription,
-				ShortRemediation: findingPayload.Remediation.ShortRemediation,
-				LongRemediation:  findingPayload.Remediation.LongRemediation,
-			},
-		})
-	}
-
-	// Optional components are only mapped when present
-	if s.PZRules != nil {
-		graphExtension.PZRulesInput = make(PZRulesInput, 0, len(*s.PZRules))
-		for _, rulePayload := range *s.PZRules {
-			selectorSeeds = make([]SelectorSeedInput, 0, len(rulePayload.Seeds))
-			for _, seedPayload := range rulePayload.Seeds {
-				selectorSeeds = append(selectorSeeds, SelectorSeedInput(seedPayload))
-			}
-
-			ruleEnabled := true
-			if rulePayload.Enabled != nil {
-				ruleEnabled = *rulePayload.Enabled
-			}
-
-			ruleAllowDisable := true
-			if rulePayload.AllowDisable != nil {
-				ruleAllowDisable = *rulePayload.AllowDisable
-			}
-
-			graphExtension.PZRulesInput = append(graphExtension.PZRulesInput, PZRuleInput{
-				ExtensionRuleId: rulePayload.RuleKey,
-				Name:            rulePayload.Name,
-				Description:     rulePayload.Description,
-				Seeds:           selectorSeeds,
-				Enabled:         ruleEnabled,
-				AllowDisable:    ruleAllowDisable,
-			})
-		}
-	}
-
-	if s.SavedQueries != nil {
-		graphExtension.SavedQueriesInput = make(SavedQueriesInput, 0, len(*s.SavedQueries))
-		for _, savedQueryPayload := range *s.SavedQueries {
-			graphExtension.SavedQueriesInput = append(graphExtension.SavedQueriesInput, SavedQueryInput(savedQueryPayload))
-		}
-	}
-	return graphExtension, nil
 }

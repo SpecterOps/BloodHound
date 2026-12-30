@@ -75,6 +75,9 @@ func TestService_ReconcileExtensionPZRules(t *testing.T) {
 		disabledSelectorD = testifymock.MatchedBy(func(selector services.AssetGroupTagSelector) bool {
 			return selector.RuleKey == createdD.RuleKey && selector.DisabledAt.Valid && selector.DisabledBy == null.StringFrom(services.OpengraphActor.ActorID)
 		})
+		userEnabledA    = services.AssetGroupTagSelector{ID: storedA.ID, RuleKey: storedA.RuleKey}
+		bundleDisabledA = services.PZRuleInput{ExtensionRuleId: inputA.ExtensionRuleId, Name: inputA.Name, Description: inputA.Description, Seeds: inputA.Seeds, AllowDisable: true}
+		stillEnabledA   = services.AssetGroupTagSelector{AssetGroupTagId: tierZeroTag.ID, Name: inputA.Name, Description: inputA.Description, AutoCertify: services.SelectorAutoCertifyMethodDisabled, IsDefault: true, AllowDisable: true, RuleKey: storedA.RuleKey, ExtensionId: null.Int32From(extensionID), Seeds: inputA.Seeds}
 	)
 
 	tt := []testData{
@@ -104,6 +107,16 @@ func TestService_ReconcileExtensionPZRules(t *testing.T) {
 				mock.database.EXPECT().CreateSelectorWithSeedsAndHistory(ctx, services.OpengraphActor, disabledSelectorD).Return(createdD, nil)
 			},
 			expected: expected{result: reconcile.Result[services.AssetGroupTagSelector]{Created: []services.AssetGroupTagSelector{createdD}}},
+		},
+		{
+			name:   "success_-_keeps_user_enabled_rule",
+			inputs: services.PZRulesInput{bundleDisabledA},
+			setupMocks: func(mock mock) {
+				mock.database.EXPECT().GetSelectorsByExtensionId(ctx, extensionID).Return([]services.AssetGroupTagSelector{userEnabledA}, nil)
+				mock.database.EXPECT().GetTierZeroTag(ctx).Return(tierZeroTag, nil)
+				mock.database.EXPECT().UpdateOpengraphSelectorWithSeedsAndHistory(ctx, extensionID, stillEnabledA).Return(updatedA, nil)
+			},
+			expected: expected{result: reconcile.Result[services.AssetGroupTagSelector]{Updated: []services.AssetGroupTagSelector{updatedA}}},
 		},
 		{
 			name:   "error_-_fetching_existing_selectors",

@@ -240,6 +240,8 @@ func TestTransactionService_upsertCustomIcons(t *testing.T) {
 		demotedIcon      = CustomNodeKind{KindName: "EXT_Demoted", Config: CustomNodeKindConfig{Icon: DisplayNodeIcon{Type: DisplayNodeTypeFontAwesome, Name: "user", Color: "#FFFFFF"}}}
 		newIcon          = CustomNodeKind{KindName: "EXT_New", SchemaNodeKindId: &newDisplayKind.ID, Config: CustomNodeKindConfig{Icon: DisplayNodeIcon{Type: DisplayNodeTypeFontAwesome, Name: "user", Color: "#FFFFFF"}}}
 		updatedSavedIcon = CustomNodeKind{KindName: "EXT_Saved", SchemaNodeKindId: &savedDisplayKind.ID, Config: CustomNodeKindConfig{Icon: DisplayNodeIcon{Type: DisplayNodeTypeFontAwesome, Name: "house", Color: "#000000"}}}
+		blankIconKind    = NodeKind{ID: 5, Name: "EXT_Saved", IsDisplayKind: true}
+		keptIcon         = CustomNodeKind{KindName: "EXT_Saved", SchemaNodeKindId: &blankIconKind.ID, Config: savedIcon.Config}
 	)
 
 	tt := []testData{
@@ -251,6 +253,14 @@ func TestTransactionService_upsertCustomIcons(t *testing.T) {
 				mock.database.EXPECT().CreateCustomNodeKinds(ctx, []CustomNodeKind{newIcon}).Return([]CustomNodeKind{newIcon}, nil)
 				mock.database.EXPECT().UpdateCustomNodeKind(ctx, updatedSavedIcon).Return(updatedSavedIcon, nil)
 				mock.database.EXPECT().DeleteCustomNodeKind(ctx, "EXT_Demoted").Return(nil)
+			},
+		},
+		{
+			name:      "success_-_keeps_saved_icon_when_blank",
+			nodeKinds: []NodeKind{blankIconKind},
+			setupMocks: func(mock mock) {
+				mock.database.EXPECT().GetCustomNodeKinds(ctx).Return([]CustomNodeKind{savedIcon}, nil)
+				mock.database.EXPECT().UpdateCustomNodeKind(ctx, keptIcon).Return(keptIcon, nil)
 			},
 		},
 		{

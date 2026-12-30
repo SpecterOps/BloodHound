@@ -20,6 +20,13 @@
           "markdown": {
             "content": "A test environment."
           }
+        },
+        "details": {
+          "title": "Node details",
+          "position": 2,
+          "markdown": {
+            "content": "Details the update removes."
+          }
         }
       }
     },
@@ -30,6 +37,22 @@
       "is_display_kind": true,
       "icon": "user",
       "color": "#2196F3"
+    },
+    {
+      "name": "TST_Group",
+      "display_name": "Test Group",
+      "description": "A group the update stops displaying",
+      "is_display_kind": true,
+      "icon": "users",
+      "color": "#7B1FA2"
+    },
+    {
+      "name": "TST_Retired",
+      "display_name": "Retired Environment",
+      "description": "An environment the update removes",
+      "is_display_kind": true,
+      "icon": "trash",
+      "color": "#616161"
     }
   ],
   "relationship_kinds": [
@@ -46,11 +69,21 @@
           }
         }
       }
+    },
+    {
+      "name": "TST_Retires",
+      "description": "A relationship the update removes",
+      "is_traversable": true
     }
   ],
   "environments": [
     {
       "environment_kind": "TST_Environment",
+      "source_kind": "TST_Source",
+      "principal_kinds": ["TST_Principal"]
+    },
+    {
+      "environment_kind": "TST_Retired",
       "source_kind": "TST_Source",
       "principal_kinds": ["TST_Principal"]
     }
@@ -67,6 +100,18 @@
         "short_remediation": "Remove the access",
         "long_remediation": "Remove the principal's access to the environment."
       }
+    },
+    {
+      "name": "TST_RetiredFinding",
+      "display_name": "Retired Finding",
+      "relationship_kind": "TST_Retires",
+      "environment_kind": "TST_Retired",
+      "remediation": {
+        "short_description": "A retired finding",
+        "long_description": "A finding the update removes.",
+        "short_remediation": "Remove the relationship",
+        "long_remediation": "Remove the retired relationship."
+      }
     }
   ],
   "queries": [
@@ -75,6 +120,13 @@
       "name": "Test Query",
       "query": "MATCH (n:TST_Principal) RETURN n",
       "description": "Lists the test principals",
+      "category": "Test"
+    },
+    {
+      "query_key": "TST_retired_query",
+      "name": "Retired Query",
+      "query": "MATCH (n:TST_Retired) RETURN n",
+      "description": "A query the update removes",
       "category": "Test"
     }
   ],
@@ -87,6 +139,17 @@
         {
           "type": 2,
           "value": "MATCH (n:TST_Environment) RETURN n"
+        }
+      ]
+    },
+    {
+      "key": "TST_retired_rule",
+      "name": "Retired Extension Rule",
+      "description": "A rule the update removes",
+      "seeds": [
+        {
+          "type": 2,
+          "value": "MATCH (n:TST_Retired) RETURN n"
         }
       ]
     }
