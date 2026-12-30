@@ -26,7 +26,6 @@ import (
 )
 
 const (
-	// tableAuditEvents is the partitioned parent table that holds one row per audited request.
 	tableAuditEvents = "audit_events"
 
 	// tableAuditEventsDefault is the default partition. It catches rows for any month whose partition does not exist.
@@ -48,21 +47,16 @@ const (
 	auditEventStatusIncomplete = "incomplete"
 )
 
-// AuditEventPartitionName returns the name of the audit_events partition that holds month.
 func AuditEventPartitionName(month time.Time) string {
 	return auditEventPartitionPrefix + firstOfMonth(month).Format(auditEventPartitionNameFormat)
 }
 
-// firstOfMonth returns midnight UTC on the first day of value's month.
 func firstOfMonth(value time.Time) time.Time {
 	var utcValue = value.UTC()
 
 	return time.Date(utcValue.Year(), utcValue.Month(), 1, 0, 0, 0, 0, time.UTC)
 }
 
-// CreateAuditEventPartition creates the audit_events partition for month if it does not exist. Rows for that month
-// that already landed in the default partition are moved into the new partition in the same transaction, because
-// Postgres refuses to attach a partition while the default partition holds rows in its range.
 func (s *Store) CreateAuditEventPartition(ctx context.Context, month time.Time) error {
 	var (
 		partitionExists bool
@@ -108,8 +102,6 @@ func (s *Store) CreateAuditEventPartition(ctx context.Context, month time.Time) 
 	return nil
 }
 
-// ListAuditEventPartitions returns the month of every monthly audit_events partition. The default partition, and any
-// partition whose name does not follow the audit_events_YYYY_MM form, is left out.
 func (s *Store) ListAuditEventPartitions(ctx context.Context) ([]time.Time, error) {
 	const listPartitionsSQL = `SELECT child.relname::text FROM pg_inherits JOIN pg_class parent ON pg_inherits.inhparent = parent.oid JOIN pg_class child ON pg_inherits.inhrelid = child.oid WHERE parent.relname = $1 ORDER BY child.relname`
 
@@ -132,7 +124,6 @@ func (s *Store) ListAuditEventPartitions(ctx context.Context) ([]time.Time, erro
 	return months, nil
 }
 
-// DropAuditEventPartition drops the audit_events partition for month, and every row in it, if it exists.
 func (s *Store) DropAuditEventPartition(ctx context.Context, month time.Time) error {
 	var (
 		partitionName = AuditEventPartitionName(month)
@@ -146,8 +137,6 @@ func (s *Store) DropAuditEventPartition(ctx context.Context, month time.Time) er
 	return nil
 }
 
-// DeleteDefaultAuditEventsBefore deletes rows older than cutoff from the default partition, which partition drops
-// never reach, and returns how many rows it deleted.
 func (s *Store) DeleteDefaultAuditEventsBefore(ctx context.Context, cutoff time.Time) (int64, error) {
 	var deleteSQL = fmt.Sprintf(`DELETE FROM %s WHERE created_at < $1`, pgx.Identifier{tableAuditEventsDefault}.Sanitize())
 
@@ -158,8 +147,6 @@ func (s *Store) DeleteDefaultAuditEventsBefore(ctx context.Context, cutoff time.
 	}
 }
 
-// MarkStartedAuditEventsIncomplete sets status to incomplete on started rows created before cutoff, whose outcome
-// was never written, and returns how many rows it updated.
 func (s *Store) MarkStartedAuditEventsIncomplete(ctx context.Context, cutoff time.Time) (int64, error) {
 	const markIncompleteSQL = `UPDATE audit_events SET status = $1 WHERE status = $2 AND created_at < $3`
 

@@ -234,7 +234,7 @@ func TestEventMaintenance_MarkIncompleteEvents(t *testing.T) {
 		expectedErr   error
 	}{
 		{
-			name:          "Success: marks rows started more than 15 minutes ago",
+			name:          "Success: marks rows started more than 24 hours ago",
 			database:      &fakeEventMaintenanceDatabase{markedCount: 4},
 			expectedCount: 4,
 		},
@@ -259,7 +259,7 @@ func TestEventMaintenance_MarkIncompleteEvents(t *testing.T) {
 			}
 
 			assert.Equal(t, testCase.expectedCount, markedCount)
-			assert.Equal(t, []time.Time{now.Add(-15 * time.Minute)}, testCase.database.incompleteCutoffs)
+			assert.Equal(t, []time.Time{now.Add(-24 * time.Hour)}, testCase.database.incompleteCutoffs)
 		})
 	}
 }

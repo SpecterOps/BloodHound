@@ -180,12 +180,12 @@ func TestStore_MarkStartedAuditEventsIncomplete_Integration(t *testing.T) {
 		ctx         = context.Background()
 		store, pool = setupStore(t)
 		now         = time.Now().UTC()
-		staleID     = insertAuditEvent(t, pool, now.Add(-time.Hour), "started")
-		recentID    = insertAuditEvent(t, pool, now.Add(-time.Minute), "started")
-		finishedID  = insertAuditEvent(t, pool, now.Add(-time.Hour), "success")
+		staleID     = insertAuditEvent(t, pool, now.Add(-25*time.Hour), "started")
+		recentID    = insertAuditEvent(t, pool, now.Add(-3*time.Hour), "started")
+		finishedID  = insertAuditEvent(t, pool, now.Add(-25*time.Hour), "success")
 	)
 
-	markedCount, err := store.MarkStartedAuditEventsIncomplete(ctx, now.Add(-15*time.Minute))
+	markedCount, err := store.MarkStartedAuditEventsIncomplete(ctx, now.Add(-24*time.Hour))
 
 	require.NoError(t, err)
 	assert.Equal(t, int64(1), markedCount)
