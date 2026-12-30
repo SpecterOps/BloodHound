@@ -38,6 +38,7 @@ allOf:
         readOnly: true
       fields:
         type: object
+        nullable: true
         readOnly: true
       request_id:
         type: string
