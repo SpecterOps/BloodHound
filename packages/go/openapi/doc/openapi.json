@@ -507,6 +507,121 @@
         }
       }
     },
+    "/api/{version}/login/saml/{sso_provider_slug}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/path.legacy-saml-version"
+        },
+        {
+          "$ref": "#/components/parameters/path.sso-provider-slug"
+        }
+      ],
+      "get": {
+        "operationId": "GetLegacySAMLLoginRedirect",
+        "summary": "Get Legacy SAML Login Redirect",
+        "description": "Kept for identity providers configured with the old SAML login URL. Redirects to\n`/api/v2/sso/{sso_provider_slug}/login`. Any path under this URL redirects the same way.\n",
+        "deprecated": true,
+        "tags": [
+          "Auth",
+          "Community",
+          "Enterprise"
+        ],
+        "security": [],
+        "responses": {
+          "302": {
+            "description": "Found. Redirects to `/api/v2/sso/{sso_provider_slug}/login`."
+          },
+          "404": {
+            "$ref": "#/components/responses/not-found"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      }
+    },
+    "/api/{version}/login/saml/{sso_provider_slug}/acs": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/path.legacy-saml-version"
+        },
+        {
+          "$ref": "#/components/parameters/path.sso-provider-slug"
+        }
+      ],
+      "post": {
+        "operationId": "CompleteLegacySAMLLogin",
+        "summary": "Complete Legacy SAML Login",
+        "description": "Kept for identity providers configured with the old SAML assertion consumer service URL. Redirects the post,\nwith its body, to `/api/v2/sso/{sso_provider_slug}/callback`.\n",
+        "deprecated": true,
+        "tags": [
+          "Auth",
+          "Community",
+          "Enterprise"
+        ],
+        "security": [],
+        "responses": {
+          "307": {
+            "description": "Temporary Redirect. Redirects to `/api/v2/sso/{sso_provider_slug}/callback`."
+          },
+          "404": {
+            "$ref": "#/components/responses/not-found"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      }
+    },
+    "/api/{version}/login/saml/{sso_provider_slug}/metadata": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/path.legacy-saml-version"
+        },
+        {
+          "$ref": "#/components/parameters/path.sso-provider-slug"
+        }
+      ],
+      "get": {
+        "operationId": "GetLegacySAMLServiceProviderMetadata",
+        "summary": "Get Legacy SAML Service Provider Metadata",
+        "description": "Kept for identity providers configured with the old SAML metadata URL. Returns the same metadata as\n`/api/v2/sso/{sso_provider_slug}/metadata`.\n",
+        "deprecated": true,
+        "tags": [
+          "Auth",
+          "Community",
+          "Enterprise"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/samlmetadata+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/not-found"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      }
+    },
     "/api/v2/sso-providers": {
       "parameters": [
         {
@@ -1003,6 +1118,156 @@
           },
           "403": {
             "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not-found"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      }
+    },
+    "/api/v2/sso/{sso_provider_slug}/login": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/path.sso-provider-slug"
+        }
+      ],
+      "get": {
+        "operationId": "GetSSOLoginRedirect",
+        "summary": "Get SSO Login Redirect",
+        "description": "Starts a login through an SSO provider. Redirects the browser to the provider's identity provider, which\nsends the user back to the provider's callback URL once they have signed in.\n",
+        "tags": [
+          "Auth",
+          "Community",
+          "Enterprise"
+        ],
+        "security": [],
+        "responses": {
+          "302": {
+            "description": "Found. Redirects to the identity provider's sign-in page."
+          },
+          "404": {
+            "$ref": "#/components/responses/not-found"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          },
+          "501": {
+            "description": "Not Implemented. The SSO provider's type does not support login."
+          }
+        }
+      }
+    },
+    "/api/v2/sso/{sso_provider_slug}/callback": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/path.sso-provider-slug"
+        }
+      ],
+      "get": {
+        "operationId": "GetOIDCLoginCallback",
+        "summary": "Get OIDC Login Callback",
+        "description": "Completes a login through an OIDC provider. The identity provider redirects the browser here with an\nauthorization code. On success, BloodHound starts a session and redirects to the UI; on failure, it\nredirects to the UI's login page with an error.\n",
+        "tags": [
+          "Auth",
+          "Community",
+          "Enterprise"
+        ],
+        "security": [],
+        "responses": {
+          "302": {
+            "description": "Found. Redirects to the UI, or to the UI's login page with an error."
+          },
+          "404": {
+            "$ref": "#/components/responses/not-found"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "CompleteSAMLLogin",
+        "summary": "Complete SAML Login",
+        "description": "Completes a login through a SAML provider. This is the assertion consumer service URL: the identity provider\nposts its SAML response here. On success, BloodHound starts a session and redirects to the UI; on failure, it\nredirects to the UI's login page with an error.\n",
+        "tags": [
+          "Auth",
+          "Community",
+          "Enterprise"
+        ],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "SAMLResponse": {
+                    "type": "string",
+                    "description": "The base64-encoded SAML response from the identity provider."
+                  },
+                  "RelayState": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "302": {
+            "description": "Found. Redirects to the UI, or to the UI's login page with an error."
+          },
+          "404": {
+            "$ref": "#/components/responses/not-found"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      }
+    },
+    "/api/v2/sso/{sso_provider_slug}/metadata": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/path.sso-provider-slug"
+        }
+      ],
+      "get": {
+        "operationId": "GetSAMLServiceProviderMetadata",
+        "summary": "Get SAML Service Provider Metadata",
+        "description": "Gets BloodHound's SAML service provider metadata for a SAML SSO provider, for configuring the identity\nprovider. This is not the identity provider metadata used to create the SSO provider.\n",
+        "tags": [
+          "Auth",
+          "Community",
+          "Enterprise"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/samlmetadata+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "404": {
             "$ref": "#/components/responses/not-found"
@@ -3443,6 +3708,50 @@
         }
       }
     },
+    "/api/v2/dog-tags": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/header.prefer"
+        }
+      ],
+      "get": {
+        "operationId": "GetDogTags",
+        "summary": "Get Dog Tags",
+        "description": "Gets the value of every dog tag, keyed by dog tag name. Dog tags are deployment-level settings that turn\nproduct capabilities on or off and set product limits.\n",
+        "tags": [
+          "API Info",
+          "Community",
+          "Enterprise"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      }
+    },
     "/api/v2/search": {
       "parameters": [
         {
@@ -4984,7 +5293,7 @@
         }
       }
     },
-    "/api/v2/asset-group-tags/{asset_group_tag_id}/members/{asset_group_member_id}": {
+    "/api/v2/asset-group-tags/{asset_group_tag_id}/members/{asset_group_tag_member_id}": {
       "parameters": [
         {
           "$ref": "#/components/parameters/header.prefer"
@@ -5000,7 +5309,7 @@
           }
         },
         {
-          "name": "asset_group_member_id",
+          "name": "asset_group_tag_member_id",
           "description": "ID of member to list selectors",
           "in": "path",
           "required": true,
@@ -7067,6 +7376,69 @@
           },
           "400": {
             "$ref": "#/components/responses/bad-request"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      }
+    },
+    "/api/v2/graphs/source-kinds": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/header.prefer"
+        }
+      ],
+      "get": {
+        "operationId": "GetSourceKinds",
+        "summary": "Get Source Kinds",
+        "description": "Gets the kinds registered as source kinds, plus a `Sourceless` entry with ID 0 that stands for data not\nassociated with any source kind. The IDs can be used when deleting graph data by source kind.\n",
+        "tags": [
+          "Graph",
+          "Community",
+          "Enterprise"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "kinds": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "integer",
+                                "format": "int32"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
             "$ref": "#/components/responses/unauthorized"
@@ -13275,6 +13647,162 @@
         }
       }
     },
+    "/api/v2/issuancepolicies/{object_id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/header.prefer"
+        },
+        {
+          "$ref": "#/components/parameters/path.object-id"
+        }
+      ],
+      "get": {
+        "operationId": "GetIssuancePolicyEntity",
+        "summary": "Get Issuance Policy Entity Info",
+        "description": "Get info and counts for this Issuance Policy node.",
+        "tags": [
+          "Issuance Policies",
+          "Community",
+          "Enterprise"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/query.hydrate-counts"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/entity-info-query-results"
+          },
+          "400": {
+            "$ref": "#/components/responses/bad-request"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not-found"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      }
+    },
+    "/api/v2/issuancepolicies/{object_id}/controllers": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/header.prefer"
+        },
+        {
+          "$ref": "#/components/parameters/path.object-id"
+        }
+      ],
+      "get": {
+        "operationId": "GetIssuancePolicyEntityControllers",
+        "summary": "Get Issuance Policy Entity Controllers",
+        "description": "Get a list, graph, or count of the principals that can control this Issuance Policy.",
+        "tags": [
+          "Issuance Policies",
+          "Community",
+          "Enterprise"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/query.entity.skip"
+          },
+          {
+            "$ref": "#/components/parameters/query.entity.limit"
+          },
+          {
+            "$ref": "#/components/parameters/query.entity.type"
+          },
+          {
+            "$ref": "#/components/parameters/query.entity.sort-by"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/related-entity-query-results"
+          },
+          "400": {
+            "$ref": "#/components/responses/bad-request"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      }
+    },
+    "/api/v2/issuancepolicies/{object_id}/linkedtemplates": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/header.prefer"
+        },
+        {
+          "$ref": "#/components/parameters/path.object-id"
+        }
+      ],
+      "get": {
+        "operationId": "GetIssuancePolicyEntityLinkedTemplates",
+        "summary": "Get Issuance Policy Linked Cert Templates",
+        "description": "Get a list, graph, or count of the certificate templates linked to this Issuance Policy.",
+        "tags": [
+          "Issuance Policies",
+          "Community",
+          "Enterprise"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/query.entity.skip"
+          },
+          {
+            "$ref": "#/components/parameters/query.entity.limit"
+          },
+          {
+            "$ref": "#/components/parameters/query.entity.type"
+          },
+          {
+            "$ref": "#/components/parameters/query.entity.sort-by"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/related-entity-query-results"
+          },
+          "400": {
+            "$ref": "#/components/responses/bad-request"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      }
+    },
     "/api/v2/sites/{object_id}": {
       "parameters": [
         {
@@ -16151,6 +16679,80 @@
           "$ref": "#/components/parameters/header.prefer"
         }
       ],
+      "put": {
+        "operationId": "StartAnalysis",
+        "summary": "Start Analysis",
+        "description": "Submits an analysis request attributed to the authenticated user. The\nendpoint is idempotent — at most one analysis request can be pending at a\ntime. Always returns 202 Accepted with no response body.\n",
+        "tags": [
+          "Datapipe",
+          "Community",
+          "Enterprise"
+        ],
+        "responses": {
+          "202": {
+            "$ref": "#/components/responses/no-content"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "CancelAnalysisRequest",
+        "summary": "Cancel Analysis Request",
+        "description": "Flags the API to request the cancellation of analyzing ingest data.",
+        "tags": [
+          "Datapipe",
+          "Community",
+          "Enterprise"
+        ],
+        "responses": {
+          "202": {
+            "$ref": "#/components/responses/no-content"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not-found"
+          },
+          "409": {
+            "description": "Conflict. You cannot cancel an analysis request because a deletion request is pending",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api.error-wrapper"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      }
+    },
+    "/api/v2/analysis/status": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/header.prefer"
+        }
+      ],
       "get": {
         "operationId": "GetAnalysisRequest",
         "summary": "Get Analysis Request Information",
@@ -16211,73 +16813,6 @@
           },
           "403": {
             "$ref": "#/components/responses/forbidden"
-          },
-          "429": {
-            "$ref": "#/components/responses/too-many-requests"
-          },
-          "500": {
-            "$ref": "#/components/responses/internal-server-error"
-          }
-        }
-      },
-      "put": {
-        "operationId": "StartAnalysis",
-        "summary": "Start Analysis",
-        "description": "Submits an analysis request attributed to the authenticated user. The\nendpoint is idempotent — at most one analysis request can be pending at a\ntime. Always returns 202 Accepted with no response body.\n",
-        "tags": [
-          "Datapipe",
-          "Community",
-          "Enterprise"
-        ],
-        "responses": {
-          "202": {
-            "$ref": "#/components/responses/no-content"
-          },
-          "401": {
-            "$ref": "#/components/responses/unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/forbidden"
-          },
-          "429": {
-            "$ref": "#/components/responses/too-many-requests"
-          },
-          "500": {
-            "$ref": "#/components/responses/internal-server-error"
-          }
-        }
-      },
-      "delete": {
-        "operationId": "CancelAnalysisRequest",
-        "summary": "Cancel Analysis Request",
-        "description": "Flags the API to request the cancellation of analyzing ingest data.",
-        "tags": [
-          "Datapipe",
-          "Community",
-          "Enterprise"
-        ],
-        "responses": {
-          "202": {
-            "$ref": "#/components/responses/no-content"
-          },
-          "401": {
-            "$ref": "#/components/responses/unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/not-found"
-          },
-          "409": {
-            "description": "Conflict. You cannot cancel an analysis request because a deletion request is pending",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/api.error-wrapper"
-                }
-              }
-            }
           },
           "429": {
             "$ref": "#/components/responses/too-many-requests"
@@ -26892,6 +27427,24 @@
           "pattern": "^wait=(-1|[0-9]+)$"
         }
       },
+      "path.legacy-saml-version": {
+        "name": "version",
+        "description": "The API version from the legacy SAML URL, such as `v1` or `v2`. Any value is accepted.",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "path.sso-provider-slug": {
+        "name": "sso_provider_slug",
+        "description": "The slug of the SSO provider, as shown in its login URL.",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
       "query.created-at": {
         "name": "created_at",
         "in": "query",
@@ -33463,6 +34016,7 @@
         "Enterprise CAs",
         "NT Auth Stores",
         "Cert Templates",
+        "Issuance Policies",
         "Sites",
         "Site Servers",
         "Site Subnets",

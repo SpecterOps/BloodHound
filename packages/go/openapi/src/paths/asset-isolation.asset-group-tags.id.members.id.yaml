@@ -23,7 +23,7 @@ parameters:
     schema:
       type: integer
       format: int32
-  - name: asset_group_member_id
+  - name: asset_group_tag_member_id
     description: ID of member to list selectors
     in: path
     required: true

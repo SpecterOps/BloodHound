@@ -100,11 +100,11 @@ func NewV2API(resources v2.Resources, routerInst *router.Router) {
 	// DogTags API
 	routerInst.GET("/api/v2/dog-tags", resources.GetDogTags).RequireAuth()
 	// API Spec
-	routerInst.PathPrefix("/api/v2/swagger", http.HandlerFunc(openapi.HttpHandler))
+	routerInst.PathPrefix("/api/v2/swagger", http.HandlerFunc(openapi.HttpHandler)).ExcludeFromAudit()
 	routerInst.GET("/api/v2/spec", openapi.HttpHandler)
 	// Search API
 	routerInst.GET("/api/v2/search", resources.SearchHandler).RequirePermissions(permissions.GraphDBRead).TrackMetrics()
-	routerInst.GET("/api/v2/available-domains", resources.ListAvailableEnvironments).RequirePermissions(permissions.GraphDBRead)
+	routerInst.GET("/api/v2/available-domains", resources.ListAvailableEnvironments).RequirePermissions(permissions.GraphDBRead).ExcludeFromAudit()
 	// Audit API
 	routerInst.GET("/api/v2/audit", resources.ListAuditLogs).RequirePermissions(permissions.AuditLogRead)
 	// App Config API

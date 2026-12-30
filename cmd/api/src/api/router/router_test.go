@@ -95,3 +95,63 @@ func TestRouter_PanicRecoveryWrapsMatchedRouteRateLimit(t *testing.T) {
 
 	require.Equal(t, http.StatusOK, response.Code, "the panic handler should recover a panic from the limiter")
 }
+
+func TestRouter_ExcludeFromAudit(t *testing.T) {
+	var noopHandler = func(http.ResponseWriter, *http.Request) {}
+
+	testCases := []struct {
+		name          string
+		register      func(routerInst *router.Router)
+		routeTemplate string
+		wantExcluded  bool
+	}{
+		{
+			name: "Excluded route reports excluded",
+			register: func(routerInst *router.Router) {
+				routerInst.GET("/health", noopHandler).ExcludeFromAudit()
+			},
+			routeTemplate: "/health",
+			wantExcluded:  true,
+		},
+		{
+			name: "Excluded path prefix reports excluded",
+			register: func(routerInst *router.Router) {
+				routerInst.PathPrefix("/ui", http.HandlerFunc(noopHandler)).ExcludeFromAudit()
+			},
+			routeTemplate: "/ui",
+			wantExcluded:  true,
+		},
+		{
+			name: "Route with path variables is excluded by its template",
+			register: func(routerInst *router.Router) {
+				routerInst.GET("/api/v2/jobs/{job_id}", noopHandler).RequireAuth().ExcludeFromAudit()
+			},
+			routeTemplate: "/api/v2/jobs/{job_id}",
+			wantExcluded:  true,
+		},
+		{
+			name: "Route without ExcludeFromAudit is audited",
+			register: func(routerInst *router.Router) {
+				routerInst.GET("/api/v2/test", noopHandler)
+			},
+			routeTemplate: "/api/v2/test",
+		},
+		{
+			name: "Excluding one route does not exclude another",
+			register: func(routerInst *router.Router) {
+				routerInst.GET("/health", noopHandler).ExcludeFromAudit()
+				routerInst.GET("/api/v2/test", noopHandler)
+			},
+			routeTemplate: "/api/v2/test",
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			routerInst := router.NewRouter(config.Configuration{}, auth.NewAuthorizer(nil), "")
+			testCase.register(&routerInst)
+
+			require.Equal(t, testCase.wantExcluded, routerInst.IsAuditExcluded(testCase.routeTemplate))
+		})
+	}
+}

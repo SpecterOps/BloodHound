@@ -28,7 +28,7 @@ func Register(routerInst *router.Router, handlerSet *handlers.Handlers) {
 		parameterList = handlers.ParameterListView{}
 		permissions   = auth.Permissions()
 	)
-	routerInst.GET("/api/v2/datapipe/status", handlerSet.GetDatapipeStatus).RequireAuth()
+	routerInst.GET("/api/v2/datapipe/status", handlerSet.GetDatapipeStatus).RequireAuth().ExcludeFromAudit()
 	routerInst.GET("/api/v2/config", handlerSet.GetApplicationConfiguration).RequirePermissions(permissions.AppReadApplicationConfiguration).WithFilters(parameterList)
 	routerInst.PUT("/api/v2/config", handlerSet.SetApplicationConfiguration).RequirePermissions(permissions.AppWriteApplicationConfiguration)
 }

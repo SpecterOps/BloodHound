@@ -47,6 +47,36 @@ type Router struct {
 	postroutingMiddleware    *postroutingMiddlewareStack
 	mux                      *mux.Router
 	authorizer               auth.Authorizer
+
+	// auditExclusions holds the route templates that opted out of endpoint auditing.
+	auditExclusions *auditExclusions
+}
+
+// auditExclusions is the set of route templates that opted out of endpoint auditing (BHADR-0056). Routes add to it
+// while they are registered at startup, and the audit middleware reads it on every request.
+type auditExclusions struct {
+	// mutex guards routeTemplates.
+	mutex sync.RWMutex
+
+	// routeTemplates holds each excluded route template.
+	routeTemplates map[string]struct{}
+}
+
+// add marks routeTemplate as excluded from endpoint auditing.
+func (s *auditExclusions) add(routeTemplate string) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
+	s.routeTemplates[routeTemplate] = struct{}{}
+}
+
+// contains reports whether routeTemplate is excluded from endpoint auditing.
+func (s *auditExclusions) contains(routeTemplate string) bool {
+	s.mutex.RLock()
+	defer s.mutex.RUnlock()
+
+	_, isExcluded := s.routeTemplates[routeTemplate]
+	return isExcluded
 }
 
 type postroutingMiddlewareStack struct {
@@ -122,6 +152,21 @@ type Route struct {
 	handler    *middleware.Wrapper
 	mux        *mux.Route
 	authorizer auth.Authorizer
+
+	// auditExclusions is the router's set of route templates excluded from endpoint auditing.
+	auditExclusions *auditExclusions
+}
+
+// ExcludeFromAudit opts this route out of endpoint auditing. Use it only for the routes BHADR-0056 lists as excluded:
+// high-frequency polling, collector traffic and non-API routes. Every other route is audited.
+func (s *Route) ExcludeFromAudit() *Route {
+	if routeTemplate, err := s.mux.GetPathTemplate(); err != nil {
+		panic(fmt.Sprintf("router: excluding a route from audit requires a path template: %v", err))
+	} else {
+		s.auditExclusions.add(routeTemplate)
+	}
+
+	return s
 }
 
 func (s *Route) Queries(pairs ...string) *Route {
@@ -220,7 +265,18 @@ func NewRouter(cfg config.Configuration, authorizer auth.Authorizer, contentSecu
 	postroutingMiddleware := &postroutingMiddlewareStack{}
 	muxRouter.Use(postroutingMiddleware.Middleware)
 
-	return Router{mux: muxRouter, authorizer: authorizer, postroutingMiddleware: postroutingMiddleware}
+	return Router{
+		mux:                   muxRouter,
+		authorizer:            authorizer,
+		postroutingMiddleware: postroutingMiddleware,
+		auditExclusions:       &auditExclusions{routeTemplates: map[string]struct{}{}},
+	}
+}
+
+// IsAuditExcluded reports whether the route registered with routeTemplate opted out of endpoint auditing with
+// ExcludeFromAudit.
+func (s Router) IsAuditExcluded(routeTemplate string) bool {
+	return s.auditExclusions.contains(routeTemplate)
 }
 
 // UsePostrouting appends middleware after authentication in the matched-route
@@ -306,8 +362,9 @@ func (s Router) PathPrefix(template string, handler http.Handler) *Route {
 	middlewareWrapper.UseBefore(s.buildRouteMiddleware()...)
 
 	return &Route{
-		handler: middlewareWrapper,
-		mux:     s.mux.PathPrefix(template).Handler(middlewareWrapper),
+		handler:         middlewareWrapper,
+		mux:             s.mux.PathPrefix(template).Handler(middlewareWrapper),
+		auditExclusions: s.auditExclusions,
 	}
 }
 
@@ -316,9 +373,10 @@ func (s Router) HandleFunc(template string, handlerFunc func(http.ResponseWriter
 	middlewareWrapper.UseBefore(s.buildRouteMiddleware()...)
 
 	return &Route{
-		handler:    middlewareWrapper,
-		mux:        s.mux.Handle(template, middlewareWrapper),
-		authorizer: s.authorizer,
+		handler:         middlewareWrapper,
+		mux:             s.mux.Handle(template, middlewareWrapper),
+		authorizer:      s.authorizer,
+		auditExclusions: s.auditExclusions,
 	}
 }
 
