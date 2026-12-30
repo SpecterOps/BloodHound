@@ -22,17 +22,16 @@ A collection of types and helper functions for working with values from the conf
 Intended Usage:
 
 const { data } = useGetConfiguration();                   // get data from query as <GetConfigurationResponse | undefined>
-const neo4jConfig = parseNeo4jConfiguration(data);        // narrow to <ConfigurationWithMetadata<Neo4jConfiguration> | undefined>
+const citrixConfig = parseCitrixConfiguration(data);      // narrow to <ConfigurationWithMetadata<CitrixConfiguration> | undefined>
 
-if (neo4jConfig) {
-    console.log(neo4jConfig.key)                          // ok
-    console.log(neo4jConfig.value.batch_write_size)       // ok
-    console.log(neo4jConfig.value.enabled)                // type error
+if (citrixConfig) {
+    console.log(citrixConfig.key)                         // ok
+    console.log(citrixConfig.value.enabled)               // ok
+    console.log(citrixConfig.value.tier_limit)            // type error
 }
 */
 export enum ConfigurationKey {
     PasswordExpiration = 'auth.password_expiration_window',
-    Neo4j = 'neo4j.configuration',
     Citrix = 'analysis.citrix_rdp_support',
     Reconciliation = 'analysis.reconciliation',
     PruneTTL = 'prune.ttl',
@@ -48,14 +47,6 @@ export type PasswordExpirationConfiguration = {
     key: ConfigurationKey.PasswordExpiration;
     value: {
         duration: string;
-    };
-};
-
-export type Neo4jConfiguration = {
-    key: ConfigurationKey.Neo4j;
-    value: {
-        batch_write_size: number;
-        write_flush_size: number;
     };
 };
 
@@ -129,7 +120,6 @@ export type SupportAccountConfiguration = {
 
 export type ConfigurationPayload =
     | PasswordExpirationConfiguration
-    | Neo4jConfiguration
     | CitrixConfiguration
     | ReconciliationConfiguration
     | PruneTTLConfiguration
@@ -148,15 +138,6 @@ export const parsePasswordExpirationConfiguration = (
     response: GetConfigurationResponse | undefined
 ): ConfigurationWithMetadata<PasswordExpirationConfiguration> | undefined => {
     const key = ConfigurationKey.PasswordExpiration;
-    const config = getConfigurationFromKey(response, key);
-
-    return config?.key === key ? config : undefined;
-};
-
-export const parseNeo4jConfiguration = (
-    response: GetConfigurationResponse | undefined
-): ConfigurationWithMetadata<Neo4jConfiguration> | undefined => {
-    const key = ConfigurationKey.Neo4j;
     const config = getConfigurationFromKey(response, key);
 
     return config?.key === key ? config : undefined;
