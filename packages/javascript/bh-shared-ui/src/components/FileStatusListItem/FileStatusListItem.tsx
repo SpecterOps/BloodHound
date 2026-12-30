@@ -52,14 +52,14 @@ const FileStatusListItem: React.FC<{
                 />
             )}
 
-            <div>
+            <div className='z-10 flex items-center pr-2'>
                 {file.status === FileStatus.READY && (
-                    <IconButton onClick={onRemove} aria-label='Remove item' size={12} className='m-2'>
+                    <IconButton onClick={onRemove} aria-label='Remove item' size={12} className='p-1'>
                         <FontAwesomeIcon icon={faTimes} />
                     </IconButton>
                 )}
                 {file.status === FileStatus.FAILURE && (
-                    <IconButton onClick={() => onRefresh(file)} aria-label='Retry upload' size={12} className='m-2'>
+                    <IconButton onClick={() => onRefresh(file)} aria-label='Retry upload' size={12} className='p-1'>
                         <FontAwesomeIcon icon={faRefresh} />
                     </IconButton>
                 )}
