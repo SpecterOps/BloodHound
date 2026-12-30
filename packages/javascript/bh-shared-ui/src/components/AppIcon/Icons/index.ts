@@ -55,6 +55,7 @@ export * from './Marketplace';
 export * from './Progress';
 export * from './ShadowedShield';
 export * from './Shield';
+export * from './Sidebar';
 export * from './SortAsc';
 export * from './SortDesc';
 export * from './SortEmpty';
