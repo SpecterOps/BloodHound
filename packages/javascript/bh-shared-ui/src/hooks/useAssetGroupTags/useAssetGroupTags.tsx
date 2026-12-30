@@ -33,7 +33,7 @@ import {
     type AssetGroupTagType,
     type RequestOptions,
 } from 'js-client-library';
-import { useInfiniteQuery, useQuery } from 'react-query';
+import { useInfiniteQuery, useQuery, type UseQueryOptions } from 'react-query';
 import { TagLabelPrefix } from '../../constants';
 import { SortOrderAscending, type SortOrder } from '../../types';
 import { apiClient, type GenericQueryOptions } from '../../utils';
@@ -364,8 +364,13 @@ export const useRuleMembersInfiniteQuery = (
         enabled: tagId !== undefined && ruleId !== undefined && (enabled === undefined ? true : enabled),
     });
 
-export const useMemberInfo = (tagId: string = '', memberId: string = '') =>
+export const useMemberInfo = (
+    tagId: string = '',
+    memberId: string = '',
+    queryOptions?: Pick<UseQueryOptions, 'retry'>
+) =>
     useQuery({
+        ...queryOptions,
         queryKey: privilegeZonesKeys.memberDetail(tagId, memberId),
         queryFn: async ({ signal }) => {
             return apiClient.getAssetGroupTagMemberInfo(tagId, memberId, { signal }).then((res) => {
@@ -395,18 +400,17 @@ export const useAssetGroupTagInfo = (tagId: string) =>
         enabled: tagId !== '',
     });
 
-export const useOrderedTags = () => {
-    const select = (tags: AssetGroupTag[]) =>
-        tags
-            .filter((tag) => tag.type === AssetGroupTagTypeZone)
-            .sort((a, b) => {
-                const aPos = a.position ?? 0;
-                const bPos = b.position ?? 0;
-                return aPos - bPos;
-            });
+/** Zones ordered by position, highest privilege first. */
+export const selectOrderedZones = (tags: AssetGroupTag[]) =>
+    tags
+        .filter((tag) => tag.type === AssetGroupTagTypeZone)
+        .sort((a, b) => {
+            const aPos = a.position ?? 0;
+            const bPos = b.position ?? 0;
+            return aPos - bPos;
+        });
 
-    return useTagsQuery({ select });
-};
+export const useOrderedTags = () => useTagsQuery({ select: selectOrderedZones });
 
 export const useHighestPrivilegeTag = () => {
     const { data: orderedTags, isLoading, isError } = useOrderedTags();
@@ -422,12 +426,12 @@ export const useHighestPrivilegeTagId = () => {
     return { isLoading, isError, tagId };
 };
 
-export const useLabels = () => {
-    const labelTypes: AssetGroupTagType[] = [AssetGroupTagTypeLabel, AssetGroupTagTypeOwned];
-    const select = (tags: AssetGroupTag[]) => tags.filter((tag) => labelTypes.includes(tag.type));
+const labelTypes: AssetGroupTagType[] = [AssetGroupTagTypeLabel, AssetGroupTagTypeOwned];
 
-    return useTagsQuery({ select });
-};
+/** Labels, including the Owned tag. */
+export const selectLabels = (tags: AssetGroupTag[]) => tags.filter((tag) => labelTypes.includes(tag.type));
+
+export const useLabels = () => useTagsQuery({ select: selectLabels });
 
 export const useOwnedTagId = () => {
     const tagsQuery = useTagsQuery();

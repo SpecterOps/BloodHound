@@ -16,13 +16,15 @@
 
 import { HTMLProps } from 'react';
 import { EntityInfoDataTableGraphed, EntityInfoPanel } from '../../components';
-import { isNodeResponse, isRelationshipResponse, useExploreSelectedItem } from '../../hooks';
+import { isNodeResponse, isRelationshipResponse, useExploreSelectedItem, useTagsQuery } from '../../hooks';
 import { EdgeInfoPane } from './EdgeInfo';
+import { getPrivilegeZoneTables } from './EntityPrivilegeZoneSection';
 
 const defaultClasses: HTMLProps<HTMLElement>['className'] = 'bottom-0 top-0 py-4 absolute right-4';
 
 const GraphItemInformationPanel = () => {
     const { selectedItem, selectedItemQuery } = useExploreSelectedItem();
+    const tagsQuery = useTagsQuery();
 
     if (!selectedItem || selectedItemQuery.isLoading) {
         return null;
@@ -44,6 +46,7 @@ const GraphItemInformationPanel = () => {
                 className={defaultClasses}
                 selectedNode={selectedItemQuery.data}
                 DataTable={EntityInfoDataTableGraphed}
+                additionalTables={getPrivilegeZoneTables(selectedItemQuery.data.node_id.toString(), tagsQuery.data)}
             />
         );
     }

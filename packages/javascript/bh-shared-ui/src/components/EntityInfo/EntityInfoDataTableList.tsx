@@ -45,19 +45,27 @@ const EntityInfoList: React.FC<EntityInfoContentProps> = ({ selectedNode, additi
                 );
             })}
 
-            {additionalTables?.map((table, index) => {
-                const { sectionProps, TableComponent } = table;
-                return (
-                    <React.Fragment key={index}>
-                        <Box padding={1}>
-                            <Divider />
-                        </Box>
-                        <TableComponent {...sectionProps} />
-                    </React.Fragment>
-                );
-            })}
+            <EntityInfoAdditionalTables additionalTables={additionalTables} />
         </div>
     );
 };
+
+export const EntityInfoAdditionalTables: React.FC<Pick<EntityInfoContentProps, 'additionalTables'>> = ({
+    additionalTables,
+}) => (
+    <>
+        {additionalTables?.map((table, index) => {
+            const { sectionProps, TableComponent } = table;
+            return (
+                <React.Fragment key={index}>
+                    <Box padding={1}>
+                        <Divider />
+                    </Box>
+                    <TableComponent {...sectionProps} />
+                </React.Fragment>
+            );
+        })}
+    </>
+);
 
 export default EntityInfoList;
