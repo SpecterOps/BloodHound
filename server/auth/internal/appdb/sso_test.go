@@ -64,7 +64,7 @@ func TestStore_ListAuthProviders_SQL(t *testing.T) {
 				rows := pool.NewRows(providerColumns()).
 					AddRow(int32(1), "OIDC", 2, "oidc", []byte(`{"auto_provision":{"enabled":true,"default_role_id":3}}`), []byte(`{"id":10,"client_id":"client","issuer":"issuer","sso_provider_id":1}`), nil).
 					AddRow(int32(2), "SAML", 1, "saml", nil, nil, []byte(`{"id":20,"name":"saml","issuer_uri":"issuer","ous":["email"],"sso_provider_id":2}`))
-				pool.ExpectQuery(providerQuery + " ORDER BY sso.created_at").WithArgs().WillReturnRows(rows)
+				pool.ExpectQuery(providerQuery + " ORDER BY sso.created_at ASC").WithArgs().WillReturnRows(rows)
 			},
 			expectedCount: 2,
 			assertResult: func(t *testing.T, providers []services.SSOProvider) {
@@ -84,7 +84,7 @@ func TestStore_ListAuthProviders_SQL(t *testing.T) {
 				rows := pool.NewRows(providerColumns()).
 					AddRow(int32(1), "OIDC", 2, "oidc", nil, []byte(`{"id":10,"deleted_at":"2026-11-20T12:30:00.123456Z"}`), nil).
 					AddRow(int32(2), "SAML", 1, "saml", nil, nil, []byte(`{"id":20,"deleted_at":"2026-11-20T12:30:00.123456Z"}`))
-				pool.ExpectQuery(providerQuery + " ORDER BY sso.created_at").WithArgs().WillReturnRows(rows)
+				pool.ExpectQuery(providerQuery + " ORDER BY sso.created_at ASC").WithArgs().WillReturnRows(rows)
 			},
 			expectedCount: 2,
 			assertResult: func(t *testing.T, providers []services.SSOProvider) {
@@ -101,7 +101,7 @@ func TestStore_ListAuthProviders_SQL(t *testing.T) {
 				rows := pool.NewRows(providerColumns()).
 					AddRow(int32(1), "OIDC", 2, "oidc", nil, []byte(`{"id":10,"deleted_at":null}`), nil).
 					AddRow(int32(2), "SAML", 1, "saml", nil, nil, []byte(`{"id":20,"deleted_at":null}`))
-				pool.ExpectQuery(providerQuery + " ORDER BY sso.created_at").WithArgs().WillReturnRows(rows)
+				pool.ExpectQuery(providerQuery + " ORDER BY sso.created_at ASC").WithArgs().WillReturnRows(rows)
 			},
 			expectedCount: 2,
 			assertResult: func(t *testing.T, providers []services.SSOProvider) {
@@ -115,7 +115,7 @@ func TestStore_ListAuthProviders_SQL(t *testing.T) {
 		{
 			name: "Returns an error for malformed OIDC provider JSON",
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				pool.ExpectQuery(providerQuery + " ORDER BY sso.created_at").WithArgs().
+				pool.ExpectQuery(providerQuery + " ORDER BY sso.created_at ASC").WithArgs().
 					WillReturnRows(pool.NewRows(providerColumns()).
 						AddRow(int32(1), "OIDC", 2, "oidc", []byte(`{}`), []byte(`{`), nil))
 			},
@@ -127,7 +127,7 @@ func TestStore_ListAuthProviders_SQL(t *testing.T) {
 		{
 			name: "Returns an error for malformed SAML provider JSON",
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				pool.ExpectQuery(providerQuery + " ORDER BY sso.created_at").WithArgs().
+				pool.ExpectQuery(providerQuery + " ORDER BY sso.created_at ASC").WithArgs().
 					WillReturnRows(pool.NewRows(providerColumns()).
 						AddRow(int32(2), "SAML", 1, "saml", []byte(`{}`), nil, []byte(`{`)))
 			},
@@ -139,7 +139,7 @@ func TestStore_ListAuthProviders_SQL(t *testing.T) {
 		{
 			name: "Returns an error for malformed SSO config JSON",
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				pool.ExpectQuery(providerQuery + " ORDER BY sso.created_at").WithArgs().
+				pool.ExpectQuery(providerQuery + " ORDER BY sso.created_at ASC").WithArgs().
 					WillReturnRows(pool.NewRows(providerColumns()).
 						AddRow(int32(1), "OIDC", 2, "oidc", []byte(`{`), []byte(`{"client_id":"client"}`), nil))
 			},
@@ -167,7 +167,7 @@ func TestStore_ListAuthProviders_SQL(t *testing.T) {
 				},
 			},
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				pool.ExpectQuery(providerQuery+" AND sso.name <> $1 AND sso.name <> $2 ORDER BY sso.created_at").
+				pool.ExpectQuery(providerQuery+" AND sso.name <> $1 AND sso.name <> $2 ORDER BY sso.created_at ASC").
 					WithArgs("Alpha", "Beta").
 					WillReturnRows(pool.NewRows(providerColumns()))
 			},
@@ -182,7 +182,7 @@ func TestStore_ListAuthProviders_SQL(t *testing.T) {
 				"type": {{Field: "type", Operator: params.Equals, Value: "2"}},
 			},
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				pool.ExpectQuery(providerQuery+" AND (sso.name = $1 OR sso.name = $2) AND sso.type = $3 ORDER BY sso.created_at").
+				pool.ExpectQuery(providerQuery+" AND (sso.name = $1 OR sso.name = $2) AND sso.type = $3 ORDER BY sso.created_at ASC").
 					WithArgs("Alpha", "Beta", int32(2)).
 					WillReturnRows(pool.NewRows(providerColumns()))
 			},
@@ -194,7 +194,7 @@ func TestStore_ListAuthProviders_SQL(t *testing.T) {
 				"created_at": {{Field: "created_at", Operator: params.GreaterThanOrEquals, Value: "2026-01-01T00:00:00Z"}},
 			},
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				pool.ExpectQuery(providerQuery+" AND sso.created_at >= $1 AND sso.type = $2 ORDER BY sso.created_at").
+				pool.ExpectQuery(providerQuery+" AND sso.created_at >= $1 AND sso.type = $2 ORDER BY sso.created_at ASC").
 					WithArgs(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC), int32(2)).
 					WillReturnRows(pool.NewRows(providerColumns()))
 			},
@@ -203,7 +203,7 @@ func TestStore_ListAuthProviders_SQL(t *testing.T) {
 			name:    "Supports created_at null equality without timestamp parsing",
 			filters: params.Filters{"created_at": {{Field: "created_at", Operator: params.Equals, Value: "null"}}},
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				pool.ExpectQuery(providerQuery + " AND sso.created_at IS NULL ORDER BY sso.created_at").WithArgs().
+				pool.ExpectQuery(providerQuery + " AND sso.created_at IS NULL ORDER BY sso.created_at ASC").WithArgs().
 					WillReturnRows(pool.NewRows(providerColumns()))
 			},
 		},
@@ -211,7 +211,7 @@ func TestStore_ListAuthProviders_SQL(t *testing.T) {
 			name:    "Supports created_at null inequality without timestamp parsing",
 			filters: params.Filters{"created_at": {{Field: "created_at", Operator: params.NotEquals, Value: "null"}}},
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				pool.ExpectQuery(providerQuery + " AND sso.created_at IS NOT NULL ORDER BY sso.created_at").WithArgs().
+				pool.ExpectQuery(providerQuery + " AND sso.created_at IS NOT NULL ORDER BY sso.created_at ASC").WithArgs().
 					WillReturnRows(pool.NewRows(providerColumns()))
 			},
 		},
@@ -219,7 +219,7 @@ func TestStore_ListAuthProviders_SQL(t *testing.T) {
 			name:    "Accepts date-only created_at operands",
 			filters: params.Filters{"created_at": {{Field: "created_at", Operator: params.GreaterThanOrEquals, Value: "2026-01-01"}}},
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				pool.ExpectQuery(providerQuery + " AND sso.created_at >= $1 ORDER BY sso.created_at").
+				pool.ExpectQuery(providerQuery + " AND sso.created_at >= $1 ORDER BY sso.created_at ASC").
 					WithArgs(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)).
 					WillReturnRows(pool.NewRows(providerColumns()))
 			},
@@ -228,7 +228,7 @@ func TestStore_ListAuthProviders_SQL(t *testing.T) {
 			name:    "Supports updated_at null equality without timestamp parsing",
 			filters: params.Filters{"updated_at": {{Field: "updated_at", Operator: params.Equals, Value: "null"}}},
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				pool.ExpectQuery(providerQuery + " AND sso.updated_at IS NULL ORDER BY sso.created_at").WithArgs().
+				pool.ExpectQuery(providerQuery + " AND sso.updated_at IS NULL ORDER BY sso.created_at ASC").WithArgs().
 					WillReturnRows(pool.NewRows(providerColumns()))
 			},
 		},
@@ -236,7 +236,7 @@ func TestStore_ListAuthProviders_SQL(t *testing.T) {
 			name:    "Supports updated_at null inequality without timestamp parsing",
 			filters: params.Filters{"updated_at": {{Field: "updated_at", Operator: params.NotEquals, Value: "null"}}},
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				pool.ExpectQuery(providerQuery + " AND sso.updated_at IS NOT NULL ORDER BY sso.created_at").WithArgs().
+				pool.ExpectQuery(providerQuery + " AND sso.updated_at IS NOT NULL ORDER BY sso.created_at ASC").WithArgs().
 					WillReturnRows(pool.NewRows(providerColumns()))
 			},
 		},
@@ -244,7 +244,7 @@ func TestStore_ListAuthProviders_SQL(t *testing.T) {
 			name:    "Accepts date-only updated_at operands",
 			filters: params.Filters{"updated_at": {{Field: "updated_at", Operator: params.GreaterThanOrEquals, Value: "2026-01-01"}}},
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				pool.ExpectQuery(providerQuery + " AND sso.updated_at >= $1 ORDER BY sso.created_at").
+				pool.ExpectQuery(providerQuery + " AND sso.updated_at >= $1 ORDER BY sso.created_at ASC").
 					WithArgs(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)).
 					WillReturnRows(pool.NewRows(providerColumns()))
 			},
@@ -257,7 +257,7 @@ func TestStore_ListAuthProviders_SQL(t *testing.T) {
 				"updated_at": {{Field: "updated_at", Operator: params.NotEquals, Value: "null"}},
 			},
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				pool.ExpectQuery(providerQuery + " AND sso.created_at IS NULL AND sso.name = $1 AND sso.updated_at IS NOT NULL ORDER BY sso.created_at").
+				pool.ExpectQuery(providerQuery + " AND sso.created_at IS NULL AND sso.name = $1 AND sso.updated_at IS NOT NULL ORDER BY sso.created_at ASC").
 					WithArgs("Example").WillReturnRows(pool.NewRows(providerColumns()))
 			},
 		},
@@ -279,14 +279,14 @@ func TestStore_ListAuthProviders_SQL(t *testing.T) {
 		{
 			name: "Wraps the list query error",
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				pool.ExpectQuery(providerQuery + " ORDER BY sso.created_at").WithArgs().WillReturnError(queryErr)
+				pool.ExpectQuery(providerQuery + " ORDER BY sso.created_at ASC").WithArgs().WillReturnError(queryErr)
 			},
 			expectStrErr: queryErr.Error(),
 		},
 		{
 			name: "Wraps the row reading error",
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				pool.ExpectQuery(providerQuery + " ORDER BY sso.created_at").WithArgs().
+				pool.ExpectQuery(providerQuery + " ORDER BY sso.created_at ASC").WithArgs().
 					WillReturnRows(pool.NewRows(providerColumns()).AddRow(1, "OIDC", 2, "oidc", nil, nil, nil).RowError(0, queryErr))
 			},
 			expectStrErr: queryErr.Error(),
@@ -312,9 +312,12 @@ func TestStore_ListAuthProviders_SQL(t *testing.T) {
 			expectedErr: services.ErrInvalidProviderQuery,
 		},
 		{
-			name:        "Rejects unsupported sort directions before querying",
-			sortItems:   params.SortItems{{Field: "name", Direction: "sideways"}},
-			expectedErr: services.ErrInvalidProviderQuery,
+			name:      "Replaces the default sort with ascending sort arguments",
+			sortItems: params.SortItems{{Field: "type", Direction: params.Ascending}, {Field: "id", Direction: params.Descending}},
+			setupMock: func(pool pgxmock.PgxPoolIface) {
+				pool.ExpectQuery(providerQuery + " ORDER BY sso.type ASC, sso.id DESC").WithArgs().
+					WillReturnRows(pool.NewRows(providerColumns()))
+			},
 		},
 	}
 

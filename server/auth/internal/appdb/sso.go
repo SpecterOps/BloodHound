@@ -21,14 +21,13 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"sort"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/huandu/go-sqlbuilder"
 	"github.com/jackc/pgx/v5"
 	"github.com/specterops/bloodhound/packages/go/params"
+	paramsql "github.com/specterops/bloodhound/packages/go/params/sql"
 	"github.com/specterops/bloodhound/server/auth/internal/services"
 )
 
@@ -69,128 +68,34 @@ type authProviderRow struct {
 	SAMLProvider []byte `db:"saml_provider"`
 }
 
-func buildSSOProviderSort(sortItems params.SortItems, columns map[string]string) ([]string, error) {
-	if len(sortItems) == 0 {
-		return []string{qualify(ssoProviderAlias, ssoProviderColumnCreatedAt)}, nil
+// parseInt32 converts a base-10 filter value to an int32.
+func parseInt32(value string) (int32, error) {
+	if parsed, err := strconv.ParseInt(value, 10, 32); err != nil {
+		return 0, fmt.Errorf("value %q is not an integer", value)
+	} else {
+		return int32(parsed), nil
 	}
-
-	var orderByCols = make([]string, 0, len(sortItems))
-
-	for _, item := range sortItems {
-		if column, isSortable := columns[item.Field]; !isSortable {
-			return nil, fmt.Errorf("%w: SSO provider sort references unknown field %q", services.ErrInvalidProviderQuery, item.Field)
-		} else if item.Direction != params.Ascending && item.Direction != params.Descending {
-			return nil, fmt.Errorf("%w: invalid sort direction %q", services.ErrInvalidProviderQuery, item.Direction)
-		} else {
-			orderByCols = append(orderByCols, column+" "+strings.ToUpper(string(item.Direction)))
-		}
-	}
-
-	return orderByCols, nil
 }
 
-func buildSSOProviderFilter(queryFilters params.Filters, columns map[string]string) (*sqlbuilder.WhereClause, error) {
-	var (
-		condition   = sqlbuilder.NewCond()
-		whereClause = sqlbuilder.NewWhereClause()
-		fields      = make([]string, 0, len(queryFilters))
-	)
-
-	for field := range queryFilters {
-		fields = append(fields, field)
+// parseProviderTimestamp converts a timestamp filter value, accepting an RFC3339 timestamp or a YYYY-MM-DD
+// date.
+func parseProviderTimestamp(value string) (time.Time, error) {
+	if parsed, err := time.Parse(time.RFC3339Nano, value); err == nil {
+		return parsed, nil
+	} else if parsed, err := time.Parse(time.DateOnly, value); err != nil {
+		return time.Time{}, fmt.Errorf("value %q is not an RFC3339 timestamp or YYYY-MM-DD date", value)
+	} else {
+		return parsed, nil
 	}
-
-	sort.Strings(fields)
-
-	for _, field := range fields {
-		var (
-			fieldFilters = queryFilters[field]
-			andClauses   = make([]string, 0, len(fieldFilters))
-			orClauses    = make([]string, 0, len(fieldFilters))
-		)
-
-		for _, filter := range fieldFilters {
-			var clause string
-
-			column, isFilterable := columns[filter.Field]
-			if !isFilterable {
-				return nil, fmt.Errorf("%w: SSO provider filter references unknown field %q", services.ErrInvalidProviderQuery, filter.Field)
-			}
-
-			// The middleware validates the field and operator but passes the value through as a raw string.
-			// Convert the value to the column's type so that a bad value returns a 400 rather than a Postgres cast error surfaced as a 500
-			var value any = filter.Value
-
-			switch filter.Field {
-			case "id", "type":
-				if parsed, err := strconv.ParseInt(filter.Value, 10, 32); err != nil {
-					return nil, fmt.Errorf("%w: %s filter value %q is not an integer", services.ErrInvalidProviderQuery, filter.Field, filter.Value)
-				} else {
-					value = int32(parsed)
-				}
-			case "created_at", "updated_at":
-				if filter.Value == "null" && (filter.Operator == params.Equals || filter.Operator == params.NotEquals) {
-					value = nil
-				} else if parsed, err := time.Parse(time.RFC3339Nano, filter.Value); err == nil {
-					value = parsed
-				} else if parsed, err := time.Parse(time.DateOnly, filter.Value); err != nil {
-					return nil, fmt.Errorf("%w: %s filter value %q is not an RFC3339 timestamp or YYYY-MM-DD date", services.ErrInvalidProviderQuery, filter.Field, filter.Value)
-				} else {
-					value = parsed
-				}
-			}
-
-			switch filter.Operator {
-			case params.Equals:
-				if value == nil {
-					clause = condition.IsNull(column)
-				} else {
-					clause = condition.Equal(column, value)
-				}
-			case params.NotEquals:
-				if value == nil {
-					clause = condition.IsNotNull(column)
-				} else {
-					clause = condition.NotEqual(column, value)
-				}
-			case params.GreaterThan:
-				clause = condition.GreaterThan(column, value)
-			case params.GreaterThanOrEquals:
-				clause = condition.GreaterEqualThan(column, value)
-			case params.LessThan:
-				clause = condition.LessThan(column, value)
-			case params.LessThanOrEquals:
-				clause = condition.LessEqualThan(column, value)
-			case params.ApproximatelyEquals:
-				clause = condition.ILike(column, "%"+filter.Value+"%")
-			default:
-				return nil, fmt.Errorf("%w: SSO provider filter uses unsupported operator %q", services.ErrInvalidProviderQuery, filter.Operator)
-			}
-
-			if filter.SetOperator == params.FilterOr {
-				orClauses = append(orClauses, clause)
-			} else {
-				andClauses = append(andClauses, clause)
-			}
-		}
-
-		if len(andClauses) > 0 {
-			whereClause.AddWhereExpr(condition.Args, andClauses...)
-		}
-
-		if len(orClauses) > 0 {
-			whereClause.AddWhereExpr(condition.Args, condition.Or(orClauses...))
-		}
-	}
-
-	return whereClause, nil
 }
 
 // ListAuthProviders loads both provider kinds and their protocol details
 func (s *Store) ListAuthProviders(ctx context.Context, filters params.Filters, sortItems params.SortItems) ([]services.SSOProvider, error) {
 	var (
-		columns           = qualifyAll(ssoProviderAlias, ssoProviderColumns...)
-		filterSortColumns = map[string]string{
+		columns       = qualifyAll(ssoProviderAlias, ssoProviderColumns...)
+		selectBuilder = sqlbuilder.PostgreSQL.NewSelectBuilder()
+
+		columnAliases = map[string]string{
 			ssoProviderColumnID:        qualify(ssoProviderAlias, ssoProviderColumnID),
 			ssoProviderColumnName:      qualify(ssoProviderAlias, ssoProviderColumnName),
 			ssoProviderColumnSlug:      qualify(ssoProviderAlias, ssoProviderColumnSlug),
@@ -198,19 +103,21 @@ func (s *Store) ListAuthProviders(ctx context.Context, filters params.Filters, s
 			ssoProviderColumnCreatedAt: qualify(ssoProviderAlias, ssoProviderColumnCreatedAt),
 			ssoProviderColumnUpdatedAt: qualify(ssoProviderAlias, ssoProviderColumnUpdatedAt),
 		}
+
+		// The middleware passes values through as raw strings. Convert them to the column's type so that a
+		// bad value returns a 400 rather than a Postgres cast error surfaced as a 500.
+		filterOverrides = map[string]paramsql.FilterOverride{
+			ssoProviderColumnID:        paramsql.OverrideParsed(parseInt32),
+			ssoProviderColumnType:      paramsql.OverrideParsed(parseInt32),
+			ssoProviderColumnCreatedAt: paramsql.OverrideParsed(parseProviderTimestamp),
+			ssoProviderColumnUpdatedAt: paramsql.OverrideParsed(parseProviderTimestamp),
+		}
 	)
 
-	filterWhereClause, err := buildSSOProviderFilter(filters, filterSortColumns)
-	if err != nil {
-		return nil, err
+	if len(sortItems) == 0 {
+		sortItems = params.SortItems{{Field: ssoProviderColumnCreatedAt, Direction: params.Ascending}}
 	}
 
-	sortOrderByCols, err := buildSSOProviderSort(sortItems, filterSortColumns)
-	if err != nil {
-		return nil, err
-	}
-
-	selectBuilder := sqlbuilder.PostgreSQL.NewSelectBuilder()
 	selectBuilder.Select(append(columns,
 		selectBuilder.As("to_jsonb("+oidcProviderAlias+")", "oidc_provider"),
 		selectBuilder.As("to_jsonb("+samlProviderAlias+")", "saml_provider"),
@@ -226,8 +133,14 @@ func (s *Store) ListAuthProviders(ctx context.Context, filters params.Filters, s
 	)
 	// Retain OIDC visibility controlled by the legacy feature flag
 	selectBuilder.Where("(sso.type = 1 OR (SELECT enabled FROM feature_flags WHERE key = 'oidc_support'))")
-	selectBuilder.AddWhereClause(filterWhereClause)
-	selectBuilder.OrderBy(sortOrderByCols...)
+
+	if err := paramsql.BuildParams(
+		paramsql.BuilderInput{Filters: filters, Sort: sortItems},
+		paramsql.BuilderOutput{SelectBuilder: selectBuilder},
+		paramsql.BuilderOptions{ColumnAliases: columnAliases, FilterOverrides: filterOverrides},
+	); err != nil {
+		return nil, fmt.Errorf("%w: %s", services.ErrInvalidProviderQuery, err)
+	}
 
 	selectQuery, args := selectBuilder.Build()
 

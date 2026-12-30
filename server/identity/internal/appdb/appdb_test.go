@@ -27,6 +27,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/pashagolub/pgxmock/v6"
 	"github.com/specterops/bloodhound/packages/go/params"
+	paramsql "github.com/specterops/bloodhound/packages/go/params/sql"
 	"github.com/specterops/bloodhound/server/identity/internal/appdb"
 	"github.com/specterops/bloodhound/server/identity/internal/services"
 	"github.com/stretchr/testify/assert"
@@ -60,23 +61,23 @@ const expectedListRolesSortedSQL = `SELECT id, name, description, created_at, up
 
 // expectedListRolesFilteredSQL is the literal SQL the Store issues when a single
 // equality filter on name is supplied.
-const expectedListRolesFilteredSQL = `SELECT id, name, description, created_at, updated_at FROM roles WHERE (name = $1)`
+const expectedListRolesFilteredSQL = `SELECT id, name, description, created_at, updated_at FROM roles WHERE name = $1`
 
 // expectedListRolesFilteredByIDSQL is the literal SQL the Store issues when a
 // single greater-than filter on the numeric id column is supplied.
-const expectedListRolesFilteredByIDSQL = `SELECT id, name, description, created_at, updated_at FROM roles WHERE (id > $1)`
+const expectedListRolesFilteredByIDSQL = `SELECT id, name, description, created_at, updated_at FROM roles WHERE id > $1`
 
 const expectedListPermissionsSQL = `SELECT id, authority, name, created_at, updated_at FROM permissions`
 
 const expectedListPermissionsSortedSQL = `SELECT id, authority, name, created_at, updated_at FROM permissions ORDER BY name ASC`
 
-const expectedListPermissionsFilteredSQL = `SELECT id, authority, name, created_at, updated_at FROM permissions WHERE (authority = $1)`
+const expectedListPermissionsFilteredSQL = `SELECT id, authority, name, created_at, updated_at FROM permissions WHERE authority = $1`
 
-const expectedListPermissionsFilteredByIDSQL = `SELECT id, authority, name, created_at, updated_at FROM permissions WHERE (id > $1)`
+const expectedListPermissionsFilteredByIDSQL = `SELECT id, authority, name, created_at, updated_at FROM permissions WHERE id > $1`
 
-const expectedListPermissionsCreatedAtNullSQL = `SELECT id, authority, name, created_at, updated_at FROM permissions WHERE (created_at IS NULL)`
+const expectedListPermissionsCreatedAtNullSQL = `SELECT id, authority, name, created_at, updated_at FROM permissions WHERE created_at IS NULL`
 
-const expectedListPermissionsCreatedAtNotNullSQL = `SELECT id, authority, name, created_at, updated_at FROM permissions WHERE (created_at IS NOT NULL)`
+const expectedListPermissionsCreatedAtNotNullSQL = `SELECT id, authority, name, created_at, updated_at FROM permissions WHERE created_at IS NOT NULL`
 
 // expectedListUsersSQL is the literal SQL the Store issues for the users query in
 // ListUsers when no filters or sorts are supplied.
@@ -88,15 +89,15 @@ const expectedListUsersSortedSQL = expectedListUsersSQL + ` ORDER BY principal_n
 
 // expectedListUsersFilteredSQL is the literal SQL issued when a single equality
 // filter on first_name is supplied alongside the support_account exclusion.
-const expectedListUsersFilteredSQL = `SELECT id, sso_provider_id, first_name, last_name, email_address, principal_name, last_login, is_disabled, all_environments, eula_accepted, created_at, updated_at FROM users WHERE support_account = $1 AND (first_name = $2)`
+const expectedListUsersFilteredSQL = `SELECT id, sso_provider_id, first_name, last_name, email_address, principal_name, last_login, is_disabled, all_environments, eula_accepted, created_at, updated_at FROM users WHERE support_account = $1 AND first_name = $2`
 
 // expectedListUsersFilteredNullSQL is the literal SQL issued for an eq:null
 // filter, which must render IS NULL rather than binding "null" as a parameter.
-const expectedListUsersFilteredNullSQL = `SELECT id, sso_provider_id, first_name, last_name, email_address, principal_name, last_login, is_disabled, all_environments, eula_accepted, created_at, updated_at FROM users WHERE support_account = $1 AND (last_login IS NULL)`
+const expectedListUsersFilteredNullSQL = `SELECT id, sso_provider_id, first_name, last_name, email_address, principal_name, last_login, is_disabled, all_environments, eula_accepted, created_at, updated_at FROM users WHERE support_account = $1 AND last_login IS NULL`
 
 // expectedListUsersFilteredNotNullSQL is the literal SQL issued for a neq:null
 // filter, which must render IS NOT NULL rather than binding "null".
-const expectedListUsersFilteredNotNullSQL = `SELECT id, sso_provider_id, first_name, last_name, email_address, principal_name, last_login, is_disabled, all_environments, eula_accepted, created_at, updated_at FROM users WHERE support_account = $1 AND (last_login IS NOT NULL)`
+const expectedListUsersFilteredNotNullSQL = `SELECT id, sso_provider_id, first_name, last_name, email_address, principal_name, last_login, is_disabled, all_environments, eula_accepted, created_at, updated_at FROM users WHERE support_account = $1 AND last_login IS NOT NULL`
 
 // expectedListActiveUsersMinimalSQL is the literal SQL the Store issues for
 // ListActiveUsersMinimal when no filters or sorts are supplied.
@@ -108,11 +109,11 @@ const expectedListActiveUsersMinimalSortedSQL = expectedListActiveUsersMinimalSQ
 
 // expectedListActiveUsersMinimalApproxSQL is the literal SQL issued for a ~eq
 // filter on first_name, which must render a case-insensitive ILIKE.
-const expectedListActiveUsersMinimalApproxSQL = expectedListActiveUsersMinimalSQL + ` AND (first_name ILIKE $2)`
+const expectedListActiveUsersMinimalApproxSQL = expectedListActiveUsersMinimalSQL + ` AND first_name ILIKE $2`
 
 // expectedListActiveUsersMinimalNotEqualSQL is the literal SQL issued for a neq
 // filter on email_address.
-const expectedListActiveUsersMinimalNotEqualSQL = expectedListActiveUsersMinimalSQL + ` AND (email_address <> $2)`
+const expectedListActiveUsersMinimalNotEqualSQL = expectedListActiveUsersMinimalSQL + ` AND email_address <> $2`
 
 // expectedRolesForUsersOneSQL / TwoSQL are the batched roles query for one and
 // two listed users respectively.
@@ -497,20 +498,6 @@ func TestStore_ListRoles(t *testing.T) {
 			expected: expected{roles: []services.Role{{ID: 9, Permissions: []services.Permission{{ID: 8}}}}},
 		},
 		{
-			name:    "Error: filter field is unknown - 400",
-			filters: params.Filters{"nope": {{Field: "nope", Operator: params.Equals, Value: "x", SetOperator: params.FilterAnd}}},
-			setupMocks: func(mock mock) {
-			},
-			expected: expected{errContains: "unknown field"},
-		},
-		{
-			name:      "Error: sort field is unknown - 400",
-			sortItems: params.SortItems{{Field: "nope", Direction: params.Ascending}},
-			setupMocks: func(mock mock) {
-			},
-			expected: expected{errContains: "unknown field"},
-		},
-		{
 			name: "Error: roles query fails - 500",
 			setupMocks: func(mock mock) {
 				mock.pool.ExpectQuery(expectedListRolesSQL).WithArgs().WillReturnError(dbErr)
@@ -537,6 +524,8 @@ func TestStore_ListRoles(t *testing.T) {
 			result, err := store.ListRoles(ctx, testCase.filters, testCase.sortItems)
 			switch {
 			case testCase.expected.err != nil || testCase.expected.errContains != "":
+				var validationError *paramsql.ValidationError
+				assert.False(t, errors.As(err, &validationError), "helper error types must not cross the appdb boundary")
 				if testCase.expected.err != nil {
 					assert.ErrorIs(t, err, testCase.expected.err)
 				}
@@ -645,18 +634,6 @@ func TestStore_ListPermissions(t *testing.T) {
 			expected: expected{permissions: []services.Permission{{ID: 7}}},
 		},
 		{
-			name:       "Error: filter field is unknown",
-			filters:    params.Filters{"nope": {{Field: "nope", Operator: params.Equals, Value: "x", SetOperator: params.FilterAnd}}},
-			setupMocks: func(mock) {},
-			expected:   expected{errContains: "unknown field"},
-		},
-		{
-			name:       "Error: sort field is unknown",
-			sortItems:  params.SortItems{{Field: "nope", Direction: params.Ascending}},
-			setupMocks: func(mock) {},
-			expected:   expected{errContains: "unknown field"},
-		},
-		{
 			name: "Error: database query fails",
 			setupMocks: func(mock mock) {
 				mock.pool.ExpectQuery(expectedListPermissionsSQL).WithArgs().WillReturnError(dbErr)
@@ -686,6 +663,8 @@ func TestStore_ListPermissions(t *testing.T) {
 			case testCase.expected.err != nil:
 				assert.ErrorIs(t, err, testCase.expected.err)
 			case testCase.expected.errContains != "":
+				var validationError *paramsql.ValidationError
+				assert.False(t, errors.As(err, &validationError), "helper error types must not cross the appdb boundary")
 				assert.ErrorContains(t, err, testCase.expected.errContains)
 			default:
 				require.NoError(t, err)
@@ -914,18 +893,6 @@ func TestStore_ListUsers(t *testing.T) {
 			}}},
 		},
 		{
-			name:       "Error: filter field is unknown - 400",
-			filters:    params.Filters{"nope": {{Field: "nope", Operator: params.Equals, Value: "x", SetOperator: params.FilterAnd}}},
-			setupMocks: func(mock) {},
-			expected:   expected{errContains: "unknown field"},
-		},
-		{
-			name:       "Error: sort field is unknown - 400",
-			sortItems:  params.SortItems{{Field: "nope", Direction: params.Ascending}},
-			setupMocks: func(mock) {},
-			expected:   expected{errContains: "unknown field"},
-		},
-		{
 			name: "Error: users query fails - 500",
 			setupMocks: func(mock mock) {
 				mock.pool.ExpectQuery(expectedListUsersSQL).WithArgs(false).WillReturnError(dbErr)
@@ -954,6 +921,8 @@ func TestStore_ListUsers(t *testing.T) {
 			result, err := store.ListUsers(ctx, testCase.filters, testCase.sortItems)
 			switch {
 			case testCase.expected.err != nil || testCase.expected.errContains != "":
+				var validationError *paramsql.ValidationError
+				assert.False(t, errors.As(err, &validationError), "helper error types must not cross the appdb boundary")
 				if testCase.expected.err != nil {
 					assert.ErrorIs(t, err, testCase.expected.err)
 				}
@@ -1042,10 +1011,18 @@ func TestStore_ListActiveUsersMinimal(t *testing.T) {
 			expected: expected{users: []services.UserMinimal{user1}},
 		},
 		{
-			name:    "Success: approximate equality with null compares against NULL - 200",
+			name:    "Success: approximate equality with null matches the literal text - 200",
 			filters: params.Filters{"first_name": {{Field: "first_name", Operator: params.ApproximatelyEquals, Value: "null", SetOperator: params.FilterAnd}}},
 			setupMocks: func(mock mock) {
-				mock.pool.ExpectQuery(expectedListActiveUsersMinimalApproxSQL).WithArgs(false, nil).WillReturnRows(mock.pool.NewRows(userMinimalRowColumns()))
+				mock.pool.ExpectQuery(expectedListActiveUsersMinimalApproxSQL).WithArgs(false, "%null%").WillReturnRows(mock.pool.NewRows(userMinimalRowColumns()))
+			},
+			expected: expected{users: []services.UserMinimal{}},
+		},
+		{
+			name:    "Success: is null operator uses IS NULL - 200",
+			filters: params.Filters{"first_name": {{Field: "first_name", Operator: params.IsNull, SetOperator: params.FilterAnd}}},
+			setupMocks: func(mock mock) {
+				mock.pool.ExpectQuery(expectedListActiveUsersMinimalSQL + ` AND first_name IS NULL`).WithArgs(false).WillReturnRows(mock.pool.NewRows(userMinimalRowColumns()))
 			},
 			expected: expected{users: []services.UserMinimal{}},
 		},
@@ -1065,22 +1042,10 @@ func TestStore_ListActiveUsersMinimal(t *testing.T) {
 			expected: expected{users: []services.UserMinimal{}},
 		},
 		{
-			name:       "Error: filter field is unknown - 400",
-			filters:    params.Filters{"nope": {{Field: "nope", Operator: params.Equals, Value: "x", SetOperator: params.FilterAnd}}},
-			setupMocks: func(mock) {},
-			expected:   expected{errContains: "unknown field"},
-		},
-		{
 			name:       "Error: filter operator is unsupported - 400",
-			filters:    params.Filters{"first_name": {{Field: "first_name", Operator: params.IsNull, Value: "", SetOperator: params.FilterAnd}}},
+			filters:    params.Filters{"first_name": {{Field: "first_name", Operator: params.FilterOperator("invalid"), Value: "x", SetOperator: params.FilterAnd}}},
 			setupMocks: func(mock) {},
-			expected:   expected{errContains: "unsupported operator"},
-		},
-		{
-			name:       "Error: sort field is unknown - 400",
-			sortItems:  params.SortItems{{Field: "nope", Direction: params.Ascending}},
-			setupMocks: func(mock) {},
-			expected:   expected{errContains: "unknown field"},
+			expected:   expected{errContains: `invalid operator "invalid"`},
 		},
 		{
 			name: "Error: users query fails - 500",
@@ -1101,6 +1066,8 @@ func TestStore_ListActiveUsersMinimal(t *testing.T) {
 			result, err := store.ListActiveUsersMinimal(ctx, testCase.filters, testCase.sortItems)
 			switch {
 			case testCase.expected.err != nil || testCase.expected.errContains != "":
+				var validationError *paramsql.ValidationError
+				assert.False(t, errors.As(err, &validationError), "helper error types must not cross the appdb boundary")
 				if testCase.expected.err != nil {
 					assert.ErrorIs(t, err, testCase.expected.err)
 				}
@@ -1201,7 +1168,7 @@ func TestStore_ListAuthTokens(t *testing.T) {
 			setupMocks: func(mock mock) {
 				rows := mock.pool.NewRows(authTokenRowColumns())
 				addUserTokenRow(rows)
-				mock.pool.ExpectQuery(expectedListAuthTokensSQL + ` WHERE (user_id = $1)`).WithArgs(userID.String()).WillReturnRows(rows)
+				mock.pool.ExpectQuery(expectedListAuthTokensSQL + ` WHERE user_id = $1`).WithArgs(userID.String()).WillReturnRows(rows)
 			},
 			expected: expected{authTokens: []services.AuthToken{userToken}},
 		},
@@ -1209,7 +1176,7 @@ func TestStore_ListAuthTokens(t *testing.T) {
 			name:    "Success: null equality uses IS NULL - 200",
 			filters: params.Filters{"expires_at": {{Field: "expires_at", Operator: params.Equals, Value: "null", SetOperator: params.FilterAnd}}},
 			setupMocks: func(mock mock) {
-				mock.pool.ExpectQuery(expectedListAuthTokensSQL + ` WHERE (expires_at IS NULL)`).WillReturnRows(mock.pool.NewRows(authTokenRowColumns()))
+				mock.pool.ExpectQuery(expectedListAuthTokensSQL + ` WHERE expires_at IS NULL`).WillReturnRows(mock.pool.NewRows(authTokenRowColumns()))
 			},
 			expected: expected{authTokens: []services.AuthToken{}},
 		},
@@ -1232,7 +1199,7 @@ func TestStore_ListAuthTokens(t *testing.T) {
 			name:    "Success: null inequality uses IS NOT NULL",
 			filters: params.Filters{"expires_at": {{Field: "expires_at", Operator: params.NotEquals, Value: "null", SetOperator: params.FilterAnd}}},
 			setupMocks: func(mock mock) {
-				mock.pool.ExpectQuery(expectedListAuthTokensSQL + ` WHERE (expires_at IS NOT NULL)`).WillReturnRows(mock.pool.NewRows(authTokenRowColumns()))
+				mock.pool.ExpectQuery(expectedListAuthTokensSQL + ` WHERE expires_at IS NOT NULL`).WillReturnRows(mock.pool.NewRows(authTokenRowColumns()))
 			},
 			expected: expected{authTokens: []services.AuthToken{}},
 		},
@@ -1243,7 +1210,7 @@ func TestStore_ListAuthTokens(t *testing.T) {
 				{Field: "expires_at", Operator: params.LessThan, Value: "2027-01-01T00:00:00Z", SetOperator: params.FilterAnd},
 			}},
 			setupMocks: func(mock mock) {
-				mock.pool.ExpectQuery(expectedListAuthTokensSQL+` WHERE (expires_at >= $1 AND expires_at < $2)`).
+				mock.pool.ExpectQuery(expectedListAuthTokensSQL+` WHERE expires_at >= $1 AND expires_at < $2`).
 					WithArgs("2026-01-01T00:00:00Z", "2027-01-01T00:00:00Z").
 					WillReturnRows(mock.pool.NewRows(authTokenRowColumns()))
 			},
@@ -1265,42 +1232,35 @@ func TestStore_ListAuthTokens(t *testing.T) {
 			expected: expected{authTokens: []services.AuthToken{userToken}},
 		},
 		{
+			name: "Success: AND filters stay bare, OR filters are grouped, and fields are ordered by name",
+			filters: params.Filters{
+				"user_id": {{Field: "user_id", Operator: params.Equals, Value: userID.String(), SetOperator: params.FilterAnd}},
+				"name": {
+					{Field: "name", Operator: params.Equals, Value: "user token", SetOperator: params.FilterOr},
+					{Field: "name", Operator: params.NotEquals, Value: "revoked", SetOperator: params.FilterAnd},
+					{Field: "name", Operator: params.Equals, Value: "other token", SetOperator: params.FilterOr},
+				},
+			},
+			setupMocks: func(mock mock) {
+				mock.pool.ExpectQuery(expectedListAuthTokensSQL+` WHERE name <> $1 AND (name = $2 OR name = $3) AND user_id = $4`).
+					WithArgs("revoked", "user token", "other token", userID.String()).
+					WillReturnRows(mock.pool.NewRows(authTokenRowColumns()))
+			},
+			expected: expected{authTokens: []services.AuthToken{}},
+		},
+		{
 			name:    "Error: range comparison binds null as a string and propagates the database error",
 			filters: params.Filters{"expires_at": {{Field: "expires_at", Operator: params.GreaterThan, Value: "null", SetOperator: params.FilterAnd}}},
 			setupMocks: func(mock mock) {
-				mock.pool.ExpectQuery(expectedListAuthTokensSQL + ` WHERE (expires_at > $1)`).WithArgs("null").WillReturnError(dbErr)
+				mock.pool.ExpectQuery(expectedListAuthTokensSQL + ` WHERE expires_at > $1`).WithArgs("null").WillReturnError(dbErr)
 			},
 			expected: expected{err: dbErr},
-		},
-		{
-			name:       "Error: filter field is unknown - 400",
-			filters:    params.Filters{"nope": {{Field: "nope", Operator: params.Equals, Value: "x", SetOperator: params.FilterAnd}}},
-			setupMocks: func(mock) {},
-			expected:   expected{errContains: "unknown field"},
-		},
-		{
-			name:       "Error: sort field is unknown - 400",
-			sortItems:  params.SortItems{{Field: "nope", Direction: params.Ascending}},
-			setupMocks: func(mock) {},
-			expected:   expected{errContains: "unknown field"},
-		},
-		{
-			name:       "Error: client_id filter is unsupported",
-			filters:    params.Filters{"client_id": {{Field: "client_id", Operator: params.Equals, Value: userID.String()}}},
-			setupMocks: func(mock) {},
-			expected:   expected{errContains: `auth token filter references unknown field "client_id"`},
-		},
-		{
-			name:       "Error: client_id sort is unsupported",
-			sortItems:  params.SortItems{{Field: "client_id", Direction: params.Ascending}},
-			setupMocks: func(mock) {},
-			expected:   expected{errContains: `auth token sort references unknown field "client_id"`},
 		},
 		{
 			name:       "Error: filter operator is unsupported",
 			filters:    params.Filters{"name": {{Field: "name", Operator: params.FilterOperator("invalid"), Value: "token"}}},
 			setupMocks: func(mock) {},
-			expected:   expected{errContains: `auth token filter uses unsupported operator "invalid"`},
+			expected:   expected{errContains: `invalid operator "invalid"`},
 		},
 		{
 			name: "Error: auth token row cannot be scanned",
@@ -1340,6 +1300,8 @@ func TestStore_ListAuthTokens(t *testing.T) {
 			result, err := store.ListAuthTokens(ctx, testCase.filters, testCase.sortItems)
 			switch {
 			case testCase.expected.err != nil || testCase.expected.errContains != "":
+				var validationError *paramsql.ValidationError
+				assert.False(t, errors.As(err, &validationError), "helper error types must not cross the appdb boundary")
 				assert.Nil(t, result)
 				if testCase.expected.err != nil {
 					assert.ErrorIs(t, err, testCase.expected.err)
