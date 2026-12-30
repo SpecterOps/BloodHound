@@ -1,1 +1,1 @@
-{"id":"63aa7d5a0222bbb4a5581093dadf337b.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/server/auth/internal/routes/routes_test.go:TestRegister","name":"TestRegister","status":"passed","testResultsByEnv":{"default":"88ac48e0b6b11dd6622e1e0ef3cb87e5"}}
+{"id":"63aa7d5a0222bbb4a5581093dadf337b.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/server/auth/internal/routes/routes_test.go:TestRegister","name":"TestRegister","status":"passed","testResultsByEnv":{"default":"84665f0b82d23a7f2024ee54480cd293"}}
