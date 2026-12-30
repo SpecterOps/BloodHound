@@ -21,7 +21,13 @@ import { withThemeByClassName } from '@storybook/addon-themes';
 import type { Preview, ReactRenderer } from '@storybook/react-vite';
 import '../src/input.css';
 
-const preview: Preview = {
+const preview: Preview & {
+    parameters: {
+        options: {
+            storySort: (a: { title: string }, b: { title: string }) => number;
+        };
+    };
+} = {
     parameters: {
         controls: {
             matchers: {
@@ -32,8 +38,9 @@ const preview: Preview = {
             codePanel: true,
         },
         options: {
+            // Storybook evaluates this callback as JavaScript when building the story index.
             // Only reorders the Styleguide/Colors pages; every other entry keeps its default order.
-            storySort: (a: { title: string }, b: { title: string }) => {
+            storySort: (a, b) => {
                 const colorsOrder = ['Palette and presets', 'Preset and plugin guide', 'Legacy tokens'];
                 const prefix = 'Styleguide/Colors/';
                 if (!a.title.startsWith(prefix) || !b.title.startsWith(prefix)) return 0;
