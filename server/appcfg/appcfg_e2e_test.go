@@ -506,6 +506,52 @@ func TestSetAppConfigs(t *testing.T) {
 		require.Equal(t, appcfg.IngestRuntimeParameter{DownloadWorkers: 3, DownloadWindow: 8, ArchiveReadyEntries: 4, CleanupWorkers: 2, CleanupQueueSize: 128}, actual)
 	})
 
+	t.Run("analysis readiness updates round trip and reject invalid values", func(t *testing.T) {
+		var requestBody = `{"key":"pipeline.analysis_readiness","value":{"recheck_enabled":true,"recheck_max_passes":2,"recheck_max_seconds":600,"recheck_analysis_ratio":0.5,"settle_enabled":false,"settle_max_seconds":120,"settle_analysis_ratio":0.1}}`
+		for _, test := range []struct {
+			name, body, authToken string
+			expectedStatus        int
+		}{
+			{name: "valid", body: requestBody, authToken: token, expectedStatus: http.StatusOK},
+			{name: "settle cap above hard limit", body: strings.Replace(requestBody, `"settle_max_seconds":120`, `"settle_max_seconds":601`, 1), authToken: token, expectedStatus: http.StatusBadRequest},
+			{name: "negative recheck budget", body: strings.Replace(requestBody, `"recheck_max_seconds":600`, `"recheck_max_seconds":-1`, 1), authToken: token, expectedStatus: http.StatusBadRequest},
+			{name: "ratio above one", body: strings.Replace(requestBody, `"recheck_analysis_ratio":0.5`, `"recheck_analysis_ratio":1.5`, 1), authToken: token, expectedStatus: http.StatusBadRequest},
+			{name: "requires configuration permission", body: requestBody, authToken: lackingPermissionsToken, expectedStatus: http.StatusForbidden},
+		} {
+			t.Run(test.name, func(t *testing.T) {
+				request, err := http.NewRequestWithContext(ctx, http.MethodPut, server.URL+"/api/v2/config", strings.NewReader(test.body))
+				require.NoError(t, err)
+				request.Header.Set("Authorization", "Bearer "+test.authToken)
+				response, err := http.DefaultClient.Do(request)
+				require.NoError(t, err)
+				defer response.Body.Close()
+				require.Equal(t, test.expectedStatus, response.StatusCode)
+			})
+		}
+		// Rejected writes must not change the previously saved valid configuration.
+		request, err := http.NewRequestWithContext(ctx, http.MethodGet, server.URL+"/api/v2/config?parameter=eq:pipeline.analysis_readiness", nil)
+		require.NoError(t, err)
+		request.Header.Set("Authorization", "Bearer "+token)
+		response, err := http.DefaultClient.Do(request)
+		require.NoError(t, err)
+		defer response.Body.Close()
+		require.Equal(t, http.StatusOK, response.StatusCode)
+		var envelope getConfigsResponseEnvelope
+		require.NoError(t, json.NewDecoder(response.Body).Decode(&envelope))
+		require.Len(t, envelope.Data, 1)
+		var actual appcfg.AnalysisReadinessParameter
+		require.NoError(t, envelope.Data[0].Map(&actual))
+		require.Equal(t, appcfg.AnalysisReadinessParameter{
+			RecheckEnabled:       true,
+			RecheckMaxPasses:     2,
+			RecheckMaxSeconds:    600,
+			RecheckAnalysisRatio: 0.5,
+			SettleEnabled:        false,
+			SettleMaxSeconds:     120,
+			SettleAnalysisRatio:  0.1,
+		}, actual)
+	})
+
 	t.Run("returns 200 OK updating a config", func(t *testing.T) {
 		req, err := http.NewRequestWithContext(ctx, http.MethodPut, server.URL+"/api/v2/config", strings.NewReader(testBody))
 		require.NoError(t, err)
