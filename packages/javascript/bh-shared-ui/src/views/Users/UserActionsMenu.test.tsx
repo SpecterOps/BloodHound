@@ -121,9 +121,12 @@ describe('User Actions Menu', () => {
     describe('Api Keys', () => {
         it('should display generate/revoke api tokens button', async () => {
             const { user } = setup();
-            const button = screen.getByRole('button', { name: 'Show options for test_user' });
+            // The button re-renders once permissions load, so query it again after it becomes enabled.
+            await waitFor(() =>
+                expect(screen.getByRole('button', { name: 'Show options for test_user' })).not.toBeDisabled()
+            );
 
-            await user.click(button);
+            await user.click(screen.getByRole('button', { name: 'Show options for test_user' }));
             await screen.findByRole('menuitem', { name: /generate \/ revoke api tokens/i });
         });
 
@@ -154,9 +157,10 @@ describe('User Actions Menu', () => {
             );
 
             setup();
-            const button = screen.getByRole('button', { name: 'Show options for test_user' });
 
-            await waitFor(() => expect(button).not.toBeDisabled());
+            await waitFor(() =>
+                expect(screen.getByRole('button', { name: 'Show options for test_user' })).not.toBeDisabled()
+            );
         });
 
         it('disables the user actions menu for a user with the auditor role', async () => {
