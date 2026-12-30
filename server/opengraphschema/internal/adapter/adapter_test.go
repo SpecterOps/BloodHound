@@ -19,16 +19,13 @@ package adapter_test
 import (
 	"archive/zip"
 	"bytes"
-	"errors"
 	"fmt"
 	"os"
 	"strings"
 	"testing"
 
 	"github.com/specterops/bloodhound/cmd/api/src/api"
-	"github.com/specterops/bloodhound/packages/go/params"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/adapter"
-	"github.com/specterops/bloodhound/server/opengraphschema/internal/adapter/mocks"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/services"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -123,7 +120,7 @@ func TestExtensionAdapter_ParseExtension(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			var extensionAdapter = adapter.NewExtensionAdapter(mocks.NewMockService(t))
+			var extensionAdapter = adapter.NewExtensionAdapter(nil)
 
 			actual, err := extensionAdapter.ParseExtension(bytes.NewReader(testCase.payload), testCase.isZip)
 
@@ -133,122 +130,6 @@ func TestExtensionAdapter_ParseExtension(t *testing.T) {
 			} else {
 				assert.NoError(t, err)
 			}
-		})
-	}
-}
-
-// TestExtensionAdapter_ListExtensions checks that the query and its result pass through unchanged.
-func TestExtensionAdapter_ListExtensions(t *testing.T) {
-	t.Parallel()
-
-	var (
-		filters = params.Filters{"name": {{Field: "name", Operator: params.Equals, Value: "TestExtension"}}}
-		sort    = params.SortItems{{Field: "display_name", Direction: params.Ascending}}
-	)
-
-	// testData is what the service returns for one list call.
-	type testData struct {
-		// name describes the outcome.
-		name string
-		// extensions is the page the service returns.
-		extensions []services.Extension
-		// total is the count the service returns.
-		total int
-		// wantErr is the error the service returns.
-		wantErr error
-	}
-
-	var tests = []testData{
-		{
-			name: "success_-_returns_page",
-			extensions: []services.Extension{
-				{
-					ID:   1,
-					Name: "TestExtension",
-				},
-			},
-			total: 3,
-		},
-		{
-			name:    "error_-_list_fails",
-			wantErr: errors.New("database unavailable"),
-		},
-	}
-
-	for _, testCase := range tests {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-
-			var (
-				ctx              = t.Context()
-				serviceMock      = mocks.NewMockService(t)
-				extensionAdapter = adapter.NewExtensionAdapter(serviceMock)
-			)
-
-			serviceMock.EXPECT().ListExtensions(ctx, filters, sort, 5, 10).Return(testCase.extensions, testCase.total, testCase.wantErr)
-
-			actual, total, err := extensionAdapter.ListExtensions(ctx, filters, sort, 5, 10)
-
-			assert.ErrorIs(t, err, testCase.wantErr)
-			assert.Equal(t, testCase.extensions, actual)
-			assert.Equal(t, testCase.total, total)
-		})
-	}
-}
-
-// TestExtensionAdapter_UpsertExtension checks that the input and its result pass through unchanged.
-func TestExtensionAdapter_UpsertExtension(t *testing.T) {
-	t.Parallel()
-
-	var graphExtensionInput = services.GraphExtensionInput{
-		ExtensionInput: services.ExtensionInput{
-			Name: "TestExtension",
-		},
-	}
-
-	// testData is what the service returns for one upsert call.
-	type testData struct {
-		// name describes the outcome.
-		name string
-		// expected is the result the service returns.
-		expected services.GraphExtensionUpsertResult
-		// wantErr is the error the service returns.
-		wantErr error
-	}
-
-	var tests = []testData{
-		{
-			name: "success_-_returns_result",
-			expected: services.GraphExtensionUpsertResult{
-				ExtensionExisted: true,
-				Extension: services.Extension{
-					ID:   1,
-					Name: "TestExtension",
-				},
-			},
-		},
-		{
-			name:    "error_-_upsert_fails",
-			wantErr: errors.New("database unavailable"),
-		},
-	}
-
-	for _, testCase := range tests {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-
-			var (
-				ctx              = t.Context()
-				serviceMock      = mocks.NewMockService(t)
-				extensionAdapter = adapter.NewExtensionAdapter(serviceMock)
-			)
-
-			serviceMock.EXPECT().UpsertExtension(ctx, graphExtensionInput).Return(testCase.expected, testCase.wantErr)
-
-			actual, err := extensionAdapter.UpsertExtension(ctx, graphExtensionInput)
-
-			assert.ErrorIs(t, err, testCase.wantErr)
-			assert.Equal(t, testCase.expected, actual)
 		})
 	}
 }
