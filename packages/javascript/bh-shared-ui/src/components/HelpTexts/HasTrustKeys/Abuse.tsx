@@ -14,8 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Link } from '@mui/material';
-import { Typography } from 'doodle-ui';
+import { Link, Typography } from 'doodle-ui';
 import { FC } from 'react';
 import CodeController from '../CodeController/CodeController';
 
@@ -41,10 +40,7 @@ const Abuse: FC = () => {
                 The AES trust keys are not identical to the AES Kerberos secret keys of the trust account due to
                 different salt values. However, you can derive the AES Kerberos secret keys using the cleartext trust
                 key and tools like krbrelayx.py. (See reference:{' '}
-                <Link
-                    target='_blank'
-                    rel='noopener noreferrer'
-                    href='https://snovvcrash.rocks/2021/05/21/calculating-kerberos-keys.html'>
+                <Link href='https://snovvcrash.rocks/2021/05/21/calculating-kerberos-keys.html'>
                     A Note on Calculating Kerberos Keys for AD Accounts
                 </Link>{' '}
                 ).

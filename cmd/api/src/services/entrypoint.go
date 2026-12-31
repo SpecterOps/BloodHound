@@ -211,11 +211,6 @@ func Entrypoint(ctx context.Context, cfg config.Configuration, connections boots
 			GraphRetentionManager: graphretention.GraphRetentionAdapter{},
 		})
 
-		// Set neo4j batch and flush sizes
-		neo4jParameters := appcfg.GetNeo4jParameters(ctx, connections.RDMS)
-		connections.Graph.SetBatchWriteSize(neo4jParameters.BatchWriteSize)
-		connections.Graph.SetWriteFlushSize(neo4jParameters.WriteFlushSize)
-
 		// Register all metrics into a single registry before exposing it via the
 		// default registerer so /metrics never observes a partially-initialized state.
 		promRegistry := prometheus.NewRegistry()

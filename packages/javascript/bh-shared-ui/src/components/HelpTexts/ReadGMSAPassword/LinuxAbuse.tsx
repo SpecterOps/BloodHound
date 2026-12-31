@@ -14,8 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Link } from '@mui/material';
-import { Typography } from 'doodle-ui';
+import { Link, Typography } from 'doodle-ui';
 import { FC } from 'react';
 
 const LinuxAbuse: FC = () => {
@@ -37,10 +36,8 @@ const LinuxAbuse: FC = () => {
             <Typography variant='body2'>
                 Finally, it is possible to remotely retrieve the password for the GMSA and convert that password to its
                 equivalent NT hash.
-                <Link target='_blank' rel='noopener noreferrer' href='https://github.com/micahvandeusen/gMSADumper'>
-                    gMSADumper.py
-                </Link>{' '}
-                can be used for that purpose.
+                <Link href='https://github.com/micahvandeusen/gMSADumper'>gMSADumper.py</Link> can be used for that
+                purpose.
             </Typography>
 
             <Typography component={'pre'}>{"gMSADumper.py -u 'user' -p 'password' -d 'domain.local'"}</Typography>

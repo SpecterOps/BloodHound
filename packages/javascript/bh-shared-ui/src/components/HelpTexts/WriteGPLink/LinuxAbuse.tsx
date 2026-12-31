@@ -14,8 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Link } from '@mui/material';
-import { Typography } from 'doodle-ui';
+import { Link, Typography } from 'doodle-ui';
 import { FC } from 'react';
 import { EdgeInfoProps } from '../index';
 
@@ -32,15 +31,9 @@ const LinuxAbuse: FC<EdgeInfoProps> = ({ targetType }) => {
                     </Typography>
 
                     <Typography variant='body2'>
-                        From Linux, you can use the{' '}
-                        <Link target='_blank' rel='noopener noreferrer' href='https://github.com/synacktiv/OUned'>
-                            OUned.py
-                        </Link>{' '}
-                        tool to exploit this gPLink manipulation path. For requirements and implementation details, see{' '}
-                        <Link
-                            target='_blank'
-                            rel='noopener noreferrer'
-                            href='https://www.synacktiv.com/publications/ounedpy-exploiting-hidden-organizational-units-acl-attack-vectors-in-active-directory'>
+                        From Linux, you can use the <Link href='https://github.com/synacktiv/OUned'>OUned.py</Link> tool
+                        to exploit this gPLink manipulation path. For requirements and implementation details, see{' '}
+                        <Link href='https://www.synacktiv.com/publications/ounedpy-exploiting-hidden-organizational-units-acl-attack-vectors-in-active-directory'>
                             the accompanying OUned.py article
                         </Link>
                         .
@@ -49,13 +42,8 @@ const LinuxAbuse: FC<EdgeInfoProps> = ({ targetType }) => {
                         If you control an existing GPO or can create one, the attack is simpler: inject a malicious
                         configuration, such as an immediate scheduled task, into a controlled GPO, then link that GPO to
                         the target domain object through its gPLink attribute. You can use{' '}
-                        <Link
-                            target='_blank'
-                            rel='noopener noreferrer'
-                            href='https://github.com/synacktiv/GroupPolicyBackdoor'>
-                            GroupPolicyBackdoor.py
-                        </Link>{' '}
-                        for this. For example, first inject the malicious configuration with the 'inject' command.
+                        <Link href='https://github.com/synacktiv/GroupPolicyBackdoor'>GroupPolicyBackdoor.py</Link> for
+                        this. For example, first inject the malicious configuration with the 'inject' command.
                     </Typography>
                     <Typography component={'pre'}>
                         {
@@ -88,15 +76,9 @@ const LinuxAbuse: FC<EdgeInfoProps> = ({ targetType }) => {
                     </Typography>
 
                     <Typography variant='body2'>
-                        From Linux, you can use the{' '}
-                        <Link target='_blank' rel='noopener noreferrer' href='https://github.com/synacktiv/OUned'>
-                            OUned.py
-                        </Link>{' '}
-                        tool to exploit this gPLink manipulation path. For requirements and implementation details, see{' '}
-                        <Link
-                            target='_blank'
-                            rel='noopener noreferrer'
-                            href='https://www.synacktiv.com/publications/ounedpy-exploiting-hidden-organizational-units-acl-attack-vectors-in-active-directory'>
+                        From Linux, you can use the <Link href='https://github.com/synacktiv/OUned'>OUned.py</Link> tool
+                        to exploit this gPLink manipulation path. For requirements and implementation details, see{' '}
+                        <Link href='https://www.synacktiv.com/publications/ounedpy-exploiting-hidden-organizational-units-acl-attack-vectors-in-active-directory'>
                             the accompanying OUned.py article
                         </Link>
                         .
@@ -105,13 +87,8 @@ const LinuxAbuse: FC<EdgeInfoProps> = ({ targetType }) => {
                         If you control an existing GPO or can create one, the attack is simpler: inject a malicious
                         configuration, such as an immediate scheduled task, into a controlled GPO, then link that GPO to
                         the target OU through its gPLink attribute. You can use{' '}
-                        <Link
-                            target='_blank'
-                            rel='noopener noreferrer'
-                            href='https://github.com/synacktiv/GroupPolicyBackdoor'>
-                            GroupPolicyBackdoor.py
-                        </Link>{' '}
-                        for this. For example, first inject the malicious configuration with the 'inject' command.
+                        <Link href='https://github.com/synacktiv/GroupPolicyBackdoor'>GroupPolicyBackdoor.py</Link> for
+                        this. For example, first inject the malicious configuration with the 'inject' command.
                     </Typography>
                     <Typography component={'pre'}>
                         {
@@ -145,10 +122,7 @@ const LinuxAbuse: FC<EdgeInfoProps> = ({ targetType }) => {
 
                     <Typography variant='body2'>
                         From Linux, see{' '}
-                        <Link
-                            target='_blank'
-                            rel='noopener noreferrer'
-                            href='https://www.synacktiv.com/publications/site-unseen-enumerating-and-attacking-active-directory-sites'>
+                        <Link href='https://www.synacktiv.com/publications/site-unseen-enumerating-and-attacking-active-directory-sites'>
                             the Site Unseen article
                         </Link>{' '}
                         for site-specific gPLink attack requirements and implementation details.
@@ -158,13 +132,8 @@ const LinuxAbuse: FC<EdgeInfoProps> = ({ targetType }) => {
                         If you control an existing GPO or can create one, the attack is simpler: inject a malicious
                         configuration, such as an immediate scheduled task, into a controlled GPO, then link that GPO to
                         the target site object through its gPLink attribute. You can use{' '}
-                        <Link
-                            target='_blank'
-                            rel='noopener noreferrer'
-                            href='https://github.com/synacktiv/GroupPolicyBackdoor'>
-                            GroupPolicyBackdoor.py
-                        </Link>{' '}
-                        for this. For example, first inject the malicious configuration with the 'inject' command.
+                        <Link href='https://github.com/synacktiv/GroupPolicyBackdoor'>GroupPolicyBackdoor.py</Link> for
+                        this. For example, first inject the malicious configuration with the 'inject' command.
                     </Typography>
                     <Typography component={'pre'}>
                         {

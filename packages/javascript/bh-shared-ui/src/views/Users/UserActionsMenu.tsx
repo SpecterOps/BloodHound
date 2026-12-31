@@ -26,8 +26,7 @@ import {
     faUserLock,
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { IconButton } from '@mui/material';
-import { Menu, MenuContent, MenuItem, MenuTrigger } from 'doodle-ui';
+import { IconButton, Menu, MenuContent, MenuItem, MenuTrigger } from 'doodle-ui';
 import React from 'react';
 import { useAPITokensConfiguration, usePermissions } from '../../hooks';
 import { Permission } from '../../utils';
@@ -110,8 +109,7 @@ const UserActionsMenu: React.FC<UserActionsMenuProps> = ({
                     }}
                     onKeyDown={(event) => {
                         if (['Enter', ' ', 'ArrowDown'].includes(event.key)) onOpen(event, userId);
-                    }}
-                    size='large'>
+                    }}>
                     <FontAwesomeIcon icon={faBars} />
                 </IconButton>
             </MenuTrigger>
