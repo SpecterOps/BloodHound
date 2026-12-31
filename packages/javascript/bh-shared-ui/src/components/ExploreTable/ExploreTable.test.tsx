@@ -38,9 +38,6 @@ const server = setupServer(
     rest.post('/api/v2/graphs/cypher', (req, res, ctx) => {
         return res(ctx.json(cypherTestResponse));
     }),
-    rest.get('/api/v2/features', (req, res, ctx) => {
-        return res(ctx.status(200), ctx.json({ data: [{ key: 'explore_table_view', enabled: true }] }));
-    }),
     rest.get('/api/v2/nodes/:id', (req, res, ctx) => {
         return res(ctx.status(200));
     }),

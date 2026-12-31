@@ -20,22 +20,6 @@ import * as tierMocks from '../factories/privilegeZones';
 import { mockKindsHandler } from './graphKinds';
 
 const zoneHandlers = [
-    rest.get('/api/v2/features', async (_req, res, ctx) => {
-        return res(
-            ctx.json({
-                data: [
-                    {
-                        id: 17,
-                        key: 'dark_mode',
-                        name: 'Dark Mode',
-                        description: 'Best mode 😎',
-                        enabled: true,
-                        user_updatable: false,
-                    },
-                ],
-            })
-        );
-    }),
     // GET Kinds
     mockKindsHandler(),
 
