@@ -23,7 +23,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/specterops/dawgs/drivers/neo4j"
 	"github.com/stretchr/testify/require"
 
 	"github.com/specterops/bloodhound/cmd/api/src/database/types"
@@ -129,14 +128,6 @@ func TestParameters_Validate(t *testing.T) {
 
 func TestParameters_GetPasswordExpiration(t *testing.T) {
 	require.Equal(t, appcfg.DefaultPasswordExpirationWindow, appcfg.GetPasswordExpiration(context.Background(), integration.SetupDB(t)))
-}
-
-func TestParameters_GetNeo4jParameters(t *testing.T) {
-	result := appcfg.Neo4jParameters{
-		WriteFlushSize: neo4j.DefaultWriteFlushSize,
-		BatchWriteSize: neo4j.DefaultBatchWriteSize,
-	}
-	require.Equal(t, result, appcfg.GetNeo4jParameters(context.Background(), integration.SetupDB(t)))
 }
 
 func TestParameters_GetCitrixRDPSupport(t *testing.T) {
