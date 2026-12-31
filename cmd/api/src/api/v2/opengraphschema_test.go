@@ -290,6 +290,30 @@ func TestResources_OpenGraphSchemaIngest(t *testing.T) {
 			},
 		},
 		{
+			name: "fail - UpsertOpenGraphExtension - release already installed",
+			fields: fields{
+				setupOpenGraphServiceMock: func(t *testing.T, mock *schemamocks.MockOpenGraphSchemaService) {
+					mock.EXPECT().UpsertOpenGraphExtension(gomock.Any(), serviceGraphExtension).Return(false, fmt.Errorf("%w: version check", model.ErrGraphExtensionSamePrecedence))
+				},
+			},
+			args: args{
+				func() *http.Request {
+					var jsonPayload []byte
+					jsonPayload, err = json.Marshal(graphExtension)
+					require.NoError(t, err)
+					req, err := http.NewRequestWithContext(createContextWithAdminOwnerId(userId), http.MethodPut,
+						"/api/v2/extensions", bytes.NewReader(jsonPayload))
+					require.NoError(t, err)
+					req.Header.Set("content-type", mediatypes.ApplicationJson.String())
+					return req
+				},
+			},
+			want: want{
+				responseCode: http.StatusConflict,
+				err:          fmt.Errorf("Code: 409 - errors: %w: version check", model.ErrGraphExtensionSamePrecedence),
+			},
+		},
+		{
 			name: "fail - UpsertOpenGraphExtension - cannot modify a built-in graph extension",
 			fields: fields{
 				setupOpenGraphServiceMock: func(t *testing.T, mock *schemamocks.MockOpenGraphSchemaService) {

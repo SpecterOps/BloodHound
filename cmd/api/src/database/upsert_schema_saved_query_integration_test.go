@@ -40,7 +40,7 @@ func savedQuery(queryKey string, name string, query string, description string, 
 func upsertExtensionSavedQueries(t *testing.T, testSuite IntegrationTestSuite, extensionName string, savedQueries ...model.SavedQueryInput) int32 {
 	t.Helper()
 	input := model.GraphExtensionInput{
-		ExtensionInput:    model.ExtensionInput{Name: extensionName, DisplayName: "Saved Query Extension", Version: "1.0.0", Namespace: "SQ"},
+		ExtensionInput:    model.ExtensionInput{Name: extensionName, DisplayName: "Saved Query Extension", Version: "v1.0.0", Namespace: "SQ"},
 		NodeKindsInput:    model.NodesInput{{Name: "SQ_Node"}},
 		SavedQueriesInput: savedQueries,
 	}
@@ -106,7 +106,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtensionSavedQueries(t *testing.T) {
 		baseGraphExtensionInput = model.GraphExtensionInput{
 			ExtensionInput: model.ExtensionInput{
 				DisplayName: "Saved Query Extension",
-				Version:     "1.0.0",
+				Version:     "v1.0.0",
 				Namespace:   "SQ",
 			},
 			NodeKindsInput: model.NodesInput{{Name: "SQ_Node"}},
@@ -179,6 +179,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtensionSavedQueries(t *testing.T) {
 					existingSavedQueriesByKey = assertExtensionSavedQueries(t, testSuite, extensionID, initialSavedQueries...)
 				)
 				graphExtensionInput.ExtensionInput.Name = extensionName
+				graphExtensionInput.ExtensionInput.Version = "v1.1.0"
 				graphExtensionInput.SavedQueriesInput = updatedSavedQueries
 				return testSetupData{
 					graphExtensionInput:       graphExtensionInput,
@@ -209,6 +210,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtensionSavedQueries(t *testing.T) {
 					savedQueriesByKey    = assertExtensionSavedQueries(t, testSuite, extensionID, initialSavedQueries...)
 				)
 				graphExtensionInput.ExtensionInput.Name = extensionName
+				graphExtensionInput.ExtensionInput.Version = "v1.1.0"
 				graphExtensionInput.SavedQueriesInput = expectedSavedQueries
 				return testSetupData{
 					graphExtensionInput:  graphExtensionInput,

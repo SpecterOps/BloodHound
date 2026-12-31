@@ -22,6 +22,8 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+
+	"golang.org/x/mod/semver"
 )
 
 const (
@@ -129,4 +131,27 @@ func Parse(rawVersion string) (Version, error) {
 
 		return newVersion(versionParts[majorCaptureGroup], versionParts[minorCaptureGroup], versionParts[patchCaptureGroup], versionParts[prereleaseCaptureGroup])
 	}
+}
+
+// SemVer is a full semantic version with a lowercase v prefix.
+type SemVer string
+
+// ParseSemVer accepts a full semantic version with a required lowercase v prefix.
+func ParseSemVer(rawVersion string) (SemVer, error) {
+	if bareVersion, hasPrefix := strings.CutPrefix(rawVersion, Prefix); !hasPrefix {
+		return "", fmt.Errorf("%w: version string %s", ErrMissingPrefix, rawVersion)
+	} else if !semverParsingRegex.MatchString(bareVersion) {
+		return "", ErrUnexpectedVersionFormat
+	}
+	return SemVer(rawVersion), nil
+}
+
+// HasBuildMetadata reports whether the version carries a `+` build metadata suffix.
+func (s SemVer) HasBuildMetadata() bool {
+	return semver.Build(string(s)) != ""
+}
+
+// Compare orders versions by SemVer precedence, ignoring build metadata.
+func (s SemVer) Compare(other SemVer) int {
+	return semver.Compare(string(s), string(other))
 }

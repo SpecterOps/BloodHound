@@ -23,6 +23,10 @@ put:
     The root `__MACOSX` entry and everything under `__MACOSX/`, along with hidden files at the ZIP root, are ignored. Top-level directory entries are ignored; deeper directory entries and files more than one folder deep are rejected. All other files remain subject to normal component validation.
 
     Each recognized ZIP component is limited to 10 MiB after decompression; an oversized component is rejected as a bad request.
+
+    For JSON uploads and ZIP `schema.json`, `schema.version` must be a full semantic version with a lowercase `v` prefix and no build metadata (for example `v1.2.0` or `v1.2.0-rc.1`, not `v1.2.0+abc`). A non-null `schema.min_supported_version` must use the same format and must not have greater SemVer precedence than `schema.version`.
+
+    An update must have greater SemVer precedence than the installed release; an older release is rejected with 400 and a release of equal precedence with 409. If the installed version does not parse as a `v`-prefixed semantic version, a valid release can replace it without a precedence comparison. Subsequent updates must be newer.
   tags:
     - OpenGraph (Experimental)
     - Community
@@ -209,6 +213,12 @@ put:
       $ref: './../responses/forbidden.yaml'
     404:
       $ref: './../responses/not-found.yaml'
+    409:
+      description: Conflict. A release with the same SemVer precedence is already installed.
+      content:
+        application/json:
+          schema:
+            $ref: './../schemas/api.error-wrapper.yaml'
     415:
       $ref: './../responses/unsupported-media-type.yaml'
     429:

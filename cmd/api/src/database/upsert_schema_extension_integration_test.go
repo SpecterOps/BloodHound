@@ -21,6 +21,7 @@ package database_test
 import (
 	"fmt"
 	"strconv"
+	"sync"
 	"testing"
 
 	"github.com/specterops/bloodhound/cmd/api/src/model"
@@ -83,7 +84,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 				t.Helper()
 				return testSetupData{
 					input: model.GraphExtensionInput{
-						ExtensionInput: model.ExtensionInput{Name: "DupNodeKindExt", DisplayName: "Dup Node", Version: "1.0.0", Namespace: "DUP_NK"},
+						ExtensionInput: model.ExtensionInput{Name: "DupNodeKindExt", DisplayName: "Dup Node", Version: "v1.0.0", Namespace: "DUP_NK"},
 						NodeKindsInput: model.NodesInput{{Name: "DuplicateKind"}, {Name: "DuplicateKind"}},
 					},
 					wantErrContains: model.ErrDuplicateSchemaNodeKindName.Error(),
@@ -101,7 +102,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 				t.Helper()
 				return testSetupData{
 					input: model.GraphExtensionInput{
-						ExtensionInput:         model.ExtensionInput{Name: "DupRelKindExt", DisplayName: "Dup Rel", Version: "1.0.0", Namespace: "DUP_RK"},
+						ExtensionInput:         model.ExtensionInput{Name: "DupRelKindExt", DisplayName: "Dup Rel", Version: "v1.0.0", Namespace: "DUP_RK"},
 						NodeKindsInput:         model.NodesInput{{Name: "DupRK_NK1", DisplayName: "NK1", IsDisplayKind: true, Icon: "user", IconColor: "#000"}},
 						RelationshipKindsInput: model.RelationshipsInput{{Name: "DuplicateKind"}, {Name: "DuplicateKind"}},
 					},
@@ -119,7 +120,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 			setup: func(t *testing.T, testSuite IntegrationTestSuite) testSetupData {
 				t.Helper()
 				var builtInExtension = model.GraphSchemaExtension{
-					Name: "BuiltIn_Ext", DisplayName: "Built-in Extension", Version: "1.0.0", Namespace: "BUILTIN",
+					Name: "BuiltIn_Ext", DisplayName: "Built-in Extension", Version: "v1.0.0", Namespace: "BUILTIN",
 				}
 				result := testSuite.DB.WithContext(testSuite.Context).Raw(fmt.Sprintf(`
 					INSERT INTO %s (name, display_name, version, is_builtin, namespace, created_at, updated_at)
@@ -131,7 +132,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 				return testSetupData{
 					input: model.GraphExtensionInput{
 						ExtensionInput: model.ExtensionInput{
-							Name: "BuiltIn_Ext", DisplayName: "Built-in Extension", Version: "1.0.0", Namespace: "BUILTIN",
+							Name: "BuiltIn_Ext", DisplayName: "Built-in Extension", Version: "v1.0.0", Namespace: "BUILTIN",
 						},
 					},
 					wantErrContains: model.ErrGraphExtensionBuiltIn.Error(),
@@ -148,7 +149,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 				t.Helper()
 				return testSetupData{
 					input: model.GraphExtensionInput{
-						ExtensionInput:         model.ExtensionInput{Name: "BadEnvKindExt", DisplayName: "Bad Env Kind", Version: "1.0.0", Namespace: "BAD_EK"},
+						ExtensionInput:         model.ExtensionInput{Name: "BadEnvKindExt", DisplayName: "Bad Env Kind", Version: "v1.0.0", Namespace: "BAD_EK"},
 						NodeKindsInput:         model.NodesInput{{Name: "BadEK_NK1", DisplayName: "NK1", IsDisplayKind: true, Icon: "user", IconColor: "#000"}, {Name: "BadEK_EnvKind", IsDisplayKind: false}},
 						RelationshipKindsInput: model.RelationshipsInput{{Name: "BadEK_RK1", IsTraversable: true}},
 						EnvironmentsInput:      model.EnvironmentsInput{{EnvironmentKindName: "NonExistent", SourceKindName: "BadEK_SrcKind", PrincipalKinds: []string{"BadEK_NK1"}}},
@@ -168,7 +169,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 				t.Helper()
 				return testSetupData{
 					input: model.GraphExtensionInput{
-						ExtensionInput:         model.ExtensionInput{Name: "BadPK1Ext", DisplayName: "Bad PK1", Version: "1.0.0", Namespace: "BAD_PK1"},
+						ExtensionInput:         model.ExtensionInput{Name: "BadPK1Ext", DisplayName: "Bad PK1", Version: "v1.0.0", Namespace: "BAD_PK1"},
 						NodeKindsInput:         model.NodesInput{{Name: "BadPK1_NK1", DisplayName: "NK1", IsDisplayKind: true, Icon: "user", IconColor: "#000"}, {Name: "BadPK1_EnvKind1", IsDisplayKind: false}, {Name: "BadPK1_EnvKind2", IsDisplayKind: false}},
 						RelationshipKindsInput: model.RelationshipsInput{{Name: "BadPK1_RK1", IsTraversable: true}},
 						EnvironmentsInput: model.EnvironmentsInput{
@@ -191,7 +192,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 				t.Helper()
 				return testSetupData{
 					input: model.GraphExtensionInput{
-						ExtensionInput:         model.ExtensionInput{Name: "RollbackEnvExt", DisplayName: "Rollback Env", Version: "1.0.0", Namespace: "RB_ENV"},
+						ExtensionInput:         model.ExtensionInput{Name: "RollbackEnvExt", DisplayName: "Rollback Env", Version: "v1.0.0", Namespace: "RB_ENV"},
 						NodeKindsInput:         model.NodesInput{{Name: "RBEnv_NK1", DisplayName: "NK1", IsDisplayKind: true, Icon: "user", IconColor: "#000"}, {Name: "RBEnv_NK2", DisplayName: "NK2", IsDisplayKind: true, Icon: "user", IconColor: "#000"}, {Name: "RBEnv_EnvKind1", IsDisplayKind: false}},
 						RelationshipKindsInput: model.RelationshipsInput{{Name: "RBEnv_RK1", IsTraversable: true}},
 						EnvironmentsInput: model.EnvironmentsInput{
@@ -214,7 +215,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 				t.Helper()
 				return testSetupData{
 					input: model.GraphExtensionInput{
-						ExtensionInput:         model.ExtensionInput{Name: "BadPK2Ext", DisplayName: "Bad PK2", Version: "1.0.0", Namespace: "BAD_PK2"},
+						ExtensionInput:         model.ExtensionInput{Name: "BadPK2Ext", DisplayName: "Bad PK2", Version: "v1.0.0", Namespace: "BAD_PK2"},
 						NodeKindsInput:         model.NodesInput{{Name: "BadPK2_NK1", DisplayName: "NK1", IsDisplayKind: true, Icon: "user", IconColor: "#000"}, {Name: "BadPK2_EnvKind1", IsDisplayKind: false}, {Name: "BadPK2_EnvKind2", IsDisplayKind: false}},
 						RelationshipKindsInput: model.RelationshipsInput{{Name: "BadPK2_RK1", IsTraversable: true}},
 						EnvironmentsInput: model.EnvironmentsInput{
@@ -237,7 +238,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 				t.Helper()
 				return testSetupData{
 					input: model.GraphExtensionInput{
-						ExtensionInput:         model.ExtensionInput{Name: "BadPK2bExt", DisplayName: "Bad PK2b", Version: "1.0.0", Namespace: "BAD_PK2B"},
+						ExtensionInput:         model.ExtensionInput{Name: "BadPK2bExt", DisplayName: "Bad PK2b", Version: "v1.0.0", Namespace: "BAD_PK2B"},
 						NodeKindsInput:         model.NodesInput{{Name: "BadPK2b_NK1", DisplayName: "NK1", IsDisplayKind: true, Icon: "user", IconColor: "#000"}, {Name: "BadPK2b_EnvKind1", IsDisplayKind: false}, {Name: "BadPK2b_EnvKind2", IsDisplayKind: false}},
 						RelationshipKindsInput: model.RelationshipsInput{{Name: "BadPK2b_RK1", IsTraversable: true}},
 						EnvironmentsInput: model.EnvironmentsInput{
@@ -260,7 +261,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 				t.Helper()
 				return testSetupData{
 					input: model.GraphExtensionInput{
-						ExtensionInput:         model.ExtensionInput{Name: "BadFindingRKExt", DisplayName: "Bad Finding RK", Version: "1.0.0", Namespace: "BAD_FRK"},
+						ExtensionInput:         model.ExtensionInput{Name: "BadFindingRKExt", DisplayName: "Bad Finding RK", Version: "v1.0.0", Namespace: "BAD_FRK"},
 						NodeKindsInput:         model.NodesInput{{Name: "BadFRK_NK1", DisplayName: "NK1", Description: "nk", IsDisplayKind: true, Icon: "user", IconColor: "#2779F5"}, {Name: "BadFRK_EnvKind1", IsDisplayKind: false}},
 						RelationshipKindsInput: model.RelationshipsInput{{Name: "BadFRK_RK1", Description: "rk", IsTraversable: true}},
 						EnvironmentsInput:      model.EnvironmentsInput{{EnvironmentKindName: "BadFRK_EnvKind1", SourceKindName: "BadFRK_SrcKind", PrincipalKinds: []string{"BadFRK_NK1"}}},
@@ -283,7 +284,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 				t.Helper()
 				return testSetupData{
 					input: model.GraphExtensionInput{
-						ExtensionInput:         model.ExtensionInput{Name: "BadFindingEKExt", DisplayName: "Bad Finding EK", Version: "1.0.0", Namespace: "BAD_FEK"},
+						ExtensionInput:         model.ExtensionInput{Name: "BadFindingEKExt", DisplayName: "Bad Finding EK", Version: "v1.0.0", Namespace: "BAD_FEK"},
 						NodeKindsInput:         model.NodesInput{{Name: "BadFEK_NK1", DisplayName: "NK1", Description: "nk", IsDisplayKind: true, Icon: "user", IconColor: "#2779F5"}, {Name: "BadFEK_EnvKind1", IsDisplayKind: false}},
 						RelationshipKindsInput: model.RelationshipsInput{{Name: "BadFEK_RK1", Description: "rk", IsTraversable: true}},
 						EnvironmentsInput:      model.EnvironmentsInput{{EnvironmentKindName: "BadFEK_EnvKind1", SourceKindName: "BadFEK_SrcKind", PrincipalKinds: []string{"BadFEK_NK1"}}},
@@ -306,7 +307,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 				t.Helper()
 
 				providerInput := model.GraphExtensionInput{
-					ExtensionInput: model.ExtensionInput{Name: "EnvironmentProviderExt", DisplayName: "Environment Provider", Version: "1.0.0", Namespace: "ENV_PROVIDER"},
+					ExtensionInput: model.ExtensionInput{Name: "EnvironmentProviderExt", DisplayName: "Environment Provider", Version: "v1.0.0", Namespace: "ENV_PROVIDER"},
 					NodeKindsInput: model.NodesInput{
 						{Name: "ENV_PROVIDER_Principal", DisplayName: "Principal", IsDisplayKind: true, Icon: "user", IconColor: "#2779F5"},
 						{Name: "ENV_PROVIDER_Environment", DisplayName: "Environment", IsDisplayKind: false},
@@ -322,7 +323,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 
 				return testSetupData{
 					input: model.GraphExtensionInput{
-						ExtensionInput:            model.ExtensionInput{Name: "FindingConsumerExt", DisplayName: "Finding Consumer", Version: "1.0.0", Namespace: "FINDING_CONSUMER"},
+						ExtensionInput:            model.ExtensionInput{Name: "FindingConsumerExt", DisplayName: "Finding Consumer", Version: "v1.0.0", Namespace: "FINDING_CONSUMER"},
 						NodeKindsInput:            model.NodesInput{{Name: "FINDING_CONSUMER_Principal", DisplayName: "Principal", IsDisplayKind: true, Icon: "user", IconColor: "#2779F5"}},
 						RelationshipKindsInput:    model.RelationshipsInput{{Name: "FINDING_CONSUMER_Relationship", Description: "relationship", IsTraversable: true}},
 						RelationshipFindingsInput: model.RelationshipFindingsInput{{Name: "FINDING_CONSUMER_Finding", DisplayName: "Cross-extension finding", RelationshipKindName: "FINDING_CONSUMER_Relationship", EnvironmentKindName: "ENV_PROVIDER_Environment", RemediationInput: model.RemediationInput{ShortDescription: "sd", LongDescription: "ld", ShortRemediation: "sr", LongRemediation: "lr"}}},
@@ -342,7 +343,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 				t.Helper()
 				return testSetupData{
 					input: model.GraphExtensionInput{
-						ExtensionInput:         model.ExtensionInput{Name: "NoEnvExt", DisplayName: "No Env Extension", Version: "1.0.0", Namespace: "NO_ENV"},
+						ExtensionInput:         model.ExtensionInput{Name: "NoEnvExt", DisplayName: "No Env Extension", Version: "v1.0.0", Namespace: "NO_ENV"},
 						NodeKindsInput:         model.NodesInput{{Name: "NoEnv_NK1", DisplayName: "NK1", Description: "nk", IsDisplayKind: true, Icon: "user", IconColor: "#2779F5"}},
 						RelationshipKindsInput: model.RelationshipsInput{{Name: "NoEnv_RK1", Description: "rk", IsTraversable: true}},
 					},
@@ -393,7 +394,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 				}
 				return testSetupData{
 					input: model.GraphExtensionInput{
-						ExtensionInput:            model.ExtensionInput{Name: "FullCreateExt", DisplayName: "Full Create", Version: "1.0.0", Namespace: "FULL_CREATE"},
+						ExtensionInput:            model.ExtensionInput{Name: "FullCreateExt", DisplayName: "Full Create", Version: "v1.0.0", Namespace: "FULL_CREATE"},
 						NodeKindsInput:            nodeKinds,
 						RelationshipKindsInput:    edgeKinds,
 						EnvironmentsInput:         environments,
@@ -412,7 +413,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 			name: "success_-_update_full_opengraph_extension",
 			setup: func(t *testing.T, testSuite IntegrationTestSuite) testSetupData {
 				t.Helper()
-				extensionInput := model.ExtensionInput{Name: "UpdateFullExt", DisplayName: "Update Full", Version: "1.0.0", Namespace: "UPD_FULL"}
+				extensionInput := model.ExtensionInput{Name: "UpdateFullExt", DisplayName: "Update Full", Version: "v1.0.0", Namespace: "UPD_FULL"}
 				existingNodeKinds := model.NodesInput{
 					{
 						Name:          "UpdFull_ExNK1",
@@ -456,6 +457,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 
 				// Build the update input: keeps some existing, adds new, drops stale
 				// Also tests Info reconciliation: update overview, delete details, add examples
+				extensionInput.Version = "v1.1.0"
 				return testSetupData{
 					input: model.GraphExtensionInput{
 						ExtensionInput: extensionInput,
@@ -507,7 +509,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 			setup: func(t *testing.T, testSuite IntegrationTestSuite) testSetupData {
 				t.Helper()
 				// Create the first extension
-				firstExtInput := model.ExtensionInput{Name: "TwoExt_First", DisplayName: "First Ext", Version: "1.0.0", Namespace: "TWO_FIRST"}
+				firstExtInput := model.ExtensionInput{Name: "TwoExt_First", DisplayName: "First Ext", Version: "v1.0.0", Namespace: "TWO_FIRST"}
 				firstNodeKinds := model.NodesInput{{Name: "TwoExt_NK1", DisplayName: "NK1", Description: "nk", IsDisplayKind: true, Icon: "user", IconColor: "#2779F5"}}
 				firstEdgeKinds := model.RelationshipsInput{{Name: "TwoExt_RK1", Description: "rk", IsTraversable: true}}
 				_, err := testSuite.BHDatabase.UpsertOpenGraphExtension(testSuite.Context, model.GraphExtensionInput{
@@ -519,7 +521,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 
 				return testSetupData{
 					input: model.GraphExtensionInput{
-						ExtensionInput:         model.ExtensionInput{Name: "TwoExt_Second", DisplayName: "Second Ext", Version: "1.0.0", Namespace: "TWO_SECOND"},
+						ExtensionInput:         model.ExtensionInput{Name: "TwoExt_Second", DisplayName: "Second Ext", Version: "v1.0.0", Namespace: "TWO_SECOND"},
 						NodeKindsInput:         model.NodesInput{{Name: "TwoExt_NK2", DisplayName: "NK2", Description: "nk", IsDisplayKind: true, Icon: "user", IconColor: "#2779F5"}},
 						RelationshipKindsInput: model.RelationshipsInput{{Name: "TwoExt_RK2", Description: "rk", IsTraversable: true}},
 					},
@@ -538,7 +540,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 				t.Helper()
 				return testSetupData{
 					input: model.GraphExtensionInput{
-						ExtensionInput:         model.ExtensionInput{Name: "AutoSrcExt", DisplayName: "Auto Src", Version: "1.0.0", Namespace: "AUTO_SRC"},
+						ExtensionInput:         model.ExtensionInput{Name: "AutoSrcExt", DisplayName: "Auto Src", Version: "v1.0.0", Namespace: "AUTO_SRC"},
 						NodeKindsInput:         model.NodesInput{{Name: "AutoSrc_NK1", DisplayName: "NK1", Description: "nk", IsDisplayKind: true, Icon: "user", IconColor: "#2779F5"}, {Name: "AutoSrc_EnvKind1", DisplayName: "Env Kind 1", IsDisplayKind: false}},
 						RelationshipKindsInput: model.RelationshipsInput{{Name: "AutoSrc_RK1", Description: "rk", IsTraversable: true}},
 						EnvironmentsInput:      model.EnvironmentsInput{{EnvironmentKindName: "AutoSrc_EnvKind1", SourceKindName: "UnregisteredSourceKind", PrincipalKinds: []string{"AutoSrc_NK1"}}},
@@ -561,7 +563,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 				t.Helper()
 				return testSetupData{
 					input: model.GraphExtensionInput{
-						ExtensionInput: model.ExtensionInput{Name: "MultiSrcExt", DisplayName: "Multi Src", Version: "1.0.0", Namespace: "MULTI_SRC"},
+						ExtensionInput: model.ExtensionInput{Name: "MultiSrcExt", DisplayName: "Multi Src", Version: "v1.0.0", Namespace: "MULTI_SRC"},
 						NodeKindsInput: model.NodesInput{
 							{Name: "MultiSrc_NK1", DisplayName: "NK1", Description: "nk", IsDisplayKind: true, Icon: "user", IconColor: "#2779F5"},
 							{Name: "MultiSrc_NK2", DisplayName: "NK2", Description: "nk", IsDisplayKind: true, Icon: "user", IconColor: "#2779F5"},
@@ -589,7 +591,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 				t.Helper()
 				return testSetupData{
 					input: model.GraphExtensionInput{
-						ExtensionInput:         model.ExtensionInput{Name: "NoDisplayNameExt", Version: "1.0.0", Namespace: "NO_DN"},
+						ExtensionInput:         model.ExtensionInput{Name: "NoDisplayNameExt", Version: "v1.0.0", Namespace: "NO_DN"},
 						NodeKindsInput:         model.NodesInput{{Name: "NoDN_NK1", DisplayName: "NK1", Description: "nk", IsDisplayKind: true, Icon: "user", IconColor: "#2779F5"}},
 						RelationshipKindsInput: model.RelationshipsInput{{Name: "NoDN_RK1", Description: "rk", IsTraversable: true}},
 					},
@@ -614,7 +616,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 				require.NoError(t, err)
 				return testSetupData{
 					input: model.GraphExtensionInput{
-						ExtensionInput: model.ExtensionInput{Name: "PreserveIconExt", DisplayName: "Preserve Icon Test", Version: "v1.0.0", Namespace: "ICON_PRESERVE"},
+						ExtensionInput: model.ExtensionInput{Name: "PreserveIconExt", DisplayName: "Preserve Icon Test", Version: "v1.1.0", Namespace: "ICON_PRESERVE"},
 						NodeKindsInput: model.NodesInput{{Name: "PrsIcn_NK1", DisplayName: "Node Kind", Description: "test", IsDisplayKind: true, Icon: "", IconColor: ""}},
 					},
 				}
@@ -645,7 +647,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 				t.Helper()
 				return testSetupData{
 					input: model.GraphExtensionInput{
-						ExtensionInput: model.ExtensionInput{Name: "DupInfoKeyExt", DisplayName: "Dup Info Key", Version: "1.0.0", Namespace: "DUP_IK"},
+						ExtensionInput: model.ExtensionInput{Name: "DupInfoKeyExt", DisplayName: "Dup Info Key", Version: "v1.0.0", Namespace: "DUP_IK"},
 						NodeKindsInput: model.NodesInput{{
 							Name: "DupIK_NK1", DisplayName: "NK1", IsDisplayKind: true, Icon: "user", IconColor: "#000",
 							Info: model.KindInfoInputs{
@@ -670,7 +672,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 				t.Helper()
 				return testSetupData{
 					input: model.GraphExtensionInput{
-						ExtensionInput: model.ExtensionInput{Name: "DupInfoPosExt", DisplayName: "Dup Info Pos", Version: "1.0.0", Namespace: "DUP_IP"},
+						ExtensionInput: model.ExtensionInput{Name: "DupInfoPosExt", DisplayName: "Dup Info Pos", Version: "v1.0.0", Namespace: "DUP_IP"},
 						NodeKindsInput: model.NodesInput{{
 							Name: "DupIP_NK1", DisplayName: "NK1", IsDisplayKind: true, Icon: "user", IconColor: "#000",
 							Info: model.KindInfoInputs{
@@ -694,7 +696,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 			setup: func(t *testing.T, testSuite IntegrationTestSuite) testSetupData {
 				t.Helper()
 				input := model.GraphExtensionInput{
-					ExtensionInput: model.ExtensionInput{Name: "RemoveInfoExt", DisplayName: "Remove Info", Version: "1.0.0", Namespace: "REM_INFO"},
+					ExtensionInput: model.ExtensionInput{Name: "RemoveInfoExt", DisplayName: "Remove Info", Version: "v1.0.0", Namespace: "REM_INFO"},
 					NodeKindsInput: model.NodesInput{{
 						Name: "RemInfo_NK1", DisplayName: "NK1", IsDisplayKind: true, Icon: "user", IconColor: "#000",
 						Info: model.KindInfoInputs{
@@ -703,13 +705,13 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 						},
 					}},
 				}
-				result, err := testSuite.BHDatabase.UpsertOpenGraphExtension(testSuite.Context, input)
-				require.NoError(t, err)
-				require.False(t, result.ExtensionExisted)
 				return testSetupData{input: input}
 			},
 			assert: func(t *testing.T, testSuite IntegrationTestSuite, setupData testSetupData, result model.GraphExtensionUpsertResult, err error) {
 				t.Helper()
+				require.NoError(t, err)
+				require.False(t, result.ExtensionExisted)
+				setupData.input.ExtensionInput.Version = "v1.1.0"
 				setupData.input.NodeKindsInput[0].Info = model.KindInfoInputs{}
 				updatedResult, updateErr := testSuite.BHDatabase.UpsertOpenGraphExtension(testSuite.Context, setupData.input)
 				require.NoError(t, updateErr)
@@ -727,7 +729,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 			name: "success_-_display_node_kind_flipped_to_non_display_removes_custom_node_kind",
 			setup: func(t *testing.T, testSuite IntegrationTestSuite) testSetupData {
 				t.Helper()
-				extensionInput := model.ExtensionInput{Name: "FlipDisplayExt", DisplayName: "Flip Display Node Kind to Non-Display NK", Version: "1.0.0", Namespace: "FLIP_DISP"}
+				extensionInput := model.ExtensionInput{Name: "FlipDisplayExt", DisplayName: "Flip Display Node Kind to Non-Display NK", Version: "v1.0.0", Namespace: "FLIP_DISP"}
 				_, err := testSuite.BHDatabase.UpsertOpenGraphExtension(testSuite.Context, model.GraphExtensionInput{
 					ExtensionInput: extensionInput,
 					NodeKindsInput: model.NodesInput{{Name: "StartedAsDispNodeKind", DisplayName: "Node Kind", Description: "test", IsDisplayKind: true, Icon: "user", IconColor: "#2779F5"}},
@@ -737,6 +739,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 				assertCustomNodeKindPresent(t, testSuite, "StartedAsDispNodeKind")
 
 				// Re-upload the extension with the kind flipped to a non-display kind.
+				extensionInput.Version = "v1.1.0"
 				return testSetupData{
 					input: model.GraphExtensionInput{
 						ExtensionInput: extensionInput,
@@ -756,7 +759,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 			name: "success_-_non_display_node_kind_flipped_to_display_creates_custom_node_kind",
 			setup: func(t *testing.T, testSuite IntegrationTestSuite) testSetupData {
 				t.Helper()
-				extensionInput := model.ExtensionInput{Name: "FlipToDisplayExt", DisplayName: "Flip Non-Display Node Kind to Display NK", Version: "1.0.0", Namespace: "FLIP_TO_DISP"}
+				extensionInput := model.ExtensionInput{Name: "FlipToDisplayExt", DisplayName: "Flip Non-Display Node Kind to Display NK", Version: "v1.0.0", Namespace: "FLIP_TO_DISP"}
 				_, err := testSuite.BHDatabase.UpsertOpenGraphExtension(testSuite.Context, model.GraphExtensionInput{
 					ExtensionInput: extensionInput,
 					NodeKindsInput: model.NodesInput{{Name: "StartedAsNonDispNodeKind", DisplayName: "Node Kind", Description: "test", IsDisplayKind: false}},
@@ -766,6 +769,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 				assertCustomNodeKindAbsent(t, testSuite, "StartedAsNonDispNodeKind")
 
 				// Re-upload the extension with the kind flipped to a display kind.
+				extensionInput.Version = "v1.1.0"
 				return testSetupData{
 					input: model.GraphExtensionInput{
 						ExtensionInput: extensionInput,
@@ -785,7 +789,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 			name: "success_-_dropped_non_display_node_kind_is_stubbed_into_custom_node_kinds",
 			setup: func(t *testing.T, testSuite IntegrationTestSuite) testSetupData {
 				t.Helper()
-				extensionInput := model.ExtensionInput{Name: "DropNonDisplayExt", DisplayName: "Drop Non-Display Kind", Version: "1.0.0", Namespace: "DROP_ND"}
+				extensionInput := model.ExtensionInput{Name: "DropNonDisplayExt", DisplayName: "Drop Non-Display Kind", Version: "v1.0.0", Namespace: "DROP_ND"}
 				_, err := testSuite.BHDatabase.UpsertOpenGraphExtension(testSuite.Context, model.GraphExtensionInput{
 					ExtensionInput: extensionInput,
 					NodeKindsInput: model.NodesInput{
@@ -798,6 +802,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 				assertCustomNodeKindAbsent(t, testSuite, "NonDisplayKindToDrop")
 
 				// Re-upload the extension with NonDisplayKindToDrop removed, triggering a reconciliation delete.
+				extensionInput.Version = "v1.1.0"
 				return testSetupData{
 					input: model.GraphExtensionInput{
 						ExtensionInput: extensionInput,
@@ -821,7 +826,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 			name: "success_-_deleted_schema_node_kind_nulls_schema_node_kind_id_on_custom_node_kind",
 			setup: func(t *testing.T, testSuite IntegrationTestSuite) testSetupData {
 				t.Helper()
-				extensionInput := model.ExtensionInput{Name: "DropKindExt", DisplayName: "Drop Kind", Version: "1.0.0", Namespace: "DROP_KIND"}
+				extensionInput := model.ExtensionInput{Name: "DropKindExt", DisplayName: "Drop Kind", Version: "v1.0.0", Namespace: "DROP_KIND"}
 				_, err := testSuite.BHDatabase.UpsertOpenGraphExtension(testSuite.Context, model.GraphExtensionInput{
 					ExtensionInput: extensionInput,
 					NodeKindsInput: model.NodesInput{
@@ -834,6 +839,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtension(t *testing.T) {
 				assertCustomNodeKindPresent(t, testSuite, "NodeKindToRemove")
 
 				// Re-upload the extension with NodeKindToRemove removed entirely.
+				extensionInput.Version = "v1.1.0"
 				return testSetupData{
 					input: model.GraphExtensionInput{
 						ExtensionInput: extensionInput,
@@ -1062,4 +1068,81 @@ func assertFindings(t *testing.T, testSuite IntegrationTestSuite, extensionId in
 		assert.Equalf(t, wantFinding.RemediationInput.ShortDescription, gotRemediation.ShortDescription, "Finding(%v) - short_description mismatch", gotFinding.Name)
 		assert.Equalf(t, wantFinding.RemediationInput.LongDescription, gotRemediation.LongDescription, "Finding(%v) - long_description mismatch", gotFinding.Name)
 	}
+}
+
+func TestBloodhoundDB_UpsertOpenGraphExtension_LegacyInstalledVersion(t *testing.T) {
+	var (
+		testSuite = setupIntegrationTestSuite(t)
+		input     = model.GraphExtensionInput{
+			ExtensionInput: model.ExtensionInput{Name: "LegacyVersionExt", DisplayName: "Legacy Version", Version: "v1.0.0", Namespace: "LEGACY"},
+			NodeKindsInput: model.NodesInput{{Name: "LEGACY_Node"}},
+		}
+		installedID int32
+	)
+	defer teardownIntegrationTestSuite(t, &testSuite)
+
+	// Earlier uploads accepted versions without the now-required v prefix.
+	require.NoError(t, testSuite.DB.WithContext(testSuite.Context).Raw(`
+		INSERT INTO schema_extensions (name, display_name, version, is_builtin, namespace, created_at, updated_at)
+		VALUES (?, ?, '1.0.0', FALSE, ?, NOW(), NOW()) RETURNING id`,
+		input.ExtensionInput.Name, input.ExtensionInput.DisplayName, input.ExtensionInput.Namespace).Scan(&installedID).Error)
+
+	result, err := testSuite.BHDatabase.UpsertOpenGraphExtension(testSuite.Context, input)
+	require.NoError(t, err)
+	assert.True(t, result.ExtensionExisted)
+	assert.Equal(t, installedID, result.Extension.ID)
+	assert.Equal(t, input.ExtensionInput.Version, result.Extension.Version)
+
+	_, err = testSuite.BHDatabase.UpsertOpenGraphExtension(testSuite.Context, input)
+	require.ErrorIs(t, err, model.ErrGraphExtensionValidation)
+	assert.ErrorContains(t, err, "must be newer than installed version")
+	require.ErrorIs(t, err, model.ErrGraphExtensionSamePrecedence)
+
+	input.ExtensionInput.Version = "v1.0.0+repackaged"
+	_, err = testSuite.BHDatabase.UpsertOpenGraphExtension(testSuite.Context, input)
+	require.ErrorIs(t, err, model.ErrGraphExtensionSamePrecedence)
+
+	input.ExtensionInput.Version = "v1.0.0-rc.1"
+	_, err = testSuite.BHDatabase.UpsertOpenGraphExtension(testSuite.Context, input)
+	require.ErrorIs(t, err, model.ErrGraphExtensionValidation)
+	require.NotErrorIs(t, err, model.ErrGraphExtensionSamePrecedence)
+}
+
+func TestBloodhoundDB_UpsertOpenGraphExtension_ConcurrentFirstInstall(t *testing.T) {
+	const concurrentInstalls = 8
+
+	var (
+		testSuite = setupIntegrationTestSuite(t)
+		input     = model.GraphExtensionInput{
+			ExtensionInput: model.ExtensionInput{Name: "ConcurrentInstallExt", DisplayName: "Concurrent Install", Version: "v1.0.0", Namespace: "CONC"},
+			NodeKindsInput: model.NodesInput{{Name: "CONC_Node", DisplayName: "Node", IsDisplayKind: true, Icon: "user", IconColor: "#000"}},
+		}
+		start     = make(chan struct{})
+		waitGroup sync.WaitGroup
+		errs      = make([]error, concurrentInstalls)
+	)
+	defer teardownIntegrationTestSuite(t, &testSuite)
+
+	for installIndex := range concurrentInstalls {
+		waitGroup.Add(1)
+		go func() {
+			defer waitGroup.Done()
+			<-start
+			_, errs[installIndex] = testSuite.BHDatabase.UpsertOpenGraphExtension(testSuite.Context, input)
+		}()
+	}
+	close(start)
+	waitGroup.Wait()
+
+	var successes int
+	for _, err := range errs {
+		if err == nil {
+			successes++
+		} else {
+			// Losers must see the committed row and fail the version check, not the unique constraint.
+			assert.ErrorIs(t, err, model.ErrGraphExtensionValidation)
+			assert.ErrorContains(t, err, "must be newer than installed version")
+		}
+	}
+	assert.Equal(t, 1, successes)
 }

@@ -27,6 +27,17 @@ properties:
         example: OpenGraph Extension
       version:
         type: string
+        description: Extension release in full SemVer format with a required lowercase `v` prefix. Prereleases are allowed; build metadata is not.
+        example: v1.0.0
+      min_supported_version:
+        type: string
+        nullable: true
+        description: >-
+          Minimum supported collector release in full SemVer format with a required lowercase `v` prefix.
+          Prereleases are allowed; build metadata is not. Must not have greater SemVer precedence than `version`.
+          Community Edition validates this field but does not store it. In Enterprise, installing or updating
+          an extension sets this value on its linked collector job types. Omitting the field or setting it to
+          null clears the value on those job types.
         example: v1.0.0
       namespace:
         type: string

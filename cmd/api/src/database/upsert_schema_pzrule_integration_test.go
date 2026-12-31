@@ -40,14 +40,14 @@ func pzRule(ruleKey string, name string, description string, enabled bool, allow
 	}
 }
 
-func upsertExtensionPZRules(t *testing.T, testSuite IntegrationTestSuite, extensionName string, pzRules ...model.PZRuleInput) int32 {
+func upsertExtensionPZRules(t *testing.T, testSuite IntegrationTestSuite, extensionName, release string, pzRules ...model.PZRuleInput) int32 {
 	t.Helper()
 
 	input := model.GraphExtensionInput{
 		ExtensionInput: model.ExtensionInput{
 			Name:        extensionName,
 			DisplayName: "Privilege Zone Rule Extension",
-			Version:     "1.0.0",
+			Version:     release,
 			Namespace:   "PZR",
 		},
 		NodeKindsInput: model.NodesInput{{Name: "PZR_Node"}},
@@ -141,7 +141,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtensionPZRules(t *testing.T) {
 		baseGraphExtensionInput = model.GraphExtensionInput{
 			ExtensionInput: model.ExtensionInput{
 				DisplayName: "Privilege Zone Rule Extension",
-				Version:     "1.0.0",
+				Version:     "v1.0.0",
 				Namespace:   "PZR",
 			},
 			NodeKindsInput: model.NodesInput{{Name: "PZR_Node"}},
@@ -206,10 +206,11 @@ func TestBloodhoundDB_UpsertOpenGraphExtensionPZRules(t *testing.T) {
 					initialPZRules      = model.PZRulesInput{pzRule("PZR_keep", "Keep", "initial rule", true, true, "MATCH (n:Keep) RETURN n")}
 					expectedPZRules     = model.PZRulesInput{pzRule("PZR_keep", "Keep Updated", "updated rule", true, false, "MATCH (n:KeepUpdated) RETURN n")}
 					graphExtensionInput = baseGraphExtensionInput
-					extensionID         = upsertExtensionPZRules(t, testSuite, extensionName, initialPZRules...)
+					extensionID         = upsertExtensionPZRules(t, testSuite, extensionName, "v1.0.0", initialPZRules...)
 				)
 
 				graphExtensionInput.ExtensionInput.Name = extensionName
+				graphExtensionInput.ExtensionInput.Version = "v1.1.0"
 				graphExtensionInput.PZRulesInput = append(model.PZRulesInput{}, expectedPZRules...)
 				graphExtensionInput.PZRulesInput[0].Enabled = false
 
@@ -241,11 +242,12 @@ func TestBloodhoundDB_UpsertOpenGraphExtensionPZRules(t *testing.T) {
 					}
 					expectedPZRules     = model.PZRulesInput{pzRule("PZR_keep", "Keep", "retained rule", true, true, "MATCH (n:Keep) RETURN n")}
 					graphExtensionInput = baseGraphExtensionInput
-					extensionID         = upsertExtensionPZRules(t, testSuite, extensionName, initialPZRules...)
+					extensionID         = upsertExtensionPZRules(t, testSuite, extensionName, "v1.0.0", initialPZRules...)
 					existingSelectors   = assertExtensionPZRules(t, testSuite, extensionID, initialPZRules...)
 				)
 
 				graphExtensionInput.ExtensionInput.Name = extensionName
+				graphExtensionInput.ExtensionInput.Version = "v1.1.0"
 				graphExtensionInput.PZRulesInput = expectedPZRules
 
 				return testSetupData{
@@ -320,7 +322,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtensionPZRulesEnabledState(t *testing.T) 
 			var (
 				extensionName = "PZRuleState_" + testCase.name
 				rule          = pzRule("PZR_state", "State", "rule", testCase.initialEnableState, true, "MATCH (n:State) RETURN n")
-				extensionID   = upsertExtensionPZRules(t, testSuite, extensionName, rule)
+				extensionID   = upsertExtensionPZRules(t, testSuite, extensionName, "v1.0.0", rule)
 				selector      = assertExtensionPZRules(t, testSuite, extensionID, rule)[rule.ExtensionRuleId]
 			)
 			t.Cleanup(func() {
@@ -339,7 +341,7 @@ func TestBloodhoundDB_UpsertOpenGraphExtensionPZRulesEnabledState(t *testing.T) 
 			require.NoError(t, err)
 
 			rule.AllowDisable = testCase.allowDisable
-			upsertExtensionPZRules(t, testSuite, extensionName, rule)
+			upsertExtensionPZRules(t, testSuite, extensionName, "v1.1.0", rule)
 
 			updatedSelector, err := testSuite.BHDatabase.GetAssetGroupTagSelectorBySelectorId(testSuite.Context, selector.ID)
 			require.NoError(t, err)
