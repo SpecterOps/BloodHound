@@ -14,7 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box, Link } from '@mui/material';
+import { Link } from 'doodle-ui';
 import React, { FC } from 'react';
 
 const References: FC = () => {
@@ -33,18 +33,16 @@ const References: FC = () => {
         },
     ];
     return (
-        <Box className='overflow-x-auto'>
+        <div className='overflow-x-auto'>
             {references.map((reference) => {
                 return (
                     <React.Fragment key={reference.link}>
-                        <Link target='_blank' rel='noopener noreferrer' href={reference.link}>
-                            {reference.label}
-                        </Link>
+                        <Link href={reference.link}>{reference.label}</Link>
                         <br />
                     </React.Fragment>
                 );
             })}
-        </Box>
+        </div>
     );
 };
 

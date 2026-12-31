@@ -14,45 +14,30 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box, Link } from '@mui/material';
+import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
-        <Box className='overflow-x-auto'>
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://blog.harmj0y.net/redteaming/the-trustpocalypse/'>
+        <div className='overflow-x-auto'>
+            <Link href='https://blog.harmj0y.net/redteaming/the-trustpocalypse/'>
                 https://blog.harmj0y.net/redteaming/the-trustpocalypse/
             </Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://blog.harmj0y.net/redteaming/a-guide-to-attacking-domain-trusts/'>
+            <Link href='https://blog.harmj0y.net/redteaming/a-guide-to-attacking-domain-trusts/'>
                 https://blog.harmj0y.net/redteaming/a-guide-to-attacking-domain-trusts/
             </Link>
             <br />
-            <Link target='_blank' rel='noopener noreferrer' href='https://adsecurity.org/?p=1772'>
-                https://adsecurity.org/?p=1772
-            </Link>
+            <Link href='https://adsecurity.org/?p=1772'>https://adsecurity.org/?p=1772</Link>
             <br />
-            <Link target='_blank' rel='noopener noreferrer' href='https://adsecurity.org/?tag=sidhistory'>
-                https://adsecurity.org/?tag=sidhistory
-            </Link>
+            <Link href='https://adsecurity.org/?tag=sidhistory'>https://adsecurity.org/?tag=sidhistory</Link>
             <br />
-            <Link target='_blank' rel='noopener noreferrer' href='https://attack.mitre.org/techniques/T1178/'>
-                https://attack.mitre.org/techniques/T1178/
-            </Link>
+            <Link href='https://attack.mitre.org/techniques/T1178/'>https://attack.mitre.org/techniques/T1178/</Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://dirkjanm.io/active-directory-forest-trusts-part-one-how-does-sid-filtering-work/'>
+            <Link href='https://dirkjanm.io/active-directory-forest-trusts-part-one-how-does-sid-filtering-work/'>
                 https://dirkjanm.io/active-directory-forest-trusts-part-one-how-does-sid-filtering-work/
             </Link>
-        </Box>
+        </div>
     );
 };
 
