@@ -23,7 +23,10 @@ required:
 properties:
   extension_name:
     type: string
+    minLength: 1
   version:
     type: string
+    minLength: 1
   artifact_key:
     type: string
+    minLength: 1

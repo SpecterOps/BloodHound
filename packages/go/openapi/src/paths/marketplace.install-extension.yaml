@@ -35,29 +35,13 @@ post:
       content:
         application/json:
           schema:
-            type: object
-            properties:
-              data:
-                type: object
-                required: 
-                  - data
-                properties: 
-                  data:
-                    $ref: './../schemas/model.marketplace-install.yaml'
+            $ref: './../schemas/api.response.marketplace-install.yaml'
     201:
       description: Extension Bundle successfully installed
       content:
         application/json:
           schema:
-            type: object
-            properties:
-              data:
-                type: object
-                required: 
-                  - data
-                properties: 
-                  data:
-                    $ref: './../schemas/model.marketplace-install.yaml'
+            $ref: './../schemas/api.response.marketplace-install.yaml'
     400:
       $ref: './../responses/bad-request.yaml'
     401:
@@ -66,5 +50,23 @@ post:
       $ref: './../responses/forbidden.yaml'
     404: 
       $ref: './../responses/not-found.yaml'
+    409:
+      description: The requested change conflicts with an installed extension, such as a downgrade or a change to a built-in extension.
+      content:
+        application/json:
+          schema:
+            $ref: './../schemas/api.error-wrapper.yaml'
+    415:
+      description: The request uses an unsupported Content-Encoding.
+      content:
+        application/json:
+          schema:
+            $ref: './../schemas/api.error-wrapper.yaml'
     500:
       $ref: './../responses/internal-server-error.yaml'
+    503:
+      description: Marketplace storage is not configured.
+      content:
+        application/json:
+          schema:
+            $ref: './../schemas/api.error-wrapper.yaml'
