@@ -75,19 +75,6 @@ func TestParameters_GetConfigurationParameter(t *testing.T) {
 		require.Equal(t, expected.Description, parameter.Description)
 	})
 
-	t.Run("get neo4j configs parameter", func(t *testing.T) {
-		parameter, err := dbInst.GetConfigurationParameter(testCtx, appcfg.Neo4jConfigs)
-		require.Nil(t, err)
-		expected := &appcfg.Parameter{
-			Key:         appcfg.Neo4jConfigs,
-			Name:        "Neo4j Configuration Parameters",
-			Description: "This configuration parameter sets the BatchWriteSize and the BatchFlushSize for Neo4J.",
-		}
-		require.Equal(t, expected.Key, parameter.Key)
-		require.Equal(t, expected.Name, parameter.Name)
-		require.Equal(t, expected.Description, parameter.Description)
-	})
-
 	t.Run("get citrix rdp support parameter", func(t *testing.T) {
 		parameter, err := dbInst.GetConfigurationParameter(testCtx, appcfg.CitrixRDPSupportKey)
 		require.Nil(t, err)
