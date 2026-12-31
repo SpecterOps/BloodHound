@@ -88,6 +88,10 @@ const resolve = (tokens: Record<string, string>, token: string, depth = 0): { va
     return { value: resolve(tokens, referenced, depth + 1).value, reference: value };
 };
 
+/** The final value of a Doodle CSS variable in one theme, such as `#4A3BD7` for `--secondary` in light mode. */
+export const resolveThemeValue = (token: string, theme: 'light' | 'dark') =>
+    resolve(theme === 'light' ? lightTokens : { ...lightTokens, ...darkTokens }, token).value;
+
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Builds one docs row for every CSS variable. Dark mode falls back to the light value when not overridden. */

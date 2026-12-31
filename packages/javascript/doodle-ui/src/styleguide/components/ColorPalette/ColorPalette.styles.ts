@@ -13,12 +13,10 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
-export const colorPaletteClasses = 'space-y-8 bg-surface p-4 text-main';
+export const colorPaletteClasses = 'space-y-10 bg-surface p-4 text-main';
 export const colorSectionClasses = 'space-y-3';
 export const colorSectionHeadingClasses = 'font-heading text-xl font-bold';
-export const colorSwatchListClasses = 'grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-3';
-export const colorSwatchClasses = 'grid content-start gap-1 rounded-lg border border-neutral-300 p-3';
-export const colorSwatchPreviewClasses =
-    'mb-1 flex h-14 items-center justify-center rounded border border-neutral-300 text-2xl font-bold';
+export const colorSectionDescriptionClasses = 'max-w-3xl text-sm text-muted';
+export const colorSwatchListClasses = 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,11rem),1fr))] gap-3';
+export const colorSwatchClasses = 'grid content-start gap-1.5 rounded-lg border border-panel p-3';
 export const colorSwatchTokenClasses = 'break-words text-sm font-medium';
-export const colorSwatchValueClasses = 'break-all text-xs text-muted';

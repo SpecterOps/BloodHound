@@ -61,7 +61,7 @@ export const multiSelectCheckboxStyles = cn(
 
 // Controls the default, unhovered partial-selection appearance.
 export const multiSelectIndeterminateCheckboxStyles =
-    'enabled:data-[state=indeterminate]:!border-control enabled:data-[state=indeterminate]:!bg-[var(--checkbox-unchecked-fill)] enabled:data-[state=indeterminate]:!text-[var(--border-control)]';
+    'enabled:data-[state=indeterminate]:!border-control enabled:data-[state=indeterminate]:!bg-surface enabled:data-[state=indeterminate]:!text-[var(--border-control)]';
 
 export const multiSelectCaretClasses = 'ml-2 shrink-0 transition-transform duration-200';
 

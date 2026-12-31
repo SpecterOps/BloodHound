@@ -1,0 +1,156 @@
+import { Meta, Unstyled } from '@storybook/addon-docs/blocks';
+import { DocTable } from './components/DocTable';
+import { TokenFlow } from './components/TokenFlow';
+
+<Meta title='Styleguide/Colors/Preset and plugin guide' />
+
+# Preset and plugin guide
+
+Doodle ships its colors as a Tailwind **preset** and a Tailwind **plugin**. This page explains what each one does and how to decide where a new color belongs: a Tailwind class in the component, a component variable, a shared preset utility, or a new plugin class.
+
+[How the layers fit](#how-the-layers-fit) · [Where does a new color go?](#where-does-a-new-color-go) · [Naming](#naming) · [Add a token](#add-a-token) · [Gotchas](#gotchas)
+
+See the colors themselves on [Palette and presets](?path=/docs/styleguide-colors-palette-and-presets--docs). See what BED-11018 removed on [Legacy tokens](?path=/docs/styleguide-colors-legacy-tokens--docs).
+
+## How the layers fit
+
+-   **`colors.ts`**: raw hex values. Just data.
+-   **`plugin.ts`**: the CSS variables, plus the `panel` class and `focus-ring` utilities. The only place a value differs by theme.
+-   **`preset.ts`**: utility names that read a variable, so `bg-surface` reads `var(--surface)`.
+-   **`*.styles.ts`**: each component's class strings, using preset utilities or reading a component variable directly.
+
+Here are two real tokens traced through them. The first is shared, so the preset gives it a utility. The second belongs to one component, so it skips the preset and the component reads the variable directly.
+
+<Unstyled>
+    <TokenFlow />
+</Unstyled>
+
+Dark mode only overrides. A variable that is not in `darkTokens` keeps its `lightTokens` value in dark mode, so add a dark value only when it differs.
+
+## Where does a new color go?
+
+Work through these questions in order and stop at the first yes.
+
+<div style={{ display: 'grid', gap: '0.5rem', margin: '1.25rem 0' }}>
+    {[
+        [
+            '1',
+            'Does an existing utility have the right color for this role, in both themes and every state you need?',
+            'Use it in the component\u2019s .styles.ts. You are done.',
+        ],
+        [
+            '2',
+            'Can a dark: pair of existing utilities express it, and is it used in just this one place?',
+            'Write the pair in the component. Revisit if it spreads.',
+        ],
+        [
+            '3',
+            'Does only this component need the color, with its own value in at least one theme?',
+            'Add a component variable to plugin.ts and read it with bg-[var(--component-part-fill)]. Leave the preset alone.',
+        ],
+        [
+            '4',
+            'Do several components or app views need the same role?',
+            'Add a theme variable to plugin.ts and a utility to preset.ts, in the narrowest section that fits.',
+        ],
+        [
+            '5',
+            'Is it a fixed set of properties that apps should apply with one class?',
+            'Add a class with addComponents in plugin.ts, as panel does.',
+        ],
+        [
+            '6',
+            'Is it CSS that Tailwind utilities cannot express?',
+            'Add a utility with addUtilities in plugin.ts, as focus-ring does.',
+        ],
+    ].map(([step, question, answer]) => (
+        <div
+            key={step}
+            style={{
+                display: 'grid',
+                gridTemplateColumns: '2rem 1fr',
+                gap: '0.75rem',
+                alignItems: 'start',
+                padding: '0.75rem 1rem',
+                border: '1px solid currentColor',
+                borderRadius: '0.5rem',
+            }}>
+            <strong style={{ fontSize: '1.25rem', lineHeight: 1.2 }}>{step}</strong>
+            <div>
+                <div style={{ fontWeight: 600 }}>{question}</div>
+                <div style={{ marginTop: '0.25rem', opacity: 0.85 }}>{answer}</div>
+            </div>
+        </div>
+    ))}
+</div>
+
+Check question 1 harder than you think you need to. BED-11018 removed more than a hundred names that were each added as "new" but had the same color as an existing token in both themes. Search the [token reference](?path=/docs/styleguide-colors-palette-and-presets--docs) by hex for both the light and the dark value, and compare hover, focus, disabled and invalid states too.
+
+### Tailwind classes, component variable, preset utility or plugin class
+
+<DocTable
+    head={['You need', 'Put it in', 'Example in Doodle']}
+    rows={[
+        [
+            'An existing role on one part of a component',
+            'Tailwind classes in `Component.styles.ts`',
+            'Accordion item: `bg-surface-subtle`',
+        ],
+        [
+            'A value only this component uses, and it differs by theme',
+            'A component variable in `plugin.ts`, read as `bg-[var(--…)]`',
+            '`--tooltip-fill`, `--switch-fill`, `--select-open-fill`',
+        ],
+        [
+            'A role that several components or the app share',
+            'A theme variable in `plugin.ts` and a utility in `preset.ts`',
+            '`--surface-hover` becomes `bg-surface-hover`',
+        ],
+        [
+            'A shared role that only makes sense for one CSS property',
+            'A narrow preset section: `textColor`, `backgroundColor` or `borderColor`',
+            "`borderColor.panel`, `backgroundColor['control-disabled']`, `textColor['error-icon']`",
+        ],
+        [
+            'Several classes that Doodle components reuse together',
+            'An exported class string in a `.styles.ts` file',
+            '`outlinedControlClasses`, `invalidControlClasses`, `inverseTextClasses`',
+        ],
+        ['One class that apps can drop on any element', '`addComponents` in `plugin.ts`', '`.panel`'],
+        [
+            'CSS with no Tailwind utility',
+            '`addUtilities` in `plugin.ts`',
+            '`.focus-ring`, `.focus-ring-inset`, `.clip-right-rounded`',
+        ],
+    ]}
+/>
+
+**`colors` or a narrow section?** A name in the preset's `colors` section generates every color utility: `bg-`, `text-`, `border-`, `ring-`, `fill-` and more. Use it only for a color that makes sense on any of them, like `primary`. A role that only fits one property goes in that property's section, so `text-error-icon` exists and `bg-error-icon` does not.
+
+**Why `addComponents` for `panel`?** Tailwind writes the components layer before the utilities layer, so a utility on the same element wins. `<div className='panel bg-surface-subtle border-0'>` works as expected.
+
+## Naming
+
+-   **Theme variables are named for their role**, never a component or a hue: `--surface-hover`, `--text-muted`, `--status-error-fill`.
+-   **Component variables start with the component** and end with the property: `--{component}-{part}-{state}-{property}`, leaving out any piece you do not need. The property suffix is `-fill`, `-text`, `-border` or `-outline`. Examples: `--select-open-placeholder-text`, `--toggle-disabled-border`, `--badge-red-outline`.
+-   **Utilities do not repeat their prefix.** `border-control`, not `border-border-control`. `text-main`, not `text-text-main`.
+-   **Status utilities are named by role, not shade.** `text-success` and `border-success` read different shades, chosen so text meets 4.5:1 and borders and icons meet 3:1.
+
+## Add a token
+
+1. **Look for one first.** See [Where does a new color go?](#where-does-a-new-color-go)
+2. **Add any new raw value to `colors.ts`.** Point at a palette shade where one exists, such as `palette.neutral.light[300]`, rather than writing a new hex.
+3. **Add the variable to `lightTokens` in `plugin.ts`,** under the comment for its component, or with the shared tokens. Add it to `darkTokens` only if dark mode needs a different value.
+4. **For a shared token, add the utility to `preset.ts`** in the narrowest section that fits.
+5. **Use it with complete class names.**
+6. **Check it in Storybook in both themes,** in every state it affects. This styleguide updates itself: the token reference reads `plugin.ts`, and the preset swatches read `preset.ts`.
+7. **Run the tests.** `tokenRows.test.ts` fails if a variable points at one that does not exist.
+
+## Gotchas
+
+-   **No hex values or Tailwind default colors.** `bg-[#4A3BD7]`, `text-white` and `bg-gray-100` skip the theme, and nothing on these pages can find them later. Use a raw palette shade like `bg-palette-indigo-800` only for a color that is fixed on purpose.
+-   **Write complete class names.** Tailwind scans source text, so `` `bg-${color}-fill` `` generates nothing. Map each option to a full string, the way Badge and Toast use `cva` variants.
+-   **`var()` needs no type hint for color.** `bg-[var(--x)]` and the older `bg-[color:var(--x)]` produce the same CSS. Add a hint only when the utility is ambiguous, such as `text-[length:var(--x)]`.
+-   **Override a component variable from outside only as a last resort.** `[--tooltip-fill:var(--surface)]` on a wrapper changes every tooltip inside it. Try props or `className` first.
+-   **Restart after editing `colors.ts`, `plugin.ts` or `preset.ts`.** Tailwind config changes are not reliably picked up by hot reload. Restart Storybook or the UI dev server; in the Docker setup, restart the UI container.
+-   **A misspelled or removed class fails silently.** Tailwind generates nothing and the element falls back to an inherited or transparent color. BED-11018 found `text-muted-foreground` and `text-text-main` in the code, each generating nothing.

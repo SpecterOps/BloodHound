@@ -14,26 +14,43 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { TokenReference } from '../TokenReference';
 import { ColorPalette } from './ColorPalette';
 
-const storyDescription =
-    'Use the Storybook theme toolbar to compare light and dark swatches. Common and risk colors show fixed values.';
-
 const meta = {
-    title: 'Styleguide/ColorPalette',
+    title: 'Styleguide/Colors/Palette and presets',
     component: ColorPalette,
-    parameters: {
-        docs: {
-            description: {
-                story: storyDescription,
-            },
-        },
-    },
+    parameters: { layout: 'fullscreen' },
 } satisfies Meta<typeof ColorPalette>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Story: Story = {
-    args: {},
+/** The sections most code needs, for the Docs page summary. Hidden from the sidebar. */
+export const Essentials: Story = {
+    tags: ['!dev'],
+    args: { sections: ['Brand', 'Surfaces and elevation', 'Status'] },
+};
+
+export const PresetUtilities: Story = {
+    name: 'All preset utilities',
+    parameters: {
+        docs: {
+            description: {
+                story: 'Every color utility the Doodle preset generates. A swatch split in two shows light mode on the left and dark mode on the right.',
+            },
+        },
+    },
+};
+
+export const TokenReferenceTable: Story = {
+    name: 'Token reference',
+    render: () => <TokenReference />,
+    parameters: {
+        docs: {
+            description: {
+                story: 'Every CSS variable the plugin defines and the components that read it, in two tables: tokens that change with the theme, and tokens that are the same in both.',
+            },
+        },
+    },
 };

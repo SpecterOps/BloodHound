@@ -68,7 +68,7 @@ export const checkboxLabelClasses = cn(
     'inline-flex align-middle items-center gap-2 rounded-sm cursor-pointer has-[:disabled]:cursor-not-allowed',
     '[&:has(:focus-visible)]:ring-2 [&:has(:focus-visible)]:ring-interactive',
     '[&:has(:focus-visible)]:ring-offset-2',
-    '[&:has(:focus-visible)]:ring-offset-[var(--checkbox-unchecked-fill)]'
+    '[&:has(:focus-visible)]:ring-offset-surface'
 );
 
 export const checkboxStyles = {
