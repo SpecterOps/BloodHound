@@ -22,28 +22,12 @@ export const createFeatureFlags = (featureFlags: FeatureFlagOption[]) => {
     const now = new Date();
     const defaults = [
         {
-            key: 'enable_saml_sso',
-            enabled: true,
-        },
-        {
-            key: 'scope_collection_by_ou',
-            enabled: true,
-        },
-        {
-            key: 'azure_support',
-            enabled: true,
-        },
-        {
             key: 'reconciliation',
             enabled: true,
         },
         {
             key: 'entity_panel_cache',
             enabled: true,
-        },
-        {
-            key: 'pg_migration_dual_ingest',
-            enabled: false,
         },
         {
             key: 'clear_graph_data',
@@ -59,14 +43,6 @@ export const createFeatureFlags = (featureFlags: FeatureFlagOption[]) => {
         },
         {
             key: 'auto_tag_t0_parent_objects',
-            enabled: false,
-        },
-        {
-            key: 'dark_mode',
-            enabled: true,
-        },
-        {
-            key: 'adcs',
             enabled: false,
         },
     ];

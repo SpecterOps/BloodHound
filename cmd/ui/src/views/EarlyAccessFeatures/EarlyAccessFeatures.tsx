@@ -40,8 +40,6 @@ import {
 } from 'bh-shared-ui';
 import { Button, Typography } from 'doodle-ui';
 import { FC, useState } from 'react';
-import { setDarkMode } from 'src/ducks/global/actions';
-import { useAppDispatch } from 'src/store';
 
 export const EarlyAccessFeatureToggle: React.FC<{
     flag: Flag;
@@ -115,7 +113,6 @@ export const EarlyAccessFeaturesWarningDialog: React.FC<{
 
 const EarlyAccessFeatures: FC = () => {
     const [showWarningDialog, setShowWarningDialog] = useState(true);
-    const dispatch = useAppDispatch();
     const navigate = useAppNavigate();
     const { data, isLoading, isError } = useFeatureFlags();
     const toggleFeatureFlag = useToggleFeatureFlag();
@@ -192,10 +189,6 @@ const EarlyAccessFeatures: FC = () => {
                                     <EarlyAccessFeatureToggle
                                         flag={flag}
                                         onClick={(flagId) => {
-                                            // TODO: Consider adding more flexibility/composability to side effects for toggling feature flags on and off
-                                            if (flag.key === 'dark_mode') {
-                                                dispatch(setDarkMode(false));
-                                            }
                                             toggleFeatureFlag.mutate(flagId);
                                         }}
                                         disabled={showWarningDialog || !hasPermission}
