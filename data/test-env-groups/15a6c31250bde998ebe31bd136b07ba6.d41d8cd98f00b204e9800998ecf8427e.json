@@ -1,1 +1,1 @@
-{"id":"15a6c31250bde998ebe31bd136b07ba6.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/cmd/api/src/utils/util_test.go:TestParseClientVersion","name":"TestParseClientVersion","status":"passed","testResultsByEnv":{"default":"9a2e3d2ece2ad558594fc20e0665c967"}}
+{"id":"15a6c31250bde998ebe31bd136b07ba6.d41d8cd98f00b204e9800998ecf8427e","fullName":"github.com/specterops/bloodhound/cmd/api/src/utils/util_test.go:TestParseClientVersion","name":"TestParseClientVersion","status":"passed","testResultsByEnv":{"default":"1513f967763620b465c618721311342a"}}
