@@ -25,8 +25,6 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/utils/validation"
 
 	"github.com/specterops/bloodhound/packages/go/duration"
-
-	"github.com/specterops/dawgs/drivers/neo4j"
 )
 
 // # Param keys
@@ -34,7 +32,6 @@ import (
 const (
 	PasswordExpirationWindow            ParameterKey = "auth.password_expiration_window"
 	SessionTTLHours                     ParameterKey = "auth.session_ttl_hours"
-	Neo4jConfigs                        ParameterKey = "neo4j.configuration"
 	CitrixRDPSupportKey                 ParameterKey = "analysis.citrix_rdp_support"
 	PruneTTL                            ParameterKey = "prune.ttl"
 	ReconciliationKey                   ParameterKey = "analysis.reconciliation"
@@ -68,11 +65,6 @@ func (s *Parameter) Map(value any) error {
 
 type PasswordExpirationParameter struct {
 	Duration duration.ISODuration `json:"duration"`
-}
-
-type Neo4jParameter struct {
-	WriteFlushSize int `json:"write_flush_size,omitempty"`
-	BatchWriteSize int `json:"batch_write_size,omitempty"`
 }
 
 type CitrixRDPSupportParameter struct {
@@ -260,16 +252,6 @@ var (
 			HydrationRules: ParamTypeHydrationRules[PasswordExpirationParameter]{
 				Default: PasswordExpirationParameter{
 					Duration: duration.ISODuration(90 * 24 * time.Hour),
-				},
-			},
-		},
-		Neo4jConfigs: {
-			AllowAPIAccess: true,
-			GetType:        func() any { return Neo4jParameter{} },
-			HydrationRules: ParamTypeHydrationRules[Neo4jParameter]{
-				Default: Neo4jParameter{
-					WriteFlushSize: neo4j.DefaultWriteFlushSize,
-					BatchWriteSize: neo4j.DefaultBatchWriteSize,
 				},
 			},
 		},

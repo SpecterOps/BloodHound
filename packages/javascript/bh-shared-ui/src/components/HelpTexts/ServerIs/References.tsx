@@ -14,26 +14,18 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box, Link } from '@mui/material';
+import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
-        <Box className='overflow-x-auto'>
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://bloodhound.specterops.io/resources/edges/server-is'>
-                BloodHound: ServerIs
-            </Link>
+        <div className='overflow-x-auto'>
+            <Link href='https://bloodhound.specterops.io/resources/edges/server-is'>BloodHound: ServerIs</Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://learn.microsoft.com/en-us/windows/win32/adschema/a-serverreference'>
+            <Link href='https://learn.microsoft.com/en-us/windows/win32/adschema/a-serverreference'>
                 Microsoft: Server-Reference attribute
             </Link>
-        </Box>
+        </div>
     );
 };
 

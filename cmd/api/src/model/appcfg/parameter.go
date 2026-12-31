@@ -31,7 +31,6 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/utils"
 	"github.com/specterops/bloodhound/cmd/api/src/utils/validation"
 	"github.com/specterops/bloodhound/packages/go/bhlog/attr"
-	"github.com/specterops/dawgs/drivers/neo4j"
 )
 
 type ParameterKey string
@@ -39,7 +38,6 @@ type ParameterKey string
 const (
 	PasswordExpirationWindow ParameterKey = "auth.password_expiration_window"
 	SessionTTLHours          ParameterKey = "auth.session_ttl_hours"
-	Neo4jConfigs             ParameterKey = "neo4j.configuration"
 	CitrixRDPSupportKey      ParameterKey = "analysis.citrix_rdp_support"
 	PruneTTL                 ParameterKey = "prune.ttl"
 	ReconciliationKey        ParameterKey = "analysis.reconciliation"
@@ -111,8 +109,6 @@ func (s *Parameter) Validate() utils.Errors {
 	switch s.Key {
 	case PasswordExpirationWindow:
 		v = &PasswordExpiration{}
-	case Neo4jConfigs:
-		v = &Neo4jParameters{}
 	case PruneTTL:
 		v = &PruneTTLParameters{}
 	case CitrixRDPSupportKey:
@@ -249,30 +245,6 @@ func GetPasswordExpiration(ctx context.Context, service ParameterService) time.D
 	}
 
 	return expiration.Duration
-}
-
-// Neo4jConfigs
-
-type Neo4jParameters struct {
-	WriteFlushSize int `json:"write_flush_size,omitempty"`
-	BatchWriteSize int `json:"batch_write_size,omitempty"`
-}
-
-func GetNeo4jParameters(ctx context.Context, service ParameterService) Neo4jParameters {
-	result := Neo4jParameters{
-		WriteFlushSize: neo4j.DefaultWriteFlushSize,
-		BatchWriteSize: neo4j.DefaultBatchWriteSize,
-	}
-
-	if neo4jParametersCfg, err := service.GetConfigurationParameter(ctx, Neo4jConfigs); err != nil {
-		slog.WarnContext(ctx, "Failed to fetch neo4j configuration; returning default values")
-	} else if err = neo4jParametersCfg.Map(&result); err != nil {
-		slog.WarnContext(ctx, "Invalid neo4j configuration supplied; returning default values.",
-			attr.Error(err),
-			slog.String("parameter_key", string(Neo4jConfigs)))
-	}
-
-	return result
 }
 
 // CitrixRDP

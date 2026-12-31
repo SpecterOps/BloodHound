@@ -48,16 +48,14 @@ import (
 )
 
 const (
-	oidcTokenExchangeBodyLimit     = 1 << 20
 	oidcInvalidIssuerMessage       = "Your SSO provider's issuer URL must be a valid HTTPS URL. Ask your administrator to update it"
 	ssoMisconfigurationMessage     = "Your SSO connection failed due to misconfiguration, please contact your Administrator"
+	ssoSignInFailureMessage        = "SSO sign-in failed. Please contact your administrator."
 	oidcInvalidIssuerLogMessage    = "[OIDC] Invalid provider issuer URL"
 	oidcProviderCreationLogMessage = "[OIDC] Failed to create OIDC provider"
 )
 
 var (
-	oidcURLValidator = validation.NewUrlValidator(map[string]string{"httpsOnly": "true", "hostnameRequired": "true"})
-
 	ErrOIDCProviderMissing  = errors.New("oidc provider missing")
 	ErrOIDCIssuerURLInvalid = errors.New("oidc provider issuer url invalid")
 	ErrRoleIDInvalid        = errors.New("role id invalid")
@@ -139,7 +137,7 @@ func (s *oidcClaims) UnmarshalJSON(data []byte) error {
 // UpsertOIDCProviderRequest represents the body of create & update provider endpoints
 type UpsertOIDCProviderRequest struct {
 	Name     string                   `json:"name" validate:"required"`
-	Issuer   string                   `json:"issuer"  validate:"url,httpsOnly=true,hostnameRequired=true"`
+	Issuer   *string                  `json:"issuer,omitempty" validate:"required"`
 	ClientID string                   `json:"client_id" validate:"required"`
 	Config   *model.SSOProviderConfig `json:"config,omitempty"`
 }
@@ -172,20 +170,20 @@ func updateOIDCProvider(ctx context.Context, ssoProvider model.SSOProvider, upse
 		return ssoProvider, ErrOIDCProviderMissing
 	}
 
+	if upsertReq.Issuer != nil {
+		if err := oidcservice.ValidateIssuerURL(*upsertReq.Issuer); err != nil {
+			return ssoProvider, fmt.Errorf("%w: %s", ErrOIDCIssuerURLInvalid, err)
+		}
+
+		ssoProvider.OIDCProvider.Issuer = *upsertReq.Issuer
+	}
+
 	if upsertReq.Name != "" {
 		ssoProvider.Name = upsertReq.Name
 	}
 
 	if upsertReq.ClientID != "" {
 		ssoProvider.OIDCProvider.ClientID = upsertReq.ClientID
-	}
-
-	if upsertReq.Issuer != "" {
-		if err := oidcURLValidator.Validate(upsertReq.Issuer); err != nil {
-			return ssoProvider, fmt.Errorf("%w: %s", ErrOIDCIssuerURLInvalid, err)
-		}
-
-		ssoProvider.OIDCProvider.Issuer = upsertReq.Issuer
 	}
 
 	// Need to ensure that if no config is specified, we don't accidentally wipe the existing configuration
@@ -210,11 +208,13 @@ func (s ManagementResource) CreateOIDCProvider(response http.ResponseWriter, req
 		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, err.Error(), request), response)
 	} else if validated := validation.Validate(upsertReq); validated != nil {
 		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, validated.Error(), request), response)
+	} else if err := oidcservice.ValidateIssuerURL(*upsertReq.Issuer); err != nil {
+		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, fmt.Sprintf("Issuer: %s", err), request), response)
 	} else if upsertReq.Config == nil {
 		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, "config is required", request), response)
 	} else if _, err := s.db.GetRole(request.Context(), upsertReq.Config.AutoProvision.DefaultRoleId); err != nil {
 		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusBadRequest, ErrRoleIDInvalid.Error(), request), response)
-	} else if oidcProvider, err := s.db.CreateOIDCProvider(request.Context(), upsertReq.Name, upsertReq.Issuer, upsertReq.ClientID, *upsertReq.Config); errors.Is(err, database.ErrDuplicateSSOProviderName) {
+	} else if oidcProvider, err := s.db.CreateOIDCProvider(request.Context(), upsertReq.Name, *upsertReq.Issuer, upsertReq.ClientID, *upsertReq.Config); errors.Is(err, database.ErrDuplicateSSOProviderName) {
 		api.WriteErrorResponse(request.Context(), api.BuildErrorResponse(http.StatusConflict, api.ErrorResponseSSOProviderDuplicateName, request), response)
 	} else if err != nil {
 		api.HandleDatabaseError(request, response, err)
@@ -237,7 +237,7 @@ func (s ManagementResource) OIDCLoginHandler(response http.ResponseWriter, reque
 		slog.ErrorContext(request.Context(), "[OIDC] Failed to generate state", attr.Error(err))
 		// Technical issues scenario
 		api.RedirectToLoginURL(response, request, "We're having trouble connecting. Please check your internet and try again.")
-	} else if err := oidcURLValidator.Validate(ssoProvider.OIDCProvider.Issuer); err != nil {
+	} else if err := oidcservice.ValidateIssuerURL(ssoProvider.OIDCProvider.Issuer); err != nil {
 		slog.ErrorContext(request.Context(), oidcInvalidIssuerLogMessage, attr.Error(err))
 		api.RedirectToLoginURL(response, request, oidcInvalidIssuerMessage)
 	} else if provider, err := s.OIDC.NewProvider(request.Context(), ssoProvider.OIDCProvider.Issuer); err != nil {
@@ -248,7 +248,7 @@ func (s ManagementResource) OIDCLoginHandler(response http.ResponseWriter, reque
 	} else {
 		// Discovery can advertise an HTTP authorization endpoint even when the issuer uses HTTPS.
 		// Validate the endpoint before redirecting the browser
-		if err := oidcURLValidator.Validate(provider.Endpoint().AuthURL); err != nil {
+		if err := oidcservice.ValidateEndpointURL(provider.Endpoint().AuthURL); err != nil {
 			slog.ErrorContext(request.Context(), "[OIDC] Invalid authorization endpoint URL", attr.Error(err))
 			api.RedirectToLoginURL(response, request, "Your SSO provider's authorization endpoint must be a valid HTTPS URL. Ask your administrator to update the provider configuration.")
 			return
@@ -313,19 +313,19 @@ func (s ManagementResource) OIDCCallbackHandler(response http.ResponseWriter, re
 		// State mismatch
 		slog.ErrorContext(request.Context(), "[OIDC] state does not match")
 		api.RedirectToLoginURL(response, request, "Invalid: `state` do not match")
-	} else if err := oidcURLValidator.Validate(ssoProvider.OIDCProvider.Issuer); err != nil {
+	} else if err := oidcservice.ValidateIssuerURL(ssoProvider.OIDCProvider.Issuer); err != nil {
 		slog.ErrorContext(request.Context(), oidcInvalidIssuerLogMessage, attr.Error(err))
 		api.RedirectToLoginURL(response, request, oidcInvalidIssuerMessage)
 	} else if provider, err := s.OIDC.NewProvider(request.Context(), ssoProvider.OIDCProvider.Issuer); err != nil {
 		// SSO misconfiguration scenario
 		slog.ErrorContext(request.Context(), oidcProviderCreationLogMessage, attr.Error(err))
 		api.RedirectToLoginURL(response, request, ssoMisconfigurationMessage)
-	} else if claims, err := getOIDCClaims(request.Context(), provider, ssoProvider, pkceVerifier, code); errors.Is(err, ErrEmailMissing) {
+	} else if claims, err := s.getOIDCClaims(request.Context(), provider, ssoProvider, pkceVerifier, code); errors.Is(err, ErrEmailMissing) {
 		slog.ErrorContext(request.Context(), "[OIDC] Claims did not contain any valid email address")
 		api.RedirectToLoginURL(response, request, "Claims invalid: no valid email address found")
 	} else if err != nil {
 		slog.ErrorContext(request.Context(), "[OIDC] Exchange failed", attr.Error(err))
-		api.RedirectToLoginURL(response, request, fmt.Sprintf("Exchange failed: %s", err.Error()))
+		api.RedirectToLoginURL(response, request, ssoSignInFailureMessage)
 	} else {
 
 		if autoProvisionConfig.Enabled {
@@ -378,7 +378,7 @@ func (s ManagementResource) OIDCCallbackHandler(response http.ResponseWriter, re
 }
 
 // OIDC Token exchange adapted from golang.org/x/oauth2
-func exchangeCodeForToken(reqCtx context.Context, ssoProvider model.SSOProvider, tokenUrl string, pkceVerifier *http.Cookie, code string) (*oauth2.Token, error) {
+func (s ManagementResource) exchangeCodeForToken(reqCtx context.Context, ssoProvider model.SSOProvider, tokenUrl string, pkceVerifier *http.Cookie, code string) (*oauth2.Token, error) {
 	var (
 		hostUrl = *bhctx.Get(reqCtx).Host
 		payload = url.Values{
@@ -388,36 +388,35 @@ func exchangeCodeForToken(reqCtx context.Context, ssoProvider model.SSOProvider,
 			"code":          {code},
 			"code_verifier": {pkceVerifier.Value},
 		}
+		token *oauth2.Token
 	)
 
-	// Discovery can advertise an HTTP token endpoint even when the issuer uses HTTPS.
-	// Validate the endpoint before sending the authorization code and PKCE verifier
-	if err := oidcURLValidator.Validate(tokenUrl); err != nil {
-		return nil, fmt.Errorf("invalid OIDC token endpoint: %w", err)
-	} else if req, err := http.NewRequest("POST", tokenUrl, strings.NewReader(payload.Encode())); err != nil {
-		return nil, fmt.Errorf("failed to init exchange request %v", err)
+	if request, err := http.NewRequestWithContext(reqCtx, http.MethodPost, tokenUrl, strings.NewReader(payload.Encode())); err != nil {
+		return nil, fmt.Errorf("failed to initialize token exchange request: %w", err)
 	} else {
 		// Set custom headers
-		req.Header.Set(headers.ContentType.String(), mediatypes.ApplicationXWwwFormUrlencoded.String())
-		req.Header.Set(headers.Origin.String(), hostUrl.String())
+		request.Header.Set(headers.ContentType.String(), mediatypes.ApplicationXWwwFormUrlencoded.String())
+		request.Header.Set(headers.Origin.String(), hostUrl.String())
 
-		// Use the shared OIDC client to block redirects to HTTP before the authorization code or PKCE verifier can be sent over plaintext
-		r, err := oidcservice.DoRequest(req.WithContext(reqCtx))
+		// The shared OIDC client enforces HTTPS and checks the destination for the token request and every redirect
+		response, err := s.OIDC.DoRequest(request)
 		if err != nil {
 			return nil, err
 		}
-		defer r.Body.Close()
+		defer response.Body.Close()
 
-		if body, err := io.ReadAll(io.LimitReader(r.Body, oidcTokenExchangeBodyLimit)); err != nil {
-			return nil, fmt.Errorf("cannot fetch token: %v", err)
+		if response.StatusCode != http.StatusOK {
+			return nil, tokenEndpointError(response)
+		} else if body, err := io.ReadAll(response.Body); err != nil {
+			return nil, fmt.Errorf("cannot fetch token: %w", err)
 		} else {
-			var token *oauth2.Token
-			content, _, _ := mime.ParseMediaType(r.Header.Get(headers.ContentType.String()))
-			switch content {
+			contentType, _, _ := mime.ParseMediaType(response.Header.Get(headers.ContentType.String()))
+
+			switch contentType {
 			case mediatypes.ApplicationXWwwFormUrlencoded.String(), "text/plain":
 				// some endpoints return a query string
 				if vals, err := url.ParseQuery(string(body)); err != nil {
-					return nil, fmt.Errorf("cannot parse token response: %v", err)
+					return nil, fmt.Errorf("cannot parse token response: %w", err)
 				} else {
 					token = &oauth2.Token{
 						AccessToken:  vals.Get("access_token"),
@@ -426,17 +425,18 @@ func exchangeCodeForToken(reqCtx context.Context, ssoProvider model.SSOProvider,
 					}
 					token = token.WithExtra(vals)
 
-					expires, _ := strconv.Atoi(vals.Get("expires_in"))
-					if expires != 0 {
-						token.Expiry = time.Now().Add(time.Duration(expires) * time.Second)
+					if expiresIn, _ := strconv.Atoi(vals.Get("expires_in")); expiresIn != 0 {
+						token.Expiry = time.Now().Add(time.Duration(expiresIn) * time.Second)
 					}
 				}
 			default:
-				if err = json.Unmarshal(body, &token); err != nil {
-					return nil, fmt.Errorf("cannot parse token json: %v", err)
+				if err := json.Unmarshal(body, &token); err != nil {
+					return nil, fmt.Errorf("cannot parse token json: %w", err)
+				} else if token == nil {
+					return nil, errors.New("token endpoint returned a null token response")
 				}
 
-				optionalFields := make(map[string]interface{})
+				optionalFields := make(map[string]any)
 				_ = json.Unmarshal(body, &optionalFields) // no error checks for optional fields
 				token = token.WithExtra(optionalFields)
 			}
@@ -450,7 +450,44 @@ func exchangeCodeForToken(reqCtx context.Context, ssoProvider model.SSOProvider,
 	}
 }
 
-func getOIDCClaims(reqCtx context.Context, provider *oidc.Provider, ssoProvider model.SSOProvider, pkceVerifier *http.Cookie, code string) (oidcClaims, error) {
+func tokenEndpointError(response *http.Response) error {
+	var (
+		statusError = fmt.Errorf("token endpoint returned HTTP Status Code %d", response.StatusCode)
+		payload     struct {
+			Code string `json:"error"`
+		}
+	)
+
+	// The OIDC transport limits the response body. Discard partial bodies on read errors
+	if body, err := io.ReadAll(response.Body); err != nil {
+		return statusError
+	} else {
+		contentType, _, _ := mime.ParseMediaType(response.Header.Get(headers.ContentType.String()))
+
+		switch contentType {
+		case mediatypes.ApplicationXWwwFormUrlencoded.String(), "text/plain":
+			if values, err := url.ParseQuery(string(body)); err != nil {
+				return statusError
+			} else {
+				payload.Code = values.Get("error")
+			}
+		default:
+			if err := json.Unmarshal(body, &payload); err != nil {
+				return statusError
+			}
+		}
+
+		// Log only the token endpoint error codes defined in RFC 6749 section 5.2
+		switch payload.Code {
+		case "invalid_request", "invalid_client", "invalid_grant", "unauthorized_client", "unsupported_grant_type", "invalid_scope":
+			return fmt.Errorf("%w: %s", statusError, payload.Code)
+		default:
+			return statusError
+		}
+	}
+}
+
+func (s ManagementResource) getOIDCClaims(reqCtx context.Context, provider *oidc.Provider, ssoProvider model.SSOProvider, pkceVerifier *http.Cookie, code string) (oidcClaims, error) {
 	var (
 		oidcVerifier      = provider.Verifier(&oidc.Config{ClientID: ssoProvider.OIDCProvider.ClientID})
 		discoveryMetadata struct {
@@ -459,14 +496,14 @@ func getOIDCClaims(reqCtx context.Context, provider *oidc.Provider, ssoProvider 
 		claims = oidcClaims{}
 	)
 
-	// We must first read the jwks_uri from the provider's discovery metadata.
-	// The provider can advertise an HTTP signing-key URL even when the issuer uses HTTPS.
-	// Reject it before exchanging the authorization code for tokens
+	// Validate the discovered signing-key and token URLs against the HTTPS destination policy before exchanging the authorization code
 	if err := provider.Claims(&discoveryMetadata); err != nil {
 		return claims, errors.New("invalid OIDC discovery metadata")
-	} else if err := oidcURLValidator.Validate(discoveryMetadata.JWKSURL); err != nil {
+	} else if err := oidcservice.ValidateProviderURL(discoveryMetadata.JWKSURL); err != nil {
 		return claims, fmt.Errorf("invalid OIDC signing-key URL: %w", err)
-	} else if token, err := exchangeCodeForToken(reqCtx, ssoProvider, provider.Endpoint().TokenURL, pkceVerifier, code); err != nil {
+	} else if err := oidcservice.ValidateEndpointURL(provider.Endpoint().TokenURL); err != nil {
+		return claims, fmt.Errorf("invalid OIDC token URL: %w", err)
+	} else if token, err := s.exchangeCodeForToken(reqCtx, ssoProvider, provider.Endpoint().TokenURL, pkceVerifier, code); err != nil {
 		return claims, fmt.Errorf("token exchange: %v", err)
 	} else if token == nil {
 		return claims, fmt.Errorf("token is nil somehow... abort")
@@ -478,8 +515,6 @@ func getOIDCClaims(reqCtx context.Context, provider *oidc.Provider, ssoProvider 
 		return claims, err
 	} else if err != nil {
 		return claims, fmt.Errorf("parse claims: %v", err)
-	} else if claims.Issuer.ValueOrZero() == "" {
-		return claims, errors.New("id token is missing an issuer")
 	} else if claims.Subject.ValueOrZero() == "" {
 		return claims, errors.New("id token is missing a subject")
 	} else {
@@ -505,5 +540,6 @@ func jitOIDCUserCreate(ctx context.Context, ssoProvider model.SSOProvider, claim
 	if _, err := u.CreateUser(ctx, user); err != nil {
 		return fmt.Errorf("create user: %v", err)
 	}
+
 	return nil
 }

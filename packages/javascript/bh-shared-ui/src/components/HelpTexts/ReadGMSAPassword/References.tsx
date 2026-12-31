@@ -14,55 +14,36 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { Box, Link } from '@mui/material';
+import { Link } from 'doodle-ui';
 import { FC } from 'react';
 
 const References: FC = () => {
     return (
-        <Box className='overflow-x-auto'>
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://www.dsinternals.com/en/retrieving-cleartext-gmsa-passwords-from-active-directory/'>
+        <div className='overflow-x-auto'>
+            <Link href='https://www.dsinternals.com/en/retrieving-cleartext-gmsa-passwords-from-active-directory/'>
                 https://www.dsinternals.com/en/retrieving-cleartext-gmsa-passwords-from-active-directory/
             </Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://www.powershellgallery.com/packages/DSInternals/'>
+            <Link href='https://www.powershellgallery.com/packages/DSInternals/'>
                 https://www.powershellgallery.com/packages/DSInternals/
             </Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://github.com/markgamache/gMSA/tree/master/PSgMSAPwd'>
+            <Link href='https://github.com/markgamache/gMSA/tree/master/PSgMSAPwd'>
                 https://github.com/markgamache/gMSA/tree/master/PSgMSAPwd
             </Link>
             <br />
-            <Link target='_blank' rel='noopener noreferrer' href='https://adsecurity.org/?p=36'>
-                https://adsecurity.org/?p=36
-            </Link>
+            <Link href='https://adsecurity.org/?p=36'>https://adsecurity.org/?p=36</Link>
             <br />
-            <Link target='_blank' rel='noopener noreferrer' href='https://adsecurity.org/?p=2535'>
-                https://adsecurity.org/?p=2535
-            </Link>
+            <Link href='https://adsecurity.org/?p=2535'>https://adsecurity.org/?p=2535</Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://www.ultimatewindowssecurity.com/securitylog/encyclopedia/event.aspx?eventID=4662'>
+            <Link href='https://www.ultimatewindowssecurity.com/securitylog/encyclopedia/event.aspx?eventID=4662'>
                 https://www.ultimatewindowssecurity.com/securitylog/encyclopedia/event.aspx?eventID=4662
             </Link>
             <br />
-            <Link
-                target='_blank'
-                rel='noopener noreferrer'
-                href='https://www.thehacker.recipes/ad/movement/dacl/readgmsapassword'>
+            <Link href='https://www.thehacker.recipes/ad/movement/dacl/readgmsapassword'>
                 https://www.thehacker.recipes/ad/movement/dacl/readgmsapassword
             </Link>
-        </Box>
+        </div>
     );
 };
 
