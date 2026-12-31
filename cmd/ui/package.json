@@ -33,6 +33,7 @@
         "@mui/styles": "^5.14.0",
         "@react-sigma/core": "^3.4.1",
         "@reduxjs/toolkit": "^1.8.5",
+        "@tanstack/react-table": "^8.17.3",
         "bh-shared-ui": "workspace:*",
         "doodle-ui": "workspace:*",
         "downshift": "^7.0.0",

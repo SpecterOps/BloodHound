@@ -28,7 +28,7 @@ export default defineConfig({
             formats: ['es'],
         },
         rollupOptions: {
-            external: ['react', 'react-dom', 'react/jsx-runtime', 'tailwindcss'],
+            external: ['react', 'react-dom', 'react/jsx-runtime', 'tailwindcss', '@tanstack/react-table'],
         },
     },
     test: {

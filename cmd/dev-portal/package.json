@@ -19,6 +19,7 @@
         "@fortawesome/fontawesome-svg-core": "^6.7.2",
         "@fortawesome/free-solid-svg-icons": "^6.7.2",
         "@fortawesome/react-fontawesome": "^3.0.2",
+        "@tanstack/react-table": "^8.17.3",
         "doodle-ui": "workspace:*",
         "react": "^18.2.0",
         "react-dom": "^18.2.0",

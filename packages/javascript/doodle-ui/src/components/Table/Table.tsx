@@ -23,6 +23,7 @@ import { faGripVertical } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Cell, Header } from '@tanstack/react-table';
 import { getDateAccessibilityProps, setBrailleLabel } from '../../accessibility';
+import '../../tanstack-table';
 import { IconButton } from '../IconButton';
 import { cn } from '../utils';
 import {
