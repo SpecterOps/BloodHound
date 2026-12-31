@@ -37,6 +37,7 @@ get:
   parameters:
     - name: platform
       in: query
+      description: Filter by platform.
       schema:
         $ref: './../schemas/api.params.predicate.filter.string-strict.yaml'
     - name: capability
@@ -75,6 +76,8 @@ get:
                 properties:
                   counts:
                     type: array
+                    minItems: 6
+                    maxItems: 6
                     items:
                       type: object
                       required:
@@ -114,5 +117,9 @@ get:
       $ref: './../responses/unauthorized.yaml'
     403:
       $ref: './../responses/forbidden.yaml'
+    404:
+      $ref: './../responses/not-found.yaml'
+    429:
+      $ref: './../responses/too-many-requests.yaml'
     500:
       $ref: './../responses/internal-server-error.yaml'

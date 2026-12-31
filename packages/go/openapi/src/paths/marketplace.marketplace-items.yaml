@@ -79,6 +79,9 @@ get:
              - $ref: './../schemas/api.response.pagination.yaml'
              - type: object
                required:
+                 - count
+                 - skip
+                 - limit
                  - data
                properties:
                  data:
@@ -96,5 +99,9 @@ get:
       $ref: './../responses/unauthorized.yaml'
     403: 
       $ref: './../responses/forbidden.yaml'
+    404:
+      $ref: './../responses/not-found.yaml'
+    429:
+      $ref: './../responses/too-many-requests.yaml'
     500:
       $ref: './../responses/internal-server-error.yaml'

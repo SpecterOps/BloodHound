@@ -25655,6 +25655,82 @@
         }
       }
     },
+    "/api/v2/marketplace/platforms": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/header.prefer"
+        }
+      ],
+      "get": {
+        "operationId": "listMarketplacePlatforms",
+        "summary": "List Marketplace platforms.",
+        "description": "Returns every distinct platform from the locally synced Marketplace items.\nBHE only. \n",
+        "tags": [
+          "Marketplace",
+          "Enterprise"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "platforms"
+                      ],
+                      "properties": {
+                        "platforms": {
+                          "type": "array",
+                          "uniqueItems": true,
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "platforms": [
+                      "AWS",
+                      "Azure",
+                      "GitHub"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/bad-request"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not-found"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      }
+    },
     "/api/v2/marketplace/items": {
       "parameters": [
         {
@@ -25745,6 +25821,9 @@
                     {
                       "type": "object",
                       "required": [
+                        "count",
+                        "skip",
+                        "limit",
                         "data"
                       ],
                       "properties": {
@@ -25778,6 +25857,12 @@
           "403": {
             "$ref": "#/components/responses/forbidden"
           },
+          "404": {
+            "$ref": "#/components/responses/not-found"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
           "500": {
             "$ref": "#/components/responses/internal-server-error"
           }
@@ -25802,6 +25887,7 @@
           {
             "name": "platform",
             "in": "query",
+            "description": "Filter by platform.",
             "schema": {
               "$ref": "#/components/schemas/api.params.predicate.filter.string-strict"
             }
@@ -25850,6 +25936,8 @@
                       "properties": {
                         "counts": {
                           "type": "array",
+                          "minItems": 6,
+                          "maxItems": 6,
                           "items": {
                             "type": "object",
                             "required": [
@@ -25921,8 +26009,107 @@
           "403": {
             "$ref": "#/components/responses/forbidden"
           },
+          "404": {
+            "$ref": "#/components/responses/not-found"
+          },
+          "429": {
+            "$ref": "#/components/responses/too-many-requests"
+          },
           "500": {
             "$ref": "#/components/responses/internal-server-error"
+          }
+        }
+      }
+    },
+    "/api/v2/marketplace/install": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/header.prefer"
+        }
+      ],
+      "post": {
+        "operationId": "installMarketplaceExtension",
+        "summary": "Install or update a marketplace extension bundle",
+        "description": "Installs or updates a marketplace extension bundle. If the extension is already installed, and a higher version bundle exists, will upgrade to the higher version.  BHE only.",
+        "tags": [
+          "Marketplace",
+          "Enterprise"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/model.marketplace-install"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Extension Bundle successfully updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api.response.marketplace-install"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Extension Bundle successfully installed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api.response.marketplace-install"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/bad-request"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/not-found"
+          },
+          "409": {
+            "description": "The requested change conflicts with an installed extension, such as a downgrade or a change to a built-in extension.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api.error-wrapper"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The request uses an unsupported Content-Encoding.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api.error-wrapper"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/internal-server-error"
+          },
+          "503": {
+            "description": "Marketplace storage is not configured.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/api.error-wrapper"
+                }
+              }
+            }
           }
         }
       }
@@ -32065,6 +32252,60 @@
             }
           }
         ]
+      },
+      "model.marketplace-install": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "extension_name",
+          "version",
+          "artifact_key"
+        ],
+        "properties": {
+          "extension_name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "artifact_key": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "api.response.marketplace-install": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "extension"
+            ],
+            "properties": {
+              "extension": {
+                "type": "object",
+                "required": [
+                  "extension_name",
+                  "version"
+                ],
+                "properties": {
+                  "extension_name": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "responses": {

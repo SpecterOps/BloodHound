@@ -60,13 +60,13 @@ properties:
       "specterops",
       "community",
       "unvalidated"
-    ]
+      ]
   type: 
     type: string
     enum: [
       "extension", 
       "integration"
-    ]
+      ]
   lifecycle: 
     type: array
     minItems: 1
@@ -82,14 +82,13 @@ properties:
         "beta",
         "coming-soon",
         "deprecated"
-      ]
+        ]
   required_collection_access:
     type: array
     items: 
       type: object
-      required: [
-        "text"
-      ]
+      required:
+        - "text"
       properties:
         text:
           type: string
@@ -145,7 +144,7 @@ properties:
       "not-installed",
       "installed",
       "update-available"
-    ]
+      ]
     readOnly: true
     description: Installed status of the extension definitions. Omitted for instruction-only and Community listings.
   installed_version: 
