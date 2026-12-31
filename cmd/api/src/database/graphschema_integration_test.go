@@ -5523,6 +5523,19 @@ func toKindInfoInput(kindInfo model.GraphSchemaKindInfo) model.KindInfoInput {
 	}
 }
 
+// assertCustomNodeKindPresent asserts that a custom_node_kinds row exists for the given kind name.
+func assertCustomNodeKindPresent(t *testing.T, testSuite IntegrationTestSuite, kindName string) {
+	t.Helper()
+	icons, err := testSuite.BHDatabase.GetCustomNodeKinds(testSuite.Context)
+	require.NoError(t, err)
+	for _, icon := range icons {
+		if icon.KindName == kindName {
+			return
+		}
+	}
+	assert.Failf(t, "custom node kind missing", "expected custom node kind %q to exist", kindName)
+}
+
 func truncateGraphSchemaKindInfo(t *testing.T, testSuite IntegrationTestSuite) {
 	t.Helper()
 

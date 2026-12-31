@@ -60,6 +60,7 @@ func TestTransactionService_reconcileEnvironments(t *testing.T) {
 		createdEnvironment = Environment{ID: 3, EnvironmentKindName: "EXT_New", SourceKindID: 21}
 		userPrincipalKind  = EnvironmentPrincipalKind{EnvironmentID: 1, PrincipalKindID: 31, PrincipalKindName: "EXT_User"}
 		stalePrincipalKind = EnvironmentPrincipalKind{EnvironmentID: 1, PrincipalKindID: 32, PrincipalKindName: "EXT_Stale"}
+		bareInput          = EnvironmentInput{EnvironmentKindName: "EXT_New", SourceKindName: "EXT_Source"}
 	)
 
 	tt := []testData{
@@ -81,6 +82,15 @@ func TestTransactionService_reconcileEnvironments(t *testing.T) {
 				Updated: []Environment{updatedEnvironment},
 				Deleted: []Environment{removedEnvironment},
 			}},
+		},
+		{
+			name:   "success_-_creates_environment_without_principal_kinds",
+			inputs: EnvironmentsInput{bareInput},
+			setupMocks: func(mock mock) {
+				mock.database.EXPECT().ListEnvironments(ctx, extensionFilter, params.SortItems(nil), 0, 0).Return(nil, 0, nil)
+				mock.database.EXPECT().CreateEnvironment(ctx, extensionID, "EXT_New", "EXT_Source").Return(createdEnvironment, nil)
+			},
+			expected: expected{result: reconcile.Result[Environment]{Created: []Environment{createdEnvironment}}},
 		},
 		{
 			name: "error_-_fetching_environments",

@@ -143,3 +143,73 @@ func TestToGraphExtensionInput(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, expected, actual)
 }
+
+// TestToGraphExtensionInput_Defaults checks the values filled in for omitted payload fields.
+func TestToGraphExtensionInput_Defaults(t *testing.T) {
+	t.Parallel()
+
+	var testCases = []struct {
+		name    string
+		payload parse.ExtensionPayload
+		want    services.GraphExtensionInput
+		wantErr string
+	}{
+		{
+			name: "success_-_empty_payload",
+			want: services.GraphExtensionInput{
+				NodeKindsInput:         services.NodesInput{},
+				RelationshipKindsInput: []services.RelationshipKindInput{},
+				EnvironmentsInput:      services.EnvironmentsInput{},
+				SavedQueriesInput:      services.SavedQueriesInput{},
+			},
+		},
+		{
+			name: "success_-_privilege_zone_rule_defaults",
+			payload: parse.ExtensionPayload{
+				PZRules: &parse.PZRulesPayload{{
+					RuleKey: "rule_1",
+					Name:    "Rule 1",
+					Seeds:   []parse.SelectorSeedPayload{{Type: parse.SelectorType(2), Value: "MATCH (n) RETURN n"}},
+				}},
+			},
+			want: services.GraphExtensionInput{
+				NodeKindsInput:         services.NodesInput{},
+				RelationshipKindsInput: []services.RelationshipKindInput{},
+				EnvironmentsInput:      services.EnvironmentsInput{},
+				SavedQueriesInput:      services.SavedQueriesInput{},
+				PZRulesInput: services.PZRulesInput{{
+					ExtensionRuleId: "rule_1",
+					Name:            "Rule 1",
+					Seeds:           []services.SelectorSeedInput{{Type: services.SelectorType(2), Value: "MATCH (n) RETURN n"}},
+					Enabled:         true,
+					AllowDisable:    true,
+				}},
+			},
+		},
+		{
+			name: "error_-_invalid_node_info_markdown",
+			payload: parse.ExtensionPayload{
+				GraphSchemaNodeKinds: []parse.GraphSchemaNodeKindsPayload{{
+					Name: "Bad_Node",
+					Info: map[string]parse.KindInfoPayload{"bad": {Title: "Bad", Position: 1, Markdown: json.RawMessage(`{invalid json`)}},
+				}},
+			},
+			wantErr: "error parsing node kind Bad_Node info",
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			graphExtensionInput, err := testCase.payload.ToGraphExtensionInput()
+
+			if testCase.wantErr != "" {
+				require.ErrorContains(t, err, testCase.wantErr)
+			} else {
+				require.NoError(t, err)
+			}
+			require.Equal(t, testCase.want, graphExtensionInput)
+		})
+	}
+}

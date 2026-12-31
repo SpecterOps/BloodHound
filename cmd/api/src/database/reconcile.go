@@ -86,12 +86,3 @@ func reconcile[TInput any, TExisting any, K comparable](
 
 	return result, nil
 }
-
-// mergeReconcileResults combines two reconciliation outcomes without modifying either input.
-func mergeReconcileResults[T any](first, second model.ReconcileResult[T]) model.ReconcileResult[T] {
-	return model.ReconcileResult[T]{
-		Created: append(append([]T(nil), first.Created...), second.Created...),
-		Updated: append(append([]T(nil), first.Updated...), second.Updated...),
-		Deleted: append(append([]T(nil), first.Deleted...), second.Deleted...),
-	}
-}

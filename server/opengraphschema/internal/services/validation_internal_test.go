@@ -73,6 +73,24 @@ func TestGraphExtensionInput_validate(t *testing.T) {
 			wantError: "uses reserved namespace 'tag'",
 		},
 		{
+			name:      "exact reserved namespace",
+			configure: func(input *GraphExtensionInput) { input.ExtensionInput.Namespace = "tag" },
+			wantError: "uses reserved namespace 'tag'",
+		},
+		{
+			// Passing the reserved check, it fails at the later namespace prefix check.
+			name:      "namespace resembling a reserved one",
+			configure: func(input *GraphExtensionInput) { input.ExtensionInput.Namespace = "tagged" },
+			wantError: "missing extension namespace prefix",
+		},
+		{
+			name: "invalid relationship template",
+			configure: func(input *GraphExtensionInput) {
+				input.RelationshipKindsInput[0].Info = KindInfoInputs{{InfoKey: "test", Title: "Title", Position: 1, Content: json.RawMessage(`{"markdown":{"content":"{{ end }}"}}`)}}
+			},
+			wantError: "invalid kind info markdown template",
+		},
+		{
 			name:      "no node kinds",
 			configure: func(input *GraphExtensionInput) { input.NodeKindsInput = nil },
 			wantError: "node kinds are required",
@@ -261,6 +279,69 @@ func TestValidateKindInfo(t *testing.T) {
 				return info
 			},
 			wantError: ErrInvalidKindInfoKey,
+		},
+		{
+			name: "uppercase key",
+			configure: func(info KindInfoInputs) KindInfoInputs {
+				info[0].InfoKey = "INVALID_KEY"
+				return info
+			},
+			wantError: ErrInvalidKindInfoKey,
+		},
+		{
+			name: "key with spaces",
+			configure: func(info KindInfoInputs) KindInfoInputs {
+				info[0].InfoKey = "invalid key"
+				return info
+			},
+			wantError: ErrInvalidKindInfoKey,
+		},
+		{
+			name: "key with special characters",
+			configure: func(info KindInfoInputs) KindInfoInputs {
+				info[0].InfoKey = "invalid@key"
+				return info
+			},
+			wantError: ErrInvalidKindInfoKey,
+		},
+		{
+			name: "empty key",
+			configure: func(info KindInfoInputs) KindInfoInputs {
+				info[0].InfoKey = ""
+				return info
+			},
+			wantError: ErrInvalidKindInfoKey,
+		},
+		{
+			name: "empty title",
+			configure: func(info KindInfoInputs) KindInfoInputs {
+				info[0].Title = ""
+				return info
+			},
+			wantError: ErrInvalidKindInfoTitle,
+		},
+		{
+			name: "content without markdown key",
+			configure: func(info KindInfoInputs) KindInfoInputs {
+				info[0].Content = json.RawMessage(`{"foo":"bar"}`)
+				return info
+			},
+			wantError: ErrInvalidKindInfoContent,
+		},
+		{
+			name: "content that is not an object",
+			configure: func(info KindInfoInputs) KindInfoInputs {
+				info[0].Content = json.RawMessage(`"just a string"`)
+				return info
+			},
+			wantError: ErrInvalidKindInfoContent,
+		},
+		{
+			name: "blank markdown is allowed",
+			configure: func(info KindInfoInputs) KindInfoInputs {
+				info[0].Content = json.RawMessage(`{"markdown":{"content":"   "}}`)
+				return info
+			},
 		},
 		{
 			name: "key too long",
@@ -462,6 +543,15 @@ func TestSavedQueriesInput_Validate(t *testing.T) {
 			wantError: "contains invalid Cypher",
 			wantCause: frontend.ErrProcedureInvocationNotSupported,
 		},
+		{
+			name: "in-query procedure invocation",
+			configure: func(queries SavedQueriesInput) SavedQueriesInput {
+				queries[0].Query = "MATCH (n) CALL db.labels() YIELD label RETURN n"
+				return queries
+			},
+			wantError: "contains invalid Cypher",
+			wantCause: frontend.ErrProcedureInvocationNotSupported,
+		},
 	}
 	for _, testCase := range tests {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -585,6 +675,112 @@ func TestMarkdownValidator_Validate(t *testing.T) {
 			} else {
 				require.NoError(t, err)
 			}
+		})
+	}
+}
+
+// TestMarkdownValidator_Policy checks what the sanitize policy keeps and strips.
+func TestMarkdownValidator_Policy(t *testing.T) {
+	t.Parallel()
+
+	var testCases = []struct {
+		name  string
+		input string
+		want  string
+	}{
+		{name: "success_-_link_survives_unchanged", input: `<a href="http://x">y</a>`, want: `<a href="http://x">y</a>`},
+		{name: "success_-_script_tag_stripped", input: `<script>bad()</script>ok`, want: `ok`},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			require.Equal(t, testCase.want, newMarkdownValidator().policy.Sanitize(testCase.input))
+		})
+	}
+}
+
+// TestMarkdownValidator_Render checks that markdown renders to the expected HTML.
+func TestMarkdownValidator_Render(t *testing.T) {
+	t.Parallel()
+
+	var testCases = []struct {
+		name  string
+		input string
+		want  string
+	}{
+		{name: "success_-_bold_renders_strong", input: "**bold**", want: "<strong>bold</strong>"},
+		{name: "success_-_raw_html_preserved", input: "<script>alert(1)</script>", want: "<script>alert(1)</script>"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			output, err := newMarkdownValidator().render(testCase.input)
+			require.NoError(t, err)
+			require.Contains(t, output, testCase.want)
+		})
+	}
+}
+
+// TestNormalizeHTML checks which HTML differences normalization ignores.
+func TestNormalizeHTML(t *testing.T) {
+	t.Parallel()
+
+	var testCases = []struct {
+		name      string
+		left      string
+		right     string
+		wantEqual bool
+	}{
+		{name: "success_-_cosmetic_entities_equal", left: `<p>a &quot;b&quot;</p>`, right: `<p>a &#34;b&#34;</p>`, wantEqual: true},
+		{name: "success_-_structural_diff_not_equal", left: `<a href="x" onclick="y">z</a>`, right: `<a href="x">z</a>`},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			normalizedLeft, err := normalizeHTML(testCase.left)
+			require.NoError(t, err)
+			normalizedRight, err := normalizeHTML(testCase.right)
+			require.NoError(t, err)
+
+			if testCase.wantEqual {
+				require.Equal(t, normalizedLeft, normalizedRight)
+			} else {
+				require.NotEqual(t, normalizedLeft, normalizedRight)
+			}
+		})
+	}
+}
+
+// TestKindInfoInput_MarkdownContent checks reading markdown out of stored info content.
+func TestKindInfoInput_MarkdownContent(t *testing.T) {
+	t.Parallel()
+
+	var testCases = []struct {
+		name    string
+		content json.RawMessage
+		want    string
+		wantErr error
+	}{
+		{name: "success_-_valid_markdown_content", content: json.RawMessage(`{"markdown":{"content":"# Hello"}}`), want: "# Hello"},
+		{name: "error_-_missing_content", content: json.RawMessage(`{"markdown":{}}`), wantErr: ErrInvalidKindInfoContent},
+		{name: "error_-_unknown_field", content: json.RawMessage(`{"markdown":{"content":"x"},"extra":"y"}`), wantErr: ErrInvalidKindInfoContent},
+		{name: "error_-_not_an_object", content: json.RawMessage(`"just a string"`), wantErr: ErrInvalidKindInfoContent},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			content, err := KindInfoInput{Content: testCase.content}.MarkdownContent()
+
+			require.ErrorIs(t, err, testCase.wantErr)
+			require.Equal(t, testCase.want, content)
 		})
 	}
 }

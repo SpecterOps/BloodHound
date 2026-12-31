@@ -46,6 +46,11 @@ func TestStore_E2EFindings_Integration(t *testing.T) {
 		_, err := pool.Exec(ctx, `DELETE FROM kind WHERE id = $1`, environmentID)
 		require.NoError(t, err)
 	})
+	// Registered early so it runs after the findings and extensions that use these kinds are gone.
+	t.Cleanup(func() {
+		_, err := pool.Exec(ctx, `DELETE FROM kind WHERE name IN ('FindingsE2ECreatedEnvironment', 'FindingsE2EUpdatedEnvironment', 'FindingsE2EOtherEnvironment', 'FindingsE2EOtherSource')`)
+		require.NoError(t, err)
+	})
 
 	require.NoError(t, pool.QueryRow(ctx, `
 		INSERT INTO schema_extensions (name, display_name, version, is_builtin, namespace)
@@ -286,5 +291,40 @@ func TestStore_E2EFindings_Integration(t *testing.T) {
 		require.NoError(t, err)
 		require.Len(t, findings, 1)
 		assert.Equal(t, otherFindingID, findings[0].ID)
+	})
+
+	// The subtests below add findings, so they follow the ones that count them.
+	var kindIDByName = func(t *testing.T, name string) int32 {
+		t.Helper()
+
+		var kindID int32
+		require.NoError(t, pool.QueryRow(ctx, `SELECT id FROM kind WHERE name = $1`, name).Scan(&kindID))
+		return kindID
+	}
+
+	t.Run("CreateFinding/success_new_environment_kind", func(t *testing.T) {
+		finding, err := store.CreateFinding(ctx, services.FindingTypeRelationship, data.extensionID, "TestNodeKind", "FindingsE2ECreatedEnvironment", "FindingsE2E-NewEnvironment", "New Environment", "")
+		require.NoError(t, err)
+		assert.Equal(t, kindIDByName(t, "FindingsE2ECreatedEnvironment"), finding.EnvironmentId)
+	})
+
+	t.Run("UpdateFinding/success_new_environment_kind", func(t *testing.T) {
+		finding, err := store.UpdateFinding(ctx, findingAID, services.FindingInput{
+			Type:                 services.FindingTypeRelationship,
+			EnvironmentKindName:  "FindingsE2EUpdatedEnvironment",
+			RelationshipKindName: "TestNodeKind",
+			DisplayName:          "Moved Finding",
+		})
+		require.NoError(t, err)
+		assert.Equal(t, kindIDByName(t, "FindingsE2EUpdatedEnvironment"), finding.EnvironmentId)
+	})
+
+	t.Run("CreateFinding/success_environment_kind_of_another_extension", func(t *testing.T) {
+		environment, err := store.CreateEnvironment(ctx, otherExtension, "FindingsE2EOtherEnvironment", "FindingsE2EOtherSource")
+		require.NoError(t, err)
+
+		finding, err := store.CreateFinding(ctx, services.FindingTypeRelationship, data.extensionID, "TestNodeKind", "FindingsE2EOtherEnvironment", "FindingsE2E-CrossExtension", "Cross Extension", "")
+		require.NoError(t, err)
+		assert.Equal(t, environment.EnvironmentKindID, finding.EnvironmentId)
 	})
 }

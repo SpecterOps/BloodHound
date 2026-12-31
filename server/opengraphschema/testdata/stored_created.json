@@ -14,12 +14,28 @@
         "color": "#388E3C"
       },
       {
+        "name": "TST_Group",
+        "display_name": "Test Group",
+        "description": "A group the update stops displaying",
+        "is_display_kind": true,
+        "icon": "users",
+        "color": "#7B1FA2"
+      },
+      {
         "name": "TST_Principal",
         "display_name": "Test Principal",
         "description": "A principal within a test environment",
         "is_display_kind": true,
         "icon": "user",
         "color": "#2196F3"
+      },
+      {
+        "name": "TST_Retired",
+        "display_name": "Retired Environment",
+        "description": "An environment the update removes",
+        "is_display_kind": true,
+        "icon": "trash",
+        "color": "#616161"
       }
     ],
     "custom_node_kinds": [
@@ -29,8 +45,18 @@
         "linked_to_node_kind": true
       },
       {
+        "name": "TST_Group",
+        "config": { "icon": { "type": "font-awesome", "name": "users", "color": "#7B1FA2" } },
+        "linked_to_node_kind": true
+      },
+      {
         "name": "TST_Principal",
         "config": { "icon": { "type": "font-awesome", "name": "user", "color": "#2196F3" } },
+        "linked_to_node_kind": true
+      },
+      {
+        "name": "TST_Retired",
+        "config": { "icon": { "type": "font-awesome", "name": "trash", "color": "#616161" } },
         "linked_to_node_kind": true
       }
     ],
@@ -38,6 +64,11 @@
       {
         "name": "TST_CanAccess",
         "description": "A principal can access the environment",
+        "is_traversable": true
+      },
+      {
+        "name": "TST_Retires",
+        "description": "A relationship the update removes",
         "is_traversable": true
       }
     ],
@@ -51,6 +82,13 @@
       },
       {
         "kind": "TST_Environment",
+        "key": "details",
+        "title": "Node details",
+        "position": 2,
+        "content": { "markdown": { "content": "Details the update removes." } }
+      },
+      {
+        "kind": "TST_Environment",
         "key": "overview",
         "title": "Node overview",
         "position": 1,
@@ -60,6 +98,11 @@
     "environments": [
       {
         "environment_kind": "TST_Environment",
+        "source_kind": "TST_Source",
+        "principal_kinds": ["TST_Principal"]
+      },
+      {
+        "environment_kind": "TST_Retired",
         "source_kind": "TST_Source",
         "principal_kinds": ["TST_Principal"]
       }
@@ -78,6 +121,20 @@
           "short_remediation": "Remove the access",
           "long_remediation": "Remove the principal's access to the environment."
         }
+      },
+      {
+        "name": "TST_RetiredFinding",
+        "type": 1,
+        "display_name": "Retired Finding",
+        "pz_display_name": null,
+        "relationship_kind": "TST_Retires",
+        "environment_kind": "TST_Retired",
+        "remediation": {
+          "short_description": "A retired finding",
+          "long_description": "A finding the update removes.",
+          "short_remediation": "Remove the relationship",
+          "long_remediation": "Remove the retired relationship."
+        }
       }
     ],
     "saved_queries": [
@@ -89,9 +146,31 @@
         "category": "Test",
         "owner": "00000000-0000-0000-0000-000000000000",
         "permissions": [{ "shared_to_user_id": null, "public": true }]
+      },
+      {
+        "query_key": "TST_retired_query",
+        "name": "Retired Query",
+        "query": "MATCH (n:TST_Retired) RETURN n",
+        "description": "A query the update removes",
+        "category": "Test",
+        "owner": "00000000-0000-0000-0000-000000000000",
+        "permissions": [{ "shared_to_user_id": null, "public": true }]
       }
     ],
     "pz_rules": [
+      {
+        "key": "TST_retired_rule",
+        "name": "Retired Extension Rule",
+        "description": "A rule the update removes",
+        "disabled": false,
+        "allow_disable": true,
+        "tier": "Tier Zero",
+        "is_default": true,
+        "auto_certify": 0,
+        "created_by": "OpenGraph Extension Management",
+        "updated_by": "OpenGraph Extension Management",
+        "seeds": [{ "type": 2, "value": "MATCH (n:TST_Retired) RETURN n" }]
+      },
       {
         "key": "TST_rule",
         "name": "Test Extension Rule",

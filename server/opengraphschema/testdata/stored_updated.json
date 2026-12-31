@@ -6,12 +6,28 @@
     "namespace": "TST",
     "node_kinds": [
       {
+        "name": "TST_Device",
+        "display_name": "Test Device",
+        "description": "An environment the update adds",
+        "is_display_kind": true,
+        "icon": "desktop",
+        "color": "#0097A7"
+      },
+      {
         "name": "TST_Environment",
         "display_name": "Updated Test Environment",
         "description": "An updated environment",
         "is_display_kind": true,
         "icon": "building",
         "color": "#F57C00"
+      },
+      {
+        "name": "TST_Group",
+        "display_name": "Test Group",
+        "description": "A group the update stops displaying",
+        "is_display_kind": false,
+        "icon": "users",
+        "color": "#7B1FA2"
       },
       {
         "name": "TST_Principal",
@@ -23,6 +39,11 @@
       }
     ],
     "custom_node_kinds": [
+      {
+        "name": "TST_Device",
+        "config": { "icon": { "type": "font-awesome", "name": "desktop", "color": "#0097A7" } },
+        "linked_to_node_kind": true
+      },
       {
         "name": "TST_Environment",
         "config": { "icon": { "type": "font-awesome", "name": "building", "color": "#F57C00" } },
@@ -39,6 +60,11 @@
         "name": "TST_CanAccess",
         "description": "An updated access description",
         "is_traversable": false
+      },
+      {
+        "name": "TST_Manages",
+        "description": "A relationship the update adds",
+        "is_traversable": true
       }
     ],
     "kind_info": [
@@ -51,6 +77,13 @@
       },
       {
         "kind": "TST_Environment",
+        "key": "examples",
+        "title": "Node examples",
+        "position": 3,
+        "content": { "markdown": { "content": "Examples the update adds." } }
+      },
+      {
+        "kind": "TST_Environment",
         "key": "overview",
         "title": "Updated node overview",
         "position": 1,
@@ -59,9 +92,14 @@
     ],
     "environments": [
       {
+        "environment_kind": "TST_Device",
+        "source_kind": "TST_OtherSource",
+        "principal_kinds": ["TST_Principal"]
+      },
+      {
         "environment_kind": "TST_Environment",
         "source_kind": "TST_Source",
-        "principal_kinds": ["TST_Principal"]
+        "principal_kinds": ["TST_Group", "TST_Principal"]
       }
     ],
     "findings": [
@@ -78,9 +116,32 @@
           "short_remediation": "An updated short remediation",
           "long_remediation": "Remove the principal's access to the environment."
         }
+      },
+      {
+        "name": "TST_NewFinding",
+        "type": 1,
+        "display_name": "New Finding",
+        "pz_display_name": null,
+        "relationship_kind": "TST_Manages",
+        "environment_kind": "TST_Device",
+        "remediation": {
+          "short_description": "A new finding",
+          "long_description": "A finding the update adds.",
+          "short_remediation": "Remove the management",
+          "long_remediation": "Remove the principal's management of the device."
+        }
       }
     ],
     "saved_queries": [
+      {
+        "query_key": "TST_new_query",
+        "name": "New Query",
+        "query": "MATCH (n:TST_Device) RETURN n",
+        "description": "A query the update adds",
+        "category": "Test",
+        "owner": "00000000-0000-0000-0000-000000000000",
+        "permissions": [{ "shared_to_user_id": null, "public": true }]
+      },
       {
         "query_key": "TST_query",
         "name": "Test Query",
@@ -92,6 +153,19 @@
       }
     ],
     "pz_rules": [
+      {
+        "key": "TST_new_rule",
+        "name": "New Extension Rule",
+        "description": "A rule the update adds",
+        "disabled": false,
+        "allow_disable": true,
+        "tier": "Tier Zero",
+        "is_default": true,
+        "auto_certify": 0,
+        "created_by": "OpenGraph Extension Management",
+        "updated_by": "OpenGraph Extension Management",
+        "seeds": [{ "type": 2, "value": "MATCH (n:TST_Device) RETURN n" }]
+      },
       {
         "key": "TST_rule",
         "name": "Updated Test Extension Rule",

@@ -20,6 +20,13 @@
           "markdown": {
             "content": "An updated test environment."
           }
+        },
+        "examples": {
+          "title": "Node examples",
+          "position": 3,
+          "markdown": {
+            "content": "Examples the update adds."
+          }
         }
       }
     },
@@ -30,6 +37,22 @@
       "is_display_kind": true,
       "icon": "user",
       "color": "#2196F3"
+    },
+    {
+      "name": "TST_Group",
+      "display_name": "Test Group",
+      "description": "A group the update stops displaying",
+      "is_display_kind": false,
+      "icon": "users",
+      "color": "#7B1FA2"
+    },
+    {
+      "name": "TST_Device",
+      "display_name": "Test Device",
+      "description": "An environment the update adds",
+      "is_display_kind": true,
+      "icon": "desktop",
+      "color": "#0097A7"
     }
   ],
   "relationship_kinds": [
@@ -46,12 +69,22 @@
           }
         }
       }
+    },
+    {
+      "name": "TST_Manages",
+      "description": "A relationship the update adds",
+      "is_traversable": true
     }
   ],
   "environments": [
     {
       "environment_kind": "TST_Environment",
       "source_kind": "TST_Source",
+      "principal_kinds": ["TST_Principal", "TST_Group"]
+    },
+    {
+      "environment_kind": "TST_Device",
+      "source_kind": "TST_OtherSource",
       "principal_kinds": ["TST_Principal"]
     }
   ],
@@ -67,6 +100,18 @@
         "short_remediation": "An updated short remediation",
         "long_remediation": "Remove the principal's access to the environment."
       }
+    },
+    {
+      "name": "TST_NewFinding",
+      "display_name": "New Finding",
+      "relationship_kind": "TST_Manages",
+      "environment_kind": "TST_Device",
+      "remediation": {
+        "short_description": "A new finding",
+        "long_description": "A finding the update adds.",
+        "short_remediation": "Remove the management",
+        "long_remediation": "Remove the principal's management of the device."
+      }
     }
   ],
   "queries": [
@@ -75,6 +120,13 @@
       "name": "Test Query",
       "query": "MATCH (n:TST_Principal) RETURN n",
       "description": "Lists the updated principals",
+      "category": "Test"
+    },
+    {
+      "query_key": "TST_new_query",
+      "name": "New Query",
+      "query": "MATCH (n:TST_Device) RETURN n",
+      "description": "A query the update adds",
       "category": "Test"
     }
   ],
@@ -87,6 +139,17 @@
         {
           "type": 2,
           "value": "MATCH (n:TST_Environment) RETURN n"
+        }
+      ]
+    },
+    {
+      "key": "TST_new_rule",
+      "name": "New Extension Rule",
+      "description": "A rule the update adds",
+      "seeds": [
+        {
+          "type": 2,
+          "value": "MATCH (n:TST_Device) RETURN n"
         }
       ]
     }
