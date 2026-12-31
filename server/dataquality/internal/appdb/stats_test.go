@@ -42,7 +42,7 @@ func TestStore_ListDataQualityStatsCounts(t *testing.T) {
 		WHERE deleted_at IS NULL AND environment_id = ANY($6) AND (environment_id = $7)
 		GROUP BY paged_runs.run_id, paged_runs.created_at, metric_name, GROUPING SETS ((environment_id, schema_extension_id, schema_environment_kind_id), ()))
 	SELECT run_count.count, metric_counts.* FROM run_count LEFT JOIN metric_counts ON TRUE
-	ORDER BY created_at desc, run_id asc, environment_id, schema_extension_id, schema_environment_kind_id, metric_name`
+	ORDER BY created_at desc, run_id asc`
 	var (
 		start             = time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 		runID             = "run"

@@ -172,7 +172,7 @@ func TestStore_ListAggregationCounts(t *testing.T) {
 			"FROM data_quality_stats JOIN paged_runs ON data_quality_stats.run_id = paged_runs.run_id WHERE deleted_at IS NULL AND environment_id = ANY($7) AND (schema_extension_id = $8) " +
 			"GROUP BY paged_runs.run_id, paged_runs.created_at, metric_name, GROUPING SETS ((schema_extension_id), ())) " +
 			"SELECT run_count.count, metric_counts.* FROM run_count LEFT JOIN metric_counts ON TRUE " +
-			"ORDER BY created_at desc, run_id asc, schema_extension_id, metric_name"
+			"ORDER BY created_at desc, run_id asc"
 	)
 	var (
 		ctx          = context.Background()
