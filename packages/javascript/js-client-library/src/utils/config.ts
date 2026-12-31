@@ -27,7 +27,6 @@ const citrixConfig = parseCitrixConfiguration(data);      // narrow to <Configur
 if (citrixConfig) {
     console.log(citrixConfig.key)                         // ok
     console.log(citrixConfig.value.enabled)               // ok
-    console.log(citrixConfig.value.tier_limit)            // type error
 }
 */
 export enum ConfigurationKey {
