@@ -45,7 +45,7 @@ type GraphExtensionUpsertResult struct {
 
 // UpsertExtension creates or updates an extension along with all of its schema. The input is validated before the
 // transaction opens. The save is a single transaction, so a failed save leaves the database as it was. Graph kinds
-// are refreshed after the commit; if that fails, the error is returned but the saved data stays.
+// are refreshed after the commit; if that fails, ErrGraphDBRefreshKinds is returned but the saved data stays.
 func (s *Service) UpsertExtension(ctx context.Context, graphExtensionInput GraphExtensionInput) (GraphExtensionUpsertResult, error) {
 	var (
 		result GraphExtensionUpsertResult
@@ -68,7 +68,7 @@ func (s *Service) UpsertExtension(ctx context.Context, graphExtensionInput Graph
 		}
 		return GraphExtensionUpsertResult{}, fmt.Errorf("graph schema upsert error: %w", err)
 	} else if err = s.kindRefresher.RefreshKinds(ctx); err != nil {
-		return GraphExtensionUpsertResult{}, fmt.Errorf("refreshing graph kinds: %w", err)
+		return GraphExtensionUpsertResult{}, fmt.Errorf("%w: %w", ErrGraphDBRefreshKinds, err)
 	}
 
 	logExtensionUpsertCompletion(ctx, result)

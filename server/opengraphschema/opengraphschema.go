@@ -21,10 +21,13 @@ package opengraphschema
 
 import (
 	"context"
+	"io"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/specterops/bloodhound/cmd/api/src/api/router"
+	"github.com/specterops/bloodhound/packages/go/params"
 	"github.com/specterops/bloodhound/server/assetgrouptags"
+	"github.com/specterops/bloodhound/server/opengraphschema/internal/adapter"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/appdb"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/handlers"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/routes"
@@ -41,7 +44,48 @@ type EnvironmentByEnvironmentKinds = services.EnvironmentByEnvironmentKinds
 // Extension is the schema extension model exposed to other slices.
 type Extension = services.Extension
 
-var ErrExtensionNotFound = services.ErrExtensionNotFound
+// GraphExtensionInput is the parsed content of an extension file, ready to be saved.
+type GraphExtensionInput = services.GraphExtensionInput
+
+// GraphExtensionUpsertResult describes what saving an extension changed.
+type GraphExtensionUpsertResult = services.GraphExtensionUpsertResult
+
+var (
+	// ErrExtensionNotFound indicates that no extension exists for the requested id.
+	ErrExtensionNotFound = services.ErrExtensionNotFound
+
+	// ErrGraphExtensionValidation indicates that an extension was rejected because its content is invalid.
+	ErrGraphExtensionValidation = services.ErrGraphExtensionValidation
+
+	// ErrGraphExtensionBuiltIn indicates an attempt to change an extension that ships with the product.
+	ErrGraphExtensionBuiltIn = services.ErrGraphExtensionBuiltIn
+
+	// ErrGraphDBRefreshKinds indicates that an extension was saved but the graph kinds could not be reloaded.
+	ErrGraphDBRefreshKinds = services.ErrGraphDBRefreshKinds
+)
+
+// ExtensionAdapter lets other packages read an extension file, save it and list what is saved.
+type ExtensionAdapter interface {
+	// ParseExtension reads a JSON extension, or a ZIP bundle of its parts when isZip is set.
+	ParseExtension(data io.Reader, isZip bool) (GraphExtensionInput, error)
+
+	// ListExtensions returns a page of the extensions that match the filters, along with the total count.
+	ListExtensions(ctx context.Context, extensionFilters params.Filters, sort params.SortItems, skip, limit int) ([]Extension, int, error)
+
+	// UpsertExtension creates or updates an extension along with all of its schema.
+	UpsertExtension(ctx context.Context, graphExtensionInput GraphExtensionInput) (GraphExtensionUpsertResult, error)
+}
+
+// NewExtensionAdapter builds an ExtensionAdapter backed by the pgx pool. The kind refresher reloads the graph kinds
+// after a save commits.
+func NewExtensionAdapter(pool *pgxpool.Pool, kindRefresher services.KindRefresher) ExtensionAdapter {
+	var (
+		store   = appdb.NewStore(pool)
+		service = services.NewService(store, savedqueries.NewExtensionSavedQueriesAdapterGenerator(), assetgrouptags.NewExtensionPZRulesAdapterGenerator(), kindRefresher)
+	)
+
+	return adapter.NewExtensionAdapter(service)
+}
 
 // OpenGraphSchemaRequestAdapter is the exported open graph schema capability
 // other feature slices depend on. It is satisfied by the internal service

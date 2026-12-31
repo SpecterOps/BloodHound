@@ -33,6 +33,9 @@ var (
 	ErrDuplicateExtensionName = errors.New("duplicate graph schema extension name")
 
 	ErrGraphExtensionBuiltIn = errors.New("cannot modify a built-in graph extension")
+
+	// ErrGraphDBRefreshKinds indicates that an extension was saved but the graph kinds could not be reloaded.
+	ErrGraphDBRefreshKinds = errors.New("refreshing graph kinds")
 )
 
 // GraphExtensionInput is the desired state of an uploaded extension, independent of its wire format.

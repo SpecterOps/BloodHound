@@ -463,6 +463,27 @@ func TestParseExtensionZip(t *testing.T) {
 				wantErrors: []string{`unexpected file "folder/README.md" in zip archive`},
 			},
 			{
+				name: "single top-level folder layout reports only unexpected files",
+				archive: newExtensionZip(t, map[string]string{
+					"cat-cafe-extension_2/schema.json":                    validSchemaWithFindingsJSON,
+					"cat-cafe-extension_2/pz_rules.json":                  validPZRulesComponentJSON,
+					"cat-cafe-extension_2/saved_queries.json":             validSavedQueriesJSON,
+					"cat-cafe-extension_2/Super-Sub Test.json":            "not a component",
+					"__MACOSX/cat-cafe-extension 2/._Super-Sub Test.json": "{ not valid json",
+				}),
+				wantErrors: []string{`unexpected file "cat-cafe-extension_2/Super-Sub Test.json" in zip archive`},
+			},
+			{
+				name: "nested hidden files report full paths while root metadata is ignored",
+				archive: newExtensionZip(t, map[string]string{
+					"schema.json":          validSchemaJSON,
+					"__MACOSX/schema.json": "{ not valid json",
+					".DS_Store":            "{ not valid json",
+					"folder/.custom.json":  "{ not valid json",
+				}),
+				wantErrors: []string{`unexpected file "folder/.custom.json" in zip archive`},
+			},
+			{
 				name:    "duplicate schema component returns an error",
 				archive: newExtensionZipWithDuplicate(t, "schema.json", validSchemaJSON),
 				wantErrors: []string{
