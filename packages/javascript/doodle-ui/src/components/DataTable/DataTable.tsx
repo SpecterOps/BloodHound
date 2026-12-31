@@ -46,6 +46,7 @@ import {
 import { restrictToHorizontalAxis } from '@dnd-kit/modifiers';
 import { SortableContext, arrayMove, horizontalListSortingStrategy } from '@dnd-kit/sortable';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import '../../tanstack-table';
 import { getCommonPinnedStyles, getConditionalPinnedStyles } from '../DataTable/pinnedStyles';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../Table';
 import { cn } from '../utils';

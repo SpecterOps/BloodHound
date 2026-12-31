@@ -20,7 +20,7 @@
         },
         "types": ["vitest/globals", "@testing-library/jest-dom"]
     },
-    "include": ["src", "../../packages/javascript/doodle-ui/src/tanstack-table.d.ts"],
+    "include": ["src"],
     "references": [
         {
             "path": "./tsconfig.node.json"
