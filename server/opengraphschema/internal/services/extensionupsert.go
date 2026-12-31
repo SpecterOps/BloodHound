@@ -17,7 +17,9 @@ package services
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 
 	"github.com/specterops/bloodhound/packages/go/params"
@@ -41,9 +43,113 @@ type GraphExtensionUpsertResult struct {
 	PZRulesResult              reconcile.Result[assetgrouptags.AssetGroupTagSelector]
 }
 
-// UpsertExtension creates or updates an extension along with all of its schema. Everything runs in a
-// single transaction, so if any step fails the database is left as it was.
+// UpsertExtension creates or updates an extension along with all of its schema. The input is validated before the
+// transaction opens. The save is a single transaction, so a failed save leaves the database as it was. Graph kinds
+// are refreshed after the commit; if that fails, the error is returned but the saved data stays.
 func (s *Service) UpsertExtension(ctx context.Context, graphExtensionInput GraphExtensionInput) (GraphExtensionUpsertResult, error) {
+	var (
+		result GraphExtensionUpsertResult
+		err    error
+	)
+
+	if err = s.ValidateExtension(graphExtensionInput); err != nil {
+		return GraphExtensionUpsertResult{}, err
+	}
+
+	slog.InfoContext(ctx, "Validated OpenGraph extension",
+		slog.String("extension_name", graphExtensionInput.ExtensionInput.Name),
+		slog.String("extension_version", graphExtensionInput.ExtensionInput.Version),
+	)
+
+	if result, err = s.upsertExtension(ctx, graphExtensionInput); err != nil {
+		// Translate database-level errors to validation errors for consistent API responses
+		if isGraphSchemaDuplicateError(err) || errors.Is(err, ErrKindInfoKindNotFound) {
+			return GraphExtensionUpsertResult{}, fmt.Errorf("%w: %w", ErrGraphExtensionValidation, err)
+		}
+		return GraphExtensionUpsertResult{}, err
+	} else if err = s.kindRefresher.RefreshKinds(ctx); err != nil {
+		return GraphExtensionUpsertResult{}, fmt.Errorf("refreshing graph kinds: %w", err)
+	}
+
+	logExtensionUpsertCompletion(ctx, result)
+	return result, nil
+}
+
+// logExtensionUpsertCompletion records the persisted reconciliation counts for a successful extension upsert.
+func logExtensionUpsertCompletion(ctx context.Context, result GraphExtensionUpsertResult) {
+	var extensionOperation string
+
+	if result.ExtensionExisted {
+		extensionOperation = "updated"
+	} else {
+		extensionOperation = "created"
+	}
+
+	slog.InfoContext(ctx,
+		"Completed OpenGraph extension upsert",
+		slog.Int64("extension_id", int64(result.Extension.ID)),
+		slog.String("extension_name", result.Extension.Name),
+		slog.String("extension_version", result.Extension.Version),
+		slog.String("extension_operation", extensionOperation),
+		slog.Group("node_kinds",
+			slog.Int("count_created", len(result.NodeKindsResult.Created)),
+			slog.Int("count_updated", len(result.NodeKindsResult.Updated)),
+			slog.Int("count_deleted", len(result.NodeKindsResult.Deleted)),
+		),
+		slog.Group("relationship_kinds",
+			slog.Int("count_created", len(result.RelationshipKindsResult.Created)),
+			slog.Int("count_updated", len(result.RelationshipKindsResult.Updated)),
+			slog.Int("count_deleted", len(result.RelationshipKindsResult.Deleted)),
+		),
+		slog.Group("kind_info",
+			slog.Int("count_created", len(result.KindInfosResult.Created)),
+			slog.Int("count_updated", len(result.KindInfosResult.Updated)),
+			slog.Int("count_deleted", len(result.KindInfosResult.Deleted)),
+		),
+		slog.Group("environments",
+			slog.Int("count_created", len(result.EnvironmentsResult.Created)),
+			slog.Int("count_updated", len(result.EnvironmentsResult.Updated)),
+			slog.Int("count_deleted", len(result.EnvironmentsResult.Deleted)),
+		),
+		slog.Group("relationship_findings",
+			slog.Int("count_created", len(result.RelationshipFindingsResult.Created)),
+			slog.Int("count_updated", len(result.RelationshipFindingsResult.Updated)),
+			slog.Int("count_deleted", len(result.RelationshipFindingsResult.Deleted)),
+		),
+		slog.Group("saved_queries",
+			slog.Int("count_created", len(result.SavedQueriesResult.Created)),
+			slog.Int("count_updated", len(result.SavedQueriesResult.Updated)),
+			slog.Int("count_deleted", len(result.SavedQueriesResult.Deleted)),
+		),
+		slog.Group("pz_rules",
+			slog.Int("count_created", len(result.PZRulesResult.Created)),
+			slog.Int("count_updated", len(result.PZRulesResult.Updated)),
+			slog.Int("count_deleted", len(result.PZRulesResult.Deleted)),
+		),
+	)
+}
+
+// isGraphSchemaDuplicateError reports whether err means the upload collides with a name, namespace, key or position
+// that is already taken.
+func isGraphSchemaDuplicateError(err error) bool {
+	switch {
+	case errors.Is(err, ErrDuplicateExtensionName),
+		errors.Is(err, ErrDuplicateExtensionNamespace),
+		errors.Is(err, ErrDuplicateSchemaNodeKindName),
+		errors.Is(err, ErrDuplicateSchemaRelationshipKindName),
+		errors.Is(err, ErrDuplicateSchemaEnvironment),
+		errors.Is(err, ErrDuplicateSchemaFindingName),
+		errors.Is(err, ErrDuplicatePrincipalKind),
+		errors.Is(err, ErrKindInfoDuplicatePosition),
+		errors.Is(err, ErrKindInfoDuplicateInfoKey):
+		return true
+	default:
+		return false
+	}
+}
+
+// upsertExtension saves the extension in one transaction, which is rolled back unless it commits.
+func (s *Service) upsertExtension(ctx context.Context, graphExtensionInput GraphExtensionInput) (GraphExtensionUpsertResult, error) {
 	var (
 		transaction pgtransaction.Transaction
 		result      GraphExtensionUpsertResult

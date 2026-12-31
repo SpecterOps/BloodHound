@@ -103,7 +103,7 @@ func TestService_GetRelationshipKind(t *testing.T) {
 			t.Parallel()
 			databaseMock := mocks.NewMockDatabase(t)
 			testCase.setupMock(databaseMock)
-			service := services.NewService(databaseMock, nil, nil)
+			service := services.NewService(databaseMock, nil, nil, nil)
 
 			result, err := service.GetRelationshipKind(ctx, relationshipKindID)
 
