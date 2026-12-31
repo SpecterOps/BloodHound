@@ -225,7 +225,7 @@ func TestStore_ListAggregationCounts_Integration(t *testing.T) {
 			for index := range rows {
 				rows[index].CreatedAt = rows[index].CreatedAt.UTC()
 			}
-			assert.Equal(t, testCase.metrics, rows)
+			assert.ElementsMatch(t, testCase.metrics, rows)
 		})
 	}
 }

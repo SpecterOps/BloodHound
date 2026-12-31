@@ -170,12 +170,10 @@ func (s *Store) listDataQualityCounts(ctx context.Context, environmentIDs []stri
 		sqlbuilder.CTEQuery(CTETableRunCount).As(countBuilder),
 		sqlbuilder.CTEQuery(CTETableMetricCounts).As(statsBuilder),
 	))
-	// Retain the total for pages that contain no runs.
+	// Retain the total for pages that contain no runs. Only run order is needed.
 	queryBuilder.Select(qualify(CTETableRunCount, countColumn), qualify(CTETableMetricCounts, "*")).From(CTETableRunCount).
 		JoinWithOption(sqlbuilder.LeftJoin, CTETableMetricCounts, "TRUE").
-		OrderBy(runOrder...).
-		OrderBy(scopeColumns...).
-		OrderBy(dataQualityStatsColumnMetricName)
+		OrderBy(runOrder...)
 	query, arguments := queryBuilder.Build()
 	rows, err := s.db.Query(ctx, query, arguments...)
 	if err != nil {

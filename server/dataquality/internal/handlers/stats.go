@@ -128,7 +128,8 @@ func buildDataQualityStatsCountsView(stats []services.DataQualityStatsCounts) Da
 			metrics = environment.Metrics // Redirect the shared write below to this environment's map.
 		}
 
-		// SQL keeps distinct extension and kind pairs. The response keeps the first pair and totals by environment ID.
+		// SQL keeps distinct extension and kind pairs. The response totals by environment ID and keeps the pair of
+		// whichever row arrives first.
 		if metric, exists := metrics[stat.MetricName]; exists {
 			metric.MetricValue += stat.MetricValue
 			metrics[stat.MetricName] = metric
