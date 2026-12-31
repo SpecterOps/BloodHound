@@ -26,6 +26,7 @@ import (
 
 // OpenGraphSchema defines the schema service boundary for the OpenGraph schema handlers package.
 type OpenGraphSchema interface {
+	UpsertExtension(ctx context.Context, graphExtensionInput services.GraphExtensionInput) (services.GraphExtensionUpsertResult, error)
 	ListExtensions(ctx context.Context, extensionFilters params.Filters, sort params.SortItems, skip, limit int) ([]services.Extension, int, error)
 	GetNodeKind(ctx context.Context, id int32) (services.NodeKind, error)
 	GetRelationshipKind(ctx context.Context, id int32) (services.RelationshipKind, error)

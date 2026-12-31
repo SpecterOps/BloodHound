@@ -82,6 +82,19 @@ func TestStore_CreateFinding_DBFailures(t *testing.T) {
 		require.NoError(t, pool.ExpectationsWereMet())
 	})
 
+	t.Run("error_-_duplicate_name", func(t *testing.T) {
+		t.Parallel()
+
+		store, pool := newTestStore(t)
+		pool.ExpectQuery(expectedCreateFindingSQL).
+			WithArgs(findingType, extensionID, environmentKindName, name, displayName, pzName, relationshipKindName).
+			WillReturnError(&pgconn.PgError{Code: "23505", ConstraintName: "schema_findings_name_key"})
+
+		_, err := store.CreateFinding(ctx, findingType, extensionID, relationshipKindName, environmentKindName, name, displayName, pzName)
+		require.EqualError(t, err, "duplicate schema finding name: TestFinding")
+		require.NoError(t, pool.ExpectationsWereMet())
+	})
+
 	t.Run("error_-_relationship_kind_not_found", func(t *testing.T) {
 		t.Parallel()
 

@@ -50,8 +50,9 @@ func TestService_UpsertExtension(t *testing.T) {
 	}
 
 	type expected struct {
-		result services.GraphExtensionUpsertResult
-		err    error
+		result  services.GraphExtensionUpsertResult
+		err     error
+		message string
 	}
 
 	type testData struct {
@@ -162,7 +163,7 @@ func TestService_UpsertExtension(t *testing.T) {
 			setupMocks: func(mock mock) {
 				mock.database.EXPECT().BeginTransaction(ctx).Return(nil, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: "graph schema upsert error: database unavailable"},
 		},
 		{
 			name:  "error_-_finding_extension",
@@ -171,7 +172,7 @@ func TestService_UpsertExtension(t *testing.T) {
 				beginTransaction(mock)
 				mock.transactionStore.EXPECT().ListExtensions(ctx, nameFilter, params.SortItems{}, 0, 1).Return(nil, 0, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: `graph schema upsert error: failed to find or create opengraph extension: finding extension "ext": database unavailable`},
 		},
 		{
 			name:  "error_-_creating_extension",
@@ -181,7 +182,7 @@ func TestService_UpsertExtension(t *testing.T) {
 				mock.transactionStore.EXPECT().ListExtensions(ctx, nameFilter, params.SortItems{}, 0, 1).Return([]services.Extension{}, 0, nil)
 				mock.transactionStore.EXPECT().CreateExtension(ctx, newExtension).Return(services.Extension{}, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: "graph schema upsert error: failed to find or create opengraph extension: error creating extension: database unavailable"},
 		},
 		{
 			name:  "error_-_updating_extension",
@@ -191,7 +192,7 @@ func TestService_UpsertExtension(t *testing.T) {
 				mock.transactionStore.EXPECT().ListExtensions(ctx, nameFilter, params.SortItems{}, 0, 1).Return([]services.Extension{storedExtension}, 1, nil)
 				mock.transactionStore.EXPECT().UpdateExtension(ctx, updatedExtension).Return(services.Extension{}, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: "graph schema upsert error: failed to find or create opengraph extension: error updating existing extension: database unavailable"},
 		},
 		{
 			name:  "error_-_rejects_builtin_extension",
@@ -200,7 +201,7 @@ func TestService_UpsertExtension(t *testing.T) {
 				beginTransaction(mock)
 				mock.transactionStore.EXPECT().ListExtensions(ctx, nameFilter, params.SortItems{}, 0, 1).Return([]services.Extension{builtinExtension}, 1, nil)
 			},
-			expected: expected{err: services.ErrGraphExtensionBuiltIn},
+			expected: expected{err: services.ErrGraphExtensionBuiltIn, message: "graph schema upsert error: failed to find or create opengraph extension: cannot modify a built-in graph extension"},
 		},
 		{
 			name:  "error_-_committing_transaction",
@@ -213,7 +214,7 @@ func TestService_UpsertExtension(t *testing.T) {
 				reconcileEmptyAdapterInputs(mock)
 				mock.transaction.EXPECT().Commit(ctx).Return(unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: "graph schema upsert error: committing extension upsert: database unavailable"},
 		},
 		{
 			name:  "success_-_returns_schema_results",
@@ -254,7 +255,7 @@ func TestService_UpsertExtension(t *testing.T) {
 				createExtension(mock)
 				mock.transactionStore.EXPECT().GetGraphSchemaNodeKindsByExtensionId(ctx, int32(5)).Return(nil, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: "graph schema upsert error: failed to reconcile node kinds: fetching node kinds: database unavailable"},
 		},
 		{
 			name:  "error_-_upserting_custom_icons",
@@ -264,7 +265,7 @@ func TestService_UpsertExtension(t *testing.T) {
 				createNodeKind(mock)
 				mock.transactionStore.EXPECT().GetCustomNodeKinds(ctx).Return(nil, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: "graph schema upsert error: upserting custom icons: fetching custom node kinds: database unavailable"},
 		},
 		{
 			name:  "error_-_reconciling_relationship_kinds",
@@ -275,7 +276,7 @@ func TestService_UpsertExtension(t *testing.T) {
 				createNodeIcon(mock)
 				mock.transactionStore.EXPECT().GetGraphSchemaRelationshipKindsByExtensionId(ctx, int32(5)).Return(nil, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: "graph schema upsert error: failed to reconcile relationship kinds: fetching relationship kinds: database unavailable"},
 		},
 		{
 			name:  "error_-_reconciling_environments",
@@ -287,7 +288,7 @@ func TestService_UpsertExtension(t *testing.T) {
 				mock.transactionStore.EXPECT().GetGraphSchemaRelationshipKindsByExtensionId(ctx, int32(5)).Return([]services.RelationshipKind{}, nil)
 				mock.transactionStore.EXPECT().ListEnvironments(ctx, extensionFilter, params.SortItems(nil), 0, 0).Return(nil, 0, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: "graph schema upsert error: failed to reconcile environments: fetching environments: database unavailable"},
 		},
 		{
 			name:  "error_-_reconciling_findings",
@@ -300,7 +301,7 @@ func TestService_UpsertExtension(t *testing.T) {
 				mock.transactionStore.EXPECT().ListEnvironments(ctx, extensionFilter, params.SortItems(nil), 0, 0).Return([]services.Environment{}, 0, nil)
 				mock.transactionStore.EXPECT().GetFindingsByExtensionId(ctx, int32(5)).Return(nil, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: "graph schema upsert error: failed to reconcile findings: fetching findings: database unavailable"},
 		},
 		{
 			name:  "error_-_reconciling_saved_queries",
@@ -310,7 +311,7 @@ func TestService_UpsertExtension(t *testing.T) {
 				fetchEmptyExtensionSchema(mock)
 				mock.savedQueriesAdapter.EXPECT().ReconcileExtensionSavedQueries(ctx, int32(5), savedqueries.SavedQueriesInput{}).Return(reconcile.Result[savedqueries.SavedQuery]{}, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: "graph schema upsert error: reconciling saved queries: database unavailable"},
 		},
 		{
 			name:  "error_-_reconciling_pz_rules",
@@ -321,13 +322,13 @@ func TestService_UpsertExtension(t *testing.T) {
 				mock.savedQueriesAdapter.EXPECT().ReconcileExtensionSavedQueries(ctx, int32(5), savedqueries.SavedQueriesInput{}).Return(reconcile.Result[savedqueries.SavedQuery]{}, nil)
 				mock.pzRulesAdapter.EXPECT().ReconcileExtensionPZRules(ctx, int32(5), assetgrouptags.PZRulesInput{}).Return(reconcile.Result[assetgrouptags.AssetGroupTagSelector]{}, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: "graph schema upsert error: failed to reconcile PZ rules: database unavailable"},
 		},
 		{
 			name:       "error_-_invalid_extension",
 			input:      services.GraphExtensionInput{ExtensionInput: extensionInput},
 			setupMocks: func(mock) {},
-			expected:   expected{err: services.ErrGraphExtensionValidation},
+			expected:   expected{err: services.ErrGraphExtensionValidation, message: "graph schema validation error: graph schema node kinds are required"},
 		},
 		{
 			name:  "error_-_refreshing_kinds",
@@ -339,7 +340,7 @@ func TestService_UpsertExtension(t *testing.T) {
 				mock.transaction.EXPECT().Commit(ctx).Return(nil)
 				mock.kindRefresher.EXPECT().RefreshKinds(ctx).Return(unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: "refreshing graph kinds: database unavailable"},
 		},
 	}
 
@@ -369,6 +370,9 @@ func TestService_UpsertExtension(t *testing.T) {
 
 			assert.Equal(t, testCase.expected.result, actual)
 			assert.ErrorIs(t, err, testCase.expected.err)
+			if testCase.expected.message != "" {
+				assert.EqualError(t, err, testCase.expected.message)
+			}
 		})
 	}
 }
@@ -406,6 +410,7 @@ func TestService_UpsertExtension_ErrorTranslation(t *testing.T) {
 		{name: "error_-_duplicate_info_position", saveErr: services.ErrKindInfoDuplicatePosition, wantValidation: true},
 		{name: "error_-_duplicate_info_key", saveErr: services.ErrKindInfoDuplicateInfoKey, wantValidation: true},
 		{name: "error_-_info_kind_not_found", saveErr: services.ErrKindInfoKindNotFound, wantValidation: true},
+		{name: "error_-_duplicate_rule_name", saveErr: assetgrouptags.ErrDuplicateAssetGroupTagSelectorName, wantValidation: true},
 		{name: "error_-_builtin_extension", saveErr: services.ErrGraphExtensionBuiltIn},
 		{name: "error_-_unexpected", saveErr: errors.New("database unavailable")},
 	}

@@ -33,56 +33,70 @@ func TestCheckKindInfoError(t *testing.T) {
 	}
 
 	type testCase struct {
-		name    string
-		args    args
-		wantErr error
+		name        string
+		args        args
+		wantErr     error
+		wantMessage string
 	}
 
 	var (
 		databaseError    = errors.New("database error")
 		missingKindError = fmt.Errorf("database: %w", &pgconn.PgError{
+			Severity:       "ERROR",
 			Code:           "23503",
+			Message:        "missing kind",
 			ConstraintName: graphSchemaKindInfoConstraintKindIDFKey,
 		})
 		duplicatePositionError = &pgconn.PgError{
+			Severity:       "ERROR",
 			Code:           "23505",
+			Message:        "position taken",
 			ConstraintName: graphSchemaKindInfoConstraintUniquePosition,
 		}
 		duplicateInfoKeyError = &pgconn.PgError{
+			Severity:       "ERROR",
 			Code:           "23505",
+			Message:        "key taken",
 			ConstraintName: graphSchemaKindInfoConstraintUniqueInfoKey,
 		}
 		unmappedConstraintError = &pgconn.PgError{
+			Severity:       "ERROR",
 			Code:           "23514",
+			Message:        "check failed",
 			ConstraintName: "unknown_constraint",
 		}
 	)
 
 	tests := []testCase{
 		{
-			name:    "error_-_maps_missing_kind",
-			args:    args{err: missingKindError},
-			wantErr: services.ErrKindInfoKindNotFound,
+			name:        "error_-_maps_missing_kind",
+			args:        args{err: missingKindError},
+			wantErr:     services.ErrKindInfoKindNotFound,
+			wantMessage: "kind info references a kind that does not exist: ERROR: missing kind (SQLSTATE 23503)",
 		},
 		{
-			name:    "error_-_maps_duplicate_position",
-			args:    args{err: duplicatePositionError},
-			wantErr: services.ErrKindInfoDuplicatePosition,
+			name:        "error_-_maps_duplicate_position",
+			args:        args{err: duplicatePositionError},
+			wantErr:     services.ErrKindInfoDuplicatePosition,
+			wantMessage: "kind info position already in use for this kind: ERROR: position taken (SQLSTATE 23505)",
 		},
 		{
-			name:    "error_-_maps_duplicate_info_key",
-			args:    args{err: duplicateInfoKeyError},
-			wantErr: services.ErrKindInfoDuplicateInfoKey,
+			name:        "error_-_maps_duplicate_info_key",
+			args:        args{err: duplicateInfoKeyError},
+			wantErr:     services.ErrKindInfoDuplicateInfoKey,
+			wantMessage: "kind info key already in use for this kind: ERROR: key taken (SQLSTATE 23505)",
 		},
 		{
-			name:    "error_-_preserves_database_error",
-			args:    args{err: databaseError},
-			wantErr: databaseError,
+			name:        "error_-_preserves_database_error",
+			args:        args{err: databaseError},
+			wantErr:     databaseError,
+			wantMessage: "database error",
 		},
 		{
-			name:    "error_-_preserves_unmapped_constraint",
-			args:    args{err: unmappedConstraintError},
-			wantErr: unmappedConstraintError,
+			name:        "error_-_preserves_unmapped_constraint",
+			args:        args{err: unmappedConstraintError},
+			wantErr:     unmappedConstraintError,
+			wantMessage: "ERROR: check failed (SQLSTATE 23514)",
 		},
 	}
 
@@ -92,7 +106,7 @@ func TestCheckKindInfoError(t *testing.T) {
 
 			err := checkKindInfoError(test.args.err)
 			assert.ErrorIs(t, err, test.wantErr)
-			assert.ErrorIs(t, err, test.args.err)
+			assert.EqualError(t, err, test.wantMessage)
 		})
 	}
 }

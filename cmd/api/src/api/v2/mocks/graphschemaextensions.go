@@ -103,18 +103,3 @@ func (mr *MockOpenGraphSchemaServiceMockRecorder) GetSchemaFindings(ctx, filters
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetSchemaFindings", reflect.TypeOf((*MockOpenGraphSchemaService)(nil).GetSchemaFindings), ctx, filters, sort, skip, limit)
 }
-
-// UpsertOpenGraphExtension mocks base method.
-func (m *MockOpenGraphSchemaService) UpsertOpenGraphExtension(ctx context.Context, openGraphExtension model.GraphExtensionInput) (bool, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "UpsertOpenGraphExtension", ctx, openGraphExtension)
-	ret0, _ := ret[0].(bool)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// UpsertOpenGraphExtension indicates an expected call of UpsertOpenGraphExtension.
-func (mr *MockOpenGraphSchemaServiceMockRecorder) UpsertOpenGraphExtension(ctx, openGraphExtension any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpsertOpenGraphExtension", reflect.TypeOf((*MockOpenGraphSchemaService)(nil).UpsertOpenGraphExtension), ctx, openGraphExtension)
-}

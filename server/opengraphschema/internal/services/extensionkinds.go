@@ -43,9 +43,9 @@ func (s *transactionService) reconcileNodeKinds(ctx context.Context, extensionID
 			ExistingKey: func(existing NodeKind) string { return existing.Name },
 			Create: func(ctx context.Context, input NodeInput) (NodeKind, error) {
 				if created, err := s.db.CreateGraphSchemaNodeKind(ctx, extensionID, input); err != nil {
-					return NodeKind{}, fmt.Errorf("creating node kind %q: %w", input.Name, err)
+					return NodeKind{}, err
 				} else if kindInfos, err := reconcile.Reconcile(ctx, input.Info, nil, s.kindInfoReconcileConfig(created.KindID, &created.ID, nil)); err != nil {
-					return NodeKind{}, fmt.Errorf("creating kind infos for node kind %q: %w", input.Name, err)
+					return NodeKind{}, fmt.Errorf("failed to create node kind info: %w", err)
 				} else {
 					result.KindInfos = reconcile.Merge(result.KindInfos, kindInfos)
 					return created, nil
@@ -59,9 +59,9 @@ func (s *transactionService) reconcileNodeKinds(ctx context.Context, extensionID
 				existing.Color = input.IconColor
 
 				if updated, err := s.db.UpdateGraphSchemaNodeKind(ctx, existing); err != nil {
-					return NodeKind{}, fmt.Errorf("updating node kind %q: %w", input.Name, err)
+					return NodeKind{}, err
 				} else if kindInfos, err := reconcile.Reconcile(ctx, input.Info, existingKindInfos[existing.Name], s.kindInfoReconcileConfig(updated.KindID, &updated.ID, nil)); err != nil {
-					return NodeKind{}, fmt.Errorf("updating kind infos for node kind %q: %w", input.Name, err)
+					return NodeKind{}, fmt.Errorf("failed to reconcile node kind info: %w", err)
 				} else {
 					result.KindInfos = reconcile.Merge(result.KindInfos, kindInfos)
 					return updated, nil
@@ -122,9 +122,9 @@ func (s *transactionService) reconcileRelationshipKinds(ctx context.Context, ext
 			ExistingKey: func(existing RelationshipKind) string { return existing.Name },
 			Create: func(ctx context.Context, input RelationshipKindInput) (RelationshipKind, error) {
 				if created, err := s.db.CreateGraphSchemaRelationshipKind(ctx, extensionID, input); err != nil {
-					return RelationshipKind{}, fmt.Errorf("creating relationship kind %q: %w", input.Name, err)
+					return RelationshipKind{}, err
 				} else if kindInfos, err := reconcile.Reconcile(ctx, input.Info, nil, s.kindInfoReconcileConfig(created.KindID, nil, &created.ID)); err != nil {
-					return RelationshipKind{}, fmt.Errorf("creating kind infos for relationship kind %q: %w", input.Name, err)
+					return RelationshipKind{}, fmt.Errorf("failed to create relationship kind info: %w", err)
 				} else {
 					result.KindInfos = reconcile.Merge(result.KindInfos, kindInfos)
 					return created, nil
@@ -135,9 +135,9 @@ func (s *transactionService) reconcileRelationshipKinds(ctx context.Context, ext
 				existing.IsTraversable = input.IsTraversable
 
 				if updated, err := s.db.UpdateGraphSchemaRelationshipKind(ctx, existing); err != nil {
-					return RelationshipKind{}, fmt.Errorf("updating relationship kind %q: %w", input.Name, err)
+					return RelationshipKind{}, err
 				} else if kindInfos, err := reconcile.Reconcile(ctx, input.Info, existingKindInfos[existing.Name], s.kindInfoReconcileConfig(updated.KindID, nil, &updated.ID)); err != nil {
-					return RelationshipKind{}, fmt.Errorf("updating kind infos for relationship kind %q: %w", input.Name, err)
+					return RelationshipKind{}, fmt.Errorf("failed to reconcile relationship kind info: %w", err)
 				} else {
 					result.KindInfos = reconcile.Merge(result.KindInfos, kindInfos)
 					return updated, nil

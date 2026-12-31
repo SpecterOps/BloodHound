@@ -1,0 +1,94 @@
+{
+  "schema": {
+    "name": "TestExtension",
+    "display_name": "Test Extension",
+    "version": "v1.0.0",
+    "namespace": "TST"
+  },
+  "node_kinds": [
+    {
+      "name": "TST_Environment",
+      "display_name": "Test Environment",
+      "description": "The environment the other test nodes belong to",
+      "is_display_kind": true,
+      "icon": "globe",
+      "color": "#388E3C",
+      "info": {
+        "overview": {
+          "title": "Node overview",
+          "position": 1,
+          "markdown": {
+            "content": "A test environment."
+          }
+        }
+      }
+    },
+    {
+      "name": "TST_Principal",
+      "display_name": "Test Principal",
+      "description": "A principal within a test environment",
+      "is_display_kind": true,
+      "icon": "user",
+      "color": "#2196F3"
+    }
+  ],
+  "relationship_kinds": [
+    {
+      "name": "TST_CanAccess",
+      "description": "A principal can access the environment",
+      "is_traversable": true,
+      "info": {
+        "overview": {
+          "title": "Access overview",
+          "position": 1,
+          "markdown": {
+            "content": "The principal can access the environment."
+          }
+        }
+      }
+    }
+  ],
+  "environments": [
+    {
+      "environment_kind": "TST_Environment",
+      "source_kind": "TST_Source",
+      "principal_kinds": ["TST_Principal"]
+    }
+  ],
+  "relationship_findings": [
+    {
+      "name": "TST_Finding",
+      "display_name": "Test Finding",
+      "relationship_kind": "TST_CanAccess",
+      "environment_kind": "TST_Environment",
+      "remediation": {
+        "short_description": "A principal has access",
+        "long_description": "A principal has access to the environment.",
+        "short_remediation": "Remove the access",
+        "long_remediation": "Remove the principal's access to the environment."
+      }
+    }
+  ],
+  "queries": [
+    {
+      "query_key": "TST_query",
+      "name": "Test Query",
+      "query": "MATCH (n:TST_Principal) RETURN n",
+      "description": "Lists the test principals",
+      "category": "Test"
+    }
+  ],
+  "pz_rules": [
+    {
+      "key": "TST_rule",
+      "name": "Test Extension Rule",
+      "description": "The test environment is tier zero",
+      "seeds": [
+        {
+          "type": 2,
+          "value": "MATCH (n:TST_Environment) RETURN n"
+        }
+      ]
+    }
+  ]
+}

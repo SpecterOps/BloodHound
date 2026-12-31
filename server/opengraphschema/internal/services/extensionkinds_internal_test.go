@@ -35,8 +35,9 @@ func TestTransactionService_reconcileNodeKinds(t *testing.T) {
 	}
 
 	type expected struct {
-		result kindReconcileResult[NodeKind]
-		err    error
+		result  kindReconcileResult[NodeKind]
+		err     error
+		message string
 	}
 
 	type testData struct {
@@ -116,7 +117,7 @@ func TestTransactionService_reconcileNodeKinds(t *testing.T) {
 			setupMocks: func(mock mock) {
 				mock.database.EXPECT().GetGraphSchemaNodeKindsByExtensionId(ctx, extensionID).Return(nil, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: "fetching node kinds: database unavailable"},
 		},
 		{
 			name: "error_-_fetching_kind_infos",
@@ -124,7 +125,7 @@ func TestTransactionService_reconcileNodeKinds(t *testing.T) {
 				mock.database.EXPECT().GetGraphSchemaNodeKindsByExtensionId(ctx, extensionID).Return([]NodeKind{keptKind}, nil)
 				mock.database.EXPECT().GetKindInfos(ctx, "EXT_Kept").Return(nil, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: `fetching kind infos for node kind "EXT_Kept": database unavailable`},
 		},
 		{
 			name:   "error_-_creating_node_kind",
@@ -133,7 +134,7 @@ func TestTransactionService_reconcileNodeKinds(t *testing.T) {
 				mock.database.EXPECT().GetGraphSchemaNodeKindsByExtensionId(ctx, extensionID).Return([]NodeKind{}, nil)
 				mock.database.EXPECT().CreateGraphSchemaNodeKind(ctx, extensionID, newInput).Return(NodeKind{}, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: "database unavailable"},
 		},
 		{
 			name:   "error_-_creating_kind_infos",
@@ -143,7 +144,7 @@ func TestTransactionService_reconcileNodeKinds(t *testing.T) {
 				mock.database.EXPECT().CreateGraphSchemaNodeKind(ctx, extensionID, newInput).Return(createdKind, nil)
 				mock.database.EXPECT().CreateKindInfo(ctx, createdKind.KindID, &createdKind.ID, (*int32)(nil), summaryInput).Return(KindInfo{}, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: "failed to create node kind info: database unavailable"},
 		},
 		{
 			name:   "error_-_updating_node_kind",
@@ -153,7 +154,7 @@ func TestTransactionService_reconcileNodeKinds(t *testing.T) {
 				mock.database.EXPECT().GetKindInfos(ctx, "EXT_Kept").Return([]KindInfo{}, nil)
 				mock.database.EXPECT().UpdateGraphSchemaNodeKind(ctx, updatedKind).Return(NodeKind{}, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: "database unavailable"},
 		},
 		{
 			name:   "error_-_updating_kind_infos",
@@ -164,7 +165,7 @@ func TestTransactionService_reconcileNodeKinds(t *testing.T) {
 				mock.database.EXPECT().UpdateGraphSchemaNodeKind(ctx, updatedKind).Return(updatedKind, nil)
 				mock.database.EXPECT().UpdateKindInfo(ctx, updatedInfo).Return(KindInfo{}, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: "failed to reconcile node kind info: database unavailable"},
 		},
 		{
 			name: "error_-_stubbing_node_kind",
@@ -173,7 +174,7 @@ func TestTransactionService_reconcileNodeKinds(t *testing.T) {
 				mock.database.EXPECT().GetKindInfos(ctx, "EXT_Removed").Return([]KindInfo{}, nil)
 				mock.database.EXPECT().CreateCustomNodeKinds(ctx, stub).Return(nil, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: `stubbing node kind "EXT_Removed": database unavailable`},
 		},
 		{
 			name: "error_-_deleting_node_kind",
@@ -182,7 +183,7 @@ func TestTransactionService_reconcileNodeKinds(t *testing.T) {
 				mock.database.EXPECT().GetKindInfos(ctx, "EXT_RemovedDisplay").Return([]KindInfo{}, nil)
 				mock.database.EXPECT().DeleteGraphSchemaNodeKind(ctx, removedDisplayKind.ID).Return(unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: `deleting node kind "EXT_RemovedDisplay": database unavailable`},
 		},
 	}
 
@@ -200,6 +201,9 @@ func TestTransactionService_reconcileNodeKinds(t *testing.T) {
 
 			assert.Equal(t, testCase.expected.result, actual)
 			assert.ErrorIs(t, err, testCase.expected.err)
+			if testCase.expected.message != "" {
+				assert.EqualError(t, err, testCase.expected.message)
+			}
 		})
 	}
 }
@@ -214,7 +218,8 @@ func TestTransactionService_upsertCustomIcons(t *testing.T) {
 	}
 
 	type expected struct {
-		err error
+		err     error
+		message string
 	}
 
 	type testData struct {
@@ -260,7 +265,7 @@ func TestTransactionService_upsertCustomIcons(t *testing.T) {
 			setupMocks: func(mock mock) {
 				mock.database.EXPECT().GetCustomNodeKinds(ctx).Return(nil, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: "fetching custom node kinds: database unavailable"},
 		},
 		{
 			name:      "error_-_creating_custom_icons",
@@ -269,7 +274,7 @@ func TestTransactionService_upsertCustomIcons(t *testing.T) {
 				mock.database.EXPECT().GetCustomNodeKinds(ctx).Return([]CustomNodeKind{}, nil)
 				mock.database.EXPECT().CreateCustomNodeKinds(ctx, []CustomNodeKind{newIcon}).Return(nil, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: "creating custom icons: database unavailable"},
 		},
 		{
 			name:      "error_-_updating_custom_icon",
@@ -278,7 +283,7 @@ func TestTransactionService_upsertCustomIcons(t *testing.T) {
 				mock.database.EXPECT().GetCustomNodeKinds(ctx).Return([]CustomNodeKind{savedIcon}, nil)
 				mock.database.EXPECT().UpdateCustomNodeKind(ctx, updatedSavedIcon).Return(CustomNodeKind{}, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: `updating custom icon for node kind "EXT_Saved": database unavailable`},
 		},
 		{
 			name:      "error_-_deleting_custom_icon",
@@ -287,7 +292,7 @@ func TestTransactionService_upsertCustomIcons(t *testing.T) {
 				mock.database.EXPECT().GetCustomNodeKinds(ctx).Return([]CustomNodeKind{demotedIcon}, nil)
 				mock.database.EXPECT().DeleteCustomNodeKind(ctx, "EXT_Demoted").Return(unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: `deleting custom icon for node kind "EXT_Demoted": database unavailable`},
 		},
 	}
 
@@ -304,6 +309,9 @@ func TestTransactionService_upsertCustomIcons(t *testing.T) {
 			err := service.upsertCustomIcons(ctx, testCase.nodeKinds)
 
 			assert.ErrorIs(t, err, testCase.expected.err)
+			if testCase.expected.message != "" {
+				assert.EqualError(t, err, testCase.expected.message)
+			}
 		})
 	}
 }
@@ -318,8 +326,9 @@ func TestTransactionService_reconcileRelationshipKinds(t *testing.T) {
 	}
 
 	type expected struct {
-		result kindReconcileResult[RelationshipKind]
-		err    error
+		result  kindReconcileResult[RelationshipKind]
+		err     error
+		message string
 	}
 
 	type testData struct {
@@ -381,7 +390,7 @@ func TestTransactionService_reconcileRelationshipKinds(t *testing.T) {
 			setupMocks: func(mock mock) {
 				mock.database.EXPECT().GetGraphSchemaRelationshipKindsByExtensionId(ctx, extensionID).Return(nil, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: "fetching relationship kinds: database unavailable"},
 		},
 		{
 			name: "error_-_fetching_kind_infos",
@@ -389,7 +398,7 @@ func TestTransactionService_reconcileRelationshipKinds(t *testing.T) {
 				mock.database.EXPECT().GetGraphSchemaRelationshipKindsByExtensionId(ctx, extensionID).Return([]RelationshipKind{keptKind}, nil)
 				mock.database.EXPECT().GetKindInfos(ctx, "EXT_Kept").Return(nil, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: `fetching kind infos for relationship kind "EXT_Kept": database unavailable`},
 		},
 		{
 			name:   "error_-_creating_relationship_kind",
@@ -398,7 +407,7 @@ func TestTransactionService_reconcileRelationshipKinds(t *testing.T) {
 				mock.database.EXPECT().GetGraphSchemaRelationshipKindsByExtensionId(ctx, extensionID).Return([]RelationshipKind{}, nil)
 				mock.database.EXPECT().CreateGraphSchemaRelationshipKind(ctx, extensionID, newInput).Return(RelationshipKind{}, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: "database unavailable"},
 		},
 		{
 			name:   "error_-_creating_kind_infos",
@@ -408,7 +417,7 @@ func TestTransactionService_reconcileRelationshipKinds(t *testing.T) {
 				mock.database.EXPECT().CreateGraphSchemaRelationshipKind(ctx, extensionID, newInput).Return(createdKind, nil)
 				mock.database.EXPECT().CreateKindInfo(ctx, createdKind.KindID, (*int32)(nil), &createdKind.ID, summaryInput).Return(KindInfo{}, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: "failed to create relationship kind info: database unavailable"},
 		},
 		{
 			name:   "error_-_updating_relationship_kind",
@@ -418,7 +427,7 @@ func TestTransactionService_reconcileRelationshipKinds(t *testing.T) {
 				mock.database.EXPECT().GetKindInfos(ctx, "EXT_Kept").Return([]KindInfo{}, nil)
 				mock.database.EXPECT().UpdateGraphSchemaRelationshipKind(ctx, updatedKind).Return(RelationshipKind{}, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: "database unavailable"},
 		},
 		{
 			name:   "error_-_updating_kind_infos",
@@ -429,7 +438,7 @@ func TestTransactionService_reconcileRelationshipKinds(t *testing.T) {
 				mock.database.EXPECT().UpdateGraphSchemaRelationshipKind(ctx, updatedKind).Return(updatedKind, nil)
 				mock.database.EXPECT().UpdateKindInfo(ctx, updatedInfo).Return(KindInfo{}, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: "failed to reconcile relationship kind info: database unavailable"},
 		},
 		{
 			name: "error_-_deleting_relationship_kind",
@@ -438,7 +447,7 @@ func TestTransactionService_reconcileRelationshipKinds(t *testing.T) {
 				mock.database.EXPECT().GetKindInfos(ctx, "EXT_Removed").Return([]KindInfo{}, nil)
 				mock.database.EXPECT().DeleteGraphSchemaRelationshipKind(ctx, removedKind.ID).Return(unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: `deleting relationship kind "EXT_Removed": database unavailable`},
 		},
 	}
 
@@ -456,6 +465,9 @@ func TestTransactionService_reconcileRelationshipKinds(t *testing.T) {
 
 			assert.Equal(t, testCase.expected.result, actual)
 			assert.ErrorIs(t, err, testCase.expected.err)
+			if testCase.expected.message != "" {
+				assert.EqualError(t, err, testCase.expected.message)
+			}
 		})
 	}
 }

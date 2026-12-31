@@ -17,11 +17,19 @@ package handlers
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"net/http"
 	"time"
 
+	"github.com/specterops/bloodhound/cmd/api/src/api"
+	"github.com/specterops/bloodhound/cmd/api/src/services/upload"
+	"github.com/specterops/bloodhound/cmd/api/src/utils"
+	"github.com/specterops/bloodhound/packages/go/headers"
+	"github.com/specterops/bloodhound/packages/go/mediatypes"
 	"github.com/specterops/bloodhound/packages/go/params"
 	"github.com/specterops/bloodhound/packages/go/responses"
+	"github.com/specterops/bloodhound/server/opengraphschema/internal/parse"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/services"
 )
 
@@ -72,6 +80,48 @@ func buildExtensionsView(extensions []services.Extension) ExtensionsView {
 	}
 
 	return view
+}
+
+// UpsertExtension saves an uploaded extension, replacing the one with the same name if there is one. The upload is
+// either a JSON document or a zip bundle of its parts.
+func (s *Handlers) UpsertExtension(response http.ResponseWriter, request *http.Request) {
+	var (
+		ctx   = request.Context()
+		isZip bool
+	)
+
+	if request.Body == nil {
+		responses.WriteError(ctx, http.StatusBadRequest, "open graph extension payload cannot be empty", response)
+		return
+	}
+
+	request.Body = http.MaxBytesReader(response, request.Body, api.DefaultAPIPayloadReadLimitBytes)
+	defer request.Body.Close()
+
+	switch {
+	case utils.HeaderMatches(request.Header, headers.ContentType.String(), mediatypes.ApplicationJson.String()):
+		isZip = false
+	case utils.HeaderMatches(request.Header, headers.ContentType.String(), upload.AllowedZipFileUploadTypes()...):
+		isZip = true
+	default:
+		responses.WriteError(ctx, http.StatusUnsupportedMediaType, fmt.Sprintf("invalid content-type: %s; Content type must be application/json or application/zip", request.Header[headers.ContentType.String()]), response)
+		return
+	}
+
+	if graphExtensionInput, err := parse.ParseExtension(request.Body, isZip, api.DefaultAPIPayloadReadLimitBytes); err != nil {
+		responses.WriteError(ctx, http.StatusBadRequest, err.Error(), response)
+		return
+	} else if result, err := s.service.UpsertExtension(ctx, graphExtensionInput); errors.Is(err, services.ErrGraphExtensionValidation) || errors.Is(err, services.ErrGraphExtensionBuiltIn) {
+		responses.WriteError(ctx, http.StatusBadRequest, err.Error(), response)
+		return
+	} else if err != nil {
+		responses.WriteInternalServerError(ctx, err, response)
+		return
+	} else if result.ExtensionExisted {
+		response.WriteHeader(http.StatusOK)
+	} else {
+		response.WriteHeader(http.StatusCreated)
+	}
 }
 
 func (s *Handlers) ListExtensions(response http.ResponseWriter, request *http.Request) {

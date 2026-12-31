@@ -277,3 +277,69 @@ func (_c *MockOpenGraphSchema_ListExtensions_Call) RunAndReturn(run func(ctx con
 	_c.Call.Return(run)
 	return _c
 }
+
+// UpsertExtension provides a mock function for the type MockOpenGraphSchema
+func (_mock *MockOpenGraphSchema) UpsertExtension(ctx context.Context, graphExtensionInput services.GraphExtensionInput) (services.GraphExtensionUpsertResult, error) {
+	ret := _mock.Called(ctx, graphExtensionInput)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpsertExtension")
+	}
+
+	var r0 services.GraphExtensionUpsertResult
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, services.GraphExtensionInput) (services.GraphExtensionUpsertResult, error)); ok {
+		return returnFunc(ctx, graphExtensionInput)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, services.GraphExtensionInput) services.GraphExtensionUpsertResult); ok {
+		r0 = returnFunc(ctx, graphExtensionInput)
+	} else {
+		r0 = ret.Get(0).(services.GraphExtensionUpsertResult)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, services.GraphExtensionInput) error); ok {
+		r1 = returnFunc(ctx, graphExtensionInput)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockOpenGraphSchema_UpsertExtension_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpsertExtension'
+type MockOpenGraphSchema_UpsertExtension_Call struct {
+	*mock.Call
+}
+
+// UpsertExtension is a helper method to define mock.On call
+//   - ctx context.Context
+//   - graphExtensionInput services.GraphExtensionInput
+func (_e *MockOpenGraphSchema_Expecter) UpsertExtension(ctx interface{}, graphExtensionInput interface{}) *MockOpenGraphSchema_UpsertExtension_Call {
+	return &MockOpenGraphSchema_UpsertExtension_Call{Call: _e.mock.On("UpsertExtension", ctx, graphExtensionInput)}
+}
+
+func (_c *MockOpenGraphSchema_UpsertExtension_Call) Run(run func(ctx context.Context, graphExtensionInput services.GraphExtensionInput)) *MockOpenGraphSchema_UpsertExtension_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 services.GraphExtensionInput
+		if args[1] != nil {
+			arg1 = args[1].(services.GraphExtensionInput)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockOpenGraphSchema_UpsertExtension_Call) Return(graphExtensionUpsertResult services.GraphExtensionUpsertResult, err error) *MockOpenGraphSchema_UpsertExtension_Call {
+	_c.Call.Return(graphExtensionUpsertResult, err)
+	return _c
+}
+
+func (_c *MockOpenGraphSchema_UpsertExtension_Call) RunAndReturn(run func(ctx context.Context, graphExtensionInput services.GraphExtensionInput) (services.GraphExtensionUpsertResult, error)) *MockOpenGraphSchema_UpsertExtension_Call {
+	_c.Call.Return(run)
+	return _c
+}

@@ -18,6 +18,7 @@ package services
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -59,6 +60,10 @@ func (s *Service) extensionPZRuleReconcileConfig(extensionID int32, tierZeroTagI
 		ExistingKey: func(existing AssetGroupTagSelector) string { return existing.RuleKey.ValueOrZero() },
 		Create: func(ctx context.Context, input PZRuleInput) (AssetGroupTagSelector, error) {
 			if created, err := s.db.CreateSelectorWithSeedsAndHistory(ctx, OpengraphActor, extensionPZRuleSelector(extensionID, tierZeroTagID, input)); err != nil {
+				if errors.Is(err, ErrDuplicateAssetGroupTagSelectorName) {
+					return AssetGroupTagSelector{}, fmt.Errorf("%w: %s", ErrDuplicateAssetGroupTagSelectorName, input.Name)
+				}
+
 				return AssetGroupTagSelector{}, fmt.Errorf("creating extension privilege zone rule %q: %w", input.ExtensionRuleId, err)
 			} else {
 				return created, nil
@@ -75,6 +80,10 @@ func (s *Service) extensionPZRuleReconcileConfig(extensionID int32, tierZeroTagI
 			}
 
 			if updated, err := s.db.UpdateOpengraphSelectorWithSeedsAndHistory(ctx, extensionID, selector); err != nil {
+				if errors.Is(err, ErrDuplicateAssetGroupTagSelectorName) {
+					return AssetGroupTagSelector{}, fmt.Errorf("%w: %s", ErrDuplicateAssetGroupTagSelectorName, input.Name)
+				}
+
 				return AssetGroupTagSelector{}, fmt.Errorf("updating extension privilege zone rule %q: %w", input.ExtensionRuleId, err)
 			} else {
 				return updated, nil

@@ -38,8 +38,9 @@ func TestService_ReconcileExtensionPZRules(t *testing.T) {
 	}
 
 	type expected struct {
-		result reconcile.Result[services.AssetGroupTagSelector]
-		err    error
+		result  reconcile.Result[services.AssetGroupTagSelector]
+		err     error
+		message string
 	}
 
 	type testData struct {
@@ -142,6 +143,26 @@ func TestService_ReconcileExtensionPZRules(t *testing.T) {
 			expected: expected{err: unexpectedErr},
 		},
 		{
+			name:   "error_-_duplicate_name_on_create",
+			inputs: services.PZRulesInput{inputC},
+			setupMocks: func(mock mock) {
+				mock.database.EXPECT().GetSelectorsByExtensionId(ctx, extensionID).Return(nil, nil)
+				mock.database.EXPECT().GetTierZeroTag(ctx).Return(tierZeroTag, nil)
+				mock.database.EXPECT().CreateSelectorWithSeedsAndHistory(ctx, services.OpengraphActor, selectorC).Return(services.AssetGroupTagSelector{}, services.ErrDuplicateAssetGroupTagSelectorName)
+			},
+			expected: expected{err: services.ErrDuplicateAssetGroupTagSelectorName, message: "duplicate asset group tag selector name: C"},
+		},
+		{
+			name:   "error_-_duplicate_name_on_update",
+			inputs: services.PZRulesInput{inputA},
+			setupMocks: func(mock mock) {
+				mock.database.EXPECT().GetSelectorsByExtensionId(ctx, extensionID).Return([]services.AssetGroupTagSelector{storedA}, nil)
+				mock.database.EXPECT().GetTierZeroTag(ctx).Return(tierZeroTag, nil)
+				mock.database.EXPECT().UpdateOpengraphSelectorWithSeedsAndHistory(ctx, extensionID, selectorA).Return(services.AssetGroupTagSelector{}, services.ErrDuplicateAssetGroupTagSelectorName)
+			},
+			expected: expected{err: services.ErrDuplicateAssetGroupTagSelectorName, message: "duplicate asset group tag selector name: A"},
+		},
+		{
 			name:   "error_-_deleting_selector",
 			inputs: services.PZRulesInput{},
 			setupMocks: func(mock mock) {
@@ -167,6 +188,9 @@ func TestService_ReconcileExtensionPZRules(t *testing.T) {
 
 			assert.Equal(t, testCase.expected.result, actual)
 			assert.ErrorIs(t, err, testCase.expected.err)
+			if testCase.expected.message != "" {
+				assert.EqualError(t, err, testCase.expected.message)
+			}
 		})
 	}
 }

@@ -56,9 +56,9 @@ func (s *transactionService) environmentReconcileConfig(extensionID int32) recon
 // createEnvironmentWithPrincipalKinds creates the environment row and reconciles its principal kinds.
 func (s *transactionService) createEnvironmentWithPrincipalKinds(ctx context.Context, extensionID int32, input EnvironmentInput) (Environment, error) {
 	if created, err := s.db.CreateEnvironment(ctx, extensionID, input.EnvironmentKindName, input.SourceKindName); err != nil {
-		return Environment{}, fmt.Errorf("creating environment %q: %w", input.EnvironmentKindName, err)
+		return Environment{}, fmt.Errorf("error creating environment: %w", err)
 	} else if _, err := reconcile.Reconcile(ctx, input.PrincipalKinds, nil, s.principalKindReconcileConfig(created.ID)); err != nil {
-		return Environment{}, fmt.Errorf("reconciling principal kinds for environment %q: %w", input.EnvironmentKindName, err)
+		return Environment{}, fmt.Errorf("error reconciling principal kinds: %w", err)
 	} else {
 		return created, nil
 	}
@@ -73,14 +73,14 @@ func (s *transactionService) updateEnvironmentWithPrincipalKinds(ctx context.Con
 	)
 
 	if updated, err = s.db.UpdateEnvironment(ctx, existing.ID, input.SourceKindName); err != nil {
-		return Environment{}, fmt.Errorf("updating environment %q: %w", input.EnvironmentKindName, err)
+		return Environment{}, fmt.Errorf("error updating environment: %w", err)
 	}
 
 	// Always reconcile principal kinds against the (possibly updated) environment.
 	if existingPrincipalKinds, err = s.db.GetPrincipalKindsByEnvironmentID(ctx, updated.ID); err != nil {
 		return Environment{}, fmt.Errorf("fetching principal kinds for environment %q: %w", input.EnvironmentKindName, err)
 	} else if _, err = reconcile.Reconcile(ctx, input.PrincipalKinds, existingPrincipalKinds, s.principalKindReconcileConfig(updated.ID)); err != nil {
-		return Environment{}, fmt.Errorf("reconciling principal kinds for environment %q: %w", input.EnvironmentKindName, err)
+		return Environment{}, fmt.Errorf("error reconciling principal kinds: %w", err)
 	}
 
 	return updated, nil

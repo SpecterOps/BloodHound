@@ -1,0 +1,110 @@
+[
+  {
+    "name": "TestExtension",
+    "display_name": "Updated Test Extension",
+    "version": "v2.0.0",
+    "namespace": "TST",
+    "node_kinds": [
+      {
+        "name": "TST_Environment",
+        "display_name": "Updated Test Environment",
+        "description": "An updated environment",
+        "is_display_kind": true,
+        "icon": "building",
+        "color": "#F57C00"
+      },
+      {
+        "name": "TST_Principal",
+        "display_name": "Test Principal",
+        "description": "A principal within a test environment",
+        "is_display_kind": true,
+        "icon": "user",
+        "color": "#2196F3"
+      }
+    ],
+    "custom_node_kinds": [
+      {
+        "name": "TST_Environment",
+        "config": { "icon": { "type": "font-awesome", "name": "building", "color": "#F57C00" } },
+        "linked_to_node_kind": true
+      },
+      {
+        "name": "TST_Principal",
+        "config": { "icon": { "type": "font-awesome", "name": "user", "color": "#2196F3" } },
+        "linked_to_node_kind": true
+      }
+    ],
+    "relationship_kinds": [
+      {
+        "name": "TST_CanAccess",
+        "description": "An updated access description",
+        "is_traversable": false
+      }
+    ],
+    "kind_info": [
+      {
+        "kind": "TST_CanAccess",
+        "key": "overview",
+        "title": "Access overview",
+        "position": 1,
+        "content": { "markdown": { "content": "The principal can access the environment." } }
+      },
+      {
+        "kind": "TST_Environment",
+        "key": "overview",
+        "title": "Updated node overview",
+        "position": 1,
+        "content": { "markdown": { "content": "An updated test environment." } }
+      }
+    ],
+    "environments": [
+      {
+        "environment_kind": "TST_Environment",
+        "source_kind": "TST_Source",
+        "principal_kinds": ["TST_Principal"]
+      }
+    ],
+    "findings": [
+      {
+        "name": "TST_Finding",
+        "type": 1,
+        "display_name": "Updated Test Finding",
+        "pz_display_name": null,
+        "relationship_kind": "TST_CanAccess",
+        "environment_kind": "TST_Environment",
+        "remediation": {
+          "short_description": "An updated short description",
+          "long_description": "A principal has access to the environment.",
+          "short_remediation": "An updated short remediation",
+          "long_remediation": "Remove the principal's access to the environment."
+        }
+      }
+    ],
+    "saved_queries": [
+      {
+        "query_key": "TST_query",
+        "name": "Test Query",
+        "query": "MATCH (n:TST_Principal) RETURN n",
+        "description": "Lists the updated principals",
+        "category": "Test",
+        "owner": "00000000-0000-0000-0000-000000000000",
+        "permissions": [{ "shared_to_user_id": null, "public": true }]
+      }
+    ],
+    "pz_rules": [
+      {
+        "key": "TST_rule",
+        "name": "Updated Test Extension Rule",
+        "description": "The updated environment is tier zero",
+        "disabled": false,
+        "allow_disable": true,
+        "tier": "Tier Zero",
+        "is_default": true,
+        "auto_certify": 0,
+        "created_by": "OpenGraph Extension Management",
+        "updated_by": "OpenGraph Extension Management",
+        "seeds": [{ "type": 2, "value": "MATCH (n:TST_Environment) RETURN n" }]
+      }
+    ]
+  }
+]

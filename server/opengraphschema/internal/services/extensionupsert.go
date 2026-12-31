@@ -66,7 +66,7 @@ func (s *Service) UpsertExtension(ctx context.Context, graphExtensionInput Graph
 		if isGraphSchemaDuplicateError(err) || errors.Is(err, ErrKindInfoKindNotFound) {
 			return GraphExtensionUpsertResult{}, fmt.Errorf("%w: %w", ErrGraphExtensionValidation, err)
 		}
-		return GraphExtensionUpsertResult{}, err
+		return GraphExtensionUpsertResult{}, fmt.Errorf("graph schema upsert error: %w", err)
 	} else if err = s.kindRefresher.RefreshKinds(ctx); err != nil {
 		return GraphExtensionUpsertResult{}, fmt.Errorf("refreshing graph kinds: %w", err)
 	}
@@ -141,7 +141,8 @@ func isGraphSchemaDuplicateError(err error) bool {
 		errors.Is(err, ErrDuplicateSchemaFindingName),
 		errors.Is(err, ErrDuplicatePrincipalKind),
 		errors.Is(err, ErrKindInfoDuplicatePosition),
-		errors.Is(err, ErrKindInfoDuplicateInfoKey):
+		errors.Is(err, ErrKindInfoDuplicateInfoKey),
+		errors.Is(err, assetgrouptags.ErrDuplicateAssetGroupTagSelectorName):
 		return true
 	default:
 		return false
@@ -197,21 +198,21 @@ func (s *transactionService) upsertExtension(ctx context.Context, graphExtension
 	)
 
 	if result.Extension, result.ExtensionExisted, err = s.findOrCreateExtension(ctx, graphExtensionInput.ExtensionInput); err != nil {
-		return GraphExtensionUpsertResult{}, err
+		return GraphExtensionUpsertResult{}, fmt.Errorf("failed to find or create opengraph extension: %w", err)
 	} else if nodeKinds, err = s.reconcileNodeKinds(ctx, result.Extension.ID, graphExtensionInput.NodeKindsInput); err != nil {
-		return GraphExtensionUpsertResult{}, fmt.Errorf("reconciling node kinds: %w", err)
+		return GraphExtensionUpsertResult{}, fmt.Errorf("failed to reconcile node kinds: %w", err)
 	} else if err = s.upsertCustomIcons(ctx, slices.Concat(nodeKinds.Kinds.Created, nodeKinds.Kinds.Updated)); err != nil {
 		return GraphExtensionUpsertResult{}, fmt.Errorf("upserting custom icons: %w", err)
 	} else if relationshipKinds, err = s.reconcileRelationshipKinds(ctx, result.Extension.ID, graphExtensionInput.RelationshipKindsInput); err != nil {
-		return GraphExtensionUpsertResult{}, fmt.Errorf("reconciling relationship kinds: %w", err)
+		return GraphExtensionUpsertResult{}, fmt.Errorf("failed to reconcile relationship kinds: %w", err)
 	} else if result.EnvironmentsResult, err = s.reconcileEnvironments(ctx, result.Extension.ID, graphExtensionInput.EnvironmentsInput); err != nil {
-		return GraphExtensionUpsertResult{}, fmt.Errorf("reconciling environments: %w", err)
+		return GraphExtensionUpsertResult{}, fmt.Errorf("failed to reconcile environments: %w", err)
 	} else if result.RelationshipFindingsResult, err = s.reconcileFindings(ctx, result.Extension.ID, graphExtensionInput.RelationshipFindingsInput); err != nil {
-		return GraphExtensionUpsertResult{}, fmt.Errorf("reconciling findings: %w", err)
+		return GraphExtensionUpsertResult{}, fmt.Errorf("failed to reconcile findings: %w", err)
 	} else if result.SavedQueriesResult, err = s.savedQueries.ReconcileExtensionSavedQueries(ctx, result.Extension.ID, toSavedQueriesAdapterInput(graphExtensionInput.SavedQueriesInput)); err != nil {
 		return GraphExtensionUpsertResult{}, fmt.Errorf("reconciling saved queries: %w", err)
 	} else if result.PZRulesResult, err = s.pzRules.ReconcileExtensionPZRules(ctx, result.Extension.ID, toPZRulesAdapterInput(graphExtensionInput.PZRulesInput)); err != nil {
-		return GraphExtensionUpsertResult{}, fmt.Errorf("reconciling PZ rules: %w", err)
+		return GraphExtensionUpsertResult{}, fmt.Errorf("failed to reconcile PZ rules: %w", err)
 	}
 
 	result.NodeKindsResult = nodeKinds.Kinds
@@ -235,7 +236,7 @@ func (s *transactionService) findOrCreateExtension(ctx context.Context, extensio
 		return Extension{}, false, fmt.Errorf("finding extension %q: %w", extensionInput.Name, err)
 	} else if len(existingExtensions) == 0 {
 		if created, err := s.db.CreateExtension(ctx, Extension{Name: extensionInput.Name, DisplayName: extensionInput.GetDisplayName(), Version: extensionInput.Version, Namespace: extensionInput.Namespace}); err != nil {
-			return Extension{}, false, fmt.Errorf("creating extension %q: %w", extensionInput.Name, err)
+			return Extension{}, false, fmt.Errorf("error creating extension: %w", err)
 		} else {
 			return created, false, nil
 		}
@@ -248,7 +249,7 @@ func (s *transactionService) findOrCreateExtension(ctx context.Context, extensio
 	existing.Namespace = extensionInput.Namespace
 
 	if updated, err := s.db.UpdateExtension(ctx, existing); err != nil {
-		return Extension{}, true, fmt.Errorf("updating extension %q: %w", extensionInput.Name, err)
+		return Extension{}, true, fmt.Errorf("error updating existing extension: %w", err)
 	} else {
 		return updated, true, nil
 	}

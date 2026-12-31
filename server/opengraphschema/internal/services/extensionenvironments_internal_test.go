@@ -35,8 +35,9 @@ func TestTransactionService_reconcileEnvironments(t *testing.T) {
 	}
 
 	type expected struct {
-		result reconcile.Result[Environment]
-		err    error
+		result  reconcile.Result[Environment]
+		err     error
+		message string
 	}
 
 	type testData struct {
@@ -86,7 +87,7 @@ func TestTransactionService_reconcileEnvironments(t *testing.T) {
 			setupMocks: func(mock mock) {
 				mock.database.EXPECT().ListEnvironments(ctx, extensionFilter, params.SortItems(nil), 0, 0).Return(nil, 0, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: "fetching environments: database unavailable"},
 		},
 		{
 			name:   "error_-_creating_environment",
@@ -95,7 +96,7 @@ func TestTransactionService_reconcileEnvironments(t *testing.T) {
 				mock.database.EXPECT().ListEnvironments(ctx, extensionFilter, params.SortItems(nil), 0, 0).Return([]Environment{}, 0, nil)
 				mock.database.EXPECT().CreateEnvironment(ctx, extensionID, "EXT_New", "EXT_Source").Return(Environment{}, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: "error creating environment: database unavailable"},
 		},
 		{
 			name:   "error_-_creating_principal_kind",
@@ -105,7 +106,7 @@ func TestTransactionService_reconcileEnvironments(t *testing.T) {
 				mock.database.EXPECT().CreateEnvironment(ctx, extensionID, "EXT_New", "EXT_Source").Return(createdEnvironment, nil)
 				mock.database.EXPECT().CreatePrincipalKind(ctx, int32(3), "EXT_User").Return(EnvironmentPrincipalKind{}, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: "error reconciling principal kinds: database unavailable"},
 		},
 		{
 			name:   "error_-_updating_environment",
@@ -114,7 +115,7 @@ func TestTransactionService_reconcileEnvironments(t *testing.T) {
 				mock.database.EXPECT().ListEnvironments(ctx, extensionFilter, params.SortItems(nil), 0, 0).Return([]Environment{keptEnvironment}, 1, nil)
 				mock.database.EXPECT().UpdateEnvironment(ctx, keptEnvironment.ID, "EXT_Source").Return(Environment{}, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: "error updating environment: database unavailable"},
 		},
 		{
 			name:   "error_-_fetching_principal_kinds",
@@ -124,7 +125,7 @@ func TestTransactionService_reconcileEnvironments(t *testing.T) {
 				mock.database.EXPECT().UpdateEnvironment(ctx, keptEnvironment.ID, "EXT_Source").Return(updatedEnvironment, nil)
 				mock.database.EXPECT().GetPrincipalKindsByEnvironmentID(ctx, updatedEnvironment.ID).Return(nil, unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: `fetching principal kinds for environment "EXT_Kept": database unavailable`},
 		},
 		{
 			name:   "error_-_deleting_principal_kind",
@@ -135,7 +136,7 @@ func TestTransactionService_reconcileEnvironments(t *testing.T) {
 				mock.database.EXPECT().GetPrincipalKindsByEnvironmentID(ctx, updatedEnvironment.ID).Return([]EnvironmentPrincipalKind{stalePrincipalKind}, nil)
 				mock.database.EXPECT().DeletePrincipalKind(ctx, int32(1), stalePrincipalKind.PrincipalKindID).Return(unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: "error reconciling principal kinds: database unavailable"},
 		},
 		{
 			name: "error_-_deleting_environment",
@@ -143,7 +144,7 @@ func TestTransactionService_reconcileEnvironments(t *testing.T) {
 				mock.database.EXPECT().ListEnvironments(ctx, extensionFilter, params.SortItems(nil), 0, 0).Return([]Environment{removedEnvironment}, 1, nil)
 				mock.database.EXPECT().DeleteEnvironment(ctx, removedEnvironment.ID).Return(unexpectedErr)
 			},
-			expected: expected{err: unexpectedErr},
+			expected: expected{err: unexpectedErr, message: "database unavailable"},
 		},
 	}
 
@@ -161,6 +162,9 @@ func TestTransactionService_reconcileEnvironments(t *testing.T) {
 
 			assert.Equal(t, testCase.expected.result, actual)
 			assert.ErrorIs(t, err, testCase.expected.err)
+			if testCase.expected.message != "" {
+				assert.EqualError(t, err, testCase.expected.message)
+			}
 		})
 	}
 }

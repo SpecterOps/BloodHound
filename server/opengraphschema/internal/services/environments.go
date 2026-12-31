@@ -38,7 +38,7 @@ var ErrEnvironmentKindNotFound = errors.New("environment kind not found")
 var ErrSourceKindNotFound = errors.New("source kind not found")
 
 // ErrDuplicatePrincipalKind indicates the environment principal kind already exists.
-var ErrDuplicatePrincipalKind = errors.New("duplicate environment principal kind")
+var ErrDuplicatePrincipalKind = errors.New("duplicate principal kind")
 
 // ErrPrincipalKindNotFound identifies a missing principal kind.
 var ErrPrincipalKindNotFound = errors.New("principal kind not found")

@@ -28,9 +28,9 @@ var (
 	// ErrExtensionNotFound indicates that no extension exists for the requested id.
 	ErrExtensionNotFound = errors.New("extension not found")
 
-	ErrDuplicateExtensionNamespace = errors.New("duplicate extension namespace")
+	ErrDuplicateExtensionNamespace = errors.New("duplicate graph schema extension namespace")
 
-	ErrDuplicateExtensionName = errors.New("duplicate extension name")
+	ErrDuplicateExtensionName = errors.New("duplicate graph schema extension name")
 
 	ErrGraphExtensionBuiltIn = errors.New("cannot modify a built-in graph extension")
 )

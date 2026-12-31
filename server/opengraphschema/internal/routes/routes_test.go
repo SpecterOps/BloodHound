@@ -24,15 +24,17 @@ import (
 	"github.com/specterops/bloodhound/cmd/api/src/api/router"
 	"github.com/specterops/bloodhound/cmd/api/src/auth"
 	"github.com/specterops/bloodhound/cmd/api/src/config"
+	"github.com/specterops/bloodhound/server/featureflags"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/handlers"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/handlers/mocks"
 	"github.com/specterops/bloodhound/server/opengraphschema/internal/routes"
 	servicemocks "github.com/specterops/bloodhound/server/opengraphschema/internal/services/mocks"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 )
 
-// TestRegister verifies that routes.Register binds the GET /api/v2/node-kinds/{id}
-// endpoint to the gorilla/mux router so that matching requests are dispatched correctly.
+// TestRegister verifies that routes.Register binds the PUT /api/v2/extensions and GET /api/v2/node-kinds/{id}
+// endpoints to the gorilla/mux router so that matching requests are dispatched correctly.
 func TestRegister(t *testing.T) {
 	var (
 		cfg            = config.Configuration{}
@@ -50,6 +52,7 @@ func TestRegister(t *testing.T) {
 		method string
 		path   string
 	}{
+		{http.MethodPut, "/api/v2/extensions"},
 		{http.MethodGet, "/api/v2/node-kinds/123"},
 	} {
 		req := httptest.NewRequest(tc.method, tc.path, nil)
@@ -69,15 +72,18 @@ func TestRegister_RoutesRequireAuthentication(t *testing.T) {
 		routerInst     = router.NewRouter(cfg, authorizer, "")
 		extensionsMock = mocks.NewMockOpenGraphSchema(t)
 		handlerSet     = handlers.NewHandlersContainer(extensionsMock)
+		flagMock       = servicemocks.NewMockFeatureFlag(t)
 	)
 
-	routes.Register(&routerInst, handlerSet, servicemocks.NewMockFeatureFlag(t))
+	flagMock.EXPECT().IsEnabled(mock.Anything, featureflags.FeatureOpenGraphExtensionManagement).Return(true, nil).Once()
+	routes.Register(&routerInst, handlerSet, flagMock)
 	routeHandler := routerInst.Handler()
 
 	for _, tc := range []struct {
 		method string
 		path   string
 	}{
+		{http.MethodPut, "/api/v2/extensions"},
 		{http.MethodGet, "/api/v2/node-kinds/123"},
 	} {
 		t.Run(tc.method+" "+tc.path, func(t *testing.T) {
