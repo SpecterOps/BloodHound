@@ -238,8 +238,8 @@ func TestStore_GetGraphSchemaRelationshipKinds(t *testing.T) {
 }
 
 const (
-	expectedRelationshipKindsByExtensionSQL = `SELECT rk.id, rk.kind_id, k.name, rk.schema_extension_id, rk.description, rk.is_traversable, rk.created_at, rk.updated_at FROM schema_relationship_kinds AS rk JOIN kind AS k ON rk.kind_id = k.id WHERE (rk.schema_extension_id = $1) ORDER BY rk.id ASC`
-	expectedTraversableRelationshipKindsSQL = `SELECT rk.id, rk.kind_id, k.name, rk.schema_extension_id, rk.description, rk.is_traversable, rk.created_at, rk.updated_at FROM schema_relationship_kinds AS rk JOIN kind AS k ON rk.kind_id = k.id WHERE (rk.is_traversable = $1) AND (rk.schema_extension_id = $2) ORDER BY rk.id ASC`
+	expectedRelationshipKindsByExtensionSQL = `SELECT rk.id, rk.kind_id, k.name, rk.schema_extension_id, rk.description, rk.is_traversable, rk.created_at, rk.updated_at FROM schema_relationship_kinds AS rk JOIN kind AS k ON rk.kind_id = k.id WHERE rk.schema_extension_id = $1 ORDER BY rk.id ASC`
+	expectedTraversableRelationshipKindsSQL = `SELECT rk.id, rk.kind_id, k.name, rk.schema_extension_id, rk.description, rk.is_traversable, rk.created_at, rk.updated_at FROM schema_relationship_kinds AS rk JOIN kind AS k ON rk.kind_id = k.id WHERE rk.is_traversable = $1 AND rk.schema_extension_id = $2 ORDER BY rk.id ASC`
 )
 
 // TestStore_GetRelationshipKindsByExtension verifies extension-scoped list projections.

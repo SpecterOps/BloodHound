@@ -929,7 +929,7 @@ func TestStore_ListActiveUsersMinimal_Integration(t *testing.T) {
 			expected: expected{userIDs: []uuid.UUID{aliceID}},
 		},
 		{
-			name: "Success: approximate equality with null matches nothing",
+			name: "Success: approximate equality with null matches the literal text, not NULL columns",
 			filters: params.Filters{
 				"first_name": {{Field: "first_name", Operator: params.ApproximatelyEquals, Value: "null", SetOperator: params.FilterAnd}},
 			},

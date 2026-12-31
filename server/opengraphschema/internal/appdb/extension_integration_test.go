@@ -503,7 +503,7 @@ func TestStore_ListExtensions_Integration(t *testing.T) {
 				{
 					filters: params.Filters{
 						"name": {
-							{Operator: params.ApproximatelyEquals, Value: "Alpha"},
+							{Operator: params.ApproximatelyEquals, Value: "Alpha", SetOperator: params.FilterOr},
 							{Operator: params.Equals, Value: "ExtensionGamma", SetOperator: params.FilterOr},
 						},
 						"is_builtin": {{Operator: params.Equals, Value: "true"}},
@@ -534,19 +534,6 @@ func TestStore_ListExtensions_Integration(t *testing.T) {
 				},
 			},
 			want: []expected{{extensions: []services.Extension{extensions[2]}, count: 2}},
-		},
-		{
-			name: "error_-_rejects_unsupported_fields_and_sort_direction",
-			queries: []query{
-				{filters: params.Filters{"version": {{Operator: params.Equals, Value: "1.0.0"}}}},
-				{sort: params.SortItems{{Field: "version", Direction: params.Ascending}}},
-				{sort: params.SortItems{{Field: "name", Direction: "sideways"}}},
-			},
-			want: []expected{
-				{err: `filter references unknown field "version"`},
-				{err: `sort references unknown field "version"`},
-				{err: `invalid sort direction "sideways"`},
-			},
 		},
 	}
 

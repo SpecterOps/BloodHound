@@ -100,7 +100,7 @@ func TestStore_ListEnvironments(t *testing.T) {
 			name:    "Success: applies builtin filter",
 			filters: params.Filters{"is_builtin": {{Operator: params.Equals, Value: "true"}}},
 			setupMock: func(pool pgxmock.PgxPoolIface) {
-				pool.ExpectQuery(expectedGetEnvironmentsSQL + " WHERE (ext.is_builtin = $1) ORDER BY se.id ASC").
+				pool.ExpectQuery(expectedGetEnvironmentsSQL + " WHERE ext.is_builtin = $1 ORDER BY se.id ASC").
 					WithArgs("true").
 					WillReturnRows(pool.NewRows(columns).
 						AddRow(int32(1), int32(10), "Ext A", int32(100), "AZBase", "Azure Base", int32(200), timestamp, timestamp, nil))
