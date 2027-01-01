@@ -133,21 +133,41 @@ func FilterContainsRelationship() graph.Criteria {
 	return query.Kind(query.Relationship(), ad.Contains)
 }
 
+// BlocksInheritanceDescentFilter stops descent at any OU that blocks GPO inheritance. The blocking OU is excluded as well
+// since blocking applies to the OU itself and not only to its children.
+//
+// The traversal root is never passed to this filter. This is intended: a GPO linked directly to a blocking OU still
+// applies to that OU and is inherited by the objects below it.
 func BlocksInheritanceDescentFilter(ctx *ops.TraversalContext, segment *graph.PathSegment) bool {
-	if !segment.Node.Kinds.ContainsOneOf(ad.OU) {
-		return true
-	} else if previousNode := segment.Trunk.Node; !previousNode.Kinds.ContainsOneOf(ad.OU) {
-		// If our previous node is not an OU, continue descent
-		return true
-	} else if blocksInheritance, err := previousNode.Properties.Get(ad.BlocksInheritance.String()).Bool(); err != nil {
-		// If we get an error, we'll just default to unenforced
-		return true
-	} else if blocksInheritance {
-		// If our previous node blocks inheritance, we don't want to descend further, but we still want this node
+	return !blocksGPOInheritance(segment.Node)
+}
+
+// blocksGPOInheritance returns true if the node is an OU that blocks GPO inheritance. A missing property is treated as
+// not blocking.
+func blocksGPOInheritance(node *graph.Node) bool {
+	if !node.Kinds.ContainsOneOf(ad.OU) {
 		return false
-	} else {
-		return true
 	}
+
+	blocksInheritance, _ := node.Properties.GetOrDefault(ad.BlocksInheritance.String(), false).Bool()
+	return blocksInheritance
+}
+
+// isGPOInheritedAlongPath expects a path that starts at the target and ends at the GPO. It returns false if an OU between
+// the container the GPO is linked to and the target, including the target itself, blocks inheritance. The linked container
+// is not checked because blocking does not affect GPOs that are linked directly to it.
+func isGPOInheritedAlongPath(path graph.Path) bool {
+	inherited := true
+
+	path.WalkReverse(func(start, end *graph.Node, relationship *graph.Relationship) bool {
+		if relationship.Kind.Is(ad.Contains) && blocksGPOInheritance(start) {
+			inherited = false
+		}
+
+		return inherited
+	})
+
+	return inherited
 }
 
 func SelectUsersCandidateFilter(node *graph.Node) bool {

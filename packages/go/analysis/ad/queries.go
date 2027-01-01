@@ -398,42 +398,9 @@ func FetchEnforcedGPOs(tx graph.Transaction, target *graph.Node, skip, limit int
 					// Add this GPO right away as enforced and exit
 					enforcedGPOs.Add(segment.Node)
 				}
-			} else {
-				// Assume that the GPO is enforced at the start
-				isGPOEnforced := true
-				lastNodeBlocks := false
-
-				// Walk the GPO path to see if any of the nodes between the GPO and the enforcement target block GPO
-				// inheritance. This walk starts at the GPO and moves down, with end being the GPO to start
-				segment.Path().WalkReverse(func(start, end *graph.Node, relationship *graph.Relationship) bool {
-					if !start.Kinds.ContainsOneOf(ad.OU, ad.Domain, ad.Site) {
-						// If we run into anything that isn't an OU, Domain, or Site node then we're done checking for
-						// inheritance blocking
-						return false
-					} else if lastNodeBlocks && start.Kinds.ContainsOneOf(ad.OU) {
-						// If the previous node blocks inheritance, and we've hit an OU, then the GPO is not enforced on this path, and we don't need to check any further
-						isGPOEnforced = false
-						return false
-					}
-
-					// Check to see if this node in the Domain and OU contains path blocks GPO inheritance
-					if blocksInheritance, _ := start.Properties.GetOrDefault(ad.BlocksInheritance.String(), false).Bool(); blocksInheritance {
-						// If this Domain or OU node blocks inheritance then we're done walking this GPO enforcement
-						// path
-						lastNodeBlocks = true
-						return true
-					}
-
-					// Continue walking the path otherwise
-					return true
-				})
-
-				// If the GPO is still marked as enforced, meaning that the Domain node nor any of the OU nodes blocked
-				// inheritance of it
-				if isGPOEnforced {
-					if ctx.LimitSkipTracker.ShouldCollect() {
-						enforcedGPOs.Add(segment.Node)
-					}
+			} else if isGPOInheritedAlongPath(segment.Path()) {
+				if ctx.LimitSkipTracker.ShouldCollect() {
+					enforcedGPOs.Add(segment.Node)
 				}
 			}
 		}
@@ -474,43 +441,10 @@ func FetchEnforcedGPOsPaths(ctx context.Context, db graph.Database, target *grap
 						enforcedGPOs.Add(segment.Node)
 						pathSet.AddPath(segment.Path())
 					}
-				} else {
-					// Assume that the GPO is enforced at the start
-					isGPOEnforced := true
-					lastNodeBlocks := false
-
-					// Walk the GPO path to see if any of the nodes between the GPO and the enforcement target block GPO
-					// inheritance. This walk starts at the GPO and moves down, with end being the GPO to start
-					segment.Path().WalkReverse(func(start, end *graph.Node, relationship *graph.Relationship) bool {
-						if !start.Kinds.ContainsOneOf(ad.OU, ad.Domain, ad.Site) {
-							// If we run into anything that isn't an OU, Domain, or Site node then we're done checking for
-							// inheritance blocking
-							return false
-						} else if lastNodeBlocks && start.Kinds.ContainsOneOf(ad.OU) {
-							// If the previous node blocks inheritance, and we've hit an OU, then the GPO is not enforced on this path, and we don't need to check any further
-							isGPOEnforced = false
-							return false
-						}
-
-						// Check to see if this node in the Domain and OU contains path blocks GPO inheritance
-						if blocksInheritance, _ := start.Properties.GetOrDefault(ad.BlocksInheritance.String(), false).Bool(); blocksInheritance {
-							// If this Domain or OU node blocks inheritance then we're done walking this GPO enforcement
-							// path
-							lastNodeBlocks = true
-							return true
-						}
-
-						// Continue walking the path otherwise
-						return true
-					})
-
-					// If the GPO is still marked as enforced, meaning that the Domain node nor any of the OU nodes blocked
-					// inheritance of it
-					if isGPOEnforced {
-						// Add this GPO as enforced
-						enforcedGPOs.Add(segment.Node)
-						pathSet.AddPath(segment.Path())
-					}
+				} else if isGPOInheritedAlongPath(segment.Path()) {
+					// Add this GPO as enforced
+					enforcedGPOs.Add(segment.Node)
+					pathSet.AddPath(segment.Path())
 				}
 			}
 
