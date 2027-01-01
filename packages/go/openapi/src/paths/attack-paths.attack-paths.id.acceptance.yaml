@@ -25,8 +25,13 @@ parameters:
       format: int64
 put:
   operationId: UpdateAttackPathRisk
+  deprecated: true
   summary: Update attack path risk
-  description: Updates an attack path as an accepted or unaccepted risk until a given time.
+  description: >
+    **Deprecated**: This endpoint will no longer be supported in future releases.
+    Please use `PUT /api/v2/attack-paths/findings/{finding_id}/status` with status `accepted` instead.
+
+    Updates an attack path as an accepted or unaccepted risk until a given time.
   tags:
     - Attack Paths
     - Enterprise
