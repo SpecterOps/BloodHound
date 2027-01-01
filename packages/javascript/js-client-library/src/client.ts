@@ -160,6 +160,35 @@ const prefixValue = (prefix: string, value: any) => (value ? `${prefix}:${value.
 const omitUndefined = (obj: Record<string, unknown>) =>
     Object.fromEntries(Object.entries(obj).filter(([, value]) => value !== undefined));
 
+/** Return the query parameters shared by the finding details endpoints */
+const findingDetailsParams = (
+    finding: string,
+    skip: number,
+    limit: number,
+    filterAccepted?: boolean,
+    sortBy?: string | string[],
+    assetGroupTagId?: number
+) => {
+    const params = new URLSearchParams();
+    params.append('finding', finding);
+
+    params.append('skip', skip.toString());
+    params.append('limit', limit.toString());
+    if (sortBy) {
+        if (typeof sortBy === 'string') {
+            params.append('sort_by', sortBy);
+        } else {
+            sortBy.forEach((sort) => params.append('sort_by', sort));
+        }
+    }
+
+    if (typeof assetGroupTagId === 'number') params.append('asset_group_tag_id', assetGroupTagId.toString());
+
+    if (typeof filterAccepted === 'boolean') params.append('Accepted', `eq:${filterAccepted}`);
+
+    return params;
+};
+
 class BHEAPIClient {
     baseClient: AxiosInstance;
 
@@ -507,6 +536,7 @@ class BHEAPIClient {
         });
     /**
      * getFindingDetails returns data associated with a finding for a given environment
+     * @deprecated Use getDomainFindingDetails, which returns unified finding IDs.
      */
     getFindingDetails = <T = any>(
         environmentId: string,
@@ -517,35 +547,42 @@ class BHEAPIClient {
         sortBy?: string | string[],
         assetGroupTagId?: number,
         options?: RequestOptions
-    ) => {
-        const params = new URLSearchParams();
-        params.append('finding', finding);
-
-        params.append('skip', skip.toString());
-        params.append('limit', limit.toString());
-        if (sortBy) {
-            if (typeof sortBy === 'string') {
-                params.append('sort_by', sortBy);
-            } else {
-                sortBy.forEach((sort) => params.append('sort_by', sort));
-            }
-        }
-
-        if (typeof assetGroupTagId === 'number') params.append('asset_group_tag_id', assetGroupTagId.toString());
-
-        if (typeof filterAccepted === 'boolean') params.append('Accepted', `eq:${filterAccepted}`);
-
-        return this.baseClient.get<T>(
+    ) =>
+        this.baseClient.get<T>(
             `/api/v2/domains/${environmentId}/details`,
             Object.assign(
                 {
-                    params: params,
+                    params: findingDetailsParams(finding, skip, limit, filterAccepted, sortBy, assetGroupTagId),
                     headers: options?.headers,
                 },
                 options
             )
         );
-    };
+
+    /**
+     * getDomainFindingDetails returns data associated with a finding for a given environment, from the
+     * unified findings data: its finding IDs match the findings table and the finding status endpoint.
+     */
+    getDomainFindingDetails = <T = any>(
+        environmentId: string,
+        finding: string,
+        skip: number,
+        limit: number,
+        filterAccepted?: boolean,
+        sortBy?: string | string[],
+        assetGroupTagId?: number,
+        options?: RequestOptions
+    ) =>
+        this.baseClient.get<T>(
+            `/api/v2/domains/${environmentId}/finding-details`,
+            Object.assign(
+                {
+                    params: findingDetailsParams(finding, skip, limit, filterAccepted, sortBy, assetGroupTagId),
+                    headers: options?.headers,
+                },
+                options
+            )
+        );
 
     /**
      * getFindingSparklineData returns the data that is used to plot finding exposure over time and count over time chart on the attack paths page for a given environment
@@ -570,8 +607,21 @@ class BHEAPIClient {
             options
         );
 
-    changeFindingStatus = (findingId: number | string, status: 'active' | 'in_progress', options?: RequestOptions) =>
-        this.baseClient.put(`/api/v2/attack-paths/findings/${findingId}/status`, { status }, options);
+    /**
+     * changeFindingStatus sets a unified finding's status. 'accepted' takes an optional acceptUntil (the server
+     * defaults to 30 days); 'active' and 'in_progress' clear any acceptance.
+     */
+    changeFindingStatus = (
+        findingId: number | string,
+        status: 'active' | 'in_progress' | 'accepted',
+        acceptUntil?: Date,
+        options?: RequestOptions
+    ) =>
+        this.baseClient.put(
+            `/api/v2/attack-paths/findings/${findingId}/status`,
+            { status, accept_until: acceptUntil?.toISOString() },
+            options
+        );
 
     requestAttackPaths = (options?: RequestOptions) => this.baseClient.put('/api/v2/attack-paths', options);
 
